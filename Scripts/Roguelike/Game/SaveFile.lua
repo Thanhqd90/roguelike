@@ -1,0 +1,82 @@
+-- -----------------------------------------------------------------------
+-- Roguelike game layer: the save file
+--
+-- One run per profile, saved as JSON (see Save.lua) to
+-- <profile folder>/Roguelike/run.json. A player without a saved profile
+-- (a guest) has nowhere to save, so their run lives only in memory.
+--
+-- Engine layer: calls PROFILEMAN and RageFile, so it isn't loaded by the
+-- tests.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+Roguelike.Game = Roguelike.Game or {}
+
+local SaveFile = {}
+
+local SLOTS = { PlayerNumber_P1 = "ProfileSlot_Player1", PlayerNumber_P2 = "ProfileSlot_Player2" }
+
+-- The save file's path for a player (PLAYER_1 or PLAYER_2), or nil if
+-- they have no saved profile.
+SaveFile.Path = function(player)
+	if not PROFILEMAN:IsPersistentProfile(player) then return nil end
+	local dir = PROFILEMAN:GetProfileDir(SLOTS[player])
+	if not dir or dir == "" then return nil end
+	return dir .. "Roguelike/run.json"
+end
+
+local read_text = function(path)
+	local f = RageFileUtil.CreateRageFile()
+	local text
+	if f:Open(path, 1) then
+		text = f:Read()
+		f:Close()
+	end
+	f:destroy()
+	return text
+end
+
+local write_text = function(path, text)
+	local f = RageFileUtil.CreateRageFile()
+	local ok = false
+	if f:Open(path, 2) then
+		f:Write(text)
+		f:Close()
+		ok = true
+	end
+	f:destroy()
+	return ok
+end
+
+-- Save a run. Returns true, or false and a reason.
+SaveFile.Write = function(player, run)
+	local path = SaveFile.Path(player)
+	if not path then return false, "no profile" end
+	if not write_text(path, Roguelike.Save.Write(run)) then
+		Warn("Roguelike: couldn't write " .. path)
+		return false, "couldn't write"
+	end
+	return true
+end
+
+-- The saved run for a player, or nil and a reason ("no profile",
+-- "no save", or why the file couldn't be read).
+SaveFile.Read = function(player)
+	local path = SaveFile.Path(player)
+	if not path then return nil, "no profile" end
+	if not FILEMAN:DoesFileExist(path) then return nil, "no save" end
+	local text = read_text(path)
+	if not text or text == "" then return nil, "no save" end
+	local run, reason = Roguelike.Save.Read(text)
+	if not run then Warn("Roguelike: couldn't read " .. path .. ": " .. tostring(reason)) end
+	return run, reason
+end
+
+-- Remove a finished run's save, so Continue no longer offers it.
+SaveFile.Clear = function(player)
+	local path = SaveFile.Path(player)
+	if not path then return end
+	write_text(path, "")
+end
+
+Roguelike.Game.SaveFile = SaveFile

@@ -32,8 +32,9 @@ local get = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
 
 -- -----------------------------------------------------------------------
 -- Make a run. Takes everything RunState.New takes, plus:
---   options.songs         the song pool: list of { id, meter, title, artist,
---                         pack, bpm, stream, length }
+--   options.songs         the song pool, one record per chart: { id, group,
+--                         meter, title, artist, pack, bpm, stream, length }
+--                         (charts of one song share group; see Map.SongKey)
 --   options.powerupPool   ids of the power-ups this run can offer;
 --                         default all of version 1
 --   options.elites        true once elites are unlocked
@@ -159,9 +160,9 @@ Run.UseReroll = function(run, pn, pool)
 
 	local used = {}
 	for _, n in pairs(run.map.nodes) do
-		if n.song then used[n.song.id] = true end
+		if n.song then used[Map.SongKey(n.song)] = true end
 	end
-	for _, song in pairs(player.songOverrides) do used[song.id] = true end
+	for _, song in pairs(player.songOverrides) do used[Map.SongKey(song)] = true end
 
 	local current = Run.Song(run, pn)
 	local meter = current and current.meter or node.meter

@@ -128,6 +128,28 @@ test("no song appears twice on a map", function()
 	end
 end)
 
+test("two charts of one song never both appear on a map", function()
+	-- 30 songs, each with charts at meters 9 to 13
+	local pool = {}
+	for i = 1, 30 do
+		for meter = 9, 13 do
+			pool[#pool + 1] = {
+				id = ("Pack/Song %02d/%d"):format(i, meter), group = ("Pack/Song %02d"):format(i),
+				meter = meter, title = "Song " .. i,
+			}
+		end
+	end
+	for seed = 1, 20 do
+		local seen = {}
+		for _, node in pairs(generate(seed, "standard", { songs = pool }).nodes) do
+			if node.song then
+				ok(not seen[node.song.group], "seed " .. seed .. ": " .. node.song.group .. " twice")
+				seen[node.song.group] = true
+			end
+		end
+	end
+end)
+
 test("song meters stay in the band, which rises 1 after each boss", function()
 	for seed = 1, 40 do
 		local map = generate(seed)

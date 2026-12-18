@@ -1,0 +1,19 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: a run's song. Loaded from ../default.lua. Does nothing unless
+-- Gameplay.Prepare set up the song this screen is playing; see
+-- Scripts/Roguelike/Game/Gameplay.lua for the steps.
+-- -----------------------------------------------------------------------
+
+local session = Roguelike and Roguelike.Game and Roguelike.Game.Current
+if not (session and session.playing) then return Def.Actor{} end
+
+local Gameplay = Roguelike.Game.Gameplay
+
+return Def.Actor{
+	Name="RoguelikeSong",
+	-- the life meter exists by now
+	OnCommand=function(self) Gameplay.SongStarted(session) end,
+	LifeChangedMessageCommand=function(self, params) Gameplay.LifeChanged(session, params) end,
+	-- the song ended or was failed; backing out doesn't come here
+	OffCommand=function(self) Gameplay.SongEnded(session) end,
+}

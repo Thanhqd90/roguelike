@@ -171,18 +171,25 @@ local sorted_pool = function(pool)
 	return t
 end
 
--- A song at this meter not in used, or the nearest meter that has one
--- (lower first). Returns a copy of the pool record, or nil.
+-- Pool records are charts. Charts of one song share song.group, so a song
+-- is never offered twice in a run, whatever its charts' meters.
+Map.SongKey = function(song)
+	return song.group or song.id
+end
+
+-- A song at this meter not in used (keyed by Map.SongKey), or the nearest
+-- meter that has one (lower first). Returns a copy of the pool record, or
+-- nil.
 Map.PickSong = function(stream, pool, meter, used)
 	for d = 0, 3 do
 		for _, m in ipairs(d == 0 and { meter } or { meter - d, meter + d }) do
 			local list = {}
 			for _, song in ipairs(pool) do
-				if song.meter == m and not used[song.id] then list[#list + 1] = song end
+				if song.meter == m and not used[Map.SongKey(song)] then list[#list + 1] = song end
 			end
 			if #list > 0 then
 				local song = stream:Pick(list)
-				used[song.id] = true
+				used[Map.SongKey(song)] = true
 				local copy = {}
 				for k, v in pairs(song) do copy[k] = v end
 				return copy

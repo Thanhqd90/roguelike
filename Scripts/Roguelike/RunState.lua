@@ -1,0 +1,272 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: run state
+--
+-- A run is a plain table with no functions or metatables, so it can be
+-- saved and loaded as-is. Run-wide settings (seed, mode, lifebar, step
+-- type) sit at the top; everything that belongs to one player (life,
+-- coins, power-ups, position, random streams) sits in run.players[pn],
+-- keyed by "P1" (and "P2" later), never in shared globals.
+--
+-- Life is stored in whole units so heals never drift:
+--   Battery: 1 unit = 1 life,                         1 heart = 1 unit
+--   Gauge:   1 unit = 0.1% of the starting bar (1000), 1 heart = 100 units
+--
+-- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+
+local RunState = {}
+
+-- Bump when the saved shape changes, so old saves can be upgraded.
+RunState.Version = 1
+
+RunState.MaxPowerups = 5
+
+RunState.Modes = {
+	quick    = { stages = 4, bosses = { [4] = "boss" },               startCoins = 30 },
+	standard = { stages = 6, bosses = { [3] = "mini", [6] = "boss" }, startCoins = 0  },
+}
+
+RunState.Lifebars = {
+	battery = { start = 5,    cap = 8,    perHeart = 1   },
+	gauge   = { start = 1000, cap = 1500, perHeart = 100 },
+}
+
+RunState.StepTypes = { singles = true }
+
+-- Each player gets their own copy of these streams, all made from the run's
+-- seed. Streams for one shop or one reward are made on demand from a key,
+-- see RunState.Stream().
+RunState.StreamNames = { "map", "shop", "rewards", "events" }
+
+local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
+
+local is_stream_name = {}
+for _, name in ipairs(RunState.StreamNames) do is_stream_name[name] = true end
+
+-- -----------------------------------------------------------------------
+-- Make a new run.
+--   options.seed      whole number from 0 to 2^40-1 (see Seed.lua)
+--   options.mode      "quick" or "standard"
+--   options.lifebar   "battery" or "gauge"
+--   options.stepType  "singles" (default)
+--   options.players   list of player keys, default { "P1" }
+
+RunState.New = function(options)
+	local mode = RunState.Modes[options.mode]
+	local bar = RunState.Lifebars[options.lifebar]
+	local stepType = options.stepType or "singles"
+	assert(type(options.seed) == "number", "RunState.New: seed must be a number")
+	assert(mode, "RunState.New: unknown mode '" .. tostring(options.mode) .. "'")
+	assert(bar, "RunState.New: unknown lifebar '" .. tostring(options.lifebar) .. "'")
+	assert(RunState.StepTypes[stepType], "RunState.New: unknown step type '" .. tostring(stepType) .. "'")
+
+	local run = {
+		version = RunState.Version,
+		seed = options.seed,
+		mode = options.mode,
+		lifebar = options.lifebar,
+		stepType = stepType,
+		players = {},
+	}
+
+	for _, pn in ipairs(options.players or { "P1" }) do
+		local streams = {}
+		for _, name in ipairs(RunState.StreamNames) do
+			streams[name] = Roguelike.Random.NewState(options.seed, name)
+		end
+
+		run.players[pn] = {
+			lifebar = options.lifebar,
+			life = bar.start,
+			maxLife = bar.start,
+			coins = mode.startCoins,
+			-- list of { id = "Interest", paid = 20 }, in the order bought
+			powerups = {},
+			stage = 0,
+			bossesBeaten = 0,
+			levelUps = 0,
+			-- true from the moment a song starts until its result is in;
+			-- if a saved run is continued with this set, the song was
+			-- interrupted and costs a heart
+			songInProgress = false,
+			streams = streams,
+		}
+	end
+
+	return run
+end
+
+RunState.GetPlayer = function(run, pn)
+	local player = run.players[pn]
+	assert(player, "RunState: no player '" .. tostring(pn) .. "' in this run")
+	return player
+end
+
+-- -----------------------------------------------------------------------
+-- Life. "Hearts" are the unit power-ups use on both lifebars.
+
+local bar_of = function(player)
+	return RunState.Lifebars[player.lifebar]
+end
+
+-- Current life in hearts (can be fractional on Gauge, e.g. 7.5).
+RunState.Hearts = function(player)
+	return player.life / bar_of(player).perHeart
+end
+
+RunState.MaxHearts = function(player)
+	return player.maxLife / bar_of(player).perHeart
+end
+
+-- Heal up to max life. Returns the units actually healed.
+RunState.Heal = function(player, hearts)
+	local before = player.life
+	player.life = min(player.maxLife, player.life + floor(hearts * bar_of(player).perHeart + 0.5))
+	return player.life - before
+end
+
+-- Lose life, stopping at 0. Returns the units actually lost.
+RunState.Damage = function(player, hearts)
+	local before = player.life
+	player.life = max(0, player.life - floor(hearts * bar_of(player).perHeart + 0.5))
+	return before - player.life
+end
+
+RunState.IsDead = function(player)
+	return player.life <= 0
+end
+
+-- Grow max life by one heart and fill the new space; damage already taken
+-- stays. Used for boss level ups and Extra Life, which share one cap.
+-- Returns false if the bar is already at its cap.
+RunState.GrowMaxLife = function(player)
+	local bar = bar_of(player)
+	local grown = min(bar.cap, player.maxLife + bar.perHeart) - player.maxLife
+	if grown <= 0 then return false end
+	player.maxLife = player.maxLife + grown
+	player.life = player.life + grown
+	return true
+end
+
+-- Beating any boss levels the player up.
+RunState.LevelUp = function(player)
+	player.levelUps = player.levelUps + 1
+	return RunState.GrowMaxLife(player)
+end
+
+-- -----------------------------------------------------------------------
+-- Coins
+
+RunState.AddCoins = function(player, n)
+	assert(n >= 0 and n == floor(n), "RunState.AddCoins: expected a whole number >= 0")
+	player.coins = player.coins + n
+end
+
+-- Returns false, and spends nothing, if the player can't afford it.
+RunState.SpendCoins = function(player, n)
+	assert(n >= 0 and n == floor(n), "RunState.SpendCoins: expected a whole number >= 0")
+	if player.coins < n then return false end
+	player.coins = player.coins - n
+	return true
+end
+
+-- -----------------------------------------------------------------------
+-- Power-ups: one of each, up to 5.
+
+local find_powerup = function(player, id)
+	for i, entry in ipairs(player.powerups) do
+		if entry.id == id then return i, entry end
+	end
+end
+
+RunState.HasPowerup = function(player, id)
+	return find_powerup(player, id) ~= nil
+end
+
+-- Returns true, or false and "held" or "full".
+RunState.CanAddPowerup = function(player, id)
+	if RunState.HasPowerup(player, id) then return false, "held" end
+	if #player.powerups >= RunState.MaxPowerups then return false, "full" end
+	return true
+end
+
+-- Adds a power-up the player has already paid for (paid = 0 if free).
+-- Returns true, or false and the reason from CanAddPowerup().
+RunState.AddPowerup = function(player, id, paid)
+	local ok, reason = RunState.CanAddPowerup(player, id)
+	if not ok then return false, reason end
+	player.powerups[#player.powerups + 1] = { id = id, paid = paid or 0 }
+	return true
+end
+
+-- Removes a power-up without a refund (used up, or lost). Returns its
+-- entry, or nil if the player didn't hold it.
+RunState.RemovePowerup = function(player, id)
+	local i, entry = find_powerup(player, id)
+	if not i then return nil end
+	table.remove(player.powerups, i)
+	return entry
+end
+
+-- Selling returns half the price paid, rounded up.
+RunState.SellPrice = function(paid)
+	return ceil(paid / 2)
+end
+
+-- Sells a power-up. Returns the coins refunded, or nil if not held.
+RunState.SellPowerup = function(player, id)
+	local entry = RunState.RemovePowerup(player, id)
+	if not entry then return nil end
+	local refund = RunState.SellPrice(entry.paid)
+	RunState.AddCoins(player, refund)
+	return refund
+end
+
+-- -----------------------------------------------------------------------
+-- Interrupted songs. Pausing or quitting mid-song saves and exits; on
+-- continue the song restarts and costs 1 heart.
+
+-- Call (and save) as the song starts.
+RunState.StartSong = function(player)
+	player.songInProgress = true
+end
+
+-- Call when the song's result is in, before saving.
+RunState.FinishSong = function(player)
+	player.songInProgress = false
+end
+
+-- Call when a saved run is continued. If a song was interrupted, charges
+-- 1 heart (which can end the run) and returns true; the song then restarts
+-- and StartSong() marks it again.
+RunState.ResumeInterrupted = function(player)
+	if not player.songInProgress then return false end
+	player.songInProgress = false
+	RunState.Damage(player, 1)
+	return true
+end
+
+-- -----------------------------------------------------------------------
+-- Random streams.
+--
+-- RunState.Stream(run, "P1", "map") gives the player's map stream.
+-- RunState.Stream(run, "P1", "shop", "2-3") gives the stream for the shop
+-- at map node 2-3. Keyed streams are made from the seed the first time
+-- they're asked for and then saved with the run, so rerolling one shop
+-- never changes another shop, and two players reaching the same shop see
+-- the same stock whatever path they took.
+
+RunState.Stream = function(run, pn, name, key)
+	assert(is_stream_name[name], "RunState.Stream: unknown stream '" .. tostring(name) .. "'")
+	local streams = RunState.GetPlayer(run, pn).streams
+	local full = key and (name .. "/" .. tostring(key)) or name
+	if not streams[full] then
+		streams[full] = Roguelike.Random.NewState(run.seed, full)
+	end
+	return Roguelike.Random.Wrap(streams[full])
+end
+
+Roguelike.RunState = RunState
+return RunState

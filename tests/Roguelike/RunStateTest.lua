@@ -1,0 +1,272 @@
+local T, sandbox = ...
+local R = sandbox()
+local RunState = R.RunState
+local test, eq, ok = T.test, T.eq, T.ok
+
+local battery = function(mode)
+	local run = RunState.New({ seed = 12345, mode = mode or "standard", lifebar = "battery" })
+	return run, RunState.GetPlayer(run, "P1")
+end
+
+local gauge = function()
+	local run = RunState.New({ seed = 12345, mode = "standard", lifebar = "gauge" })
+	return run, RunState.GetPlayer(run, "P1")
+end
+
+-- -----------------------------------------------------------------------
+-- new runs
+
+test("a new Standard Battery run", function()
+	local run, p = battery()
+	eq(run.version, RunState.Version)
+	eq(run.mode, "standard")
+	eq(run.stepType, "singles")
+	eq(p.life, 5)
+	eq(p.maxLife, 5)
+	eq(p.coins, 0)
+	eq(#p.powerups, 0)
+	eq(p.songInProgress, false)
+end)
+
+test("Quick starts with 30 coins", function()
+	local _, p = battery("quick")
+	eq(p.coins, 30)
+end)
+
+test("Gauge starts at a full bar of 10 hearts", function()
+	local _, p = gauge()
+	eq(p.life, 1000)
+	eq(RunState.Hearts(p), 10)
+	eq(RunState.MaxHearts(p), 10)
+end)
+
+test("unknown settings are refused", function()
+	T.raises(function() RunState.New({ seed = 1, mode = "long", lifebar = "battery" }) end)
+	T.raises(function() RunState.New({ seed = 1, mode = "quick", lifebar = "hearts" }) end)
+	T.raises(function() RunState.New({ seed = 1, mode = "quick", lifebar = "battery", stepType = "doubles" }) end)
+	T.raises(function() RunState.New({ mode = "quick", lifebar = "battery" }) end)
+	T.raises(function() RunState.GetPlayer(RunState.New({ seed = 1, mode = "quick", lifebar = "battery" }), "P2") end)
+end)
+
+-- -----------------------------------------------------------------------
+-- life
+
+test("Battery heals cap at max and damage stops at 0", function()
+	local _, p = battery()
+	RunState.Damage(p, 2)
+	eq(p.life, 3)
+	eq(RunState.Heal(p, 5), 2, "only 2 hearts were missing")
+	eq(p.life, 5)
+	eq(RunState.Damage(p, 9), 5)
+	eq(p.life, 0)
+	ok(RunState.IsDead(p))
+end)
+
+test("Gauge hearts are 10% of the starting bar", function()
+	local _, p = gauge()
+	RunState.Damage(p, 2.5)
+	eq(p.life, 750)
+	eq(RunState.Hearts(p), 7.5)
+	RunState.Heal(p, 1)
+	eq(p.life, 850)
+	ok(not RunState.IsDead(p))
+end)
+
+test("level up: 3 of 5 hearts becomes 4 of 6", function()
+	local _, p = battery()
+	RunState.Damage(p, 2)
+	ok(RunState.LevelUp(p))
+	eq(p.life, 4)
+	eq(p.maxLife, 6)
+	eq(p.levelUps, 1)
+end)
+
+test("Battery max life caps at 8", function()
+	local _, p = battery()
+	for _ = 1, 3 do ok(RunState.GrowMaxLife(p)) end
+	eq(p.maxLife, 8)
+	ok(not RunState.LevelUp(p), "a 4th level up has no room")
+	eq(p.maxLife, 8)
+	eq(p.life, 8)
+end)
+
+test("Gauge grows by 10% per level up, up to 150%", function()
+	local _, p = gauge()
+	RunState.Damage(p, 3)
+	ok(RunState.LevelUp(p))
+	eq(p.maxLife, 1100)
+	eq(p.life, 800, "the new part arrives full, old damage stays")
+	for _ = 1, 4 do RunState.GrowMaxLife(p) end
+	eq(p.maxLife, 1500)
+	ok(not RunState.GrowMaxLife(p))
+end)
+
+-- -----------------------------------------------------------------------
+-- coins and power-ups
+
+test("spending more than you have spends nothing", function()
+	local _, p = battery("quick")
+	ok(not RunState.SpendCoins(p, 31))
+	eq(p.coins, 30)
+	ok(RunState.SpendCoins(p, 30))
+	eq(p.coins, 0)
+	T.raises(function() RunState.AddCoins(p, 1.5) end)
+	T.raises(function() RunState.AddCoins(p, -1) end)
+end)
+
+test("one of each power-up, 5 slots", function()
+	local _, p = battery()
+	ok(RunState.AddPowerup(p, "Interest", 20))
+	local added, reason = RunState.AddPowerup(p, "Interest", 20)
+	eq(added, false)
+	eq(reason, "held")
+	for _, id in ipairs({ "Vampire", "Scout", "Reroll", "Phoenix" }) do
+		ok(RunState.AddPowerup(p, id, 45))
+	end
+	eq(#p.powerups, 5)
+	added, reason = RunState.AddPowerup(p, "Blindfold", 45)
+	eq(added, false)
+	eq(reason, "full")
+	ok(RunState.HasPowerup(p, "Scout"))
+	ok(not RunState.HasPowerup(p, "Blindfold"))
+end)
+
+test("selling returns half the price paid, rounded up", function()
+	eq(RunState.SellPrice(20), 10)
+	eq(RunState.SellPrice(45), 23)
+	eq(RunState.SellPrice(0), 0)
+
+	local _, p = battery()
+	RunState.AddPowerup(p, "Vampire", 45)
+	RunState.AddPowerup(p, "Scout", 52)
+	eq(RunState.SellPowerup(p, "Vampire"), 23)
+	eq(p.coins, 23)
+	eq(RunState.SellPowerup(p, "Vampire"), nil, "can't sell it twice")
+	eq(#p.powerups, 1)
+	eq(p.powerups[1].id, "Scout")
+end)
+
+test("removing a used-up power-up gives no refund", function()
+	local _, p = battery()
+	RunState.AddPowerup(p, "Phoenix", 80)
+	eq(RunState.RemovePowerup(p, "Phoenix").paid, 80)
+	eq(p.coins, 0)
+	eq(RunState.RemovePowerup(p, "Phoenix"), nil)
+end)
+
+-- -----------------------------------------------------------------------
+-- interrupted songs
+
+test("an interrupted song costs 1 heart on continue", function()
+	local _, p = battery()
+	RunState.StartSong(p)
+	ok(RunState.ResumeInterrupted(p))
+	eq(p.life, 4)
+	eq(p.songInProgress, false)
+	ok(not RunState.ResumeInterrupted(p), "continuing again costs nothing more")
+	eq(p.life, 4)
+end)
+
+test("a finished song costs nothing on continue", function()
+	local _, p = battery()
+	RunState.StartSong(p)
+	RunState.FinishSong(p)
+	ok(not RunState.ResumeInterrupted(p))
+	eq(p.life, 5)
+end)
+
+test("an interrupted song at 1 heart ends the run", function()
+	local _, p = battery()
+	RunState.Damage(p, 4)
+	RunState.StartSong(p)
+	RunState.ResumeInterrupted(p)
+	ok(RunState.IsDead(p))
+end)
+
+-- -----------------------------------------------------------------------
+-- streams
+
+test("every player gets the same streams from one seed", function()
+	local run = RunState.New({ seed = 999, mode = "standard", lifebar = "battery", players = { "P1", "P2" } })
+	for _, name in ipairs(RunState.StreamNames) do
+		eq(RunState.Stream(run, "P1", name):Int(1, 1e9), RunState.Stream(run, "P2", name):Int(1, 1e9), name)
+	end
+end)
+
+test("players' streams are separate", function()
+	local run = RunState.New({ seed = 999, mode = "standard", lifebar = "battery", players = { "P1", "P2" } })
+	local p1 = RunState.Stream(run, "P1", "map")
+	for _ = 1, 5 do p1:Next() end
+	local fresh = RunState.New({ seed = 999, mode = "standard", lifebar = "battery" })
+	eq(RunState.Stream(run, "P2", "map"):Int(1, 1e9), RunState.Stream(fresh, "P1", "map"):Int(1, 1e9))
+end)
+
+test("rerolling one shop doesn't change another", function()
+	local a = RunState.New({ seed = 31337, mode = "standard", lifebar = "battery" })
+	local b = RunState.New({ seed = 31337, mode = "standard", lifebar = "battery" })
+	local first = RunState.Stream(a, "P1", "shop", "1-2")
+	for _ = 1, 10 do first:Next() end  -- lots of rerolls in shop 1-2
+	eq(RunState.Stream(a, "P1", "shop", "2-1"):Int(1, 1e9), RunState.Stream(b, "P1", "shop", "2-1"):Int(1, 1e9))
+end)
+
+test("a keyed stream picks up where it left off", function()
+	local run = RunState.New({ seed = 5, mode = "quick", lifebar = "battery" })
+	local fresh = RunState.New({ seed = 5, mode = "quick", lifebar = "battery" })
+	RunState.Stream(run, "P1", "shop", "1-2"):Next()
+	local second = RunState.Stream(run, "P1", "shop", "1-2"):Next()
+	local s = RunState.Stream(fresh, "P1", "shop", "1-2")
+	s:Next()
+	eq(second, s:Next())
+end)
+
+test("unknown stream names are refused", function()
+	local run = RunState.New({ seed = 5, mode = "quick", lifebar = "battery" })
+	T.raises(function() RunState.Stream(run, "P1", "songs") end)
+end)
+
+-- -----------------------------------------------------------------------
+-- saving
+
+-- A run must be plain data: no functions, metatables or shared tables, so
+-- it can be written to JSON and read back.
+local function check_plain(v, seen, path)
+	local t = type(v)
+	if t == "string" or t == "boolean" then return end
+	if t == "number" then
+		ok(v == v and v ~= math.huge and v ~= -math.huge, path .. " is not a finite number")
+		return
+	end
+	ok(t == "table", path .. " is a " .. t)
+	ok(getmetatable(v) == nil, path .. " has a metatable")
+	ok(not seen[v], path .. " is shared or cyclic")
+	seen[v] = true
+	for k, x in pairs(v) do
+		ok(type(k) == "string" or type(k) == "number", path .. " has a " .. type(k) .. " key")
+		check_plain(x, seen, path .. "." .. tostring(k))
+	end
+end
+
+test("a run in progress is plain data", function()
+	local run, p = battery()
+	RunState.AddPowerup(p, "Interest", 20)
+	RunState.Stream(run, "P1", "shop", "1-2"):Next()
+	RunState.StartSong(p)
+	check_plain(run, {}, "run")
+end)
+
+test("a deep copy of a saved run plays on identically", function()
+	local deep = function(v)
+		local function c(x)
+			if type(x) ~= "table" then return x end
+			local t = {}
+			for k, y in pairs(x) do t[k] = c(y) end
+			return t
+		end
+		return c(v)
+	end
+	local run = battery()
+	RunState.Stream(run, "P1", "map"):Next()
+	local loaded = deep(run)
+	T.same(loaded, run)
+	eq(RunState.Stream(loaded, "P1", "map"):Next(), RunState.Stream(run, "P1", "map"):Next())
+end)

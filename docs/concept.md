@@ -146,7 +146,7 @@ What that means here:
 
 ### The map
 
-Each stretch between bosses is a branching map with 2 or 3 paths. Every song node shows its title, BPM, meter and stream measures, so players can plan their path and speed mod.
+Each stretch between bosses is a branching map with 2 or 3 paths. Song columns alternate with shop and rest-stop columns, so every path plays exactly one song per stage and each boss lands on its stage.
 
 | Node | What happens |
 | --- | --- |
@@ -158,6 +158,8 @@ Each stretch between bosses is a branching map with 2 or 3 paths. Every song nod
 | Boss | Mini boss or boss, depending on the mode; see Bosses |
 
 Every path to a boss has at least one shop, and every path to a big boss also has a rest stop, so a bad map alone can’t end a run.
+
+**What the map shows:** paths, node types, meters, and each boss with its twist are always shown for the whole stretch, so players can plan a route, as in Slay the Spire. Song details (title, BPM, stream measures and length) show for the next 2 columns, enough to pick a speed mod for the songs on offer; Scout extends that to 4 columns and reveals elite modifiers. Nodes already passed keep their details.
 
 **Second Wind:** when a player reaches the last stretch before a boss at 1 heart (or under 20% on Gauge), the next node offers Second Wind: heal 2 hearts, or skip it for 50 coins. Desperate players get a lifeline, and confident ones get paid for refusing it.
 
@@ -330,7 +332,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Combo Bank | Scoring | Rare | Your combo carries into the next song |
 | Plate Upgrade | Scoring | Rare | Plate counts one tier higher, up to Full Excellent Combo |
 | Reroll | Selection | Common | Once: swap the next song for another at the same meter |
-| Scout | Selection | Uncommon | See 2 extra rows of the map, including elite modifiers |
+| Scout | Selection | Uncommon | See song details 2 more columns ahead, including elite modifiers |
 | Comfort Pick | Selection | Uncommon | Once: play any song from your past runs at this meter |
 | Boss Bane | Selection | Rare | Removes the next boss’s twist |
 | Glass Cannon | Risky | Rare | Max lives halved; all payouts ×1.5 |
@@ -478,7 +480,7 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 - **Run summary:** the run ends on a screen with the seed, mode, build, total currency and what ended it, plus a song-by-song list of score, plate, hearts lost and currency earned. It’s ready to screenshot and share, and it’s saved to run history.
 - **Daily seed:** a shared map and song list each day from the default pool, so friends can compare runs or race with Sync Start.
 - **First run:** a fixed-seed tutorial run that introduces lives, the shop and one boss.
-- **Shop timer:** the shop closes after 60 seconds by default (30, 60, 90 seconds or off in options). A visible countdown keeps runs moving; when time runs out, the shop closes and nothing is bought automatically. Map and reward screens use the same timer.
+- **Shop timer:** the shop closes after 60 seconds by default (30, 60, 90 seconds or off in options). A visible countdown keeps runs moving; when time runs out, the shop closes and nothing is bought automatically. Map and reward screens use the same timer; when the map’s runs out, it takes the highlighted path.
 - **Break Time:** a shop item that buys a 60-second break before the next song, for 15 currency, up to 3 minutes at once. The break screen shows a countdown and the next song’s BPM and meter, and players can skip it at any time. Rest stops still give a free break.
 - **Song results:** after every song, Simply Love’s usual evaluation screen (score, judgment counts, timing graph) adds a run panel: the currency earned (score payout × plate × bonuses, shown step by step), hearts lost and healed, power-ups that fired, and boss attacks blocked. Up continues to the map, and the screen moves on by itself after 15 seconds so it never stalls a run.
 

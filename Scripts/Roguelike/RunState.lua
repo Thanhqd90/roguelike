@@ -56,6 +56,9 @@ for _, name in ipairs(RunState.StreamNames) do is_stream_name[name] = true end
 --   options.stepType  "singles" (default)
 --   options.songListVersion  version of the starter song list the run
 --                     draws from, 1 to 999
+--   options.bandFloor, options.bandCeiling
+--                     the difficulty band the player picked, e.g. 9 and 11;
+--                     default 9 to 11
 --   options.players   list of player keys, default { "P1" }
 
 RunState.New = function(options)
@@ -66,6 +69,9 @@ RunState.New = function(options)
 	assert(mode, "RunState.New: unknown mode '" .. tostring(options.mode) .. "'")
 	assert(bar, "RunState.New: unknown lifebar '" .. tostring(options.lifebar) .. "'")
 	assert(RunState.StepTypes[stepType], "RunState.New: unknown step type '" .. tostring(stepType) .. "'")
+	local bf, bc = options.bandFloor or 9, options.bandCeiling or 11
+	assert(bf == floor(bf) and bc == floor(bc) and bf >= 1 and bf <= bc,
+		"RunState.New: the band must be whole meters with floor <= ceiling")
 	local slv = options.songListVersion
 	assert(type(slv) == "number" and slv == floor(slv) and slv >= 1 and slv <= 999,
 		"RunState.New: songListVersion must be a whole number from 1 to 999")
@@ -77,6 +83,8 @@ RunState.New = function(options)
 		lifebar = options.lifebar,
 		stepType = stepType,
 		songListVersion = slv,
+		-- the band at the start; it rises by 1 after each boss, see Band()
+		band = { floor = bf, ceiling = bc },
 		players = {},
 	}
 
@@ -101,6 +109,31 @@ RunState.New = function(options)
 			-- interrupted and costs a heart
 			songInProgress = false,
 			streams = streams,
+			-- map node the player is on; nil before the first choice
+			position = nil,
+			-- per-song choices made before a song, e.g. { DifficultyDial = "up" }
+			armed = {},
+			-- list of { id = "Hidden", songsLeft = 3 } or { id = ..., untilBoss = true }
+			curses = {},
+			-- one entry per song played, for the results and summary screens
+			history = {},
+			coinsEarned = 0,
+			-- the shop the player is in, see Shop.lua
+			shop = nil,
+			-- rewards waiting to be taken, see Rewards.lua
+			rewards = {},
+			-- songs swapped by Reroll: { [node id] = song }
+			songOverrides = {},
+			-- nil while the run goes on, then "won" or "lost"
+			outcome = nil,
+			-- rare odds: +3 points per shop without a rare; an elite win
+			-- lifts the next shop's rare odds to 20%
+			rarePity = 0,
+			eliteRareBoost = false,
+			-- seconds of Break Time bought, up to 180
+			breakSeconds = 0,
+			-- life units Glass Cannon took away, given back if it's sold
+			glassCannonUnits = 0,
 		}
 	end
 
@@ -268,6 +301,72 @@ RunState.ResumeInterrupted = function(player)
 	player.songInProgress = false
 	RunState.Damage(player, 1)
 	return true
+end
+
+-- -----------------------------------------------------------------------
+-- Band and pressure, both of which step up after each boss.
+
+-- The player's current band: the starting band plus 1 per boss beaten.
+RunState.Band = function(run, player)
+	return run.band.floor + player.bossesBeaten, run.band.ceiling + player.bossesBeaten
+end
+
+-- Gauge pressure after n bosses (Endless keeps going: +0.25x drain and
+-- 5 points less refill per boss, down to 0%).
+--   level:   1, 2, 3... (shown as I, II, III)
+--   drain:   multiplier on misses
+--   refill:  in-song refill, as a percentage of normal
+RunState.GaugePressure = function(player)
+	local n = player.bossesBeaten
+	if n == 0 then return { level = 1, drain = 1, refill = 25 } end
+	if n == 1 then return { level = 2, drain = 1.25, refill = 15 } end
+	return { level = n + 1, drain = 1.5 + 0.25 * (n - 2), refill = max(0, 10 - 5 * (n - 2)) }
+end
+
+-- -----------------------------------------------------------------------
+-- Curses. Each lasts a number of songs or until the next boss, and can be
+-- removed at a shop.
+
+RunState.HasCurse = function(player, id)
+	for _, c in ipairs(player.curses) do
+		if c.id == id then return true end
+	end
+	return false
+end
+
+-- duration: a number of songs, or "boss" for until the next boss. Taking a
+-- curse already held restarts its duration.
+RunState.AddCurse = function(player, id, duration)
+	RunState.RemoveCurse(player, id)
+	local c = { id = id }
+	if duration == "boss" then c.untilBoss = true else c.songsLeft = duration end
+	player.curses[#player.curses + 1] = c
+end
+
+RunState.RemoveCurse = function(player, id)
+	for i, c in ipairs(player.curses) do
+		if c.id == id then
+			table.remove(player.curses, i)
+			return true
+		end
+	end
+	return false
+end
+
+-- After every song: counted curses lose a song; after a boss, curses that
+-- last until the boss end too. Returns the ids that ended.
+RunState.TickCurses = function(player, wasBoss)
+	local ended, kept = {}, {}
+	for _, c in ipairs(player.curses) do
+		if c.songsLeft then c.songsLeft = c.songsLeft - 1 end
+		if (c.songsLeft and c.songsLeft <= 0) or (c.untilBoss and wasBoss) then
+			ended[#ended + 1] = c.id
+		else
+			kept[#kept + 1] = c
+		end
+	end
+	player.curses = kept
+	return ended
 end
 
 -- -----------------------------------------------------------------------

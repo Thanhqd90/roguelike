@@ -15,8 +15,14 @@
 local here = (arg and arg[0] or ""):match("^(.-)[^/\\]*$")
 local root = here .. "../"
 
-local MODULES = { "Random", "Seed", "RunState", "Payout" }
-local TEST_FILES = { "RandomTest", "SeedTest", "RunStateTest", "PayoutTest" }
+local MODULES = {
+	"Random", "Seed", "RunState", "Payout", "Powerups",
+	"Shop", "Rewards", "Map", "Run", "Save",
+}
+local TEST_FILES = {
+	"RandomTest", "SeedTest", "RunStateTest", "PayoutTest", "PowerupsTest",
+	"ShopTest", "RewardsTest", "MapTest", "RunTest", "SaveTest",
+}
 
 -- -----------------------------------------------------------------------
 -- sandbox
@@ -82,6 +88,22 @@ T.near = function(actual, expected, tolerance, msg)
 	if math.abs(actual - expected) > tolerance then
 		error((msg and msg .. ": " or "") .. "expected " .. expected .. " +/- " .. tolerance .. ", got " .. actual, 2)
 	end
+end
+
+-- A song pool for tests: 12 songs at each meter from 6 to 16.
+T.songPool = function()
+	local pool = {}
+	for meter = 6, 16 do
+		for i = 1, 12 do
+			pool[#pool + 1] = {
+				id = string.format("Test Pack/Song %02d-%02d/Hard", meter, i),
+				title = string.format("Song %d-%d", meter, i),
+				artist = "Tester", pack = "Test Pack",
+				meter = meter, bpm = 150, stream = 20, length = 110,
+			}
+		end
+	end
+	return pool
 end
 
 T.raises = function(fn, msg)

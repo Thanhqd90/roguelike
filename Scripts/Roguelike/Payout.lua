@@ -119,7 +119,7 @@ end
 --   input.multipliers   optional: list of power-up multipliers, e.g. { 1.5 }
 --
 -- Returns a table with every step, for the results screen:
---   base, plateMultiplier, bonusPercent, powerupMultiplier,
+--   base, afterPlate, afterBonuses, plateMultiplier, bonusPercent, powerupMultiplier,
 --   powerupCapped, uncapped (before the 4x cap, not rounded), cap,
 --   capped, coins
 
@@ -162,6 +162,9 @@ Payout.Calculate = function(input)
 
 	return {
 		base = base,
+		-- running totals after steps 2 and 3, rounded down, for display
+		afterPlate = floor(base * plate_m / 100),
+		afterBonuses = floor(base * plate_m * (100 + bonus) / 10000),
 		plateMultiplier = plate_m / 100,
 		bonusPercent = bonus,
 		powerupMultiplier = pm_num / pm_den,

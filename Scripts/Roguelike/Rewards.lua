@@ -1,0 +1,121 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: rewards
+--
+-- A reward offers 3 power-ups plus a skip, which pays 10 coins. What it
+-- draws from depends on where it came from:
+--   elite      uncommon or better (25% rare per choice)
+--   miniboss   uncommon
+--   boss       rare
+--   blindfold  rare (clearing a song with Blindfold armed)
+-- If a rarity runs out (the player holds them all, or they're locked), the
+-- choices fall back to the next rarity down.
+--
+-- Each reward draws from its own stream, keyed by where it came from, and
+-- rewards waiting to be taken are saved in player.rewards.
+--
+-- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+
+local Rewards = {}
+
+Rewards.Choices = 3
+Rewards.EliteRareChance = 0.25
+
+local FALLBACK = {
+	rare = { "rare", "uncommon", "common" },
+	uncommon = { "uncommon", "rare", "common" },
+	common = { "common", "uncommon", "rare" },
+}
+
+local rarity_for = function(kind, stream)
+	if kind == "elite" then
+		return stream:Chance(Rewards.EliteRareChance) and "rare" or "uncommon"
+	elseif kind == "miniboss" then
+		return "uncommon"
+	elseif kind == "boss" or kind == "blindfold" then
+		return "rare"
+	elseif kind == "start" then
+		return "common"
+	end
+	error("Rewards: unknown reward kind '" .. tostring(kind) .. "'")
+end
+
+-- Power-ups of a rarity the player could take, not already chosen.
+local candidates = function(run, player, rarity, chosen)
+	local list = {}
+	for _, id in ipairs(run.powerupPool) do
+		if Roguelike.Powerups.Get(id).rarity == rarity and not chosen[id]
+		and not Roguelike.RunState.HasPowerup(player, id) then
+			list[#list + 1] = id
+		end
+	end
+	return list
+end
+
+-- Draw n power-ups for a reward. key makes the draw independent of every
+-- other reward, e.g. the map node's id.
+Rewards.Draw = function(run, pn, kind, key, n)
+	local player = Roguelike.RunState.GetPlayer(run, pn)
+	local stream = Roguelike.RunState.Stream(run, pn, "rewards", kind .. "/" .. key)
+	local chosen, out = {}, {}
+	for _ = 1, n do
+		for _, rarity in ipairs(FALLBACK[rarity_for(kind, stream)]) do
+			local list = candidates(run, player, rarity, chosen)
+			if #list > 0 then
+				local id = stream:Pick(list)
+				chosen[id] = true
+				out[#out + 1] = id
+				break
+			end
+		end
+	end
+	return out
+end
+
+-- Rewards wait in a queue in player.rewards, so two at once (an elite
+-- cleared with Blindfold armed) are offered one after the other.
+
+-- Queue a reward. Queuing the same kind and key twice does nothing.
+-- Returns the queued reward: { id, kind, choices = { power-up ids } }.
+Rewards.Offer = function(run, pn, kind, key)
+	local player = Roguelike.RunState.GetPlayer(run, pn)
+	local id = kind .. "/" .. key
+	for _, r in ipairs(player.rewards) do
+		if r.id == id then return r end
+	end
+	local reward = { id = id, kind = kind, choices = Rewards.Draw(run, pn, kind, key, Rewards.Choices) }
+	player.rewards[#player.rewards + 1] = reward
+	return reward
+end
+
+-- The reward to show now, or nil.
+Rewards.Current = function(player)
+	return player.rewards[1]
+end
+
+-- Take choice i of the current reward. Returns true, or false and "held"
+-- or "full"; when it's "full" the player sells one first (Powerups.Sell)
+-- and takes it again.
+Rewards.Take = function(run, pn, i)
+	local player = Roguelike.RunState.GetPlayer(run, pn)
+	local reward = assert(Rewards.Current(player), "Rewards.Take: no reward is open")
+	local id = reward.choices[i]
+	assert(id, "Rewards.Take: no choice " .. tostring(i))
+	local ok, reason = Roguelike.Powerups.Gain(player, id, 0)
+	if not ok then return false, reason end
+	table.remove(player.rewards, 1)
+	return true
+end
+
+-- Skip the current reward for 10 coins.
+Rewards.Skip = function(run, pn)
+	local player = Roguelike.RunState.GetPlayer(run, pn)
+	assert(Rewards.Current(player), "Rewards.Skip: no reward is open")
+	table.remove(player.rewards, 1)
+	Roguelike.RunState.AddCoins(player, Roguelike.Payout.SkipReward)
+end
+
+Roguelike.Rewards = Rewards
+return Rewards

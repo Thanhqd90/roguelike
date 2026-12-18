@@ -1,0 +1,6 @@
+{
+  "Lua.runtime.version": "Lua 5.1",
+  "Lua.diagnostics.disable": ["undefined-global", "lowercase-global"],
+  "Lua.workspace.checkThirdParty": false,
+  "files.eol": "\n"
+}

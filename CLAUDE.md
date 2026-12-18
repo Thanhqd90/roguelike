@@ -12,7 +12,7 @@ A roguelike run mode added to the Simply Love theme for ITGmania. The full desig
 
 - Keep the roguelike's run logic (run state, seeded random streams, map generation, shop, payout math, save/load) in plain Lua that doesn't call the engine, so it can be tested outside ITGmania. Put it under `Scripts/Roguelike/`.
 - Screens and engine calls are a thin layer on top of that logic.
-- Write tests for the plain-Lua logic and run them with a standalone Lua interpreter before asking me to test in the game.
+- Write tests for the plain-Lua logic and run them with a standalone Lua interpreter before asking me to test in the game. Tests live in `tests/Roguelike/` (outside `Scripts/`, so ITGmania never loads them); run them with `lua5.1 tests/run.lua` (Lua 5.1.5 is installed at `%LOCALAPPDATA%\Programs\Lua51`). Add new modules and test files to the lists at the top of `tests/run.lua`.
 - Change as little of Simply Love's existing code as possible, so upstream updates merge cleanly. Prefer new files over edits to existing ones, and keep any needed edits small and commented with `-- Roguelike:`.
 - Follow Simply Love's existing code style and file layout.
 

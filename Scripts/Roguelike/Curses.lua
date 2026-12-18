@@ -22,7 +22,7 @@ Curses.List = {
 	{ id = "Hidden",    name = "Hidden",     duration = 3,      text = "Hidden for the next 3 songs." },
 	{ id = "Drunk",     name = "Drunk",      duration = 2,      text = "Drunk for the next 2 songs." },
 	{ id = "Shuffle",   name = "Shuffle",    duration = "boss", text = "Shuffle until the next boss." },
-	{ id = "TightBelt", name = "Tight Belt", duration = "boss", text = "Max hearts -1 until the next boss." },
+	{ id = "TightBelt", name = "Tight Belt", duration = "boss", text = "Max hearts -2 until the next boss." },
 }
 
 Curses.ById = {}
@@ -36,11 +36,12 @@ end
 
 local min, max = math.min, math.max
 
--- Tight Belt takes a heart of max life, never the last one; what it took
+-- Tight Belt takes 2 hearts of max life, never the last one; what it took
 -- comes back, empty, when it ends.
 local tighten = function(player)
-	local per = Roguelike.RunState.Lifebars[player.lifebar].perHeart
-	local take = min(per, max(0, player.maxLife - per))
+	local RunState = Roguelike.RunState
+	local per = RunState.Lifebars[player.lifebar].perHeart
+	local take = min(RunState.HeartAmounts.tightBelt * per, max(0, player.maxLife - per))
 	player.tightBeltUnits = take
 	player.maxLife = player.maxLife - take
 	player.life = min(player.life, player.maxLife)

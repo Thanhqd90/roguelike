@@ -153,7 +153,7 @@ Each stretch between bosses is a branching map with 2 or 3 paths. Song columns a
 | Song      | A chart from the band; clear it to earn currency                                       |
 | Elite     | Band +1 or a forced modifier; guaranteed uncommon or rare power-up                     |
 | Shop      | 2 power-ups, healing and Break Time, with a reroll that costs more each time; see Shop |
-| Rest stop | Heal 2 lives or upgrade one power-up, and catch your breath                            |
+| Rest stop | Heal 4 hearts or upgrade one power-up, and catch your breath                            |
 | Mystery   | A deal, a curse, or a free reward                                                      |
 | Boss      | Mini boss or boss, depending on the mode; see Bosses                                   |
 
@@ -161,7 +161,7 @@ Every path to a boss has at least one shop, and every path to a big boss also ha
 
 **What the map shows:** paths, node types, meters, and each boss with its twist are always shown for the whole stretch, so players can plan a route, as in Slay the Spire. Song details (title, BPM, stream measures and length) show for the next 2 columns, enough to pick a speed mod for the songs on offer; Scout extends that to 4 columns and reveals elite modifiers. Nodes already passed keep their details.
 
-**Second Wind:** when a player reaches the last stretch before a boss at 1 heart (or under 20% on Gauge), the next node offers Second Wind: heal 2 hearts, or skip it for 50 coins. Desperate players get a lifeline, and confident ones get paid for refusing it.
+**Second Wind:** when a player reaches the last stretch before a boss at 2 hearts or fewer (or under 20% on Gauge), the next node offers Second Wind: heal 4 hearts, or skip it for 50 coins. Desperate players get a lifeline, and confident ones get paid for refusing it.
 
 ### Lifebar types
 
@@ -169,12 +169,12 @@ Players choose a lifebar before the run, and it shapes how the run feels. Either
 
 | Lifebar | How it works                                                                                                                                                                                                                                          | Feels like                                                                      |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Battery | 5 lives (max 8). A miss or a dropped hold or roll costs 1 life; nothing else drains it                                                                                                                                                                | DDR’s LIFE4: every miss counts, sloppy timing doesn’t                           |
+| Battery | 10 lives (max 15). A Miss, a Decent, a hit mine, or a dropped hold or roll costs 1 life; nothing else drains it |
 | Gauge   | The normal ITG meter, carried over exactly between songs with no recovery. During a song it drains as usual but refills at a quarter of the normal rate, so lost life is hard to win back; only rest stops, the shop and healing power-ups restore it | Classic ITG survival: forgiving of a few misses, punishing on long bad sections |
 
-- **One currency for healing:** power-ups heal in “hearts.” One heart is 1 battery life or 10% of the gauge, so every power-up works with both bars.
+- **One currency for healing:** power-ups heal in “hearts.” One heart is 1 battery life or 5% of the gauge, so every power-up works with both bars.
 - **Payout:** Battery runs pay 10% more, since one bad section can end them.
-- **Shared rules:** mines break combo on both bars. Decents only drain the gauge, but they lower score and plate on both. Way Offs are off in every run, so those hits count as misses.
+- **Shared rules:** mines break combo on both bars. A Decent costs a heart on Battery and takes 2% of the gauge, and lowers score and plate on both. Way Offs are off in every run, so those hits count as misses.
 
 #### Gauge pressure
 
@@ -189,7 +189,7 @@ On Gauge, each boss you pass makes misses drain more and good hits refill less, 
 
 - **Shown on screen:** the lifebar carries a small pressure level (I, II, III), and the map announces the step up after each boss, so the change is never a surprise.
 - **Healing keeps its value:** hearts from rest stops, the shop and power-ups restore the same amount at every stage, so late heals matter more.
-- **Battery is unchanged:** a miss always costs one heart.
+- **Battery is unchanged:** a Miss, Decent, hit mine or dropped hold always costs one heart.
 
 #### Level ups
 
@@ -197,10 +197,10 @@ Beating any boss, mini bosses included, levels the player up: max life grows, th
 
 | Lifebar | Each level up                                    | Cap                      |
 | ------- | ------------------------------------------------ | ------------------------ |
-| Battery | +1 max heart, and that heart is filled           | 8 hearts                 |
+| Battery | +2 max hearts, and those hearts are filled   | 15 hearts                |
 | Gauge   | The bar grows by 10%, and the new part is filled | 150% of the starting bar |
 
-- **Example:** at 3 of 5 hearts, beating a mini boss gives 4 of 6. The 2 missing hearts still need healing.
+- **Example:** at 7 of 10 hearts, beating a mini boss gives 9 of 12. The 3 missing hearts still need healing.
 - **When it happens:** Standard levels up once before the final boss, at the stage 3 mini boss; Long levels up three times; Endless after every boss until the cap.
 - **Shown clearly:** the results screen after a boss shows the bar growing, with the new space lighting up and the old damage still dark.
 - **Extra Life overlap:** Extra Life does the same thing as a level up, so it counts toward the same cap.
@@ -286,7 +286,7 @@ A simulation of 3,000 Standard runs per player type, counting coins earned befor
 The shop shows little, so every reroll is a real decision, as in Balatro, where a shop offers about 2 joker slots and each reroll costs more than the last.
 
 - **2 power-up slots.** With 16 power-ups in version 1, showing 3 at a time would reveal most of the pool in a few visits and leave nothing to reroll for.
-- **Services:** Heal 1 heart and Break Time are always there. Remove curse appears only while the player holds a curse.
+- **Services:** Heal 2 hearts and Break Time are always there. Remove curse appears only while the player holds a curse.
 - **Reroll:** costs 10, then 15, then 20 within the same shop, and resets at the next shop. It replaces only the 2 power-ups, never shows an item already offered in that shop, and draws from the shop’s own random stream so seeds stay fair.
 - **Later:** an unlockable upgrade can add a third power-up slot, like Balatro’s Overstock voucher.
 - **Prices:** common 20, uncommon 45, rare 80, Heal 25, Break Time 15, all rising 15% after each boss.
@@ -309,13 +309,13 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 
 | Power-up        | Type      | Rarity   | Effect                                                         |
 | --------------- | --------- | -------- | -------------------------------------------------------------- |
-| Extra Life      | Survival  | Common   | +1 max life and heal 1                                         |
-| Full Combo Heal | Survival  | Common   | Heal 1 life on a full combo                                    |
+| Extra Life      | Survival  | Common   | +2 max hearts and heal 2                                       |
+| Full Combo Heal | Survival  | Common   | Heal 2 hearts on a full combo                                  |
 | Shield          | Survival  | Uncommon | The first miss in each song costs no life                      |
-| Vampire         | Survival  | Uncommon | Every 100 combo heals 1 life, up to 2 per song                 |
-| Overheal        | Survival  | Uncommon | Heals can go 2 past max life; extra lives fade after each song |
-| Last Stand      | Survival  | Uncommon | At 1 life, every 50 Fantastics heal 1                          |
-| Phoenix         | Survival  | Rare     | Once: a run-ending fail replays the song at 2 lives            |
+| Vampire         | Survival  | Uncommon | Every 100 combo heals 2 hearts, up to 4 per song               |
+| Overheal        | Survival  | Uncommon | Heals can go 4 past max life; extra lives fade after each song |
+| Last Stand      | Survival  | Uncommon | At 2 hearts or fewer, every 50 Fantastics heal 2               |
+| Phoenix         | Survival  | Rare     | Once: a run-ending fail replays the song at 4 hearts           |
 | Window Widener  | Judgment  | Uncommon | Timing windows 1.5× for one song; plate capped at Full Combo   |
 | Steady Hands    | Judgment  | Uncommon | Only misses break your combo                                   |
 | Precision Lens  | Judgment  | Rare     | Tighter windows; Fantastics pay 50% more                       |
@@ -327,7 +327,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Hold Steady     | Chart     | Uncommon | Dropped holds and rolls cost no life                           |
 | Autoplay Burst  | Chart     | Rare     | Once: autoplays the densest 2 seconds of a song                |
 | Interest        | Scoring   | Common   | +1 currency per 10 saved after each song, up to 5              |
-| Clutch Bonus    | Scoring   | Uncommon | Clearing at 1 life pays ×2                                     |
+| Clutch Bonus    | Scoring   | Uncommon | Clearing at 2 hearts or fewer pays ×2                          |
 | Grade Insurance | Scoring   | Uncommon | Once: score payout can’t fall below the 95% tier               |
 | Streak Fever    | Scoring   | Uncommon | Ending a song at 300+ combo pays ×1.5                          |
 | Combo Bank      | Scoring   | Rare     | Your combo carries into the next song                          |
@@ -336,14 +336,14 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Scout           | Selection | Uncommon | See song details 2 more columns ahead, including elite modifiers |
 | Comfort Pick    | Selection | Uncommon | Once: play any song from your past runs at this meter          |
 | Boss Bane       | Selection | Rare     | Removes the next boss’s twist                                  |
-| Glass Cannon    | Risky     | Rare     | Max lives halved; all payouts ×1.5                             |
+| Glass Cannon    | Risky     | Rare     | Max hearts halved; all payouts ×1.5                            |
 | Speed Demon     | Risky     | Uncommon | Song rate 1.2×; payouts ×1.75                                  |
 | Blindfold       | Risky     | Uncommon | Hidden + Sudden for one song; a clear grants a rare power-up   |
 | All In          | Risky     | Uncommon | Bet up to half your currency on 98%+ in the next song          |
-| Turn Charm      | Risky     | Common   | Random Turn mod each song; +1 max life                         |
+| Turn Charm      | Risky     | Common   | Random Turn mod each song; +2 max hearts                       |
 | Charged Up      | Combat    | Common   | Counter meter starts full in boss fights                       |
 | Stun            | Combat    | Uncommon | Once: the boss skips its next attack                           |
-| Lightning Rod   | Combat    | Rare     | Each blocked attack heals 1 heart                              |
+| Lightning Rod   | Combat    | Rare     | Each blocked attack heals 2 hearts                             |
 
 ## Curses
 
@@ -353,11 +353,11 @@ Curses are forced modifiers, taken as deals at mystery nodes or imposed by bosse
 - Shuffle until the next boss
 - Drunk, Tornado or another visual mod for 2 songs
 - Arrow Color Lock: quantization colors become one color until the next boss
-- Tight Belt: max hearts −1 until the next boss
+- Tight Belt: max hearts −2 until the next boss
 
-**Version 1 curses:** Hidden for the next 3 songs, Drunk for the next 2 songs, Shuffle until the next boss, and Tight Belt (max hearts −1 until the next boss). Each is set before a song or changes only the lifebar, so none needs mid-song engine work. Arrow Color Lock waits for later, since it depends on noteskin support.
+**Version 1 curses:** Hidden for the next 3 songs, Drunk for the next 2 songs, Shuffle until the next boss, and Tight Belt (max hearts −2 until the next boss). Each is set before a song or changes only the lifebar, so none needs mid-song engine work. Arrow Color Lock waits for later, since it depends on noteskin support.
 
-A typical deal: “Take Hidden for the next 3 songs and gain 2 lives.”
+A typical deal: “Take Hidden for the next 3 songs and gain 4 hearts.”
 
 ## Bosses
 
@@ -387,7 +387,7 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 | Boss              | Personality                     | Twist and attacks                           |
 | ----------------- | ------------------------------- | ------------------------------------------- |
 | DJ Rewind         | Showboat who loves tempo tricks | Speed bursts and sudden BPM-display changes |
-| The Perfectionist | Cold and exacting               | Decents cost a heart; tighter-window bursts |
+| The Perfectionist | Cold and exacting               | Decents cost 2 hearts; tighter-window bursts |
 | Ghost             | Quiet and sneaky                | Hidden and Sudden bursts                    |
 | Mirror Twins      | Pranksters                      | Mirror, Left and Right flips                |
 | Tornado           | Chaotic                         | Drunk and Tornado wobbles                   |
@@ -407,7 +407,7 @@ Bosses fight back during the song, like Guitar Hero’s Battle Mode.
 Boss fights add a tug-of-war bar that starts in the middle. Good hits pull it toward you and misses pull it toward the boss.
 
 - **Win:** end the song with the bar on your side to beat the boss and get its reward.
-- **Lose:** end on the boss’s side and you lose 2 hearts and the reward, but the run continues if you have hearts left.
+- **Lose:** end on the boss’s side and you lose 4 hearts and the reward, but the run continues if you have hearts left.
 - Your lifebar still works as usual during the fight, so running out ends the run.
 - **Final boss:** losing the tug-of-war on a final boss ends the run without a win.
 
@@ -416,7 +416,7 @@ Boss fights add a tug-of-war bar that starts in the middle. Good hits pull it to
 | Wall          | Chart from band +2                                                               |
 | Blackout      | Hidden for the final 12 seconds                                                  |
 | Drain         | No healing during the song                                                       |
-| Perfectionist | Decents also cost a heart                                                        |
+| Perfectionist | Decents cost 2 hearts                                                            |
 | Tempo         | Song rate 1.1×                                                                   |
 | Back to Back  | Two songs in a row with no shop or rest between                                  |
 | Swap          | Plays on the other lifebar type for this song, starting from your current hearts |
@@ -436,7 +436,7 @@ Power-ups combine into builds, the way jokers stack in Balatro. When two held po
 Unlocks add options, not raw power, as in Slay the Spire and Balatro. Permanent stat boosts would let grinding replace skill.
 
 - **Gradual pool:** a first run draws from about 12 power-ups; new ones unlock as players finish runs and hit milestones.
-- **Loadouts:** Tank (7 lives, prices +20%), Precision (starts with Precision Lens, 4 lives), Gambler (starts with All In and 30 currency).
+- **Loadouts:** Tank (14 lives, prices +20%), Precision (starts with Precision Lens, 8 lives), Gambler (starts with All In and 30 currency).
 - **Heat levels:** each win unlocks a harder tier that adds one rule, such as fewer starting lives, pricier shops or nastier boss twists, like Ascension in Slay the Spire.
 - **Run history:** past runs, best currency and furthest stage per mode and profile.
 
@@ -452,7 +452,7 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 | Marathoner       | Win a Long run                                        | Endless mode                   |
 | Deep End         | Clear 25 stages in one Endless run                    | Endless map theme              |
 | Untouchable      | Win a run without losing a heart                      | Profile title                  |
-| Clutch           | Beat a boss at 1 heart                                | Clutch Bonus                   |
+| Clutch           | Beat a boss at 2 hearts or fewer                                | Clutch Bonus                   |
 | Precision Run    | Win with every song at Full Excellent Combo or better | Precision loadout              |
 | Quad Squad       | Quad 3 songs in one run                               | Precision Lens                 |
 | Hoarder          | End a run with 300+ currency                          | Interest                       |
@@ -476,7 +476,7 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 ## Player experience
 
 - **Save and quit:** the run saves after every song and screen, and players resume from the map. Abandon Run is always one menu away.
-- **No mid-song restarts:** Simply Love players restart out of habit, so restart is off during a run, and pausing or quitting mid-song saves and exits the run, and the song costs 1 heart when it restarts. Without this, losing a run means nothing.
+- **No mid-song restarts:** Simply Love players restart out of habit, so restart is off during a run, and pausing or quitting mid-song saves and exits the run, and the song costs 2 hearts when it restarts. Without this, losing a run means nothing.
 - **Speed mods:** the run uses the profile’s own speed mod (MMod or CMod), and nodes flag songs with big BPM changes or stops.
 - **Score saving:** ITGmania can submit scores to GrooveStats automatically ([GrooveStats](https://groovestats.com/)), so runs never submit scores. Unassisted clears may still save to the local profile, tagged as roguelike.
 - **Free assists:** the assist tick, beat bars and other accessibility options stay free toggles in the options menu, never power-ups to buy.
@@ -549,11 +549,11 @@ Every run has an 8-character seed, like Balatro’s, so friends can play the sam
 - **Save and quit anywhere between songs:** pressing the mapped Back (exit) button on the map, shop, reward or results screen opens Save and Quit, which returns to the title in one step. It can’t be reached from the pad arrows, so a stray step never ends a session. Players without a Back button mapped see a one-time tip to map one in ITGmania’s input settings.
 - **Autosave:** the run also saves after every song, purchase and choice, so nothing is lost if the game closes. Pad-only players can simply close the game between songs and continue later.
 - **Continue first:** when a profile has a saved run, the first thing the mod shows is Continue, with the mode, stage, hearts and currency. One press resumes on the screen the player left.
-- **No saving mid-song:** there is no pausing to rest. Pressing pause mid-song shows a warning that the run will be saved and exited; confirming returns to the title, and the player has to re-enter the mode to continue. After a mid-song pause, crash or power loss, the song restarts from the beginning when the run resumes, at the cost of 1 heart, so force-quitting isn’t a free retry.
+- **No saving mid-song:** there is no pausing to rest. Pressing pause mid-song shows a warning that the run will be saved and exited; confirming returns to the title, and the player has to re-enter the mode to continue. After a mid-song pause, crash or power loss, the song restarts from the beginning when the run resumes, at the cost of 2 hearts, so force-quitting isn’t a free retry.
 - **One run per profile:** starting a new run while one is saved asks the player to abandon the saved one first.
 - **Guests:** players without a profile see a warning before the run starts: they can play, but nothing is saved and nothing counts toward achievements or unlocks.
 - **Missing files:** if a saved run’s song files are gone when the player continues, the run ends. Deleting packs mid-run isn’t a case to design around.
-- **Interrupted at 1 heart:** the 1-heart cost of an interrupted song ends the run if the player had only 1 heart left (on Gauge, if the gauge was at 10% or less). The pause warning says so when it applies: “Pausing now will end your run.”
+- **Interrupted at 2 hearts:** the 2-heart cost of an interrupted song ends the run if the player had 2 hearts or fewer left (on Gauge, if the gauge was at 10% or less). The pause warning says so when it applies: “Pausing now will end your run.”
 
 ## Balance risks and safeguards
 
@@ -565,7 +565,7 @@ These are the ways the design could break, and the rule above that prevents each
 | Assists make top plates free                                 | Assisted notes never count toward a plate; Window Widener caps the plate at Full Combo                    |
 | Adding rest beats would desync the music                     | Breather removes notes; it never adds time                                                                |
 | Difficulty Dial finds no chart one level away                | It rerolls to another song at the target meter                                                            |
-| Restarting a bad song undoes permadeath                      | Restart is off; pausing or quitting mid-song saves and exits, and the song costs 1 heart when it restarts |
+| Restarting a bad song undoes permadeath                      | Restart is off; pausing or quitting mid-song saves and exits, and the song costs 2 hearts when it restarts |
 | Assisted scores pollute GrooveStats leaderboards             | Runs never submit scores                                                                                  |
 | Leg fatigue ends runs, not skill                             | Short modes, songs under 3 minutes, a rest after every Endless boss, rest stops, save and quit            |
 | A bad map can’t be survived                                  | Every path has a shop and a rest stop                                                                     |
@@ -581,7 +581,7 @@ These are the ways the design could break, and the rule above that prevents each
 | Mid-song boss attacks feel cheap                             | Every attack is shown a measure ahead, attacks never overlap, and the counter meter can block them        |
 | Players idle in the shop to rest for free                    | The shop timer closes it; extra rest is bought as Break Time                                              |
 | Players replay a known seed to farm unlocks                  | Seeded runs don’t count toward unlocks                                                                    |
-| Force-quitting mid-song to retry it                          | An interrupted song restarts at the cost of 1 heart                                                       |
+| Force-quitting mid-song to retry it                          | An interrupted song restarts at the cost of 2 hearts                                                       |
 | Rerolls change later songs, so shared seeds drift apart      | Separate random streams for map, shops, rewards and events                                                |
 
 ## Getting started

@@ -9,7 +9,7 @@
 --
 -- Life is stored in whole units so heals never drift:
 --   Battery: 1 unit = 1 life,                         1 heart = 1 unit
---   Gauge:   1 unit = 0.1% of the starting bar (1000), 1 heart = 100 units
+--   Gauge:   1 unit = 0.1% of the starting bar (1000), 1 heart = 50 units
 --
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
@@ -31,9 +31,35 @@ RunState.Modes = {
 	standard = { stages = 6, bosses = { [3] = "mini", [6] = "boss" }, startCoins = 0  },
 }
 
+-- Battery starts at 10 hearts (max 15). Gauge starts at the normal bar
+-- (20 hearts of 5%) and can grow to 150% of it.
 RunState.Lifebars = {
-	battery = { start = 5,    cap = 8,    perHeart = 1   },
-	gauge   = { start = 1000, cap = 1500, perHeart = 100 },
+	battery = { start = 10,   cap = 15,   perHeart = 1  },
+	gauge   = { start = 1000, cap = 1500, perHeart = 50 },
+}
+
+-- What the engine charges during a song; the gameplay layer sets these up.
+--   battery: lives lost per judgment
+--   gauge:   lifebar change per judgment, as a fraction of the bar; the
+--            judgments not listed keep Simply Love's ITG values
+RunState.SongLifeRules = {
+	battery = { Miss = 1, W4 = 1, HitMine = 1, LetGo = 1 },
+	gauge   = { W4 = -0.02 },
+}
+
+-- Every heart amount the run uses, in one place for balancing.
+RunState.HeartAmounts = {
+	interrupt     = 2,  -- continuing after pausing or quitting mid-song
+	levelUp       = 2,  -- max hearts gained for beating a boss
+	extraLife     = 2,  -- Extra Life: max hearts gained, and healed
+	shopHeal      = 2,
+	rest          = 4,
+	fullComboHeal = 2,
+	vampirePer100 = 2,  -- Vampire: per 100 max combo...
+	vampireMax    = 4,  -- ...up to this
+	phoenix       = 4,  -- Phoenix replays the song at this many hearts
+	tightBelt     = 2,  -- Tight Belt: max hearts taken
+	clutch        = 2,  -- Clutch Bonus pays at this many hearts or fewer
 }
 
 RunState.StepTypes = { singles = true }
@@ -191,12 +217,14 @@ RunState.IsDead = function(player)
 	return player.life <= 0
 end
 
--- Grow max life by one heart and fill the new space; damage already taken
--- stays. Used for boss level ups and Extra Life, which share one cap.
--- Returns false if the bar is already at its cap.
-RunState.GrowMaxLife = function(player)
+-- Grow max life by some hearts (a level up's worth if not given) and fill
+-- the new space; damage already taken stays. Used for boss level ups and
+-- Extra Life, which share one cap. Returns false if the bar is already at
+-- its cap.
+RunState.GrowMaxLife = function(player, hearts)
 	local bar = bar_of(player)
-	local grown = min(bar.cap, player.maxLife + bar.perHeart) - player.maxLife
+	hearts = hearts or RunState.HeartAmounts.levelUp
+	local grown = min(bar.cap, player.maxLife + hearts * bar.perHeart) - player.maxLife
 	if grown <= 0 then return false end
 	player.maxLife = player.maxLife + grown
 	player.life = player.life + grown
@@ -285,13 +313,13 @@ end
 
 -- -----------------------------------------------------------------------
 -- Interrupted songs. Pausing or quitting mid-song saves and exits; on
--- continue the song restarts and costs 1 heart.
+-- continue the song restarts and costs 2 hearts.
 
--- True if the 1-heart cost of an interrupted song would end the run: at
--- 1 heart on Battery, or 10% of the gauge or less on Gauge. The pause
+-- True if the cost of an interrupted song would end the run: at 2 hearts
+-- or fewer on Battery, or 10% of the gauge or less on Gauge. The pause
 -- warning uses this to say "Pausing now will end your run."
 RunState.InterruptWouldEnd = function(player)
-	return player.life <= bar_of(player).perHeart
+	return player.life <= RunState.HeartAmounts.interrupt * bar_of(player).perHeart
 end
 
 -- Call (and save) as the song starts.
@@ -305,12 +333,12 @@ RunState.FinishSong = function(player)
 end
 
 -- Call when a saved run is continued. If a song was interrupted, charges
--- 1 heart (which can end the run) and returns true; the song then restarts
+-- 2 hearts (which can end the run) and returns true; the song then restarts
 -- and StartSong() marks it again.
 RunState.ResumeInterrupted = function(player)
 	if not player.songInProgress then return false end
 	player.songInProgress = false
-	RunState.Damage(player, 1)
+	RunState.Damage(player, RunState.HeartAmounts.interrupt)
 	return true
 end
 

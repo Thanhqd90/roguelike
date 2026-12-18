@@ -17,20 +17,20 @@ local Powerups = {}
 -- arm:   armed before a song from the map: "toggle", or "dial" (up or down)
 -- once:  used up when it fires
 Powerups.List = {
-	{ id = "ExtraLife",      name = "Extra Life",      short = "EXL", rarity = "common",   type = "Survival",  text = "+1 max life and heal 1." },
-	{ id = "FullComboHeal",  name = "Full Combo Heal", short = "FCH", rarity = "common",   type = "Survival",  text = "Heal 1 life on a full combo." },
-	{ id = "Vampire",        name = "Vampire",         short = "VMP", rarity = "uncommon", type = "Survival",  text = "After the song, heal 1 life per 100 max combo, up to 2." },
-	{ id = "Phoenix",        name = "Phoenix",         short = "PHX", rarity = "rare",     type = "Survival",  text = "Once: a run-ending fail replays the song at 2 lives.", once = true },
+	{ id = "ExtraLife",      name = "Extra Life",      short = "EXL", rarity = "common",   type = "Survival",  text = "+2 max hearts and heal 2." },
+	{ id = "FullComboHeal",  name = "Full Combo Heal", short = "FCH", rarity = "common",   type = "Survival",  text = "Heal 2 hearts on a full combo." },
+	{ id = "Vampire",        name = "Vampire",         short = "VMP", rarity = "uncommon", type = "Survival",  text = "After the song, heal 2 hearts per 100 max combo, up to 4." },
+	{ id = "Phoenix",        name = "Phoenix",         short = "PHX", rarity = "rare",     type = "Survival",  text = "Once: a run-ending fail replays the song at 4 hearts.", once = true },
 	{ id = "MineSweeper",    name = "Mine Sweeper",    short = "MIN", rarity = "common",   type = "Chart",     text = "Removes all mines from the next song.", arm = "toggle" },
 	{ id = "DifficultyDial", name = "Difficulty Dial", short = "DIA", rarity = "uncommon", type = "Chart",     text = "Next song one chart lower, or one higher for +50% pay.", arm = "dial" },
 	{ id = "Interest",       name = "Interest",        short = "INT", rarity = "common",   type = "Scoring",   text = "+1 coin per 10 saved after each song, up to 5." },
-	{ id = "ClutchBonus",    name = "Clutch Bonus",    short = "CLT", rarity = "uncommon", type = "Scoring",   text = "Clearing a song at 1 heart pays x2." },
+	{ id = "ClutchBonus",    name = "Clutch Bonus",    short = "CLT", rarity = "uncommon", type = "Scoring",   text = "Clearing a song at 2 hearts or fewer pays x2." },
 	{ id = "GradeInsurance", name = "Grade Insurance", short = "GRD", rarity = "uncommon", type = "Scoring",   text = "Once: score payout can't fall below the 95% tier.", once = true },
 	{ id = "StreakFever",    name = "Streak Fever",    short = "FEV", rarity = "uncommon", type = "Scoring",   text = "Ending a song at 300+ combo pays x1.5." },
 	{ id = "PlateUpgrade",   name = "Plate Upgrade",   short = "PLT", rarity = "rare",     type = "Scoring",   text = "Plate counts one tier higher, up to Full Excellent Combo." },
 	{ id = "Reroll",         name = "Reroll",          short = "RR",  rarity = "common",   type = "Selection", text = "Once: swap the next song for another at the same meter.", once = true },
 	{ id = "Scout",          name = "Scout",           short = "SCT", rarity = "uncommon", type = "Selection", text = "See song details 2 more columns ahead, including elite modifiers." },
-	{ id = "GlassCannon",    name = "Glass Cannon",    short = "GLS", rarity = "rare",     type = "Risky",     text = "Max lives halved; all payouts x1.5." },
+	{ id = "GlassCannon",    name = "Glass Cannon",    short = "GLS", rarity = "rare",     type = "Risky",     text = "Max hearts halved; all payouts x1.5." },
 	{ id = "SpeedDemon",     name = "Speed Demon",     short = "SPD", rarity = "uncommon", type = "Risky",     text = "Song rate 1.2x; payouts x1.75." },
 	{ id = "Blindfold",      name = "Blindfold",       short = "BLD", rarity = "uncommon", type = "Risky",     text = "Hidden + Sudden for one song; a clear grants a rare power-up.", arm = "toggle" },
 }
@@ -67,8 +67,8 @@ Powerups.Gain = function(player, id, paid)
 
 	if id == "ExtraLife" then
 		-- shares the level-up cap; the heal happens either way
-		RunState.GrowMaxLife(player)
-		RunState.Heal(player, 1)
+		RunState.GrowMaxLife(player, RunState.HeartAmounts.extraLife)
+		RunState.Heal(player, RunState.HeartAmounts.extraLife)
 	elseif id == "GlassCannon" then
 		-- halve max life, rounded up to a whole heart
 		local per = RunState.Lifebars[player.lifebar].perHeart
@@ -192,7 +192,7 @@ Powerups.ForPayout = function(player, song)
 		out.usedUp[#out.usedUp + 1] = "GradeInsurance"
 	end
 	if has("ClutchBonus") and song.cleared and player.life > 0
-	and player.life <= RunState.Lifebars[player.lifebar].perHeart then
+	and player.life <= RunState.HeartAmounts.clutch * RunState.Lifebars[player.lifebar].perHeart then
 		fire("ClutchBonus", nil, 2)
 	end
 	if has("StreakFever") and (song.endCombo or 0) >= 300 then
@@ -215,14 +215,15 @@ end
 
 Powerups.HealsAfterSong = function(player, song)
 	local has = function(id) return Roguelike.RunState.HasPowerup(player, id) end
+	local amounts = Roguelike.RunState.HeartAmounts
 	local hearts, fired = 0, {}
 
 	if has("FullComboHeal") and (song.plate == "quad" or song.plate == "fec" or song.plate == "fc") then
-		hearts = hearts + 1
-		fired[#fired + 1] = { id = "FullComboHeal", text = "Full Combo Heal: +1 heart" }
+		hearts = hearts + amounts.fullComboHeal
+		fired[#fired + 1] = { id = "FullComboHeal", text = "Full Combo Heal: +" .. amounts.fullComboHeal .. " hearts" }
 	end
 	if has("Vampire") then
-		local n = min(2, floor((song.maxCombo or 0) / 100))
+		local n = min(amounts.vampireMax, floor((song.maxCombo or 0) / 100) * amounts.vampirePer100)
 		if n > 0 then
 			hearts = hearts + n
 			fired[#fired + 1] = { id = "Vampire", text = "Vampire: +" .. n .. (n == 1 and " heart" or " hearts") }

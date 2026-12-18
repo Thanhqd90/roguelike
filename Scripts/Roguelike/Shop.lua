@@ -1,7 +1,7 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: the shop
 --
--- 2 power-up slots, Heal 1 heart and Break Time always, Remove curse while
+-- 2 power-up slots, Heal 2 hearts and Break Time always, Remove curse while
 -- the player holds one, and a reroll that costs 10, then 15, then 20...
 -- within one shop. Each shop draws from its own stream, keyed by its map
 -- node, so rerolling here never changes any other shop.
@@ -170,7 +170,7 @@ Shop.BuyHeal = function(run, pn)
 	local player = shop_of(run, pn)
 	if player.life >= player.maxLife then return false, "full life" end
 	if not RunState.SpendCoins(player, Shop.Price(player, Shop.BasePrices.heal)) then return false, "coins" end
-	RunState.Heal(player, 1)
+	RunState.Heal(player, RunState.HeartAmounts.shopHeal)
 	return true
 end
 

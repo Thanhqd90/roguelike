@@ -12,8 +12,8 @@
 --   Run.UseReroll    Reroll: swap that song for another at the same meter
 --   Run.SongFinished apply a finished song: life, payout, heals, bosses,
 --                    rewards, curses, history
---   Run.Rest         heal 2 hearts at a rest stop
---   Run.Resume       continue a saved run (an interrupted song costs a heart)
+--   Run.Rest         heal 4 hearts at a rest stop
+--   Run.Resume       continue a saved run (an interrupted song costs 2 hearts)
 --   Run.Summary      totals for the run summary screen
 --
 -- Screens call these and nothing else changes the run, so every change goes
@@ -222,12 +222,13 @@ Run.SongFinished = function(run, pn, result)
 
 	if not cleared then
 		if RunState.HasPowerup(player, "Phoenix") then
-			-- the song is played again at 2 lives
+			-- the song is played again at a few hearts
 			Powerups.UseUp(player, "Phoenix")
+			local hearts = RunState.HeartAmounts.phoenix
 			local per = RunState.Lifebars[player.lifebar].perHeart
-			player.life = min(2 * per, player.maxLife)
+			player.life = min(hearts * per, player.maxLife)
 			report.replay = true
-			report.fired[1] = { id = "Phoenix", text = "Phoenix: replay at 2 lives" }
+			report.fired[1] = { id = "Phoenix", text = "Phoenix: replay at " .. hearts .. " hearts" }
 			record.replayed = true
 			return report
 		end
@@ -304,7 +305,7 @@ end
 -- -----------------------------------------------------------------------
 -- rest stops and continuing
 
--- Heal 2 hearts, once per rest stop. Returns the life units healed, or nil
+-- Heal 4 hearts, once per rest stop. Returns the life units healed, or nil
 -- and a reason: "not a rest stop", "already rested".
 Run.Rest = function(run, pn)
 	local player = get(run, pn)
@@ -312,11 +313,11 @@ Run.Rest = function(run, pn)
 	if not (node and node.kind == "rest") then return nil, "not a rest stop" end
 	if player.restedAt == node.id then return nil, "already rested" end
 	player.restedAt = node.id
-	return Roguelike.RunState.Heal(player, 2)
+	return Roguelike.RunState.Heal(player, Roguelike.RunState.HeartAmounts.rest)
 end
 
 -- Call when a saved run is continued. If a song was interrupted it costs
--- a heart, which can end the run. Returns true if a heart was charged.
+-- 2 hearts, which can end the run. Returns true if they were charged.
 Run.Resume = function(run, pn)
 	local RunState = Roguelike.RunState
 	local player = get(run, pn)

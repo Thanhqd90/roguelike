@@ -35,12 +35,12 @@ Payout.ScoreTiers = {
 }
 
 -- Plates from best to worst, with multipliers in hundredths.
-Payout.Plates = { "quad", "fec", "fc", "fewmisses", "clear" }
+Payout.Plates = { "quad", "fec", "fc", "fewbreaks", "clear" }
 Payout.PlateMultipliers = {
 	quad      = 200,  -- Full Fantastic Combo
 	fec       = 150,  -- Full Excellent Combo
 	fc        = 125,  -- Full Combo
-	fewmisses = 110,  -- 1-2 misses
+	fewbreaks = 110,  -- 1-2 combo breaks
 	clear     = 100,
 }
 
@@ -80,8 +80,10 @@ end
 -- -----------------------------------------------------------------------
 -- Plate from judgment counts, using the engine's names:
 --   { W1=, W2=, W3=, W4=, W5=, Miss=, HitMine= }  (missing counts are 0)
--- Way Offs (W5) are off in a run, so any that show up count as misses.
--- Decents, misses and hit mines all break combo; dropped holds don't.
+-- Plates follow ITG's combo rules: a combo break is a Miss, a Decent or a
+-- hit mine. Way Offs (W5) are off in a run, so any that show up count as
+-- misses. Dropped holds and rolls don't affect the plate (on Battery they
+-- still cost a heart, but that's the lifebar's business, not the plate's).
 
 Payout.PlateFromCounts = function(counts)
 	local c = function(k) return counts[k] or 0 end
@@ -91,7 +93,7 @@ Payout.PlateFromCounts = function(counts)
 		if c("W3") == 0 then return "fec" end
 		return "fc"
 	end
-	if breaks <= 2 then return "fewmisses" end
+	if breaks <= 2 then return "fewbreaks" end
 	return "clear"
 end
 

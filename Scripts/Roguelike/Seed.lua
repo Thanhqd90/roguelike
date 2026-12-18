@@ -105,5 +105,76 @@ Seed.FromEntropy = function(...)
 	return stream:Int(0, 1048575) * 1048576 + stream:Int(0, 1048575)
 end
 
+-- -----------------------------------------------------------------------
+-- Run codes: what players share. The seed plus a settings suffix:
+--
+--   7F3K-92QD-SB1  =  seed 7F3K92QD, Standard, Battery, song list 1
+--
+-- The suffix is a mode letter, a lifebar letter and the version of the
+-- starter song list the seed was made from. Entering a full run code
+-- fills in the settings; entering just the 8-character seed keeps the
+-- settings already chosen. This format is fixed: don't change it once
+-- people share codes.
+
+Seed.ModeLetters = {
+	quick = "Q", standard = "S", long = "L", endless = "E", path = "P",
+}
+Seed.LifebarLetters = { battery = "B", gauge = "G" }
+
+-- Highest song list version a run code can carry (3 digits).
+Seed.MaxSongListVersion = 999
+
+local mode_of_letter, lifebar_of_letter = {}, {}
+for name, letter in pairs(Seed.ModeLetters) do mode_of_letter[letter] = name end
+for name, letter in pairs(Seed.LifebarLetters) do lifebar_of_letter[letter] = name end
+
+-- Build a run code from an 8-character seed code and the settings.
+
+Seed.FormatRunCode = function(code, mode, lifebar, songListVersion)
+	local m, l = Seed.ModeLetters[mode], Seed.LifebarLetters[lifebar]
+	assert(Seed.Parse(code) == code, "Seed.FormatRunCode: not an 8-character seed code")
+	assert(m, "Seed.FormatRunCode: unknown mode '" .. tostring(mode) .. "'")
+	assert(l, "Seed.FormatRunCode: unknown lifebar '" .. tostring(lifebar) .. "'")
+	assert(type(songListVersion) == "number" and songListVersion == floor(songListVersion)
+		and songListVersion >= 1 and songListVersion <= Seed.MaxSongListVersion,
+		"Seed.FormatRunCode: song list version must be a whole number from 1 to 999")
+	return Seed.Format(code) .. "-" .. m .. l .. songListVersion
+end
+
+-- Read a typed run code or bare seed. Ignores case, dashes and spaces.
+-- Returns a table, or nil and a reason:
+--   { code = "7F3K92QD", mode = "standard", lifebar = "battery", songListVersion = 1 }
+-- For a bare seed, mode, lifebar and songListVersion are nil.
+
+Seed.ParseRunCode = function(text)
+	if type(text) ~= "string" then return nil, "not text" end
+	local clean = text:upper():gsub("[%s%-]", "")
+
+	local code, reason = Seed.Parse(clean:sub(1, Seed.Length))
+	if not code then return nil, reason end
+
+	local suffix = clean:sub(Seed.Length + 1)
+	if suffix == "" then return { code = code } end
+
+	local m, l, digits = suffix:match("^(%a)(%a)(%d+)$")
+	if not m then
+		return nil, "after the seed comes a mode letter, a lifebar letter and a number, like SB1"
+	end
+	if not mode_of_letter[m] then return nil, "'" .. m .. "' isn't a mode (Q, S, L, E or P)" end
+	if not lifebar_of_letter[l] then return nil, "'" .. l .. "' isn't a lifebar (B or G)" end
+
+	local version = tonumber(digits)
+	if #digits > 3 or version < 1 then
+		return nil, "the song list number must be from 1 to 999"
+	end
+
+	return {
+		code = code,
+		mode = mode_of_letter[m],
+		lifebar = lifebar_of_letter[l],
+		songListVersion = version,
+	}
+end
+
 Roguelike.Seed = Seed
 return Seed

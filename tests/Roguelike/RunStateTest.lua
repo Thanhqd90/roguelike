@@ -3,13 +3,19 @@ local R = sandbox()
 local RunState = R.RunState
 local test, eq, ok = T.test, T.eq, T.ok
 
+-- Every run needs a song list version; tests use 1 unless they say.
+local new_run = function(options)
+	if options.songListVersion == nil then options.songListVersion = 1 end
+	return RunState.New(options)
+end
+
 local battery = function(mode)
-	local run = RunState.New({ seed = 12345, mode = mode or "standard", lifebar = "battery" })
+	local run = new_run({ seed = 12345, mode = mode or "standard", lifebar = "battery" })
 	return run, RunState.GetPlayer(run, "P1")
 end
 
 local gauge = function()
-	local run = RunState.New({ seed = 12345, mode = "standard", lifebar = "gauge" })
+	local run = new_run({ seed = 12345, mode = "standard", lifebar = "gauge" })
 	return run, RunState.GetPlayer(run, "P1")
 end
 
@@ -41,11 +47,38 @@ test("Gauge starts at a full bar of 10 hearts", function()
 end)
 
 test("unknown settings are refused", function()
-	T.raises(function() RunState.New({ seed = 1, mode = "long", lifebar = "battery" }) end)
-	T.raises(function() RunState.New({ seed = 1, mode = "quick", lifebar = "hearts" }) end)
-	T.raises(function() RunState.New({ seed = 1, mode = "quick", lifebar = "battery", stepType = "doubles" }) end)
-	T.raises(function() RunState.New({ mode = "quick", lifebar = "battery" }) end)
-	T.raises(function() RunState.GetPlayer(RunState.New({ seed = 1, mode = "quick", lifebar = "battery" }), "P2") end)
+	T.raises(function() new_run({ seed = 1, mode = "long", lifebar = "battery" }) end)
+	T.raises(function() new_run({ seed = 1, mode = "quick", lifebar = "hearts" }) end)
+	T.raises(function() new_run({ seed = 1, mode = "quick", lifebar = "battery", stepType = "doubles" }) end)
+	T.raises(function() new_run({ mode = "quick", lifebar = "battery" }) end)
+	T.raises(function() RunState.GetPlayer(new_run({ seed = 1, mode = "quick", lifebar = "battery" }), "P2") end)
+end)
+
+test("a run needs a song list version from 1 to 999", function()
+	T.raises(function() RunState.New({ seed = 1, mode = "quick", lifebar = "battery" }) end)
+	T.raises(function() new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 0 }) end)
+	T.raises(function() new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 1000 }) end)
+	T.raises(function() new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 1.5 }) end)
+	eq(new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 3 }).songListVersion, 3)
+end)
+
+test("a run's shareable run code", function()
+	local Seed = R.Seed
+	local run = new_run({ seed = Seed.Decode("7F3K92QD"), mode = "standard", lifebar = "battery" })
+	eq(RunState.RunCode(run), "7F3K-92QD-SB1")
+	run = new_run({ seed = Seed.Decode("7F3K92QD"), mode = "quick", lifebar = "gauge", songListVersion = 12 })
+	eq(RunState.RunCode(run), "7F3K-92QD-QG12")
+end)
+
+test("a run code gives back the same run", function()
+	local Seed = R.Seed
+	local run = new_run({ seed = 987654321, mode = "quick", lifebar = "gauge", songListVersion = 4 })
+	local parsed = Seed.ParseRunCode(RunState.RunCode(run))
+	local again = new_run({
+		seed = Seed.Decode(parsed.code), mode = parsed.mode,
+		lifebar = parsed.lifebar, songListVersion = parsed.songListVersion,
+	})
+	T.same(again, run)
 end)
 
 -- -----------------------------------------------------------------------
@@ -178,6 +211,31 @@ end)
 test("an interrupted song at 1 heart ends the run", function()
 	local _, p = battery()
 	RunState.Damage(p, 4)
+	ok(RunState.InterruptWouldEnd(p), "the pause warning should say so")
+	RunState.StartSong(p)
+	RunState.ResumeInterrupted(p)
+	ok(RunState.IsDead(p))
+end)
+
+test("the pause warning only applies at 1 heart on Battery", function()
+	local _, p = battery()
+	RunState.Damage(p, 3)
+	ok(not RunState.InterruptWouldEnd(p), "2 hearts left")
+end)
+
+test("on Gauge, an interruption ends the run at 10% or less", function()
+	local _, p = gauge()
+	RunState.Damage(p, 8.9)  -- 11% left
+	ok(not RunState.InterruptWouldEnd(p))
+	RunState.Damage(p, 0.1)  -- exactly 10%: the cost would empty the gauge
+	ok(RunState.InterruptWouldEnd(p))
+	RunState.StartSong(p)
+	RunState.ResumeInterrupted(p)
+	ok(RunState.IsDead(p))
+
+	_, p = gauge()
+	RunState.Damage(p, 9.5)  -- 5% left
+	ok(RunState.InterruptWouldEnd(p))
 	RunState.StartSong(p)
 	RunState.ResumeInterrupted(p)
 	ok(RunState.IsDead(p))
@@ -187,31 +245,31 @@ end)
 -- streams
 
 test("every player gets the same streams from one seed", function()
-	local run = RunState.New({ seed = 999, mode = "standard", lifebar = "battery", players = { "P1", "P2" } })
+	local run = new_run({ seed = 999, mode = "standard", lifebar = "battery", players = { "P1", "P2" } })
 	for _, name in ipairs(RunState.StreamNames) do
 		eq(RunState.Stream(run, "P1", name):Int(1, 1e9), RunState.Stream(run, "P2", name):Int(1, 1e9), name)
 	end
 end)
 
 test("players' streams are separate", function()
-	local run = RunState.New({ seed = 999, mode = "standard", lifebar = "battery", players = { "P1", "P2" } })
+	local run = new_run({ seed = 999, mode = "standard", lifebar = "battery", players = { "P1", "P2" } })
 	local p1 = RunState.Stream(run, "P1", "map")
 	for _ = 1, 5 do p1:Next() end
-	local fresh = RunState.New({ seed = 999, mode = "standard", lifebar = "battery" })
+	local fresh = new_run({ seed = 999, mode = "standard", lifebar = "battery" })
 	eq(RunState.Stream(run, "P2", "map"):Int(1, 1e9), RunState.Stream(fresh, "P1", "map"):Int(1, 1e9))
 end)
 
 test("rerolling one shop doesn't change another", function()
-	local a = RunState.New({ seed = 31337, mode = "standard", lifebar = "battery" })
-	local b = RunState.New({ seed = 31337, mode = "standard", lifebar = "battery" })
+	local a = new_run({ seed = 31337, mode = "standard", lifebar = "battery" })
+	local b = new_run({ seed = 31337, mode = "standard", lifebar = "battery" })
 	local first = RunState.Stream(a, "P1", "shop", "1-2")
 	for _ = 1, 10 do first:Next() end  -- lots of rerolls in shop 1-2
 	eq(RunState.Stream(a, "P1", "shop", "2-1"):Int(1, 1e9), RunState.Stream(b, "P1", "shop", "2-1"):Int(1, 1e9))
 end)
 
 test("a keyed stream picks up where it left off", function()
-	local run = RunState.New({ seed = 5, mode = "quick", lifebar = "battery" })
-	local fresh = RunState.New({ seed = 5, mode = "quick", lifebar = "battery" })
+	local run = new_run({ seed = 5, mode = "quick", lifebar = "battery" })
+	local fresh = new_run({ seed = 5, mode = "quick", lifebar = "battery" })
 	RunState.Stream(run, "P1", "shop", "1-2"):Next()
 	local second = RunState.Stream(run, "P1", "shop", "1-2"):Next()
 	local s = RunState.Stream(fresh, "P1", "shop", "1-2")
@@ -220,7 +278,7 @@ test("a keyed stream picks up where it left off", function()
 end)
 
 test("unknown stream names are refused", function()
-	local run = RunState.New({ seed = 5, mode = "quick", lifebar = "battery" })
+	local run = new_run({ seed = 5, mode = "quick", lifebar = "battery" })
 	T.raises(function() RunState.Stream(run, "P1", "songs") end)
 end)
 

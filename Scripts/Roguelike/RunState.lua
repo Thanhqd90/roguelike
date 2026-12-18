@@ -23,6 +23,9 @@ RunState.Version = 1
 
 RunState.MaxPowerups = 5
 
+-- Version 1 modes. When Long and Endless arrive they start with 0 coins,
+-- like Standard. Quick also starts with a common power-up, granted at run
+-- setup from the rewards stream.
 RunState.Modes = {
 	quick    = { stages = 4, bosses = { [4] = "boss" },               startCoins = 30 },
 	standard = { stages = 6, bosses = { [3] = "mini", [6] = "boss" }, startCoins = 0  },
@@ -51,6 +54,8 @@ for _, name in ipairs(RunState.StreamNames) do is_stream_name[name] = true end
 --   options.mode      "quick" or "standard"
 --   options.lifebar   "battery" or "gauge"
 --   options.stepType  "singles" (default)
+--   options.songListVersion  version of the starter song list the run
+--                     draws from, 1 to 999
 --   options.players   list of player keys, default { "P1" }
 
 RunState.New = function(options)
@@ -61,6 +66,9 @@ RunState.New = function(options)
 	assert(mode, "RunState.New: unknown mode '" .. tostring(options.mode) .. "'")
 	assert(bar, "RunState.New: unknown lifebar '" .. tostring(options.lifebar) .. "'")
 	assert(RunState.StepTypes[stepType], "RunState.New: unknown step type '" .. tostring(stepType) .. "'")
+	local slv = options.songListVersion
+	assert(type(slv) == "number" and slv == floor(slv) and slv >= 1 and slv <= 999,
+		"RunState.New: songListVersion must be a whole number from 1 to 999")
 
 	local run = {
 		version = RunState.Version,
@@ -68,6 +76,7 @@ RunState.New = function(options)
 		mode = options.mode,
 		lifebar = options.lifebar,
 		stepType = stepType,
+		songListVersion = slv,
 		players = {},
 	}
 
@@ -102,6 +111,12 @@ RunState.GetPlayer = function(run, pn)
 	local player = run.players[pn]
 	assert(player, "RunState: no player '" .. tostring(pn) .. "' in this run")
 	return player
+end
+
+-- The code players share, e.g. "7F3K-92QD-SB1" (see Seed.lua).
+RunState.RunCode = function(run)
+	local Seed = Roguelike.Seed
+	return Seed.FormatRunCode(Seed.Encode(run.seed), run.mode, run.lifebar, run.songListVersion)
 end
 
 -- -----------------------------------------------------------------------
@@ -227,6 +242,13 @@ end
 -- -----------------------------------------------------------------------
 -- Interrupted songs. Pausing or quitting mid-song saves and exits; on
 -- continue the song restarts and costs 1 heart.
+
+-- True if the 1-heart cost of an interrupted song would end the run: at
+-- 1 heart on Battery, or 10% of the gauge or less on Gauge. The pause
+-- warning uses this to say "Pausing now will end your run."
+RunState.InterruptWouldEnd = function(player)
+	return player.life <= bar_of(player).perHeart
+end
 
 -- Call (and save) as the song starts.
 RunState.StartSong = function(player)

@@ -250,8 +250,10 @@ Coins are worked out in a fixed order, and the results screen shows each step in
 | Full Fantastic Combo (quad) | ×2 |
 | Full Excellent Combo | ×1.5 |
 | Full Combo | ×1.25 |
-| 1–2 misses | ×1.1 |
+| 1–2 combo breaks | ×1.1 |
 | Clear | ×1 |
+
+**What breaks a plate:** plates follow ITG’s combo rules. A combo break is a Miss, a Decent or a hit mine; each one knocks the player out of Full Combo and counts toward the 1–2 combo breaks tier. Dropped holds and rolls don’t affect the plate, though on Battery they still cost a heart.
 
 Example: a 97% Full Excellent Combo at the band floor on Battery pays 28 × 1.5 × 1.1 = 46.
 
@@ -274,6 +276,8 @@ A simulation of 3,000 Standard runs per player type, counting coins earned befor
 * **Multiplier cap:** power-ups can raise a song’s total multiplier to ×4 at most, and power-up multipliers together to ×2, so stacked boosts can’t break the economy.
 * **Skipping pays:** passing on a reward choice gives 10 currency.
 * **Cut songs:** payouts scale with note count, so a quad on a 45-second cut pays less than a quad on a full song.
+* **Starting coins:** Standard, Long and Endless start with 0 coins; Quick starts with 30 and a common power-up.
+* **Score for tiers:** the score is cut off at two decimals, the way Simply Love shows it, so the tier always matches the number on screen.
 
 ### Shop
 
@@ -527,10 +531,11 @@ Every run has an 8-character seed, like Balatro’s, so friends can play the sam
 - **Separate random streams:** the map, shops, rewards and events each draw from their own stream, so rerolling a shop or skipping a reward doesn’t change what comes later. Two players on one seed always see the same songs.
 - **Readable codes:** letters and digits without look-alikes (no 0/O or 1/I), shown as two groups of four, such as 7F3K-92QD.
 - **Entering a seed:** on the run setup screen, Left and Right move between the 8 slots and Up and Down change the character; a keyboard can type it directly.
-- **Settings travel with it:** the run summary shows the seed with its mode, heat and lifebar (“7F3K-92QD · Standard · Heat 1 · Battery”), and entering a seed fills in those settings.
+- **Settings travel with it:** the run summary shows the seed with its mode, heat and lifebar (“7F3K-92QD · Standard · Heat 1 · Battery”), and the shareable run code carries them (see Run codes).
 - **Missing songs:** a seed also records which song list it was made from. If a player lacks some songs, the mod swaps in a song at the same meter, chosen the same way for everyone, and the summary says how many were swapped.
 - **No farming:** seeded runs go into run history but don’t count toward unlocks, as in Balatro.
 - **Retry or start fresh:** when a run ends, win or lose, the run summary offers Retry Same Seed (Up), with the same mode, heat and lifebar, and New Run (Down), with a fresh seed. The Back button returns to the title. A retry counts as a seeded run.
+- **Run codes:** the seed itself stays pure randomness, 8 characters. What players share is a run code: the seed plus a short settings suffix, such as 7F3K-92QD-SB1 (S for Standard, B for Battery, 1 for version 1 of the starter song list). Mode letters are Q, S, L, E and P (Path); lifebar letters are B and G. Entering a full run code fills in the settings; entering just the 8-character seed uses whatever settings are already chosen. This format is fixed before anyone shares a seed.
 
 ### Quick save and continue
 
@@ -541,6 +546,7 @@ Every run has an 8-character seed, like Balatro’s, so friends can play the sam
 - **One run per profile:** starting a new run while one is saved asks the player to abandon the saved one first.
 - **Guests:** players without a profile see a warning before the run starts: they can play, but nothing is saved and nothing counts toward achievements or unlocks.
 - **Missing files:** if a saved run’s song files are gone when the player continues, the run ends. Deleting packs mid-run isn’t a case to design around.
+- **Interrupted at 1 heart:** the 1-heart cost of an interrupted song ends the run if the player had only 1 heart left (on Gauge, if the gauge was at 10% or less). The pause warning says so when it applies: “Pausing now will end your run.”
 
 ## Balance risks and safeguards
 

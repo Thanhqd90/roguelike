@@ -48,6 +48,69 @@ test("Encode and Decode refuse bad input", function()
 	T.raises(function() Seed.Decode("SHORT") end)
 end)
 
+-- -----------------------------------------------------------------------
+-- run codes
+
+test("FormatRunCode builds seed, mode, lifebar and song list", function()
+	eq(Seed.FormatRunCode("7F3K92QD", "standard", "battery", 1), "7F3K-92QD-SB1")
+	eq(Seed.FormatRunCode("7F3K92QD", "quick", "gauge", 12), "7F3K-92QD-QG12")
+	eq(Seed.FormatRunCode("7F3K92QD", "long", "battery", 999), "7F3K-92QD-LB999")
+	eq(Seed.FormatRunCode("7F3K92QD", "endless", "gauge", 2), "7F3K-92QD-EG2")
+	eq(Seed.FormatRunCode("7F3K92QD", "path", "battery", 1), "7F3K-92QD-PB1")
+end)
+
+test("FormatRunCode refuses bad settings", function()
+	T.raises(function() Seed.FormatRunCode("7F3K-92QD", "standard", "battery", 1) end)
+	T.raises(function() Seed.FormatRunCode("7F3K92QD", "daily", "battery", 1) end)
+	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "hearts", 1) end)
+	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "battery", 0) end)
+	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "battery", 1000) end)
+end)
+
+test("ParseRunCode reads a full run code", function()
+	T.same(Seed.ParseRunCode("7F3K-92QD-SB1"),
+		{ code = "7F3K92QD", mode = "standard", lifebar = "battery", songListVersion = 1 })
+	T.same(Seed.ParseRunCode("7f3k 92qd qg12"),
+		{ code = "7F3K92QD", mode = "quick", lifebar = "gauge", songListVersion = 12 })
+	T.same(Seed.ParseRunCode("7F3K92QDPB3"),
+		{ code = "7F3K92QD", mode = "path", lifebar = "battery", songListVersion = 3 })
+end)
+
+test("ParseRunCode reads a bare seed with no settings", function()
+	T.same(Seed.ParseRunCode("7F3K-92QD"), { code = "7F3K92QD" })
+end)
+
+test("every mode and lifebar round-trips", function()
+	for mode in pairs(Seed.ModeLetters) do
+		for lifebar in pairs(Seed.LifebarLetters) do
+			local r = Seed.ParseRunCode(Seed.FormatRunCode("ZZZZ2222", mode, lifebar, 7))
+			eq(r.mode, mode)
+			eq(r.lifebar, lifebar)
+			eq(r.songListVersion, 7)
+		end
+	end
+end)
+
+test("ParseRunCode refuses bad run codes, with a reason", function()
+	local bad = {
+		"7F3K-92QD-XB1",    -- no mode X
+		"7F3K-92QD-SX1",    -- no lifebar X
+		"7F3K-92QD-SB",     -- no song list number
+		"7F3K-92QD-SB0",    -- song lists start at 1
+		"7F3K-92QD-SB1000", -- more than 3 digits
+		"7F3K-92QD-S",
+		"7F3K-92QD-SB1X",
+		"7F3K-92Q0-SB1",    -- bad seed character
+		"7F3K",
+	}
+	for _, text in ipairs(bad) do
+		local r, reason = Seed.ParseRunCode(text)
+		eq(r, nil, text)
+		eq(type(reason), "string", text)
+	end
+	eq(Seed.ParseRunCode(nil), nil)
+end)
+
 test("FromEntropy is deterministic, in range, and spreads out", function()
 	eq(Seed.FromEntropy(1734500000, 42), Seed.FromEntropy(1734500000, 42))
 	local seen, n = {}, 0

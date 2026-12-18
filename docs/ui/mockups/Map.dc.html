@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Run map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#73EFF7}a:hover{color:#F4F4F4}
+.h{font-family:'Press Start 2P',monospace}
+.pn{background:#262B44;box-shadow:4px 0 #566C86,-4px 0 #566C86,0 4px #566C86,0 -4px #566C86}
+.nd{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;font-size:14px}
+.lb{position:absolute;width:120px;margin:40px 0 0 -60px;text-align:center;font-size:16px;color:#94B0C2}
+.key{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:#333C57;box-shadow:0 3px #0E0F1C}
+svg{shape-rendering:crispEdges}
+</style>
+</helmet>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="ht" viewBox="0 0 9 8"><rect x="1" y="0" width="2" height="1"></rect><rect x="6" y="0" width="2" height="1"></rect><rect x="0" y="1" width="4" height="1"></rect><rect x="5" y="1" width="4" height="1"></rect><rect x="0" y="2" width="9" height="2"></rect><rect x="1" y="4" width="7" height="1"></rect><rect x="2" y="5" width="5" height="1"></rect><rect x="3" y="6" width="3" height="1"></rect><rect x="4" y="7" width="1" height="1"></rect></symbol>
+<symbol id="cn" viewBox="0 0 8 8"><rect x="2" y="0" width="4" height="1" fill="#FFCD75"></rect><rect x="1" y="1" width="6" height="1" fill="#FFCD75"></rect><rect x="0" y="2" width="8" height="4" fill="#FFCD75"></rect><rect x="1" y="6" width="6" height="1" fill="#FFCD75"></rect><rect x="2" y="7" width="4" height="1" fill="#EF7D57"></rect><rect x="3" y="2" width="2" height="4" fill="#EF7D57"></rect></symbol>
+<symbol id="ar" viewBox="0 0 7 7"><rect x="3" y="0" width="1" height="1"></rect><rect x="2" y="1" width="3" height="1"></rect><rect x="1" y="2" width="5" height="1"></rect><rect x="0" y="3" width="7" height="1"></rect><rect x="2" y="4" width="3" height="3"></rect></symbol>
+</defs></svg>
+<div style="width:1280px;height:720px;background:#1A1C2C;color:#F4F4F4;font-family:'Pixelify Sans',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:76px;display:flex;align-items:center;gap:32px;padding:0 32px;background:#14152A;border-bottom:4px solid #333C57;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="h" style="font-size:16px;color:#FFCD75">STANDARD RUN</div>
+<div style="font-size:16px;color:#94B0C2">Stage 3 of 6 cleared · Battery · Level 2</div>
+</div>
+<div style="display:flex;align-items:center;gap:6px;margin-left:16px;fill:#EF4F6A">
+<svg width="27" height="24"><use href="#ht"></use></svg><svg width="27" height="24"><use href="#ht"></use></svg><svg width="27" height="24"><use href="#ht"></use></svg><svg width="27" height="24"><use href="#ht"></use></svg><svg width="27" height="24"><use href="#ht"></use></svg><svg width="27" height="24" style="fill:#3B2A3E"><use href="#ht"></use></svg>
+</div>
+<div style="display:flex;align-items:center;gap:10px"><svg width="24" height="24"><use href="#cn"></use></svg><span class="h" style="font-size:18px">85</span></div>
+<div style="display:flex;align-items:center;gap:12px;margin-left:auto">
+<span style="font-size:16px;color:#94B0C2">POWER-UPS 3/5</span>
+<div class="h" style="width:40px;height:40px;background:#1E3A52;box-shadow:0 0 0 3px #41A6F6;display:flex;align-items:center;justify-content:center;font-size:9px">VMP</div>
+<div class="h" style="width:40px;height:40px;background:#333C57;box-shadow:0 0 0 3px #94B0C2;display:flex;align-items:center;justify-content:center;font-size:9px">INT</div>
+<div class="h" style="width:40px;height:40px;background:#1E3A52;box-shadow:0 0 0 3px #41A6F6;display:flex;align-items:center;justify-content:center;font-size:9px">FEV</div>
+<div style="width:40px;height:40px;background:#14152A;box-shadow:0 0 0 3px #333C57"></div>
+<div style="width:40px;height:40px;background:#14152A;box-shadow:0 0 0 3px #333C57"></div>
+</div>
+</div>
+
+<div style="flex:1;display:flex;min-height:0">
+<div style="width:900px;position:relative;background-image:linear-gradient(#20233A 2px,transparent 2px),linear-gradient(90deg,#20233A 2px,transparent 2px);background-size:40px 40px">
+<div class="h" style="position:absolute;left:32px;top:22px;font-size:12px;color:#94B0C2">CHOOSE YOUR PATH</div>
+<svg aria-hidden="true" width="900" height="588" style="position:absolute;left:0;top:0">
+<g stroke="#566C86" stroke-width="4" stroke-dasharray="8 8" fill="none">
+<line x1="80" y1="296" x2="320" y2="296" stroke="#333C57"></line>
+<line x1="320" y1="296" x2="440" y2="156"></line>
+<line x1="320" y1="296" x2="440" y2="436"></line>
+<line x1="440" y1="156" x2="560" y2="216"></line>
+<line x1="440" y1="296" x2="560" y2="216"></line>
+<line x1="440" y1="296" x2="560" y2="376"></line>
+<line x1="440" y1="436" x2="560" y2="376"></line>
+<line x1="560" y1="216" x2="680" y2="216"></line>
+<line x1="560" y1="376" x2="680" y2="216"></line>
+<line x1="560" y1="376" x2="680" y2="376"></line>
+<line x1="680" y1="216" x2="800" y2="296"></line>
+<line x1="680" y1="376" x2="800" y2="296"></line>
+</g>
+<line x1="320" y1="296" x2="440" y2="296" stroke="#73EFF7" stroke-width="4" stroke-dasharray="8 8"></line>
+</svg>
+<div class="nd" style="left:80px;top:296px;background:#262B44;color:#94B0C2">X</div><div class="lb" style="left:80px;top:296px">Song</div>
+<div class="nd" style="left:200px;top:296px;background:#262B44;color:#94B0C2">X</div><div class="lb" style="left:200px;top:296px">Song</div>
+<div class="nd" style="left:320px;top:296px;background:#5D275D;color:#F4F4F4;box-shadow:0 0 0 4px #F4F4F4">MB</div><div class="lb" style="left:320px;top:296px;color:#F4F4F4">You are here</div>
+<div class="nd" style="left:440px;top:156px;background:#4A1E2A;color:#FF7A8A;box-shadow:0 0 0 4px #B13E53">E</div><div class="lb" style="left:440px;top:156px">Elite · 12</div>
+<div class="nd" style="left:440px;top:296px;background:#73EFF7;color:#1A1C2C;box-shadow:0 0 0 4px #1A1C2C,0 0 0 8px #73EFF7">11</div><div class="lb" style="left:440px;top:304px;color:#73EFF7">Song · 11</div>
+<div class="nd" style="left:440px;top:436px;background:#4A3A1E;box-shadow:0 0 0 4px #FFCD75"><svg width="32" height="32"><use href="#cn"></use></svg></div><div class="lb" style="left:440px;top:436px">Shop</div>
+<div class="nd" style="left:560px;top:216px;background:#262B44;color:#F4F4F4;box-shadow:0 0 0 4px #566C86">11</div><div class="lb" style="left:560px;top:216px">Song · 11</div>
+<div class="nd" style="left:560px;top:376px;background:#1E3A2A;color:#A7F070;box-shadow:0 0 0 4px #38B764">Zz</div><div class="lb" style="left:560px;top:376px">Rest stop</div>
+<div class="nd" style="left:680px;top:216px;background:#262B44;color:#F4F4F4;box-shadow:0 0 0 4px #566C86">12</div><div class="lb" style="left:680px;top:216px">Song · 12</div>
+<div class="nd" style="left:680px;top:376px;background:#4A3A1E;box-shadow:0 0 0 4px #FFCD75"><svg width="32" height="32"><use href="#cn"></use></svg></div><div class="lb" style="left:680px;top:376px">Shop</div>
+<div class="nd" style="left:800px;top:296px;width:80px;height:80px;margin:-40px 0 0 -40px;background:#4A1E2A;box-shadow:0 0 0 4px #EF4F6A">
+<svg role="img" aria-label="Boss skull" width="48" height="48" viewBox="0 0 12 12" style="fill:#F4F4F4"><rect x="2" y="1" width="8" height="1"></rect><rect x="1" y="2" width="10" height="5"></rect><rect x="2" y="7" width="8" height="2"></rect><rect x="3" y="9" width="6" height="2"></rect><rect x="3" y="4" width="2" height="2" fill="#4A1E2A"></rect><rect x="7" y="4" width="2" height="2" fill="#4A1E2A"></rect><rect x="5" y="9" width="1" height="2" fill="#4A1E2A"></rect><rect x="7" y="9" width="1" height="2" fill="#4A1E2A"></rect></svg>
+</div><div class="lb" style="left:800px;top:312px;color:#FF7A8A">Boss</div>
+</div>
+
+<div style="width:380px;padding:28px 36px 24px 4px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+<div class="pn" style="padding:20px;display:flex;flex-direction:column;gap:14px">
+<div class="h" style="font-size:10px;color:#73EFF7">STAGE 4 · SONG</div>
+<div>
+<div class="h" style="font-size:18px;line-height:1.4">Static Bloom</div>
+<div style="font-size:17px;color:#94B0C2;margin-top:4px">Kaori Vale · Night Signals</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div style="background:#1A1C2C;padding:8px 12px"><div style="font-size:14px;color:#94B0C2">BPM</div><div class="h" style="font-size:16px;margin-top:6px">174</div></div>
+<div style="background:#1A1C2C;padding:8px 12px"><div style="font-size:14px;color:#94B0C2">METER</div><div class="h" style="font-size:16px;margin-top:6px">11</div></div>
+<div style="background:#1A1C2C;padding:8px 12px"><div style="font-size:14px;color:#94B0C2">STREAM</div><div class="h" style="font-size:16px;margin-top:6px">48</div></div>
+<div style="background:#1A1C2C;padding:8px 12px"><div style="font-size:14px;color:#94B0C2">LENGTH</div><div class="h" style="font-size:16px;margin-top:6px">1:58</div></div>
+</div>
+<div style="font-size:16px;color:#A7F070">Steady BPM · fits your 650 MMod</div>
+</div>
+<div style="background:#3A1A26;box-shadow:4px 0 #B13E53,-4px 0 #B13E53,0 4px #B13E53,0 -4px #B13E53;padding:16px 20px;display:flex;flex-direction:column;gap:8px">
+<div class="h" style="font-size:10px;color:#FF7A8A">BOSS · STAGE 6</div>
+<div class="h" style="font-size:14px">DJ Rewind</div>
+<div style="font-size:16px;color:#E0C8D0">Final song · speed bursts · tempo 1.1x</div>
+</div>
+<div class="pn" style="padding:12px 20px;font-size:16px;color:#D0D8E0">Curse: <span style="color:#FFCD75">Hidden</span> · 2 songs left</div>
+</div>
+</div>
+
+<div style="height:56px;background:#14152A;border-top:4px solid #333C57;box-sizing:border-box;display:flex;align-items:center;gap:28px;padding:0 32px;font-size:17px;color:#D0D8E0;fill:#F4F4F4">
+<div style="display:flex;align-items:center;gap:8px"><span class="key"><svg width="14" height="14" style="transform:rotate(-90deg)"><use href="#ar"></use></svg></span><span class="key"><svg width="14" height="14" style="transform:rotate(90deg)"><use href="#ar"></use></svg></span>Move</div>
+<div style="display:flex;align-items:center;gap:8px"><span class="key"><svg width="14" height="14"><use href="#ar"></use></svg></span>Choose path</div>
+<div style="display:flex;align-items:center;gap:8px"><span class="key"><svg width="14" height="14" style="transform:rotate(180deg)"><use href="#ar"></use></svg></span>Build &amp; stats</div>
+<div style="display:flex;align-items:center;gap:8px"><span class="key" style="width:auto;padding:0 8px;font-size:14px">BACK</span>Save &amp; quit</div>
+<div style="margin-left:auto;color:#94B0C2">Choose within <span class="h" style="font-size:12px;color:#F4F4F4">0:47</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

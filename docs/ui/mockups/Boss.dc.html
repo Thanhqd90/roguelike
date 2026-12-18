@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Boss fight</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#73EFF7}a:hover{color:#F4F4F4}
+.h{font-family:'Press Start 2P',monospace}
+.ar{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px}
+.lbl{font-family:'Press Start 2P',monospace;font-size:9px;color:#94B0C2}
+.tg{width:16px;height:20px}
+svg{shape-rendering:crispEdges}
+</style>
+</helmet>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="ht" viewBox="0 0 9 8"><rect x="1" y="0" width="2" height="1"></rect><rect x="6" y="0" width="2" height="1"></rect><rect x="0" y="1" width="4" height="1"></rect><rect x="5" y="1" width="4" height="1"></rect><rect x="0" y="2" width="9" height="2"></rect><rect x="1" y="4" width="7" height="1"></rect><rect x="2" y="5" width="5" height="1"></rect><rect x="3" y="6" width="3" height="1"></rect><rect x="4" y="7" width="1" height="1"></rect></symbol>
+<symbol id="ar" viewBox="0 0 7 7"><rect x="3" y="0" width="1" height="1"></rect><rect x="2" y="1" width="3" height="1"></rect><rect x="1" y="2" width="5" height="1"></rect><rect x="0" y="3" width="7" height="1"></rect><rect x="2" y="4" width="3" height="3"></rect></symbol>
+</defs></svg>
+<div style="width:1280px;height:720px;background:#1A1C2C;color:#F4F4F4;font-family:'Pixelify Sans',sans-serif;position:relative;overflow:hidden">
+
+<div style="position:absolute;left:340px;top:18px;width:600px;display:flex;flex-direction:column;gap:10px;align-items:center">
+<div style="display:flex;align-items:center;gap:14px"><span class="h" style="font-size:11px;color:#FF7A8A">FINAL BOSS</span><span class="h" style="font-size:16px">DJ REWIND</span></div>
+<div style="width:600px;display:flex;align-items:center;gap:10px"><span style="font-size:15px;color:#94B0C2">Song</span><div style="flex:1;height:12px;background:#333C57"><div style="width:55%;height:100%;background:#FF7A8A"></div></div><span style="font-size:15px;color:#94B0C2">1:06 / 2:00</span></div>
+</div>
+
+<div style="position:absolute;left:400px;top:92px;width:480px;height:36px;background:#3A3420;box-shadow:4px 0 #FFCD75,-4px 0 #FFCD75,0 4px #FFCD75,0 -4px #FFCD75;display:flex;align-items:center;justify-content:center;gap:12px;font-size:18px;color:#FFE4B0">
+<span class="h" style="font-size:10px;color:#FFCD75">INCOMING</span> Speed burst · next measure
+</div>
+
+<div style="position:absolute;left:448px;top:148px;width:384px;height:510px;background:#14152A;border-left:4px solid #262B44;border-right:4px solid #262B44;box-sizing:border-box"></div>
+
+<svg aria-hidden="true" class="ar" style="left:496px;top:192px;transform:rotate(-90deg);fill:#4A5470"><use href="#ar"></use></svg>
+<svg aria-hidden="true" class="ar" style="left:592px;top:192px;transform:rotate(180deg);fill:#4A5470"><use href="#ar"></use></svg>
+<svg aria-hidden="true" class="ar" style="left:688px;top:192px;fill:#4A5470"><use href="#ar"></use></svg>
+<svg aria-hidden="true" class="ar" style="left:784px;top:192px;transform:rotate(90deg);fill:#4A5470"><use href="#ar"></use></svg>
+
+<svg aria-hidden="true" class="ar" style="left:496px;top:258px;transform:rotate(-90deg);fill:#EF4F6A"><use href="#ar"></use></svg>
+<svg aria-hidden="true" class="ar" style="left:592px;top:428px;transform:rotate(180deg);fill:#41A6F6"><use href="#ar"></use></svg>
+<svg aria-hidden="true" class="ar" style="left:688px;top:476px;fill:#EF4F6A"><use href="#ar"></use></svg>
+<svg aria-hidden="true" class="ar" style="left:496px;top:548px;transform:rotate(-90deg);fill:#41A6F6"><use href="#ar"></use></svg>
+<svg aria-hidden="true" class="ar" style="left:784px;top:548px;transform:rotate(90deg);fill:#41A6F6"><use href="#ar"></use></svg>
+<svg aria-hidden="true" class="ar" style="left:688px;top:620px;fill:#EF4F6A"><use href="#ar"></use></svg>
+
+<div style="position:absolute;left:448px;top:322px;width:384px;text-align:center;display:flex;flex-direction:column;gap:10px">
+<div class="h" style="font-size:22px;color:#73EFF7;text-shadow:3px 3px #1E3A52">FANTASTIC</div>
+<div class="h" style="font-size:16px">312</div>
+</div>
+
+<div style="position:absolute;left:36px;top:156px;width:350px;display:flex;flex-direction:column;gap:26px">
+<div style="background:#1E3A52;box-shadow:4px 0 #41A6F6,-4px 0 #41A6F6,0 4px #41A6F6,0 -4px #41A6F6;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+<div class="lbl" style="color:#73EFF7">BOSS SONG</div>
+<div class="h" style="font-size:13px;line-height:1.5">Neon Cascade<br>174 BPM</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="lbl">HEARTS</div>
+<div style="display:flex;gap:6px;fill:#EF4F6A">
+<svg width="31" height="28"><use href="#ht"></use></svg><svg width="31" height="28"><use href="#ht"></use></svg><svg width="31" height="28"><use href="#ht"></use></svg><svg width="31" height="28"><use href="#ht"></use></svg><svg width="31" height="28" style="fill:#3B2A3E"><use href="#ht"></use></svg><svg width="31" height="28" style="fill:#3B2A3E"><use href="#ht"></use></svg>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between"><span class="lbl">COUNTER</span><span class="lbl" style="color:#D0D8E0">80%</span></div>
+<div style="display:flex;gap:3px"><div style="flex:1;height:16px;background:#A7F070"></div><div style="flex:1;height:16px;background:#A7F070"></div><div style="flex:1;height:16px;background:#A7F070"></div><div style="flex:1;height:16px;background:#A7F070"></div><div style="flex:1;height:16px;background:#A7F070"></div><div style="flex:1;height:16px;background:#A7F070"></div><div style="flex:1;height:16px;background:#A7F070"></div><div style="flex:1;height:16px;background:#A7F070"></div><div style="flex:1;height:16px;background:#333C57"></div><div style="flex:1;height:16px;background:#333C57"></div></div>
+<div style="font-size:17px;color:#94B0C2">Full meter blocks the next attack</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="lbl">SCORE</div>
+<div class="h" style="font-size:22px">96.84%</div>
+</div>
+</div>
+
+<div style="position:absolute;left:900px;top:156px;width:340px;background:#3A1A26;box-shadow:4px 0 #B13E53,-4px 0 #B13E53,0 4px #B13E53,0 -4px #B13E53;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;gap:16px;align-items:center">
+<div style="background:#1A1C2C;padding:8px;box-shadow:0 0 0 4px #5D275D">
+<svg role="img" aria-label="DJ Rewind, a pixel character in headphones and sunglasses" width="84" height="84" viewBox="0 0 12 12"><rect x="3" y="0" width="6" height="1" fill="#94B0C2"></rect><rect x="2" y="1" width="1" height="2" fill="#94B0C2"></rect><rect x="9" y="1" width="1" height="2" fill="#94B0C2"></rect><rect x="3" y="2" width="6" height="8" fill="#B5A0F0"></rect><rect x="1" y="3" width="2" height="4" fill="#EF4F6A"></rect><rect x="9" y="3" width="2" height="4" fill="#EF4F6A"></rect><rect x="3" y="4" width="6" height="2" fill="#1A1C2C"></rect><rect x="4" y="4" width="1" height="1" fill="#73EFF7"></rect><rect x="5" y="8" width="2" height="1" fill="#1A1C2C"></rect><rect x="2" y="10" width="8" height="2" fill="#5D275D"></rect></svg>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="lbl" style="color:#FF7A8A">BOSS</div>
+<div class="h" style="font-size:15px">DJ Rewind</div>
+</div>
+</div>
+<div style="background:#1A1C2C;padding:12px 14px;font-size:18px;color:#F2D4DC;line-height:1.3">"Keep up. I'm just getting warmed up. Let's flip the tempo!"</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:18px;color:#E4EAF0">
+<div>Twist: <span style="color:#FF7A8A">Tempo 1.1x</span></div>
+<div>Attacks left: 3 of 5 · Effects 2/3</div>
+<div style="display:flex;gap:8px;margin-top:2px">
+<span class="h" style="background:#4A3A1E;color:#FFCD75;padding:6px 8px;font-size:8px">SPEED</span>
+<span class="h" style="background:#4A1E2A;color:#FF7A8A;padding:6px 8px;font-size:8px">REVERSE</span>
+<span class="h" style="background:#2E2A4A;color:#B5A0F0;padding:6px 8px;font-size:8px">HALLWAY</span>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

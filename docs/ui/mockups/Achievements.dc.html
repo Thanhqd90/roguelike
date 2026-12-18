@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Achievements</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#73EFF7}a:hover{color:#F4F4F4}
+.h{font-family:'Press Start 2P',monospace}
+.t{width:100%;height:160px;box-sizing:border-box;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:15px;line-height:1.1}
+.on{background:#262B44;box-shadow:4px 0 #566C86,-4px 0 #566C86,0 4px #566C86,0 -4px #566C86;color:#F4F4F4;fill:#FFCD75}
+.off{background:#14152A;box-shadow:0 0 0 3px #262B44;color:#6E7E96;fill:#333C57}
+.key{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:#333C57;box-shadow:0 3px #0E0F1C}
+svg{shape-rendering:crispEdges}
+</style>
+</helmet>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="tr" viewBox="0 0 9 8"><rect x="2" y="0" width="5" height="4"></rect><rect x="0" y="1" width="2" height="1"></rect><rect x="7" y="1" width="2" height="1"></rect><rect x="0" y="2" width="1" height="1"></rect><rect x="8" y="2" width="1" height="1"></rect><rect x="4" y="4" width="1" height="2"></rect><rect x="2" y="6" width="5" height="2"></rect></symbol>
+<symbol id="ar" viewBox="0 0 7 7"><rect x="3" y="0" width="1" height="1"></rect><rect x="2" y="1" width="3" height="1"></rect><rect x="1" y="2" width="5" height="1"></rect><rect x="0" y="3" width="7" height="1"></rect><rect x="2" y="4" width="3" height="3"></rect></symbol>
+</defs></svg>
+<div style="width:1280px;height:720px;background:#1A1C2C;color:#F4F4F4;font-family:'Pixelify Sans',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:76px;display:flex;align-items:center;gap:28px;padding:0 32px;background:#14152A;border-bottom:4px solid #333C57;box-sizing:border-box">
+<div class="h" style="font-size:20px;color:#FFCD75">ACHIEVEMENTS</div>
+<div style="font-size:18px;color:#94B0C2">6 of 10 earned · 2 secrets</div>
+<div style="margin-left:auto;display:flex;gap:3px;align-items:center">
+<div style="width:22px;height:16px;background:#FFCD75"></div><div style="width:22px;height:16px;background:#FFCD75"></div><div style="width:22px;height:16px;background:#FFCD75"></div><div style="width:22px;height:16px;background:#FFCD75"></div><div style="width:22px;height:16px;background:#FFCD75"></div><div style="width:22px;height:16px;background:#FFCD75"></div><div style="width:22px;height:16px;background:#333C57"></div><div style="width:22px;height:16px;background:#333C57"></div><div style="width:22px;height:16px;background:#333C57"></div><div style="width:22px;height:16px;background:#333C57"></div>
+</div>
+</div>
+
+<div style="flex:1;display:flex;gap:36px;padding:30px 36px 0;min-height:0">
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;width:820px;align-content:start;padding:4px">
+<div class="t on"><svg width="45" height="40"><use href="#tr"></use></svg>First Steps</div>
+<div class="t on"><svg width="45" height="40"><use href="#tr"></use></svg>Mini Menace</div>
+<div class="t on" style="background:#3A3420;box-shadow:4px 0 #FFCD75,-4px 0 #FFCD75,0 4px #FFCD75,0 -4px #FFCD75"><svg width="45" height="40"><use href="#tr"></use></svg>Champion<span class="h" style="font-size:8px;color:#A7F070">NEW</span></div>
+<div class="t off"><svg width="45" height="40"><use href="#tr"></use></svg>Untouchable</div>
+<div class="t on"><svg width="45" height="40"><use href="#tr"></use></svg>Clutch</div>
+<div class="t off"><svg width="45" height="40"><use href="#tr"></use></svg>Precision Run</div>
+<div class="t on"><svg width="45" height="40"><use href="#tr"></use></svg>Quad Squad</div>
+<div class="t on"><svg width="45" height="40"><use href="#tr"></use></svg>Hoarder</div>
+<div class="t off"><svg width="45" height="40"><use href="#tr"></use></svg>Both Bars</div>
+<div class="t off" style="background:#1E2A3A;box-shadow:4px 0 #73EFF7,-4px 0 #73EFF7,0 4px #73EFF7,0 -4px #73EFF7;color:#F4F4F4;fill:#41A6F6"><svg width="45" height="40"><use href="#tr"></use></svg>Boss Hunter</div>
+<div class="t off"><span class="h" style="font-size:26px;color:#566C86;margin-top:8px">?</span>???</div>
+<div class="t off"><span class="h" style="font-size:26px;color:#566C86;margin-top:8px">?</span>???</div>
+</div>
+
+<div style="flex:1;display:flex;flex-direction:column;gap:16px">
+<div style="background:#262B44;box-shadow:4px 0 #73EFF7,-4px 0 #73EFF7,0 4px #73EFF7,0 -4px #73EFF7;padding:20px;display:flex;flex-direction:column;gap:14px;margin:4px 4px 0">
+<div style="display:flex;align-items:center;gap:16px">
+<div style="background:#14152A;padding:10px;fill:#41A6F6"><svg width="54" height="48"><use href="#tr"></use></svg></div>
+<div class="h" style="font-size:14px;line-height:1.5">Boss<br>Hunter</div>
+</div>
+<div style="font-size:19px;color:#E4EAF0">Beat all 3 bosses at least once.</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;font-size:16px;color:#94B0C2"><span>Progress</span><span class="h" style="font-size:11px;color:#F4F4F4">2/3</span></div>
+<div style="display:flex;gap:4px"><div style="flex:1;height:14px;background:#73EFF7"></div><div style="flex:1;height:14px;background:#73EFF7"></div><div style="flex:1;height:14px;background:#333C57"></div></div>
+</div>
+<div style="background:#14152A;padding:10px 12px;font-size:17px;color:#D0D8E0">Unlocks: <span style="color:#FFCD75">Tank loadout</span></div>
+</div>
+<div style="font-size:16px;color:#94B0C2;line-height:1.35;padding:0 4px">Normal runs count. Seeded runs and retries don't.</div>
+</div>
+</div>
+
+<div style="height:56px;background:#14152A;border-top:4px solid #333C57;box-sizing:border-box;display:flex;align-items:center;gap:26px;padding:0 32px;font-size:17px;color:#D0D8E0;fill:#F4F4F4">
+<div style="display:flex;align-items:center;gap:8px"><span class="key"><svg width="14" height="14" style="transform:rotate(-90deg)"><use href="#ar"></use></svg></span><span class="key"><svg width="14" height="14" style="transform:rotate(90deg)"><use href="#ar"></use></svg></span><span class="key"><svg width="14" height="14"><use href="#ar"></use></svg></span><span class="key"><svg width="14" height="14" style="transform:rotate(180deg)"><use href="#ar"></use></svg></span>Browse</div>
+<div style="display:flex;align-items:center;gap:8px"><span class="key" style="width:auto;padding:0 8px;font-size:14px">BACK</span>Title</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

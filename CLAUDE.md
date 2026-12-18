@@ -28,3 +28,7 @@ A roguelike run mode added to the Simply Love theme for ITGmania. The full desig
 - One of each power-up; 5 slots; selling returns half the price, rounded up.
 - Payout order: base from score, times plate, times percentage bonuses added together, times power-up multipliers (capped at x2 combined), capped at 4x base, rounded down.
 - Seeds must be deterministic: separate random streams for map, shop, rewards and events.
+
+## UI
+
+Roguelike screens use the retro pixel style in docs/ui/ui-spec.md. For each screen, look at its PNG in docs/ui/mockups/ first, then read its .dc.html source for exact sizes, colors and text. Rebuild screens as StepMania actors scaled to _screen.w and _screen.h; don't ship the HTML. Normal Simply Love screens keep their own look.

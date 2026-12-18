@@ -108,16 +108,35 @@ end
 -- Arming, before a song. Armed choices last one song.
 --   toggle power-ups: Arm(player, id, true or false)
 --   Difficulty Dial:  Arm(player, "DifficultyDial", "up" or "down" or false)
+--
+-- Each can be used once per stretch: after a song it was armed for, it's
+-- spent until the player beats the next boss (Run.SongFinished handles
+-- both). Using it on the boss song itself means it's ready again straight
+-- after.
 
+-- Can this power-up be armed now? Returns true, or false and "spent".
+Powerups.CanArm = function(player, id)
+	local p = Powerups.Get(id)
+	assert(p.arm, "Powerups: " .. id .. " isn't armed before a song")
+	assert(Roguelike.RunState.HasPowerup(player, id), "Powerups: " .. id .. " isn't held")
+	if player.spent[id] then return false, "spent" end
+	return true
+end
+
+-- Arm (or disarm, with false) for the next song. Returns true, or false and
+-- "spent".
 Powerups.Arm = function(player, id, choice)
 	local p = Powerups.Get(id)
-	assert(p.arm, "Powerups.Arm: " .. id .. " isn't armed before a song")
-	assert(Roguelike.RunState.HasPowerup(player, id), "Powerups.Arm: " .. id .. " isn't held")
 	if p.arm == "dial" then
 		assert(choice == "up" or choice == "down" or choice == false or choice == nil,
 			"Powerups.Arm: Difficulty Dial takes \"up\", \"down\" or false")
 	end
+	if choice then
+		local ok, reason = Powerups.CanArm(player, id)
+		if not ok then return false, reason end
+	end
 	player.armed[id] = choice or nil
+	return true
 end
 
 -- What the engine has to change for the next song.

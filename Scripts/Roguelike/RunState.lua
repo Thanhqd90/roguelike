@@ -113,6 +113,9 @@ RunState.New = function(options)
 			position = nil,
 			-- per-song choices made before a song, e.g. { DifficultyDial = "up" }
 			armed = {},
+			-- armed power-ups used this stretch: { [id] = true }; cleared
+			-- after each boss
+			spent = {},
 			-- list of { id = "Hidden", songsLeft = 3 } or { id = ..., untilBoss = true }
 			curses = {},
 			-- one entry per song played, for the results and summary screens
@@ -134,6 +137,8 @@ RunState.New = function(options)
 			breakSeconds = 0,
 			-- life units Glass Cannon took away, given back if it's sold
 			glassCannonUnits = 0,
+			-- life units the Tight Belt curse took away, given back when it ends
+			tightBeltUnits = 0,
 		}
 	end
 
@@ -258,8 +263,14 @@ RunState.RemovePowerup = function(player, id)
 	return entry
 end
 
--- Selling returns half the price paid, rounded up.
+-- Power-ups got for free (rewards, Quick's starting power-up) sell for
+-- this, the same as skipping a reward, so taking a reward just to sell it
+-- never beats skipping.
+RunState.FreeSellPrice = 10
+
+-- Selling returns half the price paid, rounded up; free ones sell for 10.
 RunState.SellPrice = function(paid)
+	if paid == 0 then return RunState.FreeSellPrice end
 	return ceil(paid / 2)
 end
 

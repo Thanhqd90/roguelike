@@ -46,19 +46,19 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 
 ### What ships, and what waits
 
-| Area | Version 1 | Later |
-| --- | --- | --- |
-| Run modes | Quick, Standard | Long, Endless |
-| Lifebar | Battery and Gauge, with Gauge pressure | — |
-| Songs | Full songs up to 2 minutes from the starter list | Song cuts, medley bosses, folder picker, ratings from chart stats |
-| Map | Song, elite, shop, rest stop, boss | Mystery events, themed stretches |
-| Power-ups | 16 that change hearts, payouts, song choice or existing mods | The rest of the list, combat power-ups |
-| Bosses | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters |
-| Curses | 4 | More |
-| Progression | 10 achievements that unlock content, 2 loadouts | Heat levels, more achievements and loadouts |
-| Seeds and saving | Seeds, retry, quick save, continue | Daily seed |
-| Screens | Run setup, options, map, shop, results, summary, achievements | — |
-| Other | — | Versus, call and response |
+| Area             | Version 1                                                        | Later                                                             |
+| ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Run modes        | Quick, Standard                                                  | Long, Endless                                                     |
+| Lifebar          | Battery and Gauge, with Gauge pressure                           | —                                                                 |
+| Songs            | Full songs up to 2 minutes from the starter list                 | Song cuts, medley bosses, folder picker, ratings from chart stats |
+| Map              | Song, elite, shop, rest stop, boss                               | Mystery events, themed stretches                                  |
+| Power-ups        | 16 that change hearts, payouts, song choice or existing mods     | The rest of the list, combat power-ups                            |
+| Bosses           | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters                                   |
+| Curses           | 4                                                                | More                                                              |
+| Progression      | 10 achievements that unlock content, 2 loadouts                  | Heat levels, more achievements and loadouts                       |
+| Seeds and saving | Seeds, retry, quick save, continue                               | Daily seed                                                        |
+| Screens          | Run setup, options, map, shop, results, summary, achievements    | —                                                                 |
+| Other            | —                                                                | Versus, call and response                                         |
 
 **Version 1 power-ups:** Extra Life, Full Combo Heal, Vampire (heals after the song from max combo), Phoenix, Mine Sweeper, Difficulty Dial, Interest, Clutch Bonus, Grade Insurance, Streak Fever, Plate Upgrade, Reroll, Scout, Glass Cannon, Speed Demon and Blindfold. None of them needs chart editing or mid-song judgment changes.
 
@@ -68,14 +68,14 @@ The mock-ups also show a few later-version items, such as Combo Bank, to illustr
 
 Version 1 is single player, but it’s built so multiplayer and doubles can be added later without a rewrite.
 
-| Phase | What ships | Why this order |
-| --- | --- | --- |
-| Version 1 | Single player, singles charts | Prove the loop is fun |
-| 1.1 | Path mode (see below), seed races and the daily seed: friends play the same seed at the same time with Sync Start and compare summaries | The cheapest multiplayer: no new game code, just shared seeds |
-| 1.2 | Local race: two players on one machine, same seed, each with their own map, hearts, build and shop | Reuses the single-player run twice, side by side |
-| 1.3 | Doubles: one player across both pads with doubles charts | Needs its own pool, wider screens and controls across 8 panels |
-| 2.0 | Battle: in local versus, players send attacks at each other, Guitar Hero style | Builds on boss attacks and the counter meter |
-| Later | Co-op (shared map and coins), Pump and SMX layouts, online play | Each needs design work of its own |
+| Phase     | What ships                                                                                                                              | Why this order                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Version 1 | Single player, singles charts                                                                                                           | Prove the loop is fun                                          |
+| 1.1       | Path mode (see below), seed races and the daily seed: friends play the same seed at the same time with Sync Start and compare summaries | The cheapest multiplayer: no new game code, just shared seeds  |
+| 1.2       | Local race: two players on one machine, same seed, each with their own map, hearts, build and shop                                      | Reuses the single-player run twice, side by side               |
+| 1.3       | Doubles: one player across both pads with doubles charts                                                                                | Needs its own pool, wider screens and controls across 8 panels |
+| 2.0       | Battle: in local versus, players send attacks at each other, Guitar Hero style                                                          | Builds on boss attacks and the counter meter                   |
+| Later     | Co-op (shared map and coins), Pump and SMX layouts, online play                                                                         | Each needs design work of its own                              |
 
 ### Build version 1 ready for this
 
@@ -101,12 +101,12 @@ A run is a chain of stages broken up by bosses. Stages count songs only; shops, 
 
 ### Run modes
 
-| Mode | Stages | Bosses | Play time | Unlocked by |
-| --- | --- | --- | --- | --- |
-| Quick | 4 | Boss on stage 4 | 10–15 min | Available from the start |
-| Standard | 6 | Mini boss on 3, boss on 6 | 15–25 min | Available from the start |
-| Long | 10 | Mini bosses on 3 and 8, boss on 5, final boss on 10 | 25–35 min | First Standard win |
-| Endless | No limit | A boss every 5 stages | Until you fail | First Long win |
+| Mode     | Stages   | Bosses                                              | Play time      | Unlocked by              |
+| -------- | -------- | --------------------------------------------------- | -------------- | ------------------------ |
+| Quick    | 4        | Boss on stage 4                                     | 10–15 min      | Available from the start |
+| Standard | 6        | Mini boss on 3, boss on 6                           | 15–25 min      | Available from the start |
+| Long     | 10       | Mini bosses on 3 and 8, boss on 5, final boss on 10 | 25–35 min      | First Standard win       |
+| Endless  | No limit | A boss every 5 stages                               | Until you fail | First Long win           |
 
 - **Quick** is a full run in miniature. It starts with 30 currency and one common power-up, so a build still forms in 3 songs.
 - **Standard** is the default mode and the one the daily seed uses.
@@ -119,13 +119,13 @@ A run is a chain of stages broken up by bosses. Stages count songs only; shops, 
 
 Standard targets 20 to 25 minutes, the same window as the genre’s best-loved runs and short enough for legs that are doing real work.
 
-| Game | Typical run |
-| --- | --- |
-| [Balatro](https://delayedrespawnse.com/?p=20947) | 20–40 minutes for a full win |
+| Game                                                                                                                      | Typical run                                                 |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [Balatro](https://delayedrespawnse.com/?p=20947)                                                                          | 20–40 minutes for a full win                                |
 | [Slay the Spire](https://slaythespire.info/en/i-looked-into-the-time-required-for-a-single-run-broken-down-by-character/) | About 31–43 minutes per character for an experienced player |
-| [Hades](https://www.twoaveragegamers.com/best-roguelikes-short-sessions/) | About 25–30 minutes once comfortable |
-| [Vampire Survivors](https://delayedrespawnse.com/games/vampire-survivors/) | Capped at 30 minutes; most meaningful runs take 15–25 |
-| [In the Groove](<https://en.wikipedia.org/wiki/In_the_Groove_(video_game)>) | 3 songs per game by default in Dance Mode |
+| [Hades](https://www.twoaveragegamers.com/best-roguelikes-short-sessions/)                                                 | About 25–30 minutes once comfortable                        |
+| [Vampire Survivors](https://delayedrespawnse.com/games/vampire-survivors/)                                                | Capped at 30 minutes; most meaningful runs take 15–25       |
+| [In the Groove](<https://en.wikipedia.org/wiki/In_the_Groove_(video_game)>)                                               | 3 songs per game by default in Dance Mode                   |
 
 What that means here:
 
@@ -148,14 +148,14 @@ What that means here:
 
 Each stretch between bosses is a branching map with 2 or 3 paths. Song columns alternate with shop and rest-stop columns, so every path plays exactly one song per stage and each boss lands on its stage.
 
-| Node | What happens |
-| --- | --- |
-| Song | A chart from the band; clear it to earn currency |
-| Elite | Band +1 or a forced modifier; guaranteed uncommon or rare power-up |
-| Shop | 2 power-ups, healing and Break Time, with a reroll that costs more each time; see Shop |
-| Rest stop | Heal 2 lives or upgrade one power-up, and catch your breath |
-| Mystery | A deal, a curse, or a free reward |
-| Boss | Mini boss or boss, depending on the mode; see Bosses |
+| Node      | What happens                                                                           |
+| --------- | -------------------------------------------------------------------------------------- |
+| Song      | A chart from the band; clear it to earn currency                                       |
+| Elite     | Band +1 or a forced modifier; guaranteed uncommon or rare power-up                     |
+| Shop      | 2 power-ups, healing and Break Time, with a reroll that costs more each time; see Shop |
+| Rest stop | Heal 2 lives or upgrade one power-up, and catch your breath                            |
+| Mystery   | A deal, a curse, or a free reward                                                      |
+| Boss      | Mini boss or boss, depending on the mode; see Bosses                                   |
 
 Every path to a boss has at least one shop, and every path to a big boss also has a rest stop, so a bad map alone can’t end a run.
 
@@ -167,10 +167,10 @@ Every path to a boss has at least one shop, and every path to a big boss also ha
 
 Players choose a lifebar before the run, and it shapes how the run feels. Either way, the bar carries over between songs, and running out ends the run.
 
-| Lifebar | How it works | Feels like |
-| --- | --- | --- |
-| Battery | 5 lives (max 8). A miss or a dropped hold or roll costs 1 life; nothing else drains it | DDR’s LIFE4: every miss counts, sloppy timing doesn’t |
-| Gauge | The normal ITG meter, carried over exactly between songs with no recovery. During a song it drains as usual but refills at a quarter of the normal rate, so lost life is hard to win back; only rest stops, the shop and healing power-ups restore it | Classic ITG survival: forgiving of a few misses, punishing on long bad sections |
+| Lifebar | How it works                                                                                                                                                                                                                                          | Feels like                                                                      |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Battery | 5 lives (max 8). A miss or a dropped hold or roll costs 1 life; nothing else drains it                                                                                                                                                                | DDR’s LIFE4: every miss counts, sloppy timing doesn’t                           |
+| Gauge   | The normal ITG meter, carried over exactly between songs with no recovery. During a song it drains as usual but refills at a quarter of the normal rate, so lost life is hard to win back; only rest stops, the shop and healing power-ups restore it | Classic ITG survival: forgiving of a few misses, punishing on long bad sections |
 
 - **One currency for healing:** power-ups heal in “hearts.” One heart is 1 battery life or 10% of the gauge, so every power-up works with both bars.
 - **Payout:** Battery runs pay 10% more, since one bad section can end them.
@@ -180,12 +180,12 @@ Players choose a lifebar before the run, and it shapes how the run feels. Either
 
 On Gauge, each boss you pass makes misses drain more and good hits refill less, so the end of a run is the tightest part.
 
-| Point in the run | Drain on misses | In-song refill |
-| --- | --- | --- |
-| Start to first boss | Normal | 25% of normal |
-| After the first boss | 1.25× | 15% |
-| After the second boss | 1.5× | 10% |
-| Endless, each boss after that | +0.25× more | 5 points less, down to 0% |
+| Point in the run              | Drain on misses | In-song refill            |
+| ----------------------------- | --------------- | ------------------------- |
+| Start to first boss           | Normal          | 25% of normal             |
+| After the first boss          | 1.25×           | 15%                       |
+| After the second boss         | 1.5×            | 10%                       |
+| Endless, each boss after that | +0.25× more     | 5 points less, down to 0% |
 
 - **Shown on screen:** the lifebar carries a small pressure level (I, II, III), and the map announces the step up after each boss, so the change is never a surprise.
 - **Healing keeps its value:** hearts from rest stops, the shop and power-ups restore the same amount at every stage, so late heals matter more.
@@ -195,10 +195,10 @@ On Gauge, each boss you pass makes misses drain more and good hits refill less, 
 
 Beating any boss, mini bosses included, levels the player up: max life grows, the new space arrives full, and damage already taken stays until the shop or a rest stop repairs it.
 
-| Lifebar | Each level up | Cap |
-| --- | --- | --- |
-| Battery | +1 max heart, and that heart is filled | 8 hearts |
-| Gauge | The bar grows by 10%, and the new part is filled | 150% of the starting bar |
+| Lifebar | Each level up                                    | Cap                      |
+| ------- | ------------------------------------------------ | ------------------------ |
+| Battery | +1 max heart, and that heart is filled           | 8 hearts                 |
+| Gauge   | The bar grows by 10%, and the new part is filled | 150% of the starting bar |
 
 - **Example:** at 3 of 5 hearts, beating a mini boss gives 4 of 6. The 2 missing hearts still need healing.
 - **When it happens:** Standard levels up once before the final boss, at the stage 3 mini boss; Long levels up three times; Endless after every boss until the cap.
@@ -237,23 +237,23 @@ Coins are worked out in a fixed order, and the results screen shows each step in
 5. **Cap:** a song pays at most 4 times its base.
 6. **Round down.** Interest is paid separately after the song.
 
-| ITG score | Base |
-| --- | --- |
-| 99% and up | 36 |
-| 98–98.99% | 32 |
-| 96–97.99% | 28 |
-| 94–95.99% | 24 |
-| 91–93.99% | 20 |
-| 88–90.99% | 15 |
-| Below 88% | 10 |
+| ITG score  | Base |
+| ---------- | ---- |
+| 99% and up | 36   |
+| 98–98.99%  | 32   |
+| 96–97.99%  | 28   |
+| 94–95.99%  | 24   |
+| 91–93.99%  | 20   |
+| 88–90.99%  | 15   |
+| Below 88%  | 10   |
 
-| Plate | Multiplier |
-| --- | --- |
-| Full Fantastic Combo (quad) | ×2 |
-| Full Excellent Combo | ×1.5 |
-| Full Combo | ×1.25 |
-| 1–2 combo breaks | ×1.1 |
-| Clear | ×1 |
+| Plate                       | Multiplier |
+| --------------------------- | ---------- |
+| Full Fantastic Combo (quad) | ×2         |
+| Full Excellent Combo        | ×1.5       |
+| Full Combo                  | ×1.25      |
+| 1–2 combo breaks            | ×1.1       |
+| Clear                       | ×1         |
 
 **What breaks a plate:** plates follow ITG’s combo rules. A combo break is a Miss, a Decent or a hit mine; each one knocks the player out of Full Combo and counts toward the 1–2 combo breaks tier. Dropped holds and rolls don’t affect the plate, though on Battery they still cost a heart.
 
@@ -263,10 +263,10 @@ Example: a 97% Full Excellent Combo at the band floor on Battery pays 28 × 1.5 
 
 A simulation of 3,000 Standard runs per player type, counting coins earned before the final boss (5 songs plus interest):
 
-| Player | Typical score | Coins per song | Coins before final boss |
-| --- | --- | --- | --- |
-| Average | 90–95% | about 24 | about 140 (127–156) |
-| Advanced | 98–99% | about 48 | about 260 (236–297) |
+| Player   | Typical score | Coins per song | Coins before final boss |
+| -------- | ------------- | -------------- | ----------------------- |
+| Average  | 90–95%        | about 24       | about 140 (127–156)     |
+| Advanced | 98–99%        | about 48       | about 260 (236–297)     |
 
 - **Average players** can afford 2 to 3 power-ups plus a heal before the final boss; **advanced players** about twice that. Skill pays without making the shop trivial.
 - **A steeper table** (5 coins below 90%, 35 at 98% and up, quads ×3) gave average players about 84 coins a run and advanced players about 320, a 4× gap that starves most players.
@@ -293,7 +293,7 @@ The shop shows little, so every reroll is a real decision, as in Balatro, where 
 - **Rarity odds per slot:** 70% common, 25% uncommon, 5% rare. Each shop without a rare adds 3 points to the rare odds until one appears.
 - **Lucky encounters:** beating an elite raises the next shop’s rare odds to 20%. Elite rewards are uncommon or better, and boss rewards are rare.
 - **One of each:** a player can’t hold two of the same power-up, and the shop never offers one they hold.
-- **Selling:** returns half the price paid, rounded up.
+- **Selling:** returns half the price paid, rounded up. Power-ups received free (rewards, and Quick’s starting power-up) sell for 10 coins, the same as skipping a reward, so taking a reward just to sell it never beats skipping.
 
 ## Power-ups
 
@@ -305,44 +305,45 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 - **Consumables:** marked “once”; they’re used up when they fire.
 - **Score integrity:** notes handled by an assist never count toward a plate.
 - **Hearts:** “life” in the effects below means one heart, so every power-up works on both lifebars.
+- **Armed power-ups recharge:** Blindfold, Mine Sweeper and Difficulty Dial are armed before a song and can be used once per stretch between bosses. They recharge after each boss, so they stay useful all run without being used on every song.
 
-| Power-up | Type | Rarity | Effect |
-| --- | --- | --- | --- |
-| Extra Life | Survival | Common | +1 max life and heal 1 |
-| Full Combo Heal | Survival | Common | Heal 1 life on a full combo |
-| Shield | Survival | Uncommon | The first miss in each song costs no life |
-| Vampire | Survival | Uncommon | Every 100 combo heals 1 life, up to 2 per song |
-| Overheal | Survival | Uncommon | Heals can go 2 past max life; extra lives fade after each song |
-| Last Stand | Survival | Uncommon | At 1 life, every 50 Fantastics heal 1 |
-| Phoenix | Survival | Rare | Once: a run-ending fail replays the song at 2 lives |
-| Window Widener | Judgment | Uncommon | Timing windows 1.5× for one song; plate capped at Full Combo |
-| Steady Hands | Judgment | Uncommon | Only misses break your combo |
-| Precision Lens | Judgment | Rare | Tighter windows; Fantastics pay 50% more |
-| Mine Sweeper | Chart | Common | Removes all mines from the next song |
-| Breather | Chart | Common | Removes the 4 beats of notes before the longest stream |
-| Jump Thinner | Chart | Uncommon | Jumps in the densest 8 measures become single notes |
-| Crossover Cut | Chart | Uncommon | Removes crossovers and spins from the next song |
-| Difficulty Dial | Chart | Uncommon | Next song one chart lower, or one higher for +50% pay |
-| Hold Steady | Chart | Uncommon | Dropped holds and rolls cost no life |
-| Autoplay Burst | Chart | Rare | Once: autoplays the densest 2 seconds of a song |
-| Interest | Scoring | Common | +1 currency per 10 saved after each song, up to 5 |
-| Clutch Bonus | Scoring | Uncommon | Clearing at 1 life pays ×2 |
-| Grade Insurance | Scoring | Uncommon | Once: score payout can’t fall below the 95% tier |
-| Streak Fever | Scoring | Uncommon | Ending a song at 300+ combo pays ×1.5 |
-| Combo Bank | Scoring | Rare | Your combo carries into the next song |
-| Plate Upgrade | Scoring | Rare | Plate counts one tier higher, up to Full Excellent Combo |
-| Reroll | Selection | Common | Once: swap the next song for another at the same meter |
-| Scout | Selection | Uncommon | See song details 2 more columns ahead, including elite modifiers |
-| Comfort Pick | Selection | Uncommon | Once: play any song from your past runs at this meter |
-| Boss Bane | Selection | Rare | Removes the next boss’s twist |
-| Glass Cannon | Risky | Rare | Max lives halved; all payouts ×1.5 |
-| Speed Demon | Risky | Uncommon | Song rate 1.2×; payouts ×1.75 |
-| Blindfold | Risky | Uncommon | Hidden + Sudden for one song; a clear grants a rare power-up |
-| All In | Risky | Uncommon | Bet up to half your currency on 98%+ in the next song |
-| Turn Charm | Risky | Common | Random Turn mod each song; +1 max life |
-| Charged Up | Combat | Common | Counter meter starts full in boss fights |
-| Stun | Combat | Uncommon | Once: the boss skips its next attack |
-| Lightning Rod | Combat | Rare | Each blocked attack heals 1 heart |
+| Power-up        | Type      | Rarity   | Effect                                                         |
+| --------------- | --------- | -------- | -------------------------------------------------------------- |
+| Extra Life      | Survival  | Common   | +1 max life and heal 1                                         |
+| Full Combo Heal | Survival  | Common   | Heal 1 life on a full combo                                    |
+| Shield          | Survival  | Uncommon | The first miss in each song costs no life                      |
+| Vampire         | Survival  | Uncommon | Every 100 combo heals 1 life, up to 2 per song                 |
+| Overheal        | Survival  | Uncommon | Heals can go 2 past max life; extra lives fade after each song |
+| Last Stand      | Survival  | Uncommon | At 1 life, every 50 Fantastics heal 1                          |
+| Phoenix         | Survival  | Rare     | Once: a run-ending fail replays the song at 2 lives            |
+| Window Widener  | Judgment  | Uncommon | Timing windows 1.5× for one song; plate capped at Full Combo   |
+| Steady Hands    | Judgment  | Uncommon | Only misses break your combo                                   |
+| Precision Lens  | Judgment  | Rare     | Tighter windows; Fantastics pay 50% more                       |
+| Mine Sweeper    | Chart     | Common   | Removes all mines from the next song                           |
+| Breather        | Chart     | Common   | Removes the 4 beats of notes before the longest stream         |
+| Jump Thinner    | Chart     | Uncommon | Jumps in the densest 8 measures become single notes            |
+| Crossover Cut   | Chart     | Uncommon | Removes crossovers and spins from the next song                |
+| Difficulty Dial | Chart     | Uncommon | Next song one chart lower, or one higher for +50% pay          |
+| Hold Steady     | Chart     | Uncommon | Dropped holds and rolls cost no life                           |
+| Autoplay Burst  | Chart     | Rare     | Once: autoplays the densest 2 seconds of a song                |
+| Interest        | Scoring   | Common   | +1 currency per 10 saved after each song, up to 5              |
+| Clutch Bonus    | Scoring   | Uncommon | Clearing at 1 life pays ×2                                     |
+| Grade Insurance | Scoring   | Uncommon | Once: score payout can’t fall below the 95% tier               |
+| Streak Fever    | Scoring   | Uncommon | Ending a song at 300+ combo pays ×1.5                          |
+| Combo Bank      | Scoring   | Rare     | Your combo carries into the next song                          |
+| Plate Upgrade   | Scoring   | Rare     | Plate counts one tier higher, up to Full Excellent Combo       |
+| Reroll          | Selection | Common   | Once: swap the next song for another at the same meter         |
+| Scout           | Selection | Uncommon | See song details 2 more columns ahead, including elite modifiers |
+| Comfort Pick    | Selection | Uncommon | Once: play any song from your past runs at this meter          |
+| Boss Bane       | Selection | Rare     | Removes the next boss’s twist                                  |
+| Glass Cannon    | Risky     | Rare     | Max lives halved; all payouts ×1.5                             |
+| Speed Demon     | Risky     | Uncommon | Song rate 1.2×; payouts ×1.75                                  |
+| Blindfold       | Risky     | Uncommon | Hidden + Sudden for one song; a clear grants a rare power-up   |
+| All In          | Risky     | Uncommon | Bet up to half your currency on 98%+ in the next song          |
+| Turn Charm      | Risky     | Common   | Random Turn mod each song; +1 max life                         |
+| Charged Up      | Combat    | Common   | Counter meter starts full in boss fights                       |
+| Stun            | Combat    | Uncommon | Once: the boss skips its next attack                           |
+| Lightning Rod   | Combat    | Rare     | Each blocked attack heals 1 heart                              |
 
 ## Curses
 
@@ -354,6 +355,8 @@ Curses are forced modifiers, taken as deals at mystery nodes or imposed by bosse
 - Arrow Color Lock: quantization colors become one color until the next boss
 - Tight Belt: max hearts −1 until the next boss
 
+**Version 1 curses:** Hidden for the next 3 songs, Drunk for the next 2 songs, Shuffle until the next boss, and Tight Belt (max hearts −1 until the next boss). Each is set before a song or changes only the lifebar, so none needs mid-song engine work. Arrow Color Lock waits for later, since it depends on noteskin support.
+
 A typical deal: “Take Hidden for the next 3 songs and gain 2 lives.”
 
 ## Bosses
@@ -363,6 +366,8 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 - **Mini boss:** a chart from the band with one twist. Beating it levels the player up and grants an uncommon power-up.
 - **Boss:** a chart at the top of the band with one twist; in Endless, from the 3rd boss on, two twists. Beating it levels the player up (see Level ups) and grants a rare power-up. It doesn’t heal, so missing life still needs the shop or a rest stop.
 - **Final boss:** the last boss of a Quick, Standard or Long run. Beating it wins the run.
+
+**Version 1 bosses:** Ghost, Tornado and DJ Rewind. Each can appear as a mini boss or a final boss, and each has one twist: Ghost brings Blackout, Tornado brings Drain and DJ Rewind brings Tempo, which stacks with Speed Demon. Their attacks use only Hidden and Sudden, Drunk and Tornado, scroll speed changes, Reverse and perspective shifts, the kinds of mid-song effects ITG’s marathon courses already used. The Perfectionist and Mirror Twins wait for later, because changing judgment rules or turn mods in the middle of a song may need engine work, and The Wall waits because it has few attacks to show off the system.
 
 ### Medley bosses
 
@@ -379,14 +384,14 @@ Boss songs are medleys: one continuous track made of cuts from 3 songs, with a s
 
 Every boss is a character with a name, a portrait and a one-line taunt, like the opponents in Friday Night Funkin’. Its twist and attacks match its personality.
 
-| Boss | Personality | Twist and attacks |
-| --- | --- | --- |
-| DJ Rewind | Showboat who loves tempo tricks | Speed bursts and sudden BPM-display changes |
-| The Perfectionist | Cold and exacting | Decents cost a heart; tighter-window bursts |
-| Ghost | Quiet and sneaky | Hidden and Sudden bursts |
-| Mirror Twins | Pranksters | Mirror, Left and Right flips |
-| Tornado | Chaotic | Drunk and Tornado wobbles |
-| The Wall | Big and slow | A chart from band +2; few attacks |
+| Boss              | Personality                     | Twist and attacks                           |
+| ----------------- | ------------------------------- | ------------------------------------------- |
+| DJ Rewind         | Showboat who loves tempo tricks | Speed bursts and sudden BPM-display changes |
+| The Perfectionist | Cold and exacting               | Decents cost a heart; tighter-window bursts |
+| Ghost             | Quiet and sneaky                | Hidden and Sudden bursts                    |
+| Mirror Twins      | Pranksters                      | Mirror, Left and Right flips                |
+| Tornado           | Chaotic                         | Drunk and Tornado wobbles                   |
+| The Wall          | Big and slow                    | A chart from band +2; few attacks           |
 
 ### Boss attacks and counters
 
@@ -406,15 +411,15 @@ Boss fights add a tug-of-war bar that starts in the middle. Good hits pull it to
 - Your lifebar still works as usual during the fight, so running out ends the run.
 - **Final boss:** losing the tug-of-war on a final boss ends the run without a win.
 
-| Twist | Effect |
-| --- | --- |
-| Wall | Chart from band +2 |
-| Blackout | Hidden for the final 30 seconds |
-| Drain | No healing during the song |
-| Perfectionist | Decents also cost a heart |
-| Tempo | Song rate 1.1× |
-| Back to Back | Two songs in a row with no shop or rest between |
-| Swap | Plays on the other lifebar type for this song, starting from your current hearts |
+| Twist         | Effect                                                                           |
+| ------------- | -------------------------------------------------------------------------------- |
+| Wall          | Chart from band +2                                                               |
+| Blackout      | Hidden for the final 12 seconds                                                  |
+| Drain         | No healing during the song                                                       |
+| Perfectionist | Decents also cost a heart                                                        |
+| Tempo         | Song rate 1.1×                                                                   |
+| Back to Back  | Two songs in a row with no shop or rest between                                  |
+| Swap          | Plays on the other lifebar type for this song, starting from your current hearts |
 
 ## Synergies
 
@@ -439,26 +444,26 @@ Unlocks add options, not raw power, as in Slay the Spire and Balatro. Permanent 
 
 Achievements are the main way new content unlocks, like Balatro’s discovery goals: each one names a challenge, and most unlock a power-up, loadout, mode or cosmetic.
 
-| Achievement | How to earn it | Unlocks |
-| --- | --- | --- |
-| First Steps | Finish your first run, win or lose | 4 new power-ups |
-| Mini Menace | Beat a mini boss | Elite nodes on the map |
-| Champion | Win a Standard run | Long mode |
-| Marathoner | Win a Long run | Endless mode |
-| Deep End | Clear 25 stages in one Endless run | Endless map theme |
-| Untouchable | Win a run without losing a heart | Profile title |
-| Clutch | Beat a boss at 1 heart | Clutch Bonus |
-| Precision Run | Win with every song at Full Excellent Combo or better | Precision loadout |
-| Quad Squad | Quad 3 songs in one run | Precision Lens |
-| Hoarder | End a run with 300+ currency | Interest |
-| Minimalist | Win holding 1 power-up or fewer | Profile title |
-| Cursed and Proud | Win while holding 3 curses | Curse-themed transition sounds |
-| High Roller | Win an All In bet | Gambler loadout |
-| Shut Down | Block 5 attacks in one boss fight | Lightning Rod |
-| Boss Hunter | Beat every named boss at least once | Boss Bane |
-| Both Bars | Win once with Battery and once with Gauge | Profile title |
-| Heat Wave | Win at Heat 5 | Heat 6 to 8 |
-| Daily Regular | Finish 7 daily runs | Daily badge |
+| Achievement      | How to earn it                                        | Unlocks                        |
+| ---------------- | ----------------------------------------------------- | ------------------------------ |
+| First Steps      | Finish your first run, win or lose                    | 4 new power-ups                |
+| Mini Menace      | Beat a mini boss                                      | Elite nodes on the map         |
+| Champion         | Win a Standard run                                    | Long mode                      |
+| Marathoner       | Win a Long run                                        | Endless mode                   |
+| Deep End         | Clear 25 stages in one Endless run                    | Endless map theme              |
+| Untouchable      | Win a run without losing a heart                      | Profile title                  |
+| Clutch           | Beat a boss at 1 heart                                | Clutch Bonus                   |
+| Precision Run    | Win with every song at Full Excellent Combo or better | Precision loadout              |
+| Quad Squad       | Quad 3 songs in one run                               | Precision Lens                 |
+| Hoarder          | End a run with 300+ currency                          | Interest                       |
+| Minimalist       | Win holding 1 power-up or fewer                       | Profile title                  |
+| Cursed and Proud | Win while holding 3 curses                            | Curse-themed transition sounds |
+| High Roller      | Win an All In bet                                     | Gambler loadout                |
+| Shut Down        | Block 5 attacks in one boss fight                     | Lightning Rod                  |
+| Boss Hunter      | Beat every named boss at least once                   | Boss Bane                      |
+| Both Bars        | Win once with Battery and once with Gauge             | Profile title                  |
+| Heat Wave        | Win at Heat 5                                         | Heat 6 to 8                    |
+| Daily Regular    | Finish 7 daily runs                                   | Daily badge                    |
 
 **Version 1 ships 10 of these:** First Steps, Mini Menace, Champion, Untouchable, Clutch, Precision Run, Quad Squad, Hoarder, Both Bars and Boss Hunter, plus 2 secrets. In version 1, Boss Hunter unlocks the Tank loadout, since Boss Bane comes later.
 
@@ -488,12 +493,12 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 
 Every run screen works on the pad alone, so players never reach for a keyboard or menu button. Start and Back also work where a pad has them.
 
-| Input | Shop | Map | Reward pick |
-| --- | --- | --- | --- |
-| Left / Right | Move between items | Move between paths | Move between choices |
-| Up | Select item, then Up again to buy | Choose path | Select, then Up again to take |
-| Down | Cancel a selection | Open the run’s build and stats | Skip the reward |
-| Hold Down 1 second | Leave the shop | — | — |
+| Input              | Shop                              | Map                            | Reward pick                   |
+| ------------------ | --------------------------------- | ------------------------------ | ----------------------------- |
+| Left / Right       | Move between items                | Move between paths             | Move between choices          |
+| Up                 | Select item, then Up again to buy | Choose path                    | Select, then Up again to take |
+| Down               | Cancel a selection                | Open the run’s build and stats | Skip the reward               |
+| Hold Down 1 second | Leave the shop                    | —                              | —                             |
 
 - **Two-step buying:** the first Up highlights the item and shows its price and effect; the second Up buys it. A purchase can’t happen from one stray step.
 - **Input grace period:** each screen ignores pad input for its first second, so stepping off after a song doesn’t trigger anything.
@@ -506,15 +511,15 @@ Every run screen works on the pad alone, so players never reach for a keyboard o
 
 Before each run, players see one short options screen that starts from the settings saved in their profile. It shows only the essentials, in plain words.
 
-| Option | Default | Why it’s here |
-| --- | --- | --- |
-| Scroll speed | Profile’s speed mod | The one setting every player must have right |
-| Scroll direction | Profile’s Standard or Reverse | Many players play Reverse; bosses can flip it |
-| Note size | Profile’s Mini | Comfort and readability |
-| Arrow style | Profile’s noteskin | Personal preference |
-| Judgment font | Profile’s judgment graphic | Players read timing through it |
-| Visual offset | Profile’s visual delay | Sync matters more when every miss costs a heart; the machine’s global offset stays in ITGmania’s settings |
-| Background dim | Profile’s screen filter | Readability during busy boss fights |
+| Option           | Default                       | Why it’s here                                                                                             |
+| ---------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Scroll speed     | Profile’s speed mod           | The one setting every player must have right                                                              |
+| Scroll direction | Profile’s Standard or Reverse | Many players play Reverse; bosses can flip it                                                             |
+| Note size        | Profile’s Mini                | Comfort and readability                                                                                   |
+| Arrow style      | Profile’s noteskin            | Personal preference                                                                                       |
+| Judgment font    | Profile’s judgment graphic    | Players read timing through it                                                                            |
+| Visual offset    | Profile’s visual delay        | Sync matters more when every miss costs a heart; the machine’s global offset stays in ITGmania’s settings |
+| Background dim   | Profile’s screen filter       | Readability during busy boss fights                                                                       |
 
 - **Set by the run:** Mirror, Shuffle and other Turn mods, Hidden, Sudden and other visibility mods, perspective, song speed, lifebar type and fail rules appear locked, with one line explaining that curses, bosses and run setup control them.
 - **No Way Offs:** Way Offs are off in every run, which also hides stray hits from worn or sensitive pads. A hit in the Way Off window counts as a miss. Decents stay.
@@ -554,45 +559,45 @@ Every run has an 8-character seed, like Balatro’s, so friends can play the sam
 
 These are the ways the design could break, and the rule above that prevents each one.
 
-| Risk | Safeguard |
-| --- | --- |
-| Stacked payout boosts make currency meaningless | 5 slots, a ×5 multiplier cap, and 15% higher prices after each boss |
-| Assists make top plates free | Assisted notes never count toward a plate; Window Widener caps the plate at Full Combo |
-| Adding rest beats would desync the music | Breather removes notes; it never adds time |
-| Difficulty Dial finds no chart one level away | It rerolls to another song at the target meter |
-| Restarting a bad song undoes permadeath | Restart is off; pausing or quitting mid-song saves and exits, and the song costs 1 heart when it restarts |
-| Assisted scores pollute GrooveStats leaderboards | Runs never submit scores |
-| Leg fatigue ends runs, not skill | Short modes, songs under 3 minutes, a rest after every Endless boss, rest stops, save and quit |
-| A bad map can’t be survived | Every path has a shop and a rest stop |
-| Gimmick charts break speed mods | Charts with big BPM changes or stops are flagged or filtered out |
-| Too few charts in the chosen band | The run checks the pool first and warns below 30 charts |
-| Gauge refills fully on easy streams, so damage never matters | Nothing refills between songs, and in-song refill runs at a quarter of the normal rate |
-| Healing effects don’t fit both lifebars | All healing is measured in hearts |
-| Curses stack forever | Every curse has a duration and can be removed at a shop |
-| New players drown in options | The first runs use a small power-up pool that grows with unlocks |
-| Quads on short cuts are too easy and flood the economy | Payouts scale with note count |
-| Medley seams drift out of sync | Each segment keeps its own BPM and offset, with a pause between segments |
-| A cut starts mid-phrase or on a stream with no lead-in | Cuts start on a measure boundary with at least 2 measures of lead-in |
-| Mid-song boss attacks feel cheap | Every attack is shown a measure ahead, attacks never overlap, and the counter meter can block them |
-| Players idle in the shop to rest for free | The shop timer closes it; extra rest is bought as Break Time |
-| Players replay a known seed to farm unlocks | Seeded runs don’t count toward unlocks |
-| Force-quitting mid-song to retry it | An interrupted song restarts at the cost of 1 heart |
-| Rerolls change later songs, so shared seeds drift apart | Separate random streams for map, shops, rewards and events |
+| Risk                                                         | Safeguard                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Stacked payout boosts make currency meaningless              | 5 slots, a ×5 multiplier cap, and 15% higher prices after each boss                                       |
+| Assists make top plates free                                 | Assisted notes never count toward a plate; Window Widener caps the plate at Full Combo                    |
+| Adding rest beats would desync the music                     | Breather removes notes; it never adds time                                                                |
+| Difficulty Dial finds no chart one level away                | It rerolls to another song at the target meter                                                            |
+| Restarting a bad song undoes permadeath                      | Restart is off; pausing or quitting mid-song saves and exits, and the song costs 1 heart when it restarts |
+| Assisted scores pollute GrooveStats leaderboards             | Runs never submit scores                                                                                  |
+| Leg fatigue ends runs, not skill                             | Short modes, songs under 3 minutes, a rest after every Endless boss, rest stops, save and quit            |
+| A bad map can’t be survived                                  | Every path has a shop and a rest stop                                                                     |
+| Gimmick charts break speed mods                              | Charts with big BPM changes or stops are flagged or filtered out                                          |
+| Too few charts in the chosen band                            | The run checks the pool first and warns below 30 charts                                                   |
+| Gauge refills fully on easy streams, so damage never matters | Nothing refills between songs, and in-song refill runs at a quarter of the normal rate                    |
+| Healing effects don’t fit both lifebars                      | All healing is measured in hearts                                                                         |
+| Curses stack forever                                         | Every curse has a duration and can be removed at a shop                                                   |
+| New players drown in options                                 | The first runs use a small power-up pool that grows with unlocks                                          |
+| Quads on short cuts are too easy and flood the economy       | Payouts scale with note count                                                                             |
+| Medley seams drift out of sync                               | Each segment keeps its own BPM and offset, with a pause between segments                                  |
+| A cut starts mid-phrase or on a stream with no lead-in       | Cuts start on a measure boundary with at least 2 measures of lead-in                                      |
+| Mid-song boss attacks feel cheap                             | Every attack is shown a measure ahead, attacks never overlap, and the counter meter can block them        |
+| Players idle in the shop to rest for free                    | The shop timer closes it; extra rest is bought as Break Time                                              |
+| Players replay a known seed to farm unlocks                  | Seeded runs don’t count toward unlocks                                                                    |
+| Force-quitting mid-song to retry it                          | An interrupted song restarts at the cost of 1 heart                                                       |
+| Rerolls change later songs, so shared seeds drift apart      | Separate random streams for map, shops, rewards and events                                                |
 
 ## Getting started
 
 ### PC setup
 
-| Tool | What it’s for |
-| --- | --- |
-| ITGmania with Simply Love | The game and the base theme, from [itgmania.com](https://www.itgmania.com/) |
-| A second, portable ITGmania copy | A dev install with its own profiles and scores; an empty `Portable.ini` in its folder keeps saves inside it ([StepMania docs](https://github.com/Highlogic/stepmania-event/wiki)). Turn off GrooveStats there so test runs never submit |
-| Git and a GitHub fork of Simply Love | Version control; clone the fork into the dev copy’s Themes folder |
-| VS Code with a Lua extension | Editing and autocomplete for theme Lua |
-| Lua reference | StepMania can export its Lua API to Lua.xml with `--ExportLuaInformation`; Simply Love’s own code is the best set of examples |
-| ArrowVortex | Inspecting generated charts (cuts, medleys, Jump Thinner) |
-| ffmpeg plus Node or Python | Later: trimming audio and merging charts for cuts and medleys |
-| Keyboard, then a pad | Keyboard for fast testing; a pad for feel and the jump-to-start control |
+| Tool                                 | What it’s for                                                                                                                                                                                                                           |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ITGmania with Simply Love            | The game and the base theme, from [itgmania.com](https://www.itgmania.com/)                                                                                                                                                             |
+| A second, portable ITGmania copy     | A dev install with its own profiles and scores; an empty `Portable.ini` in its folder keeps saves inside it ([StepMania docs](https://github.com/Highlogic/stepmania-event/wiki)). Turn off GrooveStats there so test runs never submit |
+| Git and a GitHub fork of Simply Love | Version control; clone the fork into the dev copy’s Themes folder                                                                                                                                                                       |
+| VS Code with a Lua extension         | Editing and autocomplete for theme Lua                                                                                                                                                                                                  |
+| Lua reference                        | StepMania can export its Lua API to Lua.xml with `--ExportLuaInformation`; Simply Love’s own code is the best set of examples                                                                                                           |
+| ArrowVortex                          | Inspecting generated charts (cuts, medleys, Jump Thinner)                                                                                                                                                                               |
+| ffmpeg plus Node or Python           | Later: trimming audio and merging charts for cuts and medleys                                                                                                                                                                           |
+| Keyboard, then a pad                 | Keyboard for fast testing; a pad for feel and the jump-to-start control                                                                                                                                                                 |
 
 ### First playable
 
@@ -628,10 +633,14 @@ If testers want one more run after playing this, build cuts, bosses with attacks
 
 ### Questions by audience
 
-| Audience | Question to answer |
-| --- | --- |
-| Everyone | What does success look like: runs per session, share of runs finished, players returning within a week, seeds shared? |
-| Score players | Where do daily-seed results live, since GrooveStats shouldn’t take assisted scores? A local leaderboard, or a shared code people post? |
-| Home pad owners | Should there be a quick sync check before the first run, since offsets matter more when misses cost hearts? |
-| Pump and SMX players | Are 5-panel and 6-panel layouts wanted, and does the chart converter make them realistic? |
-| Long-term players | After the 10 version-1 achievements, what keeps them coming back: heat levels, new bosses, seasonal seeds? |
+| Audience             | Question to answer                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Everyone             | What does success look like: runs per session, share of runs finished, players returning within a week, seeds shared?                  |
+| Score players        | Where do daily-seed results live, since GrooveStats shouldn’t take assisted scores? A local leaderboard, or a shared code people post? |
+| Home pad owners      | Should there be a quick sync check before the first run, since offsets matter more when misses cost hearts?                            |
+| Pump and SMX players | Are 5-panel and 6-panel layouts wanted, and does the chart converter make them realistic?                                              |
+| Long-term players    | After the 10 version-1 achievements, what keeps them coming back: heat levels, new bosses, seasonal seeds?                             |
+
+## UI
+
+Roguelike screens use the retro pixel style in docs/ui/ui-spec.md. For each screen, look at its PNG in docs/ui/mockups/ first, then read its .dc.html source for exact sizes, colors and text. Rebuild screens as StepMania actors scaled to \_screen.w and \_screen.h; don't ship the HTML. Normal Simply Love screens keep their own look.

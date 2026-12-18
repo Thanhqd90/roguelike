@@ -17,11 +17,11 @@ local root = here .. "../"
 
 local MODULES = {
 	"Random", "Seed", "RunState", "Payout", "Powerups",
-	"Shop", "Rewards", "Map", "Run", "Save",
+	"Curses", "Shop", "Rewards", "Map", "Run", "Save",
 }
 local TEST_FILES = {
 	"RandomTest", "SeedTest", "RunStateTest", "PayoutTest", "PowerupsTest",
-	"ShopTest", "RewardsTest", "MapTest", "RunTest", "SaveTest",
+	"CursesTest", "ShopTest", "RewardsTest", "MapTest", "RunTest", "SaveTest",
 }
 
 -- -----------------------------------------------------------------------

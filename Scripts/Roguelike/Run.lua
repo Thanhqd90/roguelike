@@ -8,6 +8,7 @@
 --   Run.Go           move to a node (opens the shop at a shop node)
 --   Run.Visibility   what the map shows for a node (Scout sees further)
 --   Run.Song         the song to play at the current node
+--   Run.SongMods     what the engine changes for that song
 --   Run.UseReroll    Reroll: swap that song for another at the same meter
 --   Run.SongFinished apply a finished song: life, payout, heals, bosses,
 --                    rewards, curses, history
@@ -36,7 +37,7 @@ local get = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
 --   options.powerupPool   ids of the power-ups this run can offer;
 --                         default all of version 1
 --   options.elites        true once elites are unlocked
---   options.bosses        optional list of boss character ids
+--   options.bosses        boss character ids; default the version 1 three
 
 Run.New = function(options)
 	local RunState, Powerups = Roguelike.RunState, Roguelike.Powerups
@@ -58,7 +59,7 @@ Run.New = function(options)
 		band = run.band,
 		songs = options.songs or {},
 		elites = options.elites,
-		bosses = options.bosses,
+		bosses = options.bosses or Roguelike.Curses.BossIds,
 	})
 
 	-- Quick starts with one common power-up, so a build still forms
@@ -108,6 +109,34 @@ Run.Visibility = function(run, pn, id)
 	local player = get(run, pn)
 	return Roguelike.Map.Visibility(run.map, player.position, id,
 		Roguelike.RunState.HasPowerup(player, "Scout"))
+end
+
+-- Everything the engine has to change for the next song, from armed
+-- power-ups and curses together:
+--   noMines, hidden, sudden, drunk, shuffle: booleans
+--   rate:        song rate (1 normally)
+--   chartOffset: -1, 0 or +1 charts from the node's chart
+-- and on a boss song, from its twist:
+--   twist:              the twist's id
+--   hiddenFinalSeconds: Hidden for this many seconds at the end (Blackout)
+--   noRefill:           no healing during the song (Drain)
+Run.SongMods = function(run, pn)
+	local player = get(run, pn)
+	local mods = Roguelike.Powerups.SongMods(player)
+	local curse = Roguelike.Curses.SongMods(player)
+	mods.hidden = mods.hidden or curse.hidden
+	mods.drunk = curse.drunk
+	mods.shuffle = curse.shuffle
+
+	local node = Run.Node(run, pn)
+	local twist = node and Roguelike.Map.IsBoss(node) and Roguelike.Curses.TwistFor(node.boss)
+	if twist then
+		mods.twist = twist.id
+		mods.rate = mods.rate * (twist.rate or 1)
+		mods.hiddenFinalSeconds = twist.hiddenFinalSeconds
+		mods.noRefill = twist.noRefill or false
+	end
+	return mods
 end
 
 -- The song at the current node (after any Reroll), or nil.
@@ -237,9 +266,16 @@ Run.SongFinished = function(run, pn, result)
 		report.fired[#report.fired + 1] = { id = "Interest", text = "Interest: +" .. report.interest }
 	end
 
+	-- armed power-ups are spent for the rest of the stretch...
+	for id, choice in pairs(player.armed) do
+		if choice then player.spent[id] = true end
+	end
+
 	-- bosses and elites
 	local is_boss = Map.IsBoss(node)
 	if is_boss then
+		-- ...and recharge after each boss
+		player.spent = {}
 		player.bossesBeaten = player.bossesBeaten + 1
 		report.levelUp = RunState.LevelUp(player)
 		if Map.IsFinalBoss(run.map, node) then
@@ -256,7 +292,7 @@ Run.SongFinished = function(run, pn, result)
 		Roguelike.Rewards.Offer(run, pn, "blindfold", node.id)
 	end
 
-	report.cursesEnded = RunState.TickCurses(player, is_boss)
+	report.cursesEnded = Roguelike.Curses.Tick(player, is_boss)
 	player.armed = {}
 
 	local coins = report.payout.coins + report.interest

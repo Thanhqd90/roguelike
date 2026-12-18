@@ -195,6 +195,72 @@ test("Blindfold: a clear with it armed queues a rare reward", function()
 	eq(p.armed.Blindfold, nil, "armed choices last one song")
 end)
 
+test("armed power-ups work once per stretch and recharge after the boss", function()
+	local run, p = new_run()
+	Powerups.Gain(p, "MineSweeper", 20)
+	local armed_on = {}
+	while not p.outcome do
+		while R.Rewards.Current(p) do R.Rewards.Skip(run, "P1") end
+		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+		if Map.IsSong(node) then
+			if Powerups.Arm(p, "MineSweeper", true) then armed_on[#armed_on + 1] = node.stage end
+			eq(Run.SongMods(run, "P1").noMines, p.armed.MineSweeper == true)
+			Run.SongFinished(run, "P1", result(p))
+		end
+	end
+	-- stage 1 (stretch 1), then recharged after the mini boss: stage 4
+	T.same(armed_on, { 1, 4 })
+end)
+
+test("used on the boss song, it's ready again straight after", function()
+	local run, p = new_run()
+	Powerups.Gain(p, "Blindfold", 45)
+	repeat
+		while R.Rewards.Current(p) do R.Rewards.Skip(run, "P1") end
+		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+		if Map.IsSong(node) then
+			if node.kind == "miniboss" then ok(Powerups.Arm(p, "Blindfold", true)) end
+			Run.SongFinished(run, "P1", result(p))
+		end
+	until node.kind == "miniboss"
+	ok(Powerups.CanArm(p, "Blindfold"))
+end)
+
+test("curses and armed power-ups combine in the song's mods", function()
+	local run, p = new_run()
+	R.Curses.Add(p, "Drunk")
+	Powerups.Gain(p, "Blindfold", 45)
+	Powerups.Arm(p, "Blindfold", true)
+	local mods = Run.SongMods(run, "P1")
+	ok(mods.drunk and mods.hidden and mods.sudden)
+	eq(mods.shuffle, false)
+end)
+
+test("a boss song carries its twist; other songs don't", function()
+	for _, boss in ipairs({ "Ghost", "Tornado", "DJRewind" }) do
+		local run, p = new_run(1, "standard", { bosses = { boss } })
+		Powerups.Gain(p, "SpeedDemon", 45)
+		p.position = run.map.columns[1][1]
+		eq(Run.SongMods(run, "P1").twist, nil)
+
+		p.position = run.map.stretches[1].boss
+		local mods = Run.SongMods(run, "P1")
+		eq(mods.twist, R.Curses.TwistFor(boss).id)
+		if boss == "Ghost" then eq(mods.hiddenFinalSeconds, 12) end
+		if boss == "Tornado" then eq(mods.noRefill, true) end
+		if boss == "DJRewind" then T.near(mods.rate, 1.32, 1e-9, "Tempo stacks with Speed Demon") end
+	end
+end)
+
+test("the version 1 bosses are dealt out by default", function()
+	local run = new_run()
+	local a = run.map.nodes[run.map.stretches[1].boss].boss
+	local b = run.map.nodes[run.map.stretches[2].boss].boss
+	ok(a ~= b, "no boss twice in a run")
+	local valid = { Ghost = true, Tornado = true, DJRewind = true }
+	ok(valid[a] and valid[b])
+end)
+
 test("curses count down after each song", function()
 	local run, p = new_run()
 	RunState.AddCurse(p, "Hidden", 2)

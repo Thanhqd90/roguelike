@@ -187,7 +187,7 @@ Shop.BuyRemoveCurse = function(run, pn, curse)
 	local player = shop_of(run, pn)
 	if not RunState.HasCurse(player, curse) then return false, "no curse" end
 	if not RunState.SpendCoins(player, Shop.Price(player, Shop.BasePrices.removeCurse)) then return false, "coins" end
-	RunState.RemoveCurse(player, curse)
+	Roguelike.Curses.Remove(player, curse)
 	return true
 end
 

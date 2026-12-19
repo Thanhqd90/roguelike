@@ -301,6 +301,8 @@ end
 
 local t = Def.ActorFrame{
 	OnCommand = function(self)
+		-- which build this is, for bug reports
+		Trace("[Roguelike] " .. Roguelike.Version.name .. " (" .. Roguelike.Version.number .. ")")
 		local screen = SCREENMAN:GetTopScreen()
 		screen:AddInputCallback(input)
 		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, true) end
@@ -495,5 +497,9 @@ t[#t + 1] = Def.ActorFrame{
 		{ keys = { "BACK" }, label = "Cancel" },
 	}),
 }
+
+-- the build, bottom right, so screenshots in bug reports show it
+t[#t + 1] = UI.Text{ font = "body", size = 16, x = 1248, y = 692, align = 1, color = C.muted,
+	text = Roguelike.Version.name }
 
 return t

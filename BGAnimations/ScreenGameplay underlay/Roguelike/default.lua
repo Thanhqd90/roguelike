@@ -9,7 +9,7 @@ if not (session and session.playing) then return Def.Actor{} end
 
 local Gameplay = Roguelike.Game.Gameplay
 
-return Def.ActorFrame{
+local t = Def.ActorFrame{
 	Name="RoguelikeSong",
 	-- the life meter exists by now
 	OnCommand=function(self)
@@ -17,6 +17,14 @@ return Def.ActorFrame{
 		self:SetUpdateFunction(function() Gameplay.Update(session) end)
 	end,
 	LifeChangedMessageCommand=function(self, params) Gameplay.LifeChanged(session, params) end,
+	JudgmentMessageCommand=function(self, params) Gameplay.Judgment(session, params) end,
 	-- the song ended or was failed; backing out doesn't come here
 	OffCommand=function(self) Gameplay.SongEnded(session) end,
 }
+
+-- boss songs: the boss card, attack warning and counter meter
+if session.playing.bossNode then
+	t[#t + 1] = LoadActor("BossCard.lua", session)
+end
+
+return t

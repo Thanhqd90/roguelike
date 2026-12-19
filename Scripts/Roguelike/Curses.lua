@@ -103,9 +103,12 @@ Curses.Twists = {
 -- Version 1 bosses. Each can be a mini boss or a final boss.
 
 Curses.Bosses = {
-	{ id = "Ghost",    name = "Ghost",     twist = "Blackout", personality = "Quiet and sneaky",  attacks = { "Hidden", "Sudden" } },
-	{ id = "Tornado",  name = "Tornado",   twist = "Drain",    personality = "Chaotic",           attacks = { "Drunk", "Tornado" } },
-	{ id = "DJRewind", name = "DJ Rewind", twist = "Tempo",    personality = "Showboat who loves tempo tricks", attacks = { "Speed", "Reverse", "Perspective" } },
+	{ id = "Ghost",    name = "Ghost",     twist = "Blackout", personality = "Quiet and sneaky",  attacks = { "Hidden", "Sudden" },
+		taunt = "You won't see me coming. You won't see much of anything." },
+	{ id = "Tornado",  name = "Tornado",   twist = "Drain",    personality = "Chaotic",           attacks = { "Drunk", "Tornado" },
+		taunt = "Hold on to something. Anything. It won't help." },
+	{ id = "DJRewind", name = "DJ Rewind", twist = "Tempo",    personality = "Showboat who loves tempo tricks", attacks = { "Speed", "Reverse", "Perspective" },
+		taunt = "Keep up. I'm just getting warmed up. Let's flip the tempo!" },
 }
 
 Curses.BossById = {}

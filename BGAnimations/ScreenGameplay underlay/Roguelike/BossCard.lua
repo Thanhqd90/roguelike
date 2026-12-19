@@ -1,0 +1,166 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: the boss card during a boss song (docs/ui/mockups/Boss.png).
+-- Loaded from default.lua for boss songs only. A column on the side away
+-- from the player's notefield: the attack warning, the boss card
+-- (portrait, taunt, twist, attacks left, effects on, attack chips) and
+-- the counter meter. Simply Love's own score, lifebar and song progress
+-- stay where they are.
+--
+-- Events come from Gameplay.Update as RoguelikeBoss messages; the numbers
+-- are read from the fight every frame.
+-- -----------------------------------------------------------------------
+
+local session = ...
+local playing = session.playing
+local node = playing.bossNode
+local UI = Roguelike.Game.UI
+local C = UI.C
+local BossFight, Curses = Roguelike.BossFight, Roguelike.Curses
+local boss = Curses.BossById[node.boss]
+local twist = Curses.TwistFor(node.boss)
+
+-- the column's left edge, in mock-up px: right side unless the notefield
+-- is on the right
+local nx = GetNotefieldX(session.player) or _screen.cx
+local X = (nx > _screen.cx + 1) and 36 or 900
+local W = 340
+
+local CARD_FILL = color("#3A1A26")
+local TAUNT_TEXT = color("#F2D4DC")
+local LINE_TEXT = color("#E4EAF0")
+
+local kind_label = node.kind == "miniboss" and "MINI BOSS"
+	or (Roguelike.Map.IsFinalBoss(session.run.map, node) and "FINAL BOSS" or "BOSS")
+
+local twist_text = function()
+	if not twist then return "None" end
+	if twist.rate then return ("%s %sx"):format(twist.name, tostring(twist.rate)) end
+	if twist.hiddenFinalSeconds then return ("%s, final %d s"):format(twist.name, twist.hiddenFinalSeconds) end
+	if twist.noRefill then return twist.name .. ", no healing" end
+	return twist.name
+end
+
+-- chip colors: { fill, text }
+local CHIP = {
+	SPEED = { color("#4A3A1E"), C.gold },
+	REVERSE = { color("#4A1E2A"), C.redText },
+	HALLWAY = { color("#2E2A4A"), C.purple },
+	DISTANT = { color("#2E2A4A"), C.purple },
+	INCOMING = { color("#2E2A4A"), C.purple },
+	HIDDEN = { color("#1E3A52"), C.cyan },
+	SUDDEN = { color("#1E3A52"), C.cyan },
+	DRUNK = { color("#23361E"), C.green },
+	TORNADO = { color("#23361E"), C.green },
+}
+
+-- banner looks: { fill, border, kicker color }
+local BANNER = {
+	warn = { C.goldFill, C.gold, C.gold },
+	wait = { C.goldFill, C.gold, C.gold },
+	start = { color("#4A1E2A"), C.red, C.redText },
+	block = { color("#1E3A26"), C.green, C.green },
+}
+
+local t = Def.ActorFrame{ Name = "RoguelikeBossCard" }
+
+-- the attack warning
+local banner_clock
+t[#t + 1] = UI.Panel{
+	Name = "Banner", x = X, y = 92, w = W, h = 36, fill = C.goldFill, border = C.gold,
+	InitCommand = function(self) self:visible(false) end,
+	RoguelikeBossMessageCommand = function(self, params)
+		local look = BANNER[params.event]
+		if not look then
+			-- the attack ended or was dropped
+			if params.event == "end" or params.event == "drop" then self:visible(false) end
+			return
+		end
+		local name = BossFight.Attacks[params.kind].name
+		local kicker, line = "INCOMING", name .. " \194\183 next measure"
+		if params.event == "warn" and params.ready then line = name .. " \194\183 will be blocked" end
+		if params.event == "wait" then kicker, line = "WAITING", name .. " \194\183 3 effects on" end
+		if params.event == "start" then kicker, line = "ATTACK", name end
+		if params.event == "block" then kicker, line = "BLOCKED", "Counter stopped " .. name end
+		UI.ColorPanel(self, look[1], look[2])
+		self:GetChild("Kicker"):settext(kicker):diffuse(look[3])
+		self:GetChild("Line"):settext(line)
+		self:visible(true)
+		banner_clock = params.event == "block" and 2 or nil
+	end,
+	UI.Text{ Name = "Kicker", font = "heading", size = 10, x = X + 16, y = 110, color = C.gold },
+	UI.Text{ Name = "Line", font = "body", size = 18, x = X + 112, y = 110, color = C.goldText, maxwidth = W - 124 },
+}
+
+-- the boss card
+local card = UI.Panel{ Name = "Card", x = X, y = 156, w = W, h = 352, fill = CARD_FILL, border = C.redDeep }
+card[#card + 1] = UI.Panel{ x = X + 20, y = 176, w = 100, h = 100, fill = C.bg, border = color("#5D275D") }
+card[#card + 1] = UI.Icon{ name = UI.Grids[boss.id] and boss.id or "skull", x = X + 70, y = 226, size = 7 }
+card[#card + 1] = UI.Text{ font = "heading", size = 9, x = X + 138, y = 212, color = C.redText, text = kind_label }
+card[#card + 1] = UI.Text{ font = "heading", size = 15, x = X + 138, y = 238, maxwidth = W - 150, text = boss.name }
+card[#card + 1] = UI.Quad{ x = X + 20, y = 296, w = W - 40, h = 96, color = C.bg }
+card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 34, y = 306, color = TAUNT_TEXT,
+	text = "\226\128\156" .. (boss.taunt or "") .. "\226\128\157",
+	InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(W - 68) / UI.Zoom("body", 18)) end }
+card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 20, y = 420, color = LINE_TEXT, text = "Twist:" }
+card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 76, y = 420, color = C.redText, maxwidth = W - 96, text = twist_text() }
+card[#card + 1] = UI.Text{ Name = "Attacks", font = "body", size = 18, x = X + 20, y = 448, color = LINE_TEXT, maxwidth = W - 40 }
+
+-- one chip per attack kind in the plan, left to right
+local chips = BossFight.Status(playing.fight, 0).chips
+local cx = X + 20
+for _, chip in ipairs(chips) do
+	local w = 16 + 8 * #chip
+	if cx + w > X + W - 20 then break end
+	local look = CHIP[chip] or { C.panel, C.text }
+	card[#card + 1] = UI.Quad{ x = cx, y = 468, w = w, h = 22, color = look[1] }
+	card[#card + 1] = UI.Text{ font = "heading", size = 8, x = cx + 8, y = 479, color = look[2], text = chip }
+	cx = cx + w + 8
+end
+t[#t + 1] = card
+
+-- the counter meter
+local SEG, GAP = 10, 3
+local seg_w = (W - GAP * (SEG - 1)) / SEG
+local meter = Def.ActorFrame{ Name = "Meter" }
+meter[#meter + 1] = UI.Text{ font = "heading", size = 9, x = X, y = 540, color = C.muted, text = "COUNTER" }
+meter[#meter + 1] = UI.Text{ Name = "Percent", font = "heading", size = 9, x = X + W, y = 540, align = 1, color = C.soft, text = "0%" }
+for i = 1, SEG do
+	meter[#meter + 1] = UI.Quad{ Name = "Seg" .. i, x = X + (i - 1) * (seg_w + GAP), y = 554, w = seg_w, h = 16, color = C.divider }
+end
+meter[#meter + 1] = UI.Text{ Name = "Note", font = "body", size = 17, x = X, y = 588, color = C.muted,
+	text = "Full meter blocks the next attack" }
+t[#t + 1] = meter
+
+-- numbers, every frame
+local shown = {}
+t.InitCommand = function(self)
+	self:SetUpdateFunction(function(frame, dt)
+		local fight = playing.fight
+		if not fight then return end
+		local s = BossFight.Status(fight, playing.others or 0)
+		local attacks = ("Attacks left: %d of %d \194\183 Effects %d/%d"):format(s.left, s.total, s.effects, BossFight.MaxEffects)
+		if attacks ~= shown.attacks then
+			shown.attacks = attacks
+			frame:GetChild("Card"):GetChild("Attacks"):settext(attacks)
+		end
+		if s.meter ~= shown.meter then
+			shown.meter = s.meter
+			local m = frame:GetChild("Meter")
+			m:GetChild("Percent"):settext(s.meter .. "%")
+			for i = 1, SEG do
+				m:GetChild("Seg" .. i):diffuse(s.meter >= i * (100 / SEG) and C.green or C.divider)
+			end
+			m:GetChild("Note"):settext(s.meter >= 100 and "Ready: blocks the next attack" or "Full meter blocks the next attack")
+				:diffuse(s.meter >= 100 and C.green or C.muted)
+		end
+		if banner_clock then
+			banner_clock = banner_clock - dt
+			if banner_clock <= 0 then
+				banner_clock = nil
+				frame:GetChild("Banner"):visible(false)
+			end
+		end
+	end)
+end
+
+return t

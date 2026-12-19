@@ -80,7 +80,7 @@ t[#t + 1] = UI.Text{ font = "heading", size = 20, x = 32, y = 37, color = C.gold
 t[#t + 1] = UI.Text{ font = "body", size = 18, x = 300, y = 37, color = C.muted,
 	text = View.Heading(progress) .. (guest and " \194\183 guests don't earn them" or "") }
 local earned = A.EarnedCount(progress)
-for i = 1, #A.List do
+for i = 1, A.Goals do
 	t[#t + 1] = UI.Quad{ x = 1001 + (i - 1) * 25, y = 29, w = 22, h = 16, color = i <= earned and C.gold or C.divider }
 end
 

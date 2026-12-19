@@ -40,6 +40,9 @@
 -- Preferred; the song keeps the run's. Blackout (Ghost's twist) turns
 -- Hidden on in the song's final seconds: Gameplay.Update, every frame from
 -- the gameplay underlay, sets it on the Song level when the time comes.
+-- Boss attacks (BossFight.lua) work the same way: Update asks the fight
+-- what changes at the current beat and sets or restores the attack's mods
+-- on the Song level; Judgment feeds the counter meter.
 -- Not yet confirmed in the game: see docs/engine-notes.md.
 --
 -- Battery only for now: Gauge runs need their own engine check first.
@@ -54,6 +57,30 @@ Roguelike.Game = Roguelike.Game or {}
 local Gameplay = {}
 
 local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Current" }
+
+-- What each boss attack sets on the Song level. "flip" means the opposite
+-- of the player's own value (Reverse flips the scroll whichever way it is);
+-- "speed" means 1.5 times the player's own scroll speed, whichever kind of
+-- speed mod (C, M or X) they play on.
+local ATTACK_MODS = {
+	Hidden   = { { "Hidden", 1 } },
+	Sudden   = { { "Sudden", 1 } },
+	Drunk    = { { "Drunk", 1 } },
+	Tornado  = { { "Tornado", 1 } },
+	Speed    = { { "speed", 1.5 } },
+	Reverse  = { { "Reverse", "flip" } },
+	Hallway  = { { "Tilt", -1 }, { "Skew", 0 } },
+	Distant  = { { "Tilt", 1 }, { "Skew", 0 } },
+	Incoming = { { "Tilt", -1 }, { "Skew", 1 } },
+}
+-- attacks ease in and out over half a second. The engine's approach speed
+-- is in the option's own units per second, so it's set from the change:
+-- Hidden 0 to 1 eases at 2, a C-mod 600 to 900 at 600.
+local EASE_SECONDS = 0.5
+local ease = function(from, to)
+	return math.max(math.abs((to or 0) - (from or 0)), 0.01) / EASE_SECONDS
+end
+local SPEED_MODS = { "CMod", "MMod", "XMod" }
 
 local SONG_LEVELS = { "ModsLevel_Preferred", "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Current" }
 
@@ -116,6 +143,7 @@ Gameplay.Prepare = function(session)
 
 	local mods = Run.SongMods(session.run, session.pn)
 	local po = preferred_of(session)
+	local node = p.position and session.run.map.nodes[p.position]
 	session.playing = {
 		startLives = p.life,
 		meter = steps:GetMeter(),
@@ -124,6 +152,8 @@ Gameplay.Prepare = function(session)
 		lives = nil,
 		rate = mods.rate or 1,
 		hiddenFinalSeconds = mods.hiddenFinalSeconds,
+		mods = mods,
+		bossNode = node and Roguelike.Map.IsBoss(node) and node or nil,
 	}
 	if session.ownRate == nil then session.ownRate = SL.Global.ActiveModifiers.MusicRate or 1 end
 	set_rate(mods.rate or 1)
@@ -137,6 +167,17 @@ Gameplay.Prepare = function(session)
 			applied[#applied + 1] = m.option
 		end
 	end
+	-- the boss's attacks, planned from the seed and the song's length;
+	-- the boss card reads the plan as the gameplay screen loads
+	if session.playing.bossNode then
+		local BossFight = Roguelike.BossFight
+		local plan = BossFight.Plan(session.run.seed, session.playing.bossNode, song:GetLastBeat())
+		session.playing.fight = BossFight.New(plan)
+		local list = {}
+		for a in ivalues(plan.attacks) do list[#list + 1] = ("%s %d-%d"):format(a.kind, a.start, a.stop) end
+		Trace("[Roguelike] boss attacks (beats): " .. (#list > 0 and table.concat(list, ", ") or "none"))
+	end
+
 	Trace(("[Roguelike] song mods: rate %.2f%s%s"):format(mods.rate or 1,
 		#applied > 0 and (", " .. table.concat(applied, ", ")) or "",
 		mods.twist and (", twist " .. mods.twist) or ""))
@@ -176,17 +217,73 @@ Gameplay.SongStarted = function(session)
 	end
 end
 
--- Every frame during the song, from the gameplay underlay: Blackout.
+local start_attack = function(po, attack)
+	attack.saved = {}
+	for m in ivalues(ATTACK_MODS[attack.kind]) do
+		local option, value = m[1], m[2]
+		if option == "speed" then
+			-- the player's speed mod: the first kind that's set
+			for kind in ivalues(SPEED_MODS) do
+				local own = (po[kind](po))
+				if own then
+					attack.saved[kind] = own
+					po[kind](po, own * value, ease(own, own * value))
+					break
+				end
+			end
+		else
+			local own = (po[option](po)) or 0
+			attack.saved[option] = own
+			if value == "flip" then value = own >= 0.5 and 0 or 1 end
+			po[option](po, value, ease(own, value))
+		end
+	end
+end
+
+local end_attack = function(po, attack)
+	for option, own in pairs(attack.saved or {}) do
+		local now = (po[option](po)) or own
+		po[option](po, own, ease(now, own))
+	end
+end
+
+-- Every frame during the song, from the gameplay underlay: Blackout and
+-- boss attacks. Events for the boss card go out as RoguelikeBoss messages.
 Gameplay.Update = function(session)
 	local playing = session.playing
-	if not (playing and playing.started and playing.blackoutAt) then return end
-	local now = GAMESTATE:GetSongPosition():GetMusicSeconds()
-	if now < playing.blackoutAt then return end
-	playing.blackoutAt = nil
-	local ps = GAMESTATE:GetPlayerState(session.player)
-	-- the Current level eases toward the Song level; half a second to fade
-	ps:GetPlayerOptions("ModsLevel_Song"):Hidden(1, 2)
-	Trace(("[Roguelike] Blackout: Hidden on at %.1f s"):format(now))
+	if not (playing and playing.started) then return end
+	local position = GAMESTATE:GetSongPosition()
+	-- the Current level eases toward the Song level
+	local po = GAMESTATE:GetPlayerState(session.player):GetPlayerOptions("ModsLevel_Song")
+
+	if playing.blackoutAt and position:GetMusicSeconds() >= playing.blackoutAt then
+		playing.blackoutAt = nil
+		playing.blackoutOn = true
+		po:Hidden(1, 2)
+		Trace(("[Roguelike] Blackout: Hidden on at %.1f s"):format(position:GetMusicSeconds()))
+	end
+
+	local fight = playing.fight
+	if not fight then return end
+	local BossFight = Roguelike.BossFight
+	local beat = position:GetSongBeat()
+	playing.others = BossFight.OtherEffects(playing.mods, playing.blackoutOn)
+	for e in ivalues(BossFight.Update(fight, beat, playing.others)) do
+		if e.type == "start" then start_attack(po, e.attack)
+		elseif e.type == "end" then end_attack(po, e.attack) end
+		if e.type ~= "warn" then
+			Trace(("[Roguelike] boss attack %s: %s at beat %.1f"):format(e.type, e.attack.kind, beat))
+		end
+		MESSAGEMAN:Broadcast("RoguelikeBoss", { event = e.type, kind = e.attack.kind, ready = e.ready })
+	end
+end
+
+-- From JudgmentMessageCommand: taps fill or drain the counter meter.
+Gameplay.Judgment = function(session, params)
+	local playing = session.playing
+	if not (playing and playing.fight and params.Player == session.player) then return end
+	if params.HoldNoteScore or not params.TapNoteScore then return end
+	Roguelike.BossFight.Judge(playing.fight, ToEnumShortString(params.TapNoteScore))
 end
 
 -- Step 3. params from LifeChangedMessageCommand.

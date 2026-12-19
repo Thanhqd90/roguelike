@@ -96,7 +96,7 @@ local row_text = function(id)
 		return "Options", "Change your mods", "Kept for the whole run"
 	elseif id == "achievements" then
 		local p = Game.SaveFile.Progress(player)
-		return "Achievements", ("%d of %d earned"):format(Roguelike.Achievements.EarnedCount(p), #Roguelike.Achievements.List),
+		return "Achievements", ("%d of %d earned"):format(Roguelike.Achievements.EarnedCount(p), Roguelike.Achievements.Goals),
 			guest and "Guests don't earn them" or "Goals that unlock more"
 	end
 end

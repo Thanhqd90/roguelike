@@ -8,7 +8,7 @@ Build {{VERSION_NUMBER}} · {{COMMIT}} · {{DATE}}
 
 - ITGmania 1.3 or newer. This build was tested on Windows.
 - A local profile. Runs, unlocks and history are saved to it; a guest can play, but nothing is kept.
-- Songs: the starter list uses Club Fantastic Seasons 1 and 2, which come with ITGmania. You can also pick your own song folders, and on the same screen limit runs to Expert charts only (or Hard and Expert, and so on).
+- Songs: the starter list uses Club Fantastic Seasons 1 and 2, which come with ITGmania. You can also pick your own song folders, and on the same screen limit runs to Expert charts only (or Hard and Expert, each song's hardest chart, and so on). For folders set to a DDR scale, these use DDR names: Challenge only, Expert+, Expert only.
 
 ## Install
 
@@ -22,7 +22,7 @@ Your normal Simply Love isn't changed. To go back, pick **Simply Love** in the s
 1. Join with your profile and choose **1 Player**.
 2. Pick **ITG** if it asks, then **Roguelike** (the third choice, after Regular and Marathon).
 3. Pick a style: **Roguelike** (shops, power-ups, curses, levels and bosses that attack mid-song) or **Song Path** (just the songs). A saved run shows as **Continue** at the top.
-4. On run setup, check **Lifebar** (Battery or Gauge, see below), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run. Back goes back to change the style.
+4. On run setup, check **Lifebar** (Battery or Gauge, see below), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run, except mods that take notes out (No Mines, Little, No Holds and the like), which are off in runs. Scores from run songs still count as your normal high scores. Back goes back to change the style.
 5. Pick **New Quick run** (5 songs and 2 bosses, about 17 minutes) or **New Standard run** (10 songs and 3 bosses, about 35 minutes).
 
 Menus use the normal menu buttons: arrows to move, Start to choose, Back to go back.

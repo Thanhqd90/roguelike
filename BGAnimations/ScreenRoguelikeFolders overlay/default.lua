@@ -24,6 +24,8 @@ local LIST_X, LIST_W, LIST_TOP = 40, 780, 112
 local ROW_H, ROW_GAP = 40, 6
 local row_y = function(i) return LIST_TOP + (i - 1) * (ROW_H + ROW_GAP) end
 local VALUE_X = 560
+-- the middle of a setting row's value (Max length, Charts)
+local SETTING_X = 400
 
 -- -----------------------------------------------------------------------
 -- acting
@@ -78,7 +80,7 @@ local t = Def.ActorFrame{
 t[#t + 1] = UI.Quad{ x = 0, y = 0, w = 1280, h = 72, color = C.bar }
 t[#t + 1] = UI.Quad{ x = 0, y = 72, w = 1280, h = 4, color = C.divider }
 t[#t + 1] = UI.Text{ font = "heading", size = 20, x = 32, y = 37, color = C.gold, text = "SONG FOLDERS" }
-t[#t + 1] = UI.Text{ font = "body", size = 18, x = 340, y = 37, color = C.muted,
+t[#t + 1] = UI.Text{ font = "body", size = 18, x = 340, y = 37, color = C.muted, maxwidth = 900,
 	text = #installed .. (#installed == 1 and " folder installed" or " folders installed")
 		.. (guest and " \194\183 guest: kept until the game closes" or "") }
 
@@ -102,10 +104,19 @@ for i = 1, View.Visible do
 				UI.ColorPanel(box, r.on and (sel and C.gold or C.cyan) or C.bg, sel and C.gold or C.border)
 			end
 
+			-- settings: a short label, the value in the middle between its
+			-- arrows, the note on the right; folders: the name, the scale
+			-- chip at VALUE_X, the song count on the right
 			self:GetChild("Label"):settext(r.label):diffuse(sel and C.gold or (r.on == false and C.muted or C.text))
-				:x(UI.X(setting and 60 or 96))
-			self:GetChild("Value"):settext(r.value or ""):diffuse(sel and C.gold or C.text)
+				:x(UI.X(setting and 60 or 96)):maxwidth(UI.P(setting and 170 or 400) / UI.Zoom("semibold", 19))
+			local value = self:GetChild("Value"):settext(r.value or ""):diffuse(sel and C.gold or C.text)
+				:x(UI.X(setting and SETTING_X or VALUE_X))
 			self:GetChild("Desc"):settext(r.desc or ""):diffuse(sel and C.goldText or C.muted)
+				:maxwidth(UI.P(setting and 200 or (r.kind == "mode" and 320 or 170)) / UI.Zoom("body", 16))
+			local half = setting and (value:GetZoomedWidth() / UI.S / 2 + 18) or 52
+			local mid = setting and SETTING_X or VALUE_X
+			self:GetChild("ArrowL"):x(UI.X(mid - half))
+			self:GetChild("ArrowR"):x(UI.X(mid + half))
 			local chip = self:GetChild("Chip")
 			chip:visible(r.scale ~= nil)
 			if r.scale then
@@ -122,9 +133,9 @@ for i = 1, View.Visible do
 		UI.Panel{ Name = "Panel", x = LIST_X, y = y, w = LIST_W, h = ROW_H, fill = C.panel, border = C.gold },
 		UI.Panel{ Name = "Box", x = 62, y = cy - 9, w = 18, h = 18, fill = C.bg, border = C.border },
 		UI.Text{ Name = "Label", font = "semibold", size = 19, x = 96, y = cy, maxwidth = 440 },
-		UI.Text{ Name = "Value", font = "heading", size = 14, x = VALUE_X, y = cy + 1, align = 0.5 },
+		UI.Text{ Name = "Value", font = "heading", size = 14, x = VALUE_X, y = cy + 1, align = 0.5, maxwidth = 300 },
 		UI.Panel{ Name = "Chip", x = VALUE_X - 44, y = cy - 12, w = 88, h = 24, fill = C.bg, border = C.border },
-		UI.Text{ Name = "ChipText", font = "semibold", size = 16, x = VALUE_X, y = cy, align = 0.5 },
+		UI.Text{ Name = "ChipText", font = "semibold", size = 16, x = VALUE_X, y = cy, align = 0.5, maxwidth = 80 },
 		UI.Text{ Name = "Desc", font = "body", size = 16, x = LIST_X + LIST_W - 20, y = cy, align = 1, maxwidth = 230 },
 		UI.Icon{ Name = "ArrowL", name = "arrow", x = VALUE_X - 52, y = cy, size = 2, rot = 270 },
 		UI.Icon{ Name = "ArrowR", name = "arrow", x = VALUE_X + 52, y = cy, size = 2, rot = 90 },
@@ -150,7 +161,7 @@ t[#t + 1] = UI.Text{ Name = "Status", font = "body", size = 18, x = LIST_X, y = 
 local HELP_X, HELP_W = 860, 380
 local help = {
 	length = { "MAX LENGTH", "Songs longer than this are left out. 2:20 keeps runs quick; 3:00 or Any let in longer songs, so runs take longer." },
-	charts = { "CHARTS", "Which charts runs use. Some packs rate Hard and Expert close together, so a band can catch both: Expert only or Hard only keeps one per song. Edits are never used." },
+	charts = { "CHARTS", "Which charts runs use. Some packs rate Hard and Expert close together, so a band can catch both: Expert only or Hard only keeps one per song, and Hardest per song keeps each song's top chart. Names follow your folders: DDR folders say Expert and Challenge. Edits are never used." },
 	starter = { "STARTER LIST", "The Club Fantastic packs that come with ITGmania. Run codes name the starter list, so anyone can play your seed." },
 	all = { "ALL FOLDERS", "Every installed folder, and any you install later. Uncheck folders below to leave them out. Start here turns every folder back on." },
 	folder = { "FOLDER", "Start checks or unchecks this folder. Left and Right set how its charts are rated:" },
@@ -173,6 +184,7 @@ local help_text = function()
 end
 t[#t + 1] = UI.Panel{ x = HELP_X, y = LIST_TOP, w = HELP_W, h = 300, fill = C.panel, border = C.border }
 t[#t + 1] = UI.Text{ Name = "HelpTitle", font = "heading", size = 11, x = HELP_X + 20, y = LIST_TOP + 30, color = C.cyan,
+	maxwidth = HELP_W - 40,
 	RoguelikeFoldersRefreshMessageCommand = function(self)
 		local r = View.Row(view, view.index)
 		local key = r.kind == "mode" and View.Rows(view)[view.index] or r.kind
@@ -183,12 +195,12 @@ t[#t + 1] = Def.BitmapText{
 	InitCommand = function(self)
 		local zoom = UI.Zoom("body", 17)
 		self:zoom(zoom):halign(0):valign(0):xy(UI.X(HELP_X + 20), UI.Y(LIST_TOP + 52))
-			:wrapwidthpixels(UI.P(HELP_W - 40) / zoom):diffuse(C.soft)
+			:wrapwidthpixels(UI.P(HELP_W - 40) / zoom):maxheight(UI.P(196) / zoom):diffuse(C.soft)
 	end,
 	RoguelikeFoldersRefreshMessageCommand = function(self) self:settext(help_text()) end,
 }
 t[#t + 1] = UI.Text{ font = "body", size = 16, x = HELP_X + 20, y = LIST_TOP + 276, color = C.muted, maxwidth = HELP_W - 40,
-	text = "Runs on your own folders show them on the run summary." }
+	text = "Run summaries name your own folders." }
 
 -- prompt bar
 t[#t + 1] = UI.PromptBar({

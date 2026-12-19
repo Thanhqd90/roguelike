@@ -236,7 +236,11 @@ local style_card = function(card, it, selected)
 	end
 
 	local cx = w / 2
+	-- every line stays inside the card
+	local fit = function(actor, font, size, px) actor:maxwidth(UI.P(px) / UI.Zoom(font, size)) end
+	fit(card:GetChild("Label"), "heading", 8, w - 12)
 	card:GetChild("Label"):settext(label):diffuse(label_color):xy(UI.P(cx), UI.P(22))
+	fit(card:GetChild("IconText"), "heading", 10, 48)
 	card:GetChild("IconBox"):visible(icon_bg ~= nil)
 	if icon_bg then place(card:GetChild("IconBox"), cx - 26, 36, 52, 52, icon_bg) end
 	card:GetChild("IconText"):settext(icon_text):diffuse(icon_color):xy(UI.P(cx), UI.P(63))
@@ -244,7 +248,7 @@ local style_card = function(card, it, selected)
 	card:GetChild("Skull"):visible(it.kind == "deal"):xy(UI.P(cx), UI.P(62))
 
 	local name = card:GetChild("Name")
-	name:wrapwidthpixels(UI.P(w - 8) / UI.Zoom("body", 17))
+	name:wrapwidthpixels(UI.P(w - 8) / UI.Zoom("body", 17)):maxheight(UI.P(44) / UI.Zoom("body", 17))
 	name:settext(it.name):xy(UI.P(cx), UI.P(it.kind == "leave" and h / 2 - 12 or 116))
 	name:diffuse(it.kind == "leave" and C.muted or C.text)
 	local extra = card:GetChild("Extra")
@@ -253,6 +257,7 @@ local style_card = function(card, it, selected)
 	elseif it.kind == "leave" then extra_text = "Press Start"
 	elseif it.kind == "deal" then extra_text = it.sold and "Taken" or it.reward
 	elseif it.sold then extra_text = "Bought" end
+	fit(extra, "body", 14, w - 12)
 	extra:settext(extra_text):xy(UI.P(cx), UI.P(it.kind == "leave" and h / 2 + 16 or 156))
 	extra:diffuse((it.kind == "deal" and not it.sold) and C.gold or C.muted)
 
@@ -326,25 +331,25 @@ t[#t + 1] = UI.Icon{ name = "arrow", x = 0, y = 92, size = 3, rot = 180, colors 
 
 t[#t + 1] = UI.Panel{
 	Name = "Detail", x = 40, y = 368, w = 1200, h = 156, fill = C.panel, border = C.text,
-	UI.Text{ Name = "Title", font = "heading", size = 20, x = 68, y = 401 },
-	UI.Text{ Name = "Tag", font = "heading", size = 9, x = 0, y = 403, color = C.cyan },
+	UI.Text{ Name = "Title", font = "heading", size = 20, x = 68, y = 401, maxwidth = 560 },
+	UI.Text{ Name = "Tag", font = "heading", size = 9, x = 0, y = 403, color = C.cyan, maxwidth = 270 },
 	UI.Text{ Name = "Text", font = "body", size = 21, x = 68, y = 437, color = hex("#E4EAF0"), maxwidth = 830 },
 	UI.Quad{ Name = "NoteBox", x = 68, y = 462, w = 10, h = 36, color = hex("#1E3A2A") },
 	UI.Text{ Name = "Note", font = "body", size = 18, x = 82, y = 480, color = hex("#D6F5C0"), maxwidth = 820 },
 	UI.Quad{ x = 930, y = 392, w = 4, h = 108, color = C.divider },
 	UI.Icon{ Name = "Coin", name = "coin", x = 0, y = 404, size = 3 },
 	UI.Text{ Name = "Price", font = "heading", size = 28, x = 0, y = 406 },
-	UI.Text{ Name = "After", font = "body", size = 17, x = 1086, y = 441, align = 0.5, color = C.muted },
+	UI.Text{ Name = "After", font = "body", size = 17, x = 1086, y = 441, align = 0.5, color = C.muted, maxwidth = 290 },
 	UI.Quad{ Name = "ButtonShadow", x = 1003, y = 468, w = 168, h = 36, color = C.goldShadow },
 	UI.Quad{ Name = "Button", x = 1003, y = 464, w = 168, h = 36, color = C.gold },
-	UI.Text{ Name = "ButtonText", font = "heading", size = 10, x = 1087, y = 482, align = 0.5, color = C.bg },
+	UI.Text{ Name = "ButtonText", font = "heading", size = 10, x = 1087, y = 482, align = 0.5, color = C.bg, maxwidth = 260 },
 	RoguelikeShopRefreshMessageCommand = function(self)
 		local d = shown.detail
 		self:visible(d ~= nil)
 		if not d then return end
 		local title = self:GetChild("Title"):settext(d.title or "")
 		self:GetChild("Tag"):settext(d.tag or ""):x(title:GetX() + title:GetZoomedWidth() + UI.P(16))
-		self:GetChild("Text"):settext(d.text or "")
+		UI.Fit(self:GetChild("Text"), d.text or "", { font = "body", size = 21, min = 16, width = 830 })
 
 		-- the note: what just happened, in green, or a warning in red
 		local note, box = self:GetChild("Note"), self:GetChild("NoteBox")
@@ -387,10 +392,10 @@ for k = 1, MAX_HELD do
 	t[#t + 1] = UI.Panel{
 		Name = "Held" .. k, x = x, y = y, w = 220, h = 72, fill = C.panel, border = C.divider,
 		UI.Quad{ Name = "TagBox", x = x + 14, y = y + 16, w = 40, h = 40, color = C.key },
-		UI.Text{ Name = "Tag", font = "heading", size = 9, x = x + 34, y = y + 37, align = 0.5 },
+		UI.Text{ Name = "Tag", font = "heading", size = 9, x = x + 34, y = y + 37, align = 0.5, maxwidth = 36 },
 		UI.Text{ Name = "Name", font = "body", size = 17, x = x + 66, y = y + 25, maxwidth = 144 },
 		UI.Icon{ Name = "Coin", name = "coin", x = x + 74, y = y + 50, size = 2 },
-		UI.Text{ Name = "Sell", font = "heading", size = 10, x = x + 88, y = y + 51, color = C.soft },
+		UI.Text{ Name = "Sell", font = "heading", size = 10, x = x + 88, y = y + 51, color = C.soft, maxwidth = 122 },
 		RoguelikeShopRefreshMessageCommand = function(self)
 			local h = shown.held[k]
 			local selected = view.row == "held" and view.heldIndex == k
@@ -450,7 +455,7 @@ local wind = Def.ActorFrame{
 		InitCommand = function(self)
 			local zoom = UI.Zoom("body", 18)
 			self:zoom(zoom):halign(0.5):valign(0):xy(UI.X(WIND_X + WIND_W / 2), UI.Y(WIND_Y + 70))
-				:wrapwidthpixels(UI.P(WIND_W - 80) / zoom):diffuse(C.soft)
+				:wrapwidthpixels(UI.P(WIND_W - 80) / zoom):maxheight(UI.P(62) / zoom):diffuse(C.soft)
 		end,
 	},
 	UI.Text{ font = "body", size = 16, x = WIND_X + WIND_W / 2, y = WIND_Y + WIND_H - 22, align = 0.5, color = C.muted,

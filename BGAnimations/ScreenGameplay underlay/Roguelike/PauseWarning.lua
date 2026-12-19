@@ -54,7 +54,7 @@ local t = Def.ActorFrame{
 }
 
 t[#t + 1] = UI.Panel{ x = X, y = Y, w = W, h = H, fill = C.bg, border = C.red }
-t[#t + 1] = UI.Text{ font = "heading", size = 11, x = X + W / 2, y = Y + 22, align = 0.5,
+t[#t + 1] = UI.Text{ font = "heading", size = 11, x = X + W / 2, y = Y + 22, align = 0.5, maxwidth = W - 24,
 	color = C.redText, text = "QUITTING NOW ENDS YOUR RUN" }
 t[#t + 1] = UI.Text{ font = "body", size = 16, x = X + W / 2, y = Y + 46, align = 0.5, maxwidth = W - 24,
 	text = why }

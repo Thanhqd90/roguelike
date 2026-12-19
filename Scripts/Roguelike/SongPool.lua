@@ -48,15 +48,24 @@ SongPool.SkipDifficulties = { Edit = true }
 
 -- Which chart slots the pool uses. Some packs rate a song's Hard and
 -- Expert charts close together, so a band can catch both; a chart set
--- keeps only the slots the player wants. "all" uses every slot but Edit.
--- The engine calls Expert "Challenge".
+-- keeps only the slots the player wants. "all" uses every slot but Edit;
+-- "hardest" keeps each song's highest slot.
+-- The engine's slots are Beginner, Easy, Medium, Hard and Challenge. ITG
+-- calls the top two Hard and Expert; DDR calls them Expert and Challenge,
+-- so each set has an ITG name, a DDR name, and a name for a mix of both.
 SongPool.ChartSets = {
 	{ id = "all", name = "All charts" },
-	{ id = "expert", name = "Expert only", list = { "Challenge" } },
-	{ id = "hardexpert", name = "Hard + Expert", list = { "Hard", "Challenge" } },
-	{ id = "hard", name = "Hard only", list = { "Hard" } },
-	{ id = "medium", name = "Medium and up", list = { "Medium", "Hard", "Challenge" } },
+	{ id = "expert", name = "Expert only", ddr = "Challenge only", both = "Expert / DDR Challenge",
+		list = { "Challenge" } },
+	{ id = "hardexpert", name = "Hard + Expert", ddr = "Expert+ (Expert, Challenge)",
+		both = "Hard+Expert / DDR Expert+", list = { "Hard", "Challenge" } },
+	{ id = "hard", name = "Hard only", ddr = "Expert only", both = "Hard / DDR Expert", list = { "Hard" } },
+	{ id = "medium", name = "Medium and up", ddr = "Difficult and up", both = "Medium and up",
+		list = { "Medium", "Hard", "Challenge" } },
+	{ id = "hardest", name = "Hardest per song", hardest = true },
 }
+-- Slot order, lowest first, for "hardest".
+SongPool.SlotRank = { Beginner = 1, Easy = 2, Medium = 3, Hard = 4, Challenge = 5 }
 SongPool.ChartSetById = {}
 for _, set in ipairs(SongPool.ChartSets) do
 	if set.list then
@@ -139,10 +148,24 @@ SongPool.FromCharts = function(charts, maxLength, scales, chartSet)
 	local pool, seen = {}, {}
 	scales = scales or {}
 	local max_length = maxLength
+	-- "hardest": each song's highest slot with a usable meter
+	local top
+	local set = SongPool.ChartSetById[chartSet or "all"]
+	if set and set.hardest then
+		top = {}
+		for _, c in ipairs(charts) do
+			local meter, rank = tonumber(c.meter), SongPool.SlotRank[c.difficulty or ""]
+			if c.pack and c.folder and rank and meter and meter >= 1 and meter == floor(meter) then
+				local key = c.pack .. "/" .. c.folder
+				if rank > (top[key] or 0) then top[key] = rank end
+			end
+		end
+	end
 	for _, c in ipairs(charts) do
 		local meter = tonumber(c.meter)
 		if c.pack and c.folder and c.difficulty
 		and SongPool.ChartAllowed(chartSet, c.difficulty)
+		and not (top and top[c.pack .. "/" .. c.folder] ~= SongPool.SlotRank[c.difficulty])
 		and not (max_length and (c.length or 0) > max_length)
 		and meter and meter >= 1 and meter == floor(meter) then
 			local id = SongPool.MakeId(c.pack, c.folder, c.difficulty)

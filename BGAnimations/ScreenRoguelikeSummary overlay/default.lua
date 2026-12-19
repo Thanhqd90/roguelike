@@ -181,7 +181,10 @@ for i, r in ipairs(v.rows) do
 				self:GetParent():GetChild("Song" .. i):x(self:GetX() + self:GetZoomedWidth())
 			end }
 	end
-	t[#t + 1] = UI.Text{ Name = "Song" .. i, font = "body", size = 17, x = COLS.song, y = y, maxwidth = r.prefix and 180 or 270, text = r.song }
+	t[#t + 1] = UI.Text{ Name = "Song" .. i, font = "body", size = 17, x = COLS.song, y = y,
+		OnCommand = function(self)
+			UI.Fit(self, r.song, { font = "body", size = 17, min = 14, width = r.prefix and 180 or 270, cut = true })
+		end }
 	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.score, y = y, color = r.best and C.cyan or C.text, text = r.score }
 	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.plate, y = y, maxwidth = 150,
 		color = r.failed and C.redText or (r.quad and C.cyan or C.text), text = r.plate }
@@ -234,7 +237,8 @@ if #earned > 0 then
 			.. (#earned > 1 and ("  " .. shown_i .. "/" .. #earned) or ""))
 		self:GetChild("Name"):settext(a.name)
 		-- power-up unlocks say what joined the pool; the rest say the goal
-		self:GetChild("Line"):settext(a.powerups and ("New in shops: " .. a.unlocks) or a.goal)
+		UI.Fit(self:GetChild("Line"), a.powerups and ("New in shops: " .. a.unlocks) or a.goal,
+			{ font = "body", size = 15, min = 12, width = 262 })
 	end
 	t[#t + 1] = Def.ActorFrame{
 		InitCommand = function(self)
@@ -254,7 +258,7 @@ if #earned > 0 then
 		UI.Panel{ x = 442, y = 562, w = 352, h = 72, fill = C.goldFill, border = C.gold },
 		UI.Quad{ x = 454, y = 572, w = 52, h = 52, color = C.bar },
 		UI.Icon{ name = "trophy", x = 480, y = 598, size = 4, colors = { ["#"] = C.gold } },
-		UI.Text{ Name = "Kicker", font = "heading", size = 8, x = 520, y = 578, color = C.green },
+		UI.Text{ Name = "Kicker", font = "heading", size = 8, x = 520, y = 578, color = C.green, maxwidth = 262 },
 		UI.Text{ Name = "Name", font = "heading", size = 13, x = 520, y = 598, color = C.gold, maxwidth = 262 },
 		UI.Text{ Name = "Line", font = "body", size = 15, x = 520, y = 619, color = hex("#F2E4C8"), maxwidth = 262 },
 	}

@@ -320,14 +320,15 @@ local top = Def.ActorFrame{
 	Def.Quad{ InitCommand = function(self) self:halign(0):valign(0):zoomto(_screen.w, UI.Y(72)):diffuse(C.bar) end },
 	Def.Quad{ InitCommand = function(self) self:halign(0):valign(0):y(UI.Y(72)):zoomto(_screen.w, UI.P(4)):diffuse(C.divider) end },
 	UI.Text{ Name = "Title", font = "heading", size = 16, x = 32, y = 26, color = C.gold },
-	UI.Text{ Name = "Subtitle", font = "body", size = 16, x = 32, y = 52, color = C.muted },
+	-- stops short of the hearts at x 384
+	UI.Text{ Name = "Subtitle", font = "body", size = 16, x = 32, y = 52, color = C.muted, maxwidth = 336 },
 	UI.Icon{ Name = "Coin", name = "coin", x = 0, y = 38, size = 3 },
 	UI.Text{ Name = "Coins", font = "heading", size = 18, x = 0, y = 39 },
 	UI.Text{ Name = "SlotsLabel", font = "body", size = 16, x = 986, y = 38, align = 1, color = C.muted },
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local bar = MapView.TopBar(run, pn)
 		self:GetChild("Title"):settext(bar.title)
-		self:GetChild("Subtitle"):settext(bar.subtitle)
+		UI.Fit(self:GetChild("Subtitle"), bar.subtitle, { font = "body", size = 16, min = 13, width = 336 })
 		for i = 1, MAX_HEARTS do
 			local h = self:GetChild("Heart" .. i)
 			h:visible(not bar.gauge and i <= bar.maxHearts):diffuse(i <= bar.hearts and C.red or hex("#3B2A3E"))
@@ -386,13 +387,16 @@ local stat_box = function(i)
 end
 
 t[#t + 1] = UI.Panel{
-	Name = "Info", x = INFO_X, y = 104, w = INFO_W, h = 280, fill = C.panel, border = C.border,
-	UI.Text{ Name = "Heading", font = "heading", size = 10, x = 924, y = 128, color = C.cyan },
+	Name = "Info", x = INFO_X, y = 104, w = INFO_W, h = 300, fill = C.panel, border = C.border,
+	UI.Text{ Name = "Heading", font = "heading", size = 10, x = 924, y = 128, color = C.cyan, maxwidth = 300 },
 	UI.Text{ Name = "Title", font = "heading", size = 18, x = 924, y = 160, maxwidth = 300 },
 	UI.Text{ Name = "Subtitle", font = "body", size = 17, x = 924, y = 188, color = C.muted, maxwidth = 300 },
 	stat_box(1), stat_box(2), stat_box(3), stat_box(4),
-	UI.Text{ Name = "Foot", font = "body", size = 16, x = 924, y = 358, color = C.green,
-		InitCommand = function(self) self:wrapwidthpixels(UI.P(300) / UI.Zoom("body", 16)) end },
+	-- wraps under the stats, and squeezes rather than leave the panel
+	UI.Text{ Name = "Foot", font = "body", size = 15, x = 924, y = 342, color = C.green,
+		InitCommand = function(self)
+			self:valign(0):wrapwidthpixels(UI.P(300) / UI.Zoom("body", 15))
+		end },
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local on_card = shown.reroll and shown.reroll.selected
 		local id = shown.highlighted or run.players[pn].position
@@ -400,8 +404,9 @@ t[#t + 1] = UI.Panel{
 		if not (id or on_card) then return end
 		local info = on_card and MapView.RerollInfo(run, pn) or MapView.Info(run, pn, id)
 		self:GetChild("Heading"):settext(info.heading):diffuse(PANEL_COLORS[info.color] or C.cyan)
-		self:GetChild("Title"):settext(info.title or "")
-		self:GetChild("Subtitle"):settext(info.subtitle or "")
+		-- long song titles get a smaller size, then a cut, not a squeeze
+		UI.Fit(self:GetChild("Title"), info.title or "", { font = "heading", size = 18, min = 12, width = 300, cut = true })
+		UI.Fit(self:GetChild("Subtitle"), info.subtitle or "", { font = "body", size = 17, min = 14, width = 300, cut = true })
 		for i = 1, 4 do
 			local box = self:GetChild("Stat" .. i)
 			local stat = info.stats and info.stats[i]
@@ -414,16 +419,19 @@ t[#t + 1] = UI.Panel{
 		local foot = self:GetChild("Foot")
 		foot:settext(info.foot or ""):diffuse(info.footWarn and C.redText or C.green)
 		-- without stats the foot moves up under the subtitle
-		foot:y(UI.Y(info.stats and 358 or 222))
+		foot:y(UI.Y(info.stats and 342 or 208))
+		foot:maxheight(UI.P(info.stats and 54 or 188) / UI.Zoom("body", 15))
 	end,
 }
 
 t[#t + 1] = UI.Panel{
-	Name = "Boss", x = INFO_X, y = 409, w = INFO_W, h = 96, fill = hex("#3A1A26"), border = C.redDeep,
-	UI.Text{ Name = "Heading", font = "heading", size = 10, x = 924, y = 430, color = C.redText },
-	UI.Text{ Name = "Name", font = "heading", size = 14, x = 924, y = 452, maxwidth = 300 },
-	UI.Text{ Name = "Line", font = "body", size = 16, x = 924, y = 466, color = hex("#E0C8D0"),
-		InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(300) / UI.Zoom("body", 16)) end },
+	Name = "Boss", x = INFO_X, y = 428, w = INFO_W, h = 116, fill = hex("#3A1A26"), border = C.redDeep,
+	UI.Text{ Name = "Heading", font = "heading", size = 10, x = 924, y = 449, color = C.redText, maxwidth = 300 },
+	UI.Text{ Name = "Name", font = "heading", size = 14, x = 924, y = 471, maxwidth = 300 },
+	UI.Text{ Name = "Line", font = "body", size = 15, x = 924, y = 484, color = hex("#E0C8D0"),
+		InitCommand = function(self)
+			self:valign(0):wrapwidthpixels(UI.P(300) / UI.Zoom("body", 15)):maxheight(UI.P(52) / UI.Zoom("body", 15))
+		end },
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local card = MapView.BossCard(run, shown.layout.stretch)
 		self:visible(card ~= nil)
@@ -437,9 +445,9 @@ t[#t + 1] = UI.Panel{
 -- songs only: the reroll card, reached past the last song choice. Songs
 -- only has no curses, so it takes the curse line's place.
 t[#t + 1] = UI.Panel{
-	Name = "Reroll", x = INFO_X, y = 530, w = INFO_W, h = 64, fill = C.panel, border = C.border,
-	UI.Text{ Name = "Title", font = "heading", size = 11, x = 924, y = 552 },
-	UI.Text{ Name = "Line", font = "body", size = 16, x = 924, y = 576, maxwidth = 300 },
+	Name = "Reroll", x = INFO_X, y = 568, w = INFO_W, h = 64, fill = C.panel, border = C.border,
+	UI.Text{ Name = "Title", font = "heading", size = 11, x = 924, y = 590, maxwidth = 300 },
+	UI.Text{ Name = "Line", font = "body", size = 16, x = 924, y = 614, maxwidth = 300 },
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local card = shown.reroll
 		self:visible(card ~= nil and shown.mode == "map")
@@ -452,8 +460,8 @@ t[#t + 1] = UI.Panel{
 }
 
 t[#t + 1] = UI.Panel{
-	Name = "Curse", x = INFO_X, y = 530, w = INFO_W, h = 42, fill = C.panel, border = C.border,
-	UI.Text{ Name = "Text", font = "body", size = 16, x = 924, y = 551, color = C.soft, maxwidth = 300 },
+	Name = "Curse", x = INFO_X, y = 568, w = INFO_W, h = 42, fill = C.panel, border = C.border,
+	UI.Text{ Name = "Text", font = "body", size = 16, x = 924, y = 589, color = C.soft, maxwidth = 300 },
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local line = MapView.CurseLine(run, pn)
 		self:visible(line ~= nil)
@@ -491,8 +499,8 @@ local reward = Def.ActorFrame{
 		skip:GetChild("Label"):diffuse(panel.skip and C.goldText or C.soft)
 	end,
 	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
-	UI.Text{ Name = "Heading", font = "heading", size = 16, x = 450, y = 150, align = 0.5, color = C.gold },
-	UI.Text{ Name = "Sub", font = "body", size = 17, x = 450, y = 182, align = 0.5, color = C.soft },
+	UI.Text{ Name = "Heading", font = "heading", size = 16, x = 450, y = 150, align = 0.5, color = C.gold, maxwidth = 860 },
+	UI.Text{ Name = "Sub", font = "body", size = 17, x = 450, y = 182, align = 0.5, color = C.soft, maxwidth = 860 },
 	Def.ActorFrame{
 		Name = "Skip",
 		UI.Panel{ Name = "Panel", x = 330, y = 500, w = 240, h = 44, fill = C.panel, border = C.border },
@@ -505,10 +513,12 @@ for i = 1, 3 do
 	reward[#reward + 1] = Def.ActorFrame{
 		Name = "Card" .. i,
 		UI.Panel{ Name = "Panel", x = x, y = y, w = 240, h = 250, fill = C.panel, border = C.border },
-		UI.Text{ Name = "Rarity", font = "heading", size = 10, x = x + 16, y = y + 24 },
+		UI.Text{ Name = "Rarity", font = "heading", size = 10, x = x + 16, y = y + 24, maxwidth = 208 },
 		UI.Text{ Name = "Name", font = "heading", size = 13, x = x + 16, y = y + 52, maxwidth = 208 },
 		UI.Text{ Name = "Text", font = "body", size = 17, x = x + 16, y = y + 76,
-			InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(208) / UI.Zoom("body", 17)) end },
+			InitCommand = function(self)
+				self:valign(0):wrapwidthpixels(UI.P(208) / UI.Zoom("body", 17)):maxheight(UI.P(160) / UI.Zoom("body", 17))
+			end },
 	}
 end
 t[#t + 1] = reward
@@ -539,7 +549,7 @@ local swap = Def.ActorFrame{
 		end
 	end,
 	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
-	UI.Text{ Name = "Heading", font = "heading", size = 16, x = 450, y = 150, align = 0.5, color = C.gold },
+	UI.Text{ Name = "Heading", font = "heading", size = 16, x = 450, y = 150, align = 0.5, color = C.gold, maxwidth = 860 },
 	UI.Text{ Name = "Sub", font = "body", size = 17, x = 450, y = 182, align = 0.5, color = C.soft, maxwidth = 860 },
 }
 for i = 1, 5 do
@@ -547,11 +557,14 @@ for i = 1, 5 do
 	swap[#swap + 1] = Def.ActorFrame{
 		Name = "Card" .. i,
 		UI.Panel{ Name = "Panel", x = x, y = y, w = SWAP_W, h = 270, fill = C.panel, border = C.border },
-		UI.Text{ Name = "Rarity", font = "heading", size = 9, x = x + 12, y = y + 22 },
+		UI.Text{ Name = "Rarity", font = "heading", size = 9, x = x + 12, y = y + 22, maxwidth = SWAP_W - 24 },
 		UI.Text{ Name = "Name", font = "heading", size = 11, x = x + 12, y = y + 46, maxwidth = SWAP_W - 24 },
 		UI.Text{ Name = "Text", font = "body", size = 15, x = x + 12, y = y + 66,
-			InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(SWAP_W - 24) / UI.Zoom("body", 15)) end },
-		UI.Text{ Name = "Price", font = "heading", size = 10, x = x + 12, y = y + 248, color = C.soft },
+			InitCommand = function(self)
+				self:valign(0):wrapwidthpixels(UI.P(SWAP_W - 24) / UI.Zoom("body", 15))
+					:maxheight(UI.P(160) / UI.Zoom("body", 15))
+			end },
+		UI.Text{ Name = "Price", font = "heading", size = 10, x = x + 12, y = y + 248, color = C.soft, maxwidth = SWAP_W - 24 },
 	}
 end
 t[#t + 1] = swap

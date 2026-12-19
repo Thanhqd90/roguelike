@@ -175,7 +175,7 @@ t[#t + 1] = Def.ActorFrame{
 	RoguelikeAchievementsRefreshMessageCommand = function(self)
 		local d = View.Detail(view, progress)
 		self:visible(d.unlocks ~= nil)
-		if d.unlocks then self:GetChild("What"):settext(d.unlocks) end
+		if d.unlocks then UI.Fit(self:GetChild("What"), d.unlocks, { font = "body", size = 17, min = 13, width = PW - 136 }) end
 	end,
 	UI.Quad{ x = PX + 20, y = PY + 212, w = PW - 40, h = 40, color = C.bar },
 	UI.Text{ font = "body", size = 17, x = PX + 32, y = PY + 232, color = C.soft, text = "Unlocks:" },

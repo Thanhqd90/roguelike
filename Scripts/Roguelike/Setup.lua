@@ -391,6 +391,11 @@ end
 Setup.TurnMods = { "Mirror", "LRMirror", "UDMirror", "Left", "Right", "Shuffle", "SoftShuffle", "SuperShuffle", "HyperShuffle", "Backwards" }
 Setup.HideMods = { "Hidden", "Sudden", "Stealth", "Blink", "RandomVanish" }
 Setup.RemoveMods = { "Little", "NoMines", "NoHolds", "NoRolls", "NoJumps", "NoHands", "NoQuads", "NoStretch", "NoLifts", "NoFakes" }
+-- The player's own mods that runs turn off for their songs and put back
+-- after: each takes notes out of the chart, making runs easier. (Mine
+-- Sweeper's No Mines is the run's own and still works.) No Fakes stays:
+-- fake notes aren't scored.
+Setup.RunOffMods = { "Little", "NoMines", "NoHolds", "NoRolls", "NoJumps", "NoHands", "NoQuads", "NoStretch", "NoLifts" }
 Setup.Perspectives = { "Hallway", "Distant", "Incoming", "Space" }
 
 -- The mods in a player options string such as "1.5x, 50% Reverse,
@@ -430,12 +435,16 @@ Setup.ModLines = function(active, options_string, noteskin)
 	judgment = judgment:gsub("%.png$", ""):gsub("%s*%(doubleres%)", ""):gsub("%s+%d+x%d+$", "")
 
 	local perspective = found(set, Setup.Perspectives)[1] or "Overhead"
-	local extras = {}
+	local run_off = {}
+	for _, m in ipairs(Setup.RunOffMods) do run_off[m] = true end
+	local extras, off = {}, {}
 	for _, list in ipairs({ found(set, Setup.TurnMods), found(set, Setup.HideMods), found(set, Setup.RemoveMods) }) do
-		for _, m in ipairs(list) do extras[#extras + 1] = m end
+		for _, m in ipairs(list) do
+			if run_off[m] then off[#off + 1] = m else extras[#extras + 1] = m end
+		end
 	end
 
-	return {
+	local lines = {
 		{ "Speed", speed },
 		{ "Mini", tostring(active.Mini or "0%") },
 		{ "Noteskin", tostring(noteskin or "?") },
@@ -446,6 +455,9 @@ Setup.ModLines = function(active, options_string, noteskin)
 		{ "Visual delay", tostring(active.VisualDelay or "0ms") },
 		{ "Other", #extras > 0 and table.concat(extras, ", ") or "None" },
 	}
+	-- mods that take notes out: shown, but runs turn them off
+	if #off > 0 then lines[#lines + 1] = { "Off in runs", table.concat(off, ", ") } end
+	return lines
 end
 
 Roguelike.Setup = Setup

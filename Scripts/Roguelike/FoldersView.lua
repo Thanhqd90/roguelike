@@ -85,8 +85,10 @@ FoldersView.Row = function(view, i)
 		out.desc = "Longer songs make longer runs"
 	elseif row == "charts" then
 		out.kind, out.label = "charts", "Charts"
-		out.value = Folders.ChartsLabel(choice.charts)
-		out.desc = choice.charts == "all" and "Every slot but Edit" or "Other slots are left out"
+		out.value = Folders.ChartsLabel(choice.charts, Folders.ChoiceNaming(choice, view.installed))
+		out.desc = choice.charts == "all" and "Every slot but Edit"
+			or choice.charts == "hardest" and "Each song's top chart"
+			or "Other slots are left out"
 	elseif row == "starter" then
 		out.kind, out.label = "mode", "Starter list"
 		out.on = choice.mode == "starter"
@@ -103,7 +105,7 @@ FoldersView.Row = function(view, i)
 		out.scale = Roguelike.SongPool.ScaleNames[Folders.Scale(choice, name)]
 		local n = FoldersView.Songs(view, name)
 		out.desc = n > 0 and plural(n, "song")
-			or (choice.charts ~= "all" and ("No " .. Folders.ChartsLabel(choice.charts) .. " songs")
+			or (choice.charts ~= "all" and ("No " .. Folders.ChartsLabel(choice.charts, Folders.ChoiceNaming(choice, view.installed)) .. " songs")
 				or ("No songs up to " .. Folders.LengthLabel(choice.maxLength)))
 	end
 	return out
@@ -115,7 +117,7 @@ FoldersView.Status = function(view)
 	local total = FoldersView.Total(view)
 	local text = Folders.Summary(view.choice, view.installed) .. ": " .. plural(total, "song")
 		.. " up to " .. Folders.LengthLabel(view.choice.maxLength)
-		.. (view.choice.charts ~= "all" and (", " .. Folders.ChartsLabel(view.choice.charts)) or "")
+		.. (view.choice.charts ~= "all" and (", " .. Folders.ChartsLabel(view.choice.charts, Folders.ChoiceNaming(view.choice, view.installed))) or "")
 	if total == 0 then return text .. ". Pick folders with songs.", true end
 	return text .. ".", false
 end

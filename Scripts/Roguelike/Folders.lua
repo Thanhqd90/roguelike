@@ -158,9 +158,33 @@ Folders.Key = function(spec)
 		.. ":" .. table.concat(scaled, "|") .. ":" .. (spec.charts or "all")
 end
 
--- A chart set's name, such as "Expert only"; nil is "All charts".
-Folders.ChartsLabel = function(charts)
-	return Roguelike.SongPool.ChartSetById[charts or "all"].name
+-- Which slot names fit a set of folders: "itg", "ddr" (every folder is on
+-- a DDR scale) or "both". scales: { [folder] = scale }; packs: the folders.
+Folders.Naming = function(packs, scales)
+	local ddr, itg = 0, 0
+	for _, name in ipairs(packs or {}) do
+		local scale = scales and scales[name]
+		if scale and scale ~= "itg" then ddr = ddr + 1 else itg = itg + 1 end
+	end
+	if ddr == 0 then return "itg" end
+	return itg == 0 and "ddr" or "both"
+end
+
+-- A chart set's name, such as "Expert only"; nil is "All charts". naming:
+-- "itg" (the default), "ddr" or "both", from Folders.Naming.
+Folders.ChartsLabel = function(charts, naming)
+	local set = Roguelike.SongPool.ChartSetById[charts or "all"]
+	return (naming == "ddr" and set.ddr) or (naming == "both" and set.both) or set.name
+end
+
+-- The slot naming for a choice's folders, or a spec's.
+Folders.ChoiceNaming = function(choice, installed)
+	if choice.mode == "starter" then return "itg" end
+	return Folders.Naming(Folders.Packs(choice, installed), choice.scales)
+end
+Folders.SpecNaming = function(spec)
+	if spec.version and spec.version > 0 then return "itg" end
+	return Folders.Naming(spec.packs, spec.scales)
 end
 
 -- A short name for a choice, such as "Starter list", "All folders",
@@ -185,7 +209,7 @@ end
 Folders.RunLabel = function(run)
 	local spec = Folders.RunSpec(run)
 	local len = (spec.maxLength and (" \194\183 up to " .. Folders.LengthLabel(spec.maxLength)) or " \194\183 any length")
-		.. (spec.charts and (" \194\183 " .. Folders.ChartsLabel(spec.charts)) or "")
+		.. (spec.charts and (" \194\183 " .. Folders.ChartsLabel(spec.charts, Folders.SpecNaming(spec))) or "")
 	if spec.version > 0 then return "Starter list" .. len end
 	local names = {}
 	for i, name in ipairs(spec.packs) do

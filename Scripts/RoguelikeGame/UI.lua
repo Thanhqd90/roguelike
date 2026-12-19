@@ -163,6 +163,35 @@ UI.Text = function(t)
 	return actor
 end
 
+-- Sets a line of text and keeps it inside width (mock-up px) without
+-- squeezing it out of shape: it steps the font size down from size to min,
+-- then cuts the end off with "…" if cut is true, and squeezes only what's
+-- left (at most a tenth). t: { font, size, min, width, cut }.
+UI.Fit = function(actor, text, t)
+	local font, width = t.font or "body", UI.P(t.width)
+	local size, min = t.size or 17, t.min or t.size or 17
+	local zoom
+	actor:settext(text)
+	for s = size, min, -1 do
+		zoom = UI.Zoom(font, s)
+		if actor:GetWidth() * zoom <= width * 1.1 or s == min then break end
+	end
+	actor:zoom(zoom):maxwidth(width / zoom)
+	if t.cut and actor:GetWidth() * zoom > width * 1.1 then
+		-- the longest start that fits, by halving
+		local chars = {}
+		for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do chars[#chars + 1] = ch end
+		local lo, hi = 1, #chars
+		while lo < hi do
+			local mid = math.ceil((lo + hi) / 2)
+			actor:settext(table.concat(chars, "", 1, mid):gsub("%s+$", "") .. "\226\128\166")
+			if actor:GetWidth() * zoom <= width * 1.1 then lo = mid else hi = mid - 1 end
+		end
+		actor:settext(table.concat(chars, "", 1, lo):gsub("%s+$", "") .. "\226\128\166")
+	end
+	return actor
+end
+
 -- -----------------------------------------------------------------------
 -- pixel icons, from the grids in ui-spec.md; "#" is the main color and
 -- "o" the second color

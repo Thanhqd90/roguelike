@@ -324,8 +324,21 @@ test("the mods panel reads Simply Love's saved mods and the options string", fun
 	eq(got.Perspective, "Hallway")
 	eq(got.Filter, "Darker")
 	eq(got["Visual delay"], "-5ms")
-	eq(got.Other, "Mirror, Hidden, NoMines")
+	eq(got.Other, "Mirror, Hidden")
+	-- notes-removing mods get their own line: runs turn them off
+	eq(got["Off in runs"], "NoMines")
+	eq(#lines, 10)
 	eq(lines[1][1], "Speed")
+end)
+
+test("runs turn off mods that take notes out, but not No Fakes", function()
+	local off = {}
+	for _, m in ipairs(Setup.RunOffMods) do off[m] = true end
+	ok(off.NoMines and off.Little and off.NoHolds and off.NoRolls and off.NoJumps)
+	ok(not off.NoFakes)
+	local lines = Setup.ModLines({ SpeedModType = "M", SpeedMod = 600 }, "M600, NoFakes, Overhead", "cel")
+	eq(#lines, 9)
+	eq(lines[9][2], "NoFakes")
 end)
 
 test("the mods panel: X and C speeds, defaults and nothing extra", function()

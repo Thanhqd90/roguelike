@@ -64,6 +64,9 @@ Pick **Song Path** on the style screen: run setup says SONG PATH and has no Load
 - [ ] Every stage offers at least 3 songs (4 with All folders and enough songs), with room for each song's label.
 - [ ] Past the last song choice there's a REROLL SONGS · 1 left card. Start asks, a second Start swaps every song offered for others at the same meter. The card is gone afterwards, and the timer running out on the card plays a song rather than rerolling.
 - [ ] Before this run, on run setup's Songs row, set **Charts** to Expert only: the song count drops, and every song the map offers is an Expert chart (the song details show the slot). Set it back to All charts afterwards.
+- [ ] On the Songs screen, set one folder to a DDR scale and pick only that folder: the Charts row now reads DDR names (Challenge only, Expert+ (Expert, Challenge), Expert only). Hardest per song keeps each song's top chart.
+- [ ] Turn on No Mines in your own options, then start a run: run setup's YOUR MODS shows "Off in runs: NoMines", run songs have mines, and after the run No Mines is back on in normal play.
+- [ ] Text stays inside its boxes on every screen, including long song titles on the map (they shrink, then end in "…"), the folder rows' Max length and Charts values, and the setup help panel.
 
 ## Afterwards
 

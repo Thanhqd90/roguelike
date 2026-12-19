@@ -308,13 +308,23 @@ Gameplay.Prepare = function(session)
 			r.MinScoreToKeepLife, r.MinesSubtractLives, r.LetGoSubtractLives, shield,
 			tostring(THEME:GetMetric("LifeMeterBattery", "MinScoreToKeepLife"))))
 	end
-	local applied = {}
+	local applied, by_run = {}, {}
 	for m in ivalues(RUN_MODS) do
 		local on = m.turn and (mods.turn == m.turn) or (not m.turn and mods[m.mod])
 		if on then
 			session.playing.preferred.mods[m.option] = (po[m.option](po))
 			po[m.option](po, m.value and mods[m.mod] or m.on)
 			applied[#applied + 1] = m.option
+			by_run[m.option] = true
+		end
+	end
+	-- the player's own No Mines, Little, No Holds and the like take notes
+	-- out of the chart: off for run songs, and back after
+	for option in ivalues(Roguelike.Setup.RunOffMods) do
+		if not by_run[option] and po[option](po) then
+			session.playing.preferred.mods[option] = true
+			po[option](po, false)
+			applied[#applied + 1] = "no " .. option
 		end
 	end
 	-- the boss's attacks, planned from the seed and the song's length;

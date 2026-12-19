@@ -112,11 +112,11 @@ t[#t + 1] = UI.Panel{
 		end
 		UI.ColorPanel(self, look[1], look[2])
 		self:GetChild("Kicker"):settext(kicker):diffuse(look[3])
-		self:GetChild("Line"):settext(line)
+		UI.Fit(self:GetChild("Line"), line, { font = "body", size = 18, min = 14, width = W - 124 })
 		self:visible(true)
 		banner_clock = nil
 	end,
-	UI.Text{ Name = "Kicker", font = "heading", size = 10, x = X + 16, y = 110, color = C.gold },
+	UI.Text{ Name = "Kicker", font = "heading", size = 10, x = X + 16, y = 110, color = C.gold, maxwidth = 88 },
 	UI.Text{ Name = "Line", font = "body", size = 18, x = X + 112, y = 110, color = C.goldText, maxwidth = W - 124 },
 }
 
@@ -133,7 +133,9 @@ if boss then
 	card[#card + 1] = UI.Quad{ x = X + 20, y = 296, w = W - 40, h = 96, color = C.bg }
 	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 34, y = 306, color = TAUNT_TEXT,
 		text = "\226\128\156" .. (boss.taunt or "") .. "\226\128\157",
-		InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(W - 68) / UI.Zoom("body", 18)) end }
+		InitCommand = function(self)
+			self:valign(0):wrapwidthpixels(UI.P(W - 68) / UI.Zoom("body", 18)):maxheight(UI.P(80) / UI.Zoom("body", 18))
+		end }
 	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 20, y = 420, color = LINE_TEXT, text = "Twist:" }
 	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 76, y = 420, color = C.redText, maxwidth = W - 96, text = twist_text() }
 else

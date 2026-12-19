@@ -50,7 +50,7 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 | ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Run modes        | Quick, Standard                                                  | Long, Endless                                                     |
 | Lifebar          | Battery and Gauge, with Gauge pressure                           | —                                                                 |
-| Songs            | Full songs from the starter list or the player's folders, up to 2:20, 3:00 or any length; which chart slots (all, Expert only, Hard + Expert, Hard only, Medium and up); ITG or DDR rating scales per folder | Song cuts, medley bosses, custom difficulty pools, ratings from chart stats |
+| Songs            | Full songs from the starter list or the player's folders, up to 2:20, 3:00 or any length; which chart slots (all, Expert only, Hard + Expert, Hard only, Medium and up, hardest per song; named the DDR way, Challenge and Expert, for DDR folders); ITG or DDR rating scales per folder | Song cuts, medley bosses, custom difficulty pools, ratings from chart stats |
 | Map              | Song, elite, shop, boss                                          | Mystery events, themed stretches                                  |
 | Power-ups        | 16 that change hearts, payouts, song choice or existing mods     | The rest of the list, combat power-ups                            |
 | Bosses           | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters                                   |
@@ -153,7 +153,7 @@ What that means here:
 
 - **Difficulty band:** the player picks a range by its lowest and highest meter, 2 to 5 meters wide, such as 9 to 11 (the default) or 10 to 13. On run setup, Left and Right change one end and Start switches ends; the other end follows when it has to. Songs come from that band, and it rises by 1 after each boss, but never past the highest meter in the chosen songs, so a band at the top of a folder doesn't run out of charts.
 - **Starting loadout:** chosen from the loadouts unlocked so far.
-- **Song pool:** the starter list, or folders the player picks. Charts are filtered by step type, meter, length (2:20 by default; 3:00 or any length on the Songs screen) and chart slot (every slot but Edit by default; the Charts setting can keep only Expert, Hard and Expert, Hard, or Medium and up, for packs that rate Hard and Expert close together), and no song repeats within a run.
+- **Song pool:** the starter list, or folders the player picks. Charts are filtered by step type, meter, length (2:20 by default; 3:00 or any length on the Songs screen) and chart slot (every slot but Edit by default; the Charts setting can keep only Expert, Hard and Expert, Hard, or Medium and up, for packs that rate Hard and Expert close together, or each song's hardest chart; on DDR-rated folders the same settings read Challenge only, Expert+ (Expert and Challenge), Expert only and Difficult and up), and no song repeats within a run.
 - **Song length:** Cuts (default) plays 45–60 seconds from each chart’s densest section; Full songs plays whole charts. The play times in the Run modes table assume full songs; cuts roughly halve them.
 
 ### The map
@@ -250,7 +250,7 @@ The mod ships no songs. It ships a starter list of ITG-rated packs and songs, an
 
 ### Phase 2: folder picker
 
-- Players choose one or more song folders to build runs from. Built: run setup's Songs row opens a folder screen with Max length (2:20, 3:00, Any), Charts (All charts, Expert only, Hard + Expert, Hard only, Medium and up), Starter list, All folders, and every installed folder with a checkbox and its song count.
+- Players choose one or more song folders to build runs from. Built: run setup's Songs row opens a folder screen with Max length (2:20, 3:00, Any), Charts (All charts, Expert only, Hard + Expert, Hard only, Medium and up, Hardest per song; DDR folders show DDR names: Challenge only, Expert+, Expert only, Difficult and up), Starter list, All folders, and every installed folder with a checkbox and its song count.
   - **All folders** uses every installed folder, including ones installed later; unchecking a folder leaves it out. Start on All folders turns every folder back on.
   - **A pick** uses only the checked folders. Checking a folder while on the starter list keeps the starter packs and adds it.
   - The choice is saved per profile (settings.json); a guest's lasts until the game closes.
@@ -638,6 +638,7 @@ The run setup screen has an Options row that opens one short options screen, sta
 - **Controls:** this screen alone uses Up and Down to move between options and Left and Right to change them. Jumping on Up and Down together starts the run, so no menu button is needed.
 - **Saved:** changes made here are saved back to the profile as soon as the player returns to run setup.
 - **Always visible:** run setup shows a YOUR MODS panel (speed, Mini, noteskin, judgment, scroll, perspective, filter, visual delay and any turn, hide or remove mods), so players can check them without opening the options.
+- **Notes stay in:** mods that take notes out of the chart (No Mines, Little, No Holds, No Rolls, No Jumps, No Hands, No Quads, No Stretch, No Lifts) are turned off for run songs and put back afterwards; the YOUR MODS panel lists them as "Off in runs". Mine Sweeper's own No Mines still works. Run songs save to the player's normal high scores like any song, so this keeps those scores fair. Runs are a quick, different way to play, not a score-attack mode: no leaderboards.
 - **Run effects come off:** what curses, boss twists and power-ups change applies to one song and is taken off after it, and anything the run sets (song speed, lifebar, Way Offs) goes back to the player's own setting when the run's song is over, so nothing carries into normal play.
 - **First version:** the Options row opens Simply Love's own options screen, without its Song Speed and Stepchart rows; its "what comes next" row offers Back to Run Setup instead of Gameplay. Run songs play at 1x whatever rate the player had set.
 

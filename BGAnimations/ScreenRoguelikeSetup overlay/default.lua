@@ -115,7 +115,7 @@ local row_text = function(id)
 	elseif id == "songs" then
 		return "Songs", Folders.Summary(folders, installed),
 			plural(song_count, "song") .. " \194\183 up to " .. Folders.LengthLabel(spec.maxLength)
-				.. (spec.charts and (" \194\183 " .. Folders.ChartsLabel(spec.charts)) or "")
+				.. (spec.charts and (" \194\183 " .. Folders.ChartsLabel(spec.charts, Folders.SpecNaming(spec))) or "")
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
 		return "Loadout", l.name, #state.loadouts > 1 and LOADOUT_SHORT[state.lifebar][l.id] or "Unlock more with achievements"
@@ -162,7 +162,7 @@ local info_text = function(id)
 			or "Your own folders: the run summary names them, since run codes can't."
 		return "SONGS", "Runs draw from the starter list, all your folders, or the ones you pick, with songs up to "
 			.. Folders.LengthLabel(spec.maxLength) .. (spec.maxLength and "" or " length")
-			.. (spec.charts and (", " .. Folders.ChartsLabel(spec.charts)) or ", any chart but Edit")
+			.. (spec.charts and (", " .. Folders.ChartsLabel(spec.charts, Folders.SpecNaming(spec))) or ", any chart but Edit")
 			.. ". Start to choose.", tip
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
@@ -346,11 +346,13 @@ for i = 1, MAX_ROWS do
 
 			UI.ColorPanel(self:GetChild("Panel"), selected and C.goldFill or C.panel, selected and C.gold or nil)
 			self:GetChild("Label"):settext(label):diffuse(selected and C.gold or C.text)
-			self:GetChild("Desc"):settext(desc):diffuse(selected and C.goldText or C.muted)
+			UI.Fit(self:GetChild("Desc"), desc, { font = "body", size = 16, min = 13, width = 210 })
+				:diffuse(selected and C.goldText or C.muted)
 
 			local show_seed = id == "seed" and (state.editing or state.seed)
 			local v = self:GetChild("Value")
-			v:settext((show_seed or id == "band") and "" or (id == "seed" and "Random" or value))
+			UI.Fit(v, (show_seed or id == "band") and "" or (id == "seed" and "Random" or value),
+				{ font = "body", size = 20, min = 16, width = 230, cut = true })
 			v:diffuse(selected and C.gold or C.text)
 
 			-- the band's two ends; the arrows go around the end being changed
@@ -433,25 +435,33 @@ t[#t + 1] = Def.ActorFrame{
 		Name = "Box",
 		UI.Panel{ x = ROW_X, y = 0, w = ROW_W, h = 56, fill = C.bar, border = C.panel },
 		UI.Text{ Name = "Text", font = "body", size = 16, x = 56, y = 28, color = C.soft,
-			InitCommand = function(self) self:wrapwidthpixels(UI.P(716) / UI.Zoom("body", 16)) end },
+			InitCommand = function(self)
+				self:wrapwidthpixels(UI.P(716) / UI.Zoom("body", 16)):maxheight(UI.P(46) / UI.Zoom("body", 16))
+			end },
 	},
 }
 
 -- the help panel on the right
 t[#t + 1] = UI.Panel{
 	x = 828, y = 106, w = 408, h = 220, fill = C.panel, border = C.border,
-	UI.Text{ Name = "InfoTitle", font = "heading", size = 13, x = 846, y = 132, color = C.gold,
+	UI.Text{ Name = "InfoTitle", font = "heading", size = 13, x = 846, y = 132, color = C.gold, maxwidth = 372,
 		RoguelikeSetupRefreshMessageCommand = function(self)
 			self:settext((info_text(Setup.Row(state))))
 		end },
-	UI.Text{ Name = "InfoBody", font = "body", size = 19, x = 846, y = 150, color = color("#E4EAF0"),
-		InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(372) / UI.Zoom("body", 19)):vertspacing(4) end,
+	-- the body fills down to the tip, which sits on the panel's bottom
+	UI.Text{ Name = "InfoBody", font = "body", size = 18, x = 846, y = 148, color = color("#E4EAF0"),
+		InitCommand = function(self)
+			self:valign(0):wrapwidthpixels(UI.P(372) / UI.Zoom("body", 18)):vertspacing(2)
+				:maxheight(UI.P(124) / UI.Zoom("body", 18))
+		end,
 		RoguelikeSetupRefreshMessageCommand = function(self)
 			local _, body = info_text(Setup.Row(state))
 			self:settext(body)
 		end },
-	UI.Text{ Name = "InfoTip", font = "body", size = 17, x = 846, y = 296, color = C.green,
-		InitCommand = function(self) self:wrapwidthpixels(UI.P(372) / UI.Zoom("body", 17)) end,
+	UI.Text{ Name = "InfoTip", font = "body", size = 16, x = 846, y = 316, color = C.green,
+		InitCommand = function(self)
+			self:valign(1):wrapwidthpixels(UI.P(372) / UI.Zoom("body", 16)):maxheight(UI.P(40) / UI.Zoom("body", 16))
+		end,
 		RoguelikeSetupRefreshMessageCommand = function(self)
 			local _, _, tip, warn = info_text(Setup.Row(state))
 			self:settext(tip or ""):diffuse(warn and C.redText or C.green)
@@ -460,7 +470,7 @@ t[#t + 1] = UI.Panel{
 
 -- your mods, under the help panel, so they can be checked without
 -- opening the options
-local MOD_ROWS = 9
+local MOD_ROWS = 10
 local mods_panel = UI.Panel{
 	x = 828, y = 356, w = 408, h = 284, fill = C.bar, border = C.panel,
 	UI.Text{ font = "heading", size = 12, x = 846, y = 382, color = C.muted, text = "YOUR MODS" },
@@ -469,8 +479,8 @@ local mods_panel = UI.Panel{
 }
 for i = 1, MOD_ROWS do
 	local y = 412 + (i - 1) * 24
-	mods_panel[#mods_panel + 1] = UI.Text{ Name = "ModLabel" .. i, font = "body", size = 17, x = 846, y = y, color = C.muted }
-	mods_panel[#mods_panel + 1] = UI.Text{ Name = "ModValue" .. i, font = "body", size = 17, x = 1218, y = y, align = 1, maxwidth = 250 }
+	mods_panel[#mods_panel + 1] = UI.Text{ Name = "ModLabel" .. i, font = "body", size = 17, x = 846, y = y, color = C.muted, maxwidth = 124 }
+	mods_panel[#mods_panel + 1] = UI.Text{ Name = "ModValue" .. i, font = "body", size = 17, x = 1218, y = y, align = 1, maxwidth = 236 }
 end
 mods_panel.OnCommand = function(self)
 	local lines = Game.Options.Lines(player)

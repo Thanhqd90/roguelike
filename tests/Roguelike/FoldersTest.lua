@@ -316,6 +316,43 @@ test("a chart set keeps only its slots in the pool", function()
 	eq(R.SongPool.ChartAllowed("all", "Edit"), false)
 end)
 
+test("hardest per song keeps each song's top chart", function()
+	local charts = {
+		chart("Song A", "Hard", 10), chart("Song A", "Challenge", 11),
+		chart("Song B", "Medium", 8), chart("Song B", "Hard", 10),
+		chart("Song C", "Challenge", 12), chart("Song C", "Edit", 13),
+		chart("Song D", "Easy", 4),
+	}
+	local out = {}
+	for i, song in ipairs(R.SongPool.FromCharts(charts, nil, nil, "hardest")) do
+		out[i] = song.folder .. " " .. song.difficulty
+	end
+	-- Edit never counts as the top slot
+	T.same(out, { "Song A Challenge", "Song B Hard", "Song C Challenge", "Song D Easy" })
+end)
+
+test("chart set names follow the folders' rating scales", function()
+	eq(Folders.Naming({ "A", "B" }, {}), "itg")
+	eq(Folders.Naming({ "A", "B" }, { A = "ddr10", B = "ddr19" }), "ddr")
+	eq(Folders.Naming({ "A", "B" }, { A = "ddr10" }), "both")
+	eq(Folders.ChartsLabel("expert"), "Expert only")
+	eq(Folders.ChartsLabel("expert", "ddr"), "Challenge only")
+	eq(Folders.ChartsLabel("hard", "ddr"), "Expert only")
+	eq(Folders.ChartsLabel("hardexpert", "ddr"), "Expert+ (Expert, Challenge)")
+	eq(Folders.ChartsLabel("expert", "both"), "Expert / DDR Challenge")
+	eq(Folders.ChartsLabel("hardest", "ddr"), "Hardest per song")
+	eq(Folders.ChartsLabel(nil, "ddr"), "All charts")
+	-- a choice of DDR folders only uses DDR names; the starter list is ITG
+	local c = Folders.Default()
+	eq(Folders.ChoiceNaming(c, INSTALLED), "itg")
+	c.mode, c.include = "pick", { [ITL] = true }
+	c.scales = { [ITL] = "ddr10" }
+	eq(Folders.ChoiceNaming(c, INSTALLED), "ddr")
+	local run = R.RunState.New({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 0,
+		folders = { ITL }, scales = { [ITL] = "ddr10" }, maxLength = 180, charts = "expert" })
+	ok(Folders.RunLabel(run):find("Challenge only", 1, true) ~= nil, Folders.RunLabel(run))
+end)
+
 test("the chart set is kept, cycled, and goes into the spec and the run", function()
 	local c = Folders.Default()
 	eq(c.charts, "all")
@@ -329,7 +366,7 @@ test("the chart set is kept, cycled, and goes into the spec and the run", functi
 	eq(spec.charts, "expert")
 	ok(Folders.Key(spec) ~= Folders.Key(Folders.Spec(Folders.Default(), INSTALLED)))
 	Folders.CycleCharts(c, -2)
-	eq(c.charts, "medium")
+	eq(c.charts, "hardest")
 	-- a saved choice with an unknown set falls back to all
 	eq(Folders.Normalize({ charts = "nonsense" }).charts, "all")
 	eq(Folders.Normalize({ charts = "hard" }).charts, "hard")

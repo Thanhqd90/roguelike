@@ -488,3 +488,16 @@ test("other bosses still heal after the song", function()
 	local report = boss_report("Ghost")
 	ok(report.healed > 0, "healed " .. tostring(report.healed))
 end)
+
+test("Soft Step sits out boss songs, so The Perfectionist's Brittle still bites", function()
+	local run, p = new_run(1, "standard", { bosses = { "Perfectionist" } })
+	Powerups.Gain(p, "SoftStep", 0)
+	p.position = run.map.columns[1][1]
+	eq(Run.SongMods(run, "P1").lifeRules.W4, 0, "Decents free on a normal song")
+	p.position = run.map.stretches[1].boss
+	local mods = Run.SongMods(run, "P1")
+	eq(mods.softStep, false)
+	eq(mods.brittle, true)
+	eq(mods.lifeRules.W3, 1)
+	eq(mods.lifeRules.W4, 1)
+end)

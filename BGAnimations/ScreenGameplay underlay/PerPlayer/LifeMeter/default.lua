@@ -1,10 +1,10 @@
 local player = ...
 if SL[ToEnumShortString(player)].ActiveModifiers.HideLifebar then return end
 -- Roguelike: a Battery run song shows hearts instead, loaded here so they draw above the header.
--- A full path: LoadActor can't find a relative one from a tail call. If the hearts fail to load anyway,
+-- A full path ("/" first: the theme directory comes without one): LoadActor can't find a relative one from a tail call. If the hearts fail to load anyway,
 -- the normal lifebar shows instead, because a load error here would drop the whole underlay.
 if Roguelike and Roguelike.Game and Roguelike.Game.Gameplay.ShowsHearts(player) then
-	local ok, hearts = pcall(LoadActor, THEME:GetCurrentThemeDirectory() .. "BGAnimations/ScreenGameplay underlay/Roguelike/Hearts.lua", Roguelike.Game.Current)
+	local ok, hearts = pcall(LoadActor, "/" .. THEME:GetCurrentThemeDirectory() .. "BGAnimations/ScreenGameplay underlay/Roguelike/Hearts.lua", Roguelike.Game.Current)
 	if ok and hearts then return hearts end
 	Warn("Roguelike: the hearts meter didn't load: " .. tostring(hearts))
 end

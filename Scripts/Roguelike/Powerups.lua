@@ -25,7 +25,7 @@ Powerups.List = {
 	{ id = "Vampire",        name = "Vampire",         short = "VMP", rarity = "uncommon", type = "Survival",  text = "After the song, heal 1 heart per 100 max combo, up to 2." },
 	{ id = "Mender",         name = "Mender",          short = "MND", rarity = "uncommon", type = "Survival",  text = "Heal 1 heart after every cleared song." },
 	{ id = "Shield",         name = "Shield",          short = "SHD", rarity = "rare"    , type = "Survival",  text = "The first heart you'd lose in each song is blocked." },
-	{ id = "SoftStep",       name = "Soft Step",       short = "SFT", rarity = "uncommon", type = "Survival",  text = "Decents don't cost hearts." },
+	{ id = "SoftStep",       name = "Soft Step",       short = "SFT", rarity = "uncommon", type = "Survival",  text = "Decents don't cost hearts (not on boss songs)." },
 	{ id = "Phoenix",        name = "Phoenix",         short = "PHX", rarity = "rare",     type = "Survival",  text = "Once: a run-ending fail replays the song at 2 hearts.", once = true },
 	{ id = "MineSweeper",    name = "Mine Sweeper",    short = "MIN", rarity = "common",   type = "Chart",     text = "Removes all mines from the next song.", arm = "toggle" },
 	{ id = "DifficultyDial", name = "Difficulty Dial", short = "DIA", rarity = "uncommon", type = "Chart",     text = "Next song one chart lower for less pay, or higher for +50% pay.", arm = "dial" },

@@ -162,19 +162,19 @@ Curses.Twists = {
 -- Version 1 bosses. Each can be a mini boss or a final boss.
 
 Curses.Bosses = {
-	{ id = "Ghost",    name = "Ghost",     twist = "Blackout", personality = "Quiet and sneaky",  attacks = { "Hidden", "Sudden" },
+	{ id = "Ghost",    name = "Ghost",     twist = "Blackout", personality = "Quiet and sneaky",  attacks = { "Hidden", "Sudden", "Dark" },
 		taunt = "You won't see me coming. You won't see much of anything." },
-	{ id = "Tornado",  name = "Tornado",   twist = "Drain",    personality = "Chaotic",           attacks = { "Drunk", "Tornado" },
+	{ id = "Tornado",  name = "Tornado",   twist = "Drain",    personality = "Chaotic",           attacks = { "Drunk", "Tornado", "Tipsy" },
 		taunt = "Hold on to something. Anything. It won't help." },
-	{ id = "DJRewind", name = "DJ Rewind", twist = "Tempo",    personality = "Showboat who loves tempo tricks", attacks = { "Speed", "Reverse", "Perspective" },
+	{ id = "DJRewind", name = "DJ Rewind", twist = "Tempo",    personality = "Showboat who loves tempo tricks", attacks = { "Speed", "Reverse", "Perspective", "Boost", "Brake" },
 		taunt = "Keep up. I'm just getting warmed up. Let's flip the tempo!" },
 	{ id = "Perfectionist", name = "The Perfectionist", twist = "Brittle", personality = "A fussy judge", attacks = { "Mini", "Blink" },
 		taunt = "Great? I've seen better from a metronome." },
-	{ id = "MirrorTwins", name = "Mirror Twins", twist = "Mirror", personality = "Two voices finishing each other's lines", attacks = { "Invert", "Reverse" },
+	{ id = "MirrorTwins", name = "Mirror Twins", twist = "Mirror", personality = "Two voices finishing each other's lines", attacks = { "Invert", "Reverse", "Split", "Alternate" },
 		taunt = "Left is right. Right is left. We're both always right." },
-	{ id = "CaptainSwell", name = "Captain Swell", twist = "Undertow", personality = "A seasick pirate", attacks = { "Wave", "Bumpy", "Beat" },
+	{ id = "CaptainSwell", name = "Captain Swell", twist = "Undertow", personality = "A seasick pirate", attacks = { "Wave", "Bumpy", "Beat", "Expand" },
 		taunt = "Ahoy! Mind the waves. I never do." },
-	{ id = "Jester", name = "The Jester", twist = "Turned", personality = "A prankster who laughs at your misses", attacks = { "Dizzy", "Confusion" },
+	{ id = "Jester", name = "The Jester", twist = "Turned", personality = "A prankster who laughs at your misses", attacks = { "Dizzy", "Confusion", "Twirl" },
 		taunt = "Round and round! Which way is up? Ha!" },
 }
 

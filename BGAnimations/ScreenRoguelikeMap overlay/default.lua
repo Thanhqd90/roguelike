@@ -494,6 +494,49 @@ for i = 1, 3 do
 end
 t[#t + 1] = reward
 
+-- slots full: pick a power-up to sell for the reward
+local SWAP_W, SWAP_GAP = 160, 12
+local swap = Def.ActorFrame{
+	InitCommand = function(self) self:visible(false) end,
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local panel = shown.mode == "reward" and MapView.Swap(view, run, pn)
+		self:visible(panel and true or false)
+		if not panel then return end
+		self:GetChild("Heading"):settext(panel.heading)
+		self:GetChild("Sub"):settext(panel.sub)
+		for i = 1, 5 do
+			local card = self:GetChild("Card" .. i)
+			local item = panel.items[i]
+			card:visible(item ~= nil)
+			if item then
+				local selected = panel.index == i
+				UI.ColorPanel(card:GetChild("Panel"), selected and C.goldFill or C.panel,
+					selected and C.gold or RARITY[item.rarity].border)
+				card:GetChild("Rarity"):settext(item.rarity:upper()):diffuse(RARITY_TEXT[item.rarity])
+				card:GetChild("Name"):settext(item.name)
+				card:GetChild("Text"):settext(item.text)
+				card:GetChild("Price"):settext("SELL +" .. item.price):diffuse(selected and C.gold or C.soft)
+			end
+		end
+	end,
+	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
+	UI.Text{ Name = "Heading", font = "heading", size = 16, x = 450, y = 150, align = 0.5, color = C.gold },
+	UI.Text{ Name = "Sub", font = "body", size = 17, x = 450, y = 182, align = 0.5, color = C.soft, maxwidth = 860 },
+}
+for i = 1, 5 do
+	local x, y = 30 + (i - 1) * (SWAP_W + SWAP_GAP), 220
+	swap[#swap + 1] = Def.ActorFrame{
+		Name = "Card" .. i,
+		UI.Panel{ Name = "Panel", x = x, y = y, w = SWAP_W, h = 270, fill = C.panel, border = C.border },
+		UI.Text{ Name = "Rarity", font = "heading", size = 9, x = x + 12, y = y + 22 },
+		UI.Text{ Name = "Name", font = "heading", size = 11, x = x + 12, y = y + 46, maxwidth = SWAP_W - 24 },
+		UI.Text{ Name = "Text", font = "body", size = 15, x = x + 12, y = y + 66,
+			InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(SWAP_W - 24) / UI.Zoom("body", 15)) end },
+		UI.Text{ Name = "Price", font = "heading", size = 10, x = x + 12, y = y + 248, color = C.soft },
+	}
+end
+t[#t + 1] = swap
+
 -- before the song: arm power-ups, then play
 local PREP_ROWS = 5
 local prep = Def.ActorFrame{
@@ -563,13 +606,17 @@ t[#t + 1] = Def.ActorFrame{
 -- prompt bars and the timer
 
 -- level: true for the level-up picker only, false for every other reward
-local prompt = function(mode, items, level)
+-- selling: true for the sell list (slots full), false for the reward cards
+local prompt = function(mode, items, level, selling)
 	return Def.ActorFrame{
 		RoguelikeMapRefreshMessageCommand = function(self)
 			local show = shown.mode == mode
 			if show and level ~= nil then
 				local r = Roguelike.Rewards.Current(run.players[pn])
 				show = ((r and r.kind == "level") or false) == level
+			end
+			if show and mode == "reward" then
+				show = (view.swap ~= nil) == (selling or false)
 			end
 			self:visible(show)
 		end,
@@ -592,6 +639,11 @@ t[#t + 1] = prompt("reward", {
 	{ keys = { "START" }, label = "Take" },
 	{ keys = { "BACK" }, label = "Save & quit" },
 }, true)
+t[#t + 1] = prompt("reward", {
+	{ keys = { "left", "right" }, label = "Choose" },
+	{ keys = { "START" }, label = "Sell it and take" },
+	{ keys = { "BACK" }, label = "Back to rewards" },
+}, false, true)
 t[#t + 1] = prompt("prep", {
 	{ keys = { "up", "down" }, label = "Move" },
 	{ keys = { "START" }, label = "Arm / Play" },

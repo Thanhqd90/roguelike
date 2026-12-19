@@ -33,28 +33,32 @@ local tempo = function(bpm)
 	}
 end
 
-test("attacks come throughout the song: about one per 16 s from a boss, 24 s from a mini boss", function()
+test("attacks come throughout the song, more often from a boss than a mini boss", function()
 	for seed = 1, 40 do
 		-- 400 beats at 120 BPM: 188 seconds between the lead-in and the tail
 		local p = BossFight.Plan(seed, boss("DJRewind"), 400)
-		eq(#p.attacks, 11)
+		ok(#p.attacks >= 12, "boss: " .. #p.attacks)
 		for _, a in ipairs(p.attacks) do
-			ok(a.kind == "SpeedUp" or a.kind == "SlowDown" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming", a.kind)
+			ok(a.kind == "SpeedUp" or a.kind == "SlowDown" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming" or a.kind == "Boost" or a.kind == "Brake", a.kind)
 		end
 		ok(p.attacks[#p.attacks].start > 300, "the last attack comes near the end")
 		local m = BossFight.Plan(seed, boss("Ghost", "miniboss"), 400)
-		eq(#m.attacks, 7)
-		for _, a in ipairs(m.attacks) do ok(a.kind == "Hidden" or a.kind == "Sudden", a.kind) end
+		ok(#m.attacks >= 10 and #m.attacks < #p.attacks + 1, "mini boss: " .. #m.attacks)
+		for _, a in ipairs(m.attacks) do ok(a.kind == "Hidden" or a.kind == "Sudden" or a.kind == "Dark", a.kind) end
 	end
 end)
 
 test("a short song still gets the minimum, when it has room", function()
-	-- 200 beats at 120 BPM: 88 seconds, 5 by spacing for a boss, 3 for a mini boss
-	eq(#BossFight.Plan(1, boss("DJRewind"), 200).attacks, 5)
-	eq(#BossFight.Plan(1, boss("Ghost", "miniboss"), 200).attacks, 3)
+	-- 200 beats at 120 BPM: 88 seconds
+	ok(#BossFight.Plan(1, boss("DJRewind"), 200).attacks >= BossFight.MinAttacks.boss)
+	ok(#BossFight.Plan(1, boss("Ghost", "miniboss"), 200).attacks >= BossFight.MinAttacks.miniboss)
+	eq(#BossFight.Plan(1, boss("Ghost", "miniboss"), 40).attacks, 0, "no room at all")
 end)
 
-test("each attack lasts 6 to 8 seconds whatever the BPM, starts on a measure line, and they stay apart", function()
+test("each attack lasts its own base length times the song's scale, whatever the BPM", function()
+	eq(BossFight.SecondsOf("Hidden"), 8)
+	eq(BossFight.SecondsOf("Tornado"), 6)
+	eq(BossFight.SecondsOf("Reverse"), 5)
 	for _, bpm in ipairs({ 90, 120, 150, 200, 240 }) do
 		local t = tempo(bpm)
 		local last = 300 * bpm / 120
@@ -64,7 +68,9 @@ test("each attack lasts 6 to 8 seconds whatever the BPM, starts on a measure lin
 			local prev_stop = 12
 			for _, a in ipairs(p.attacks) do
 				local secs = t.toSeconds(a.stop) - t.toSeconds(a.start)
-				ok(secs >= 6 - 0.3 and secs <= 8 + 0.3, bpm .. " BPM: " .. secs .. " seconds")
+				local want = BossFight.SecondsOf(a.kind) * BossFight.LengthScale.boss
+				-- give or take half a second, and the rounding to a beat
+				ok(math.abs(secs - want) <= 0.5 + 60 / bpm, bpm .. " BPM " .. a.kind .. ": " .. secs .. " s, want " .. want)
 				eq(a.start % 4, 0)
 				ok(a.start >= prev_stop + 4, "a measure of warning after the last attack")
 				ok(a.stop <= (math.floor(last / 4) - 2) * 4, "ends 2 measures before the end")
@@ -110,36 +116,39 @@ test("each attack is warned a measure ahead, then starts and ends on time", func
 	end
 end)
 
-test("a full counter meter blocks the next attack and empties", function()
+test("a full counter meter cuts 30% off the next attack, never blocks it, and empties", function()
 	local plan = BossFight.Plan(7, boss(), 400)
 	local filled = false
 	local events, fight = run_fight(plan, nil, function(f, beat)
 		if not filled then
-			for _ = 1, 50 do BossFight.Judge(f, "W1") end
+			for _ = 1, 100 do BossFight.Judge(f, "W1") end
 			filled = true
 		end
 	end)
-	local blocks = of_type(events, "block")
-	eq(#blocks, 1)
-	eq(blocks[1].attack.kind, plan.attacks[1].kind)
-	ok(of_type(events, "warn")[1].ready, "the warning says it'll be blocked")
-	eq(#of_type(events, "start"), #plan.attacks - 1)
+	eq(#of_type(events, "block"), 0)
+	ok(of_type(events, "warn")[1].ready, "the warning says it's full")
+	local starts = of_type(events, "start")
+	eq(#starts, #plan.attacks, "every attack lands")
+	eq(starts[1].attack.cut, 30)
+	local a = plan.attacks[1]
+	T.near(starts[1].attack.stop - starts[1].attack.start, (a.stop - a.start) * 0.7, 1e-9)
+	eq(starts[2].attack.cut, 0, "the meter emptied")
 	eq(fight.meter, 0)
-	eq(fight.blocked, 1)
 end)
 
 test("the meter: Fantastics fill it, Greats and worse knock it down", function()
 	local fight = BossFight.New({ attacks = {}, limit = 0 })
-	for _ = 1, 10 do BossFight.Judge(fight, "W1") end
+	for _ = 1, 20 do BossFight.Judge(fight, "W1") end
 	eq(fight.meter, 20)
 	BossFight.Judge(fight, "W2")
-	eq(fight.meter, 20)
+	eq(fight.meter, 19)
 	BossFight.Judge(fight, "Miss")
-	eq(fight.meter, 10)
+	eq(fight.meter, 9)
 	BossFight.Judge(fight, "W4")
-	BossFight.Judge(fight, "W5")
 	eq(fight.meter, 0)
-	for _ = 1, 80 do BossFight.Judge(fight, "W1") end
+	for _ = 1, 99 do BossFight.Judge(fight, "W1") end
+	eq(fight.meter, 99, "100 Fantastics to fill it")
+	BossFight.Judge(fight, "W1")
 	eq(fight.meter, 100)
 end)
 
@@ -208,24 +217,43 @@ test("a Speed attack is a 10% speed up or slow down, both turning up", function(
 	ok(not seen.Speed, "always one or the other")
 end)
 
-test("Hard songs throw 1 mild attack, elites 2, Easy and Normal none", function()
+test("regular songs throw attacks more often, and longer, the harder they are", function()
 	local song = function(kind, tier) return { id = "s3-1", kind = kind, tier = tier } end
-	local mild = {}
-	for _, k in ipairs(BossFight.SongAttacks) do mild[k] = true end
-	mild.SpeedUp, mild.SlowDown = true, true
-	for seed = 1, 30 do
-		local hard = BossFight.Plan(seed, song("song", "hard"), 300)
-		eq(#hard.attacks, 1)
-		local elite = BossFight.Plan(seed, song("elite", "elite"), 300)
-		eq(#elite.attacks, 2)
-		for _, a in ipairs(elite.attacks) do ok(mild[a.kind], a.kind) end
-		eq(#BossFight.Plan(seed, song("song", "normal"), 300).attacks, 0)
-		eq(#BossFight.Plan(seed, song("song", "easy"), 300).attacks, 0)
+	local set = function(list)
+		local t = { SpeedUp = true, SlowDown = true }
+		for _, k in ipairs(list) do t[k] = true end
+		return t
 	end
-	eq(BossFight.SongCount({ kind = "boss", boss = "Ghost" }), nil)
+	local mild, strong = set(BossFight.SongAttacks.mild), set(BossFight.SongAttacks.strong)
+	local cases = {
+		{ song("song", "easy"), "easy", mild },
+		{ song("song", "normal"), "normal", mild },
+		{ song("song", "hard"), "hard", strong },
+		{ song("elite", "elite"), "elite", strong },
+	}
+	for seed = 1, 30 do
+		local counts = {}
+		for i, c in ipairs(cases) do
+			-- 300 beats at 120 BPM: 2 minutes 30
+			local p = BossFight.Plan(seed, c[1], 300)
+			counts[i] = #p.attacks
+			ok(#p.attacks >= BossFight.MinAttacks[c[2]], c[2] .. ": " .. #p.attacks)
+			for _, a in ipairs(p.attacks) do
+				ok(c[3][a.kind], c[2] .. ": " .. a.kind)
+				local secs = (a.stop - a.start) / 2
+				local want = BossFight.SecondsOf(a.kind) * BossFight.LengthScale[c[2]]
+				ok(math.abs(secs - want) <= 1, c[2] .. " " .. a.kind .. ": " .. secs .. " s, want " .. want)
+			end
+		end
+		for i = 2, #counts do ok(counts[i] > counts[i - 1], "more attacks on harder songs: " .. table.concat(counts, " ")) end
+	end
+	for _, k in ipairs(BossFight.SongAttacks.mild) do ok(BossFight.Attacks[k], k) end
+	for _, k in ipairs(BossFight.SongAttacks.strong) do ok(k == "Speed" or BossFight.Attacks[k], k) end
+	ok(BossFight.Throws({ kind = "boss", boss = "Ghost" }))
+	ok(not BossFight.Throws({ kind = "shop" }))
 end)
 
-test("the meter is spent on each attack: it cuts the length by its share, then empties", function()
+test("the meter is spent on each attack: it cuts up to 30% of the length, then empties", function()
 	local fight_with = function(meter)
 		local f = BossFight.New({ attacks = { { kind = "Hidden", start = 20, stop = 36 } }, limit = 300 })
 		f.meter = meter
@@ -234,23 +262,21 @@ test("the meter is spent on each attack: it cuts the length by its share, then e
 	local start_of = function(events)
 		for _, e in ipairs(events) do if e.type == "start" or e.type == "block" then return e end end
 	end
-	-- half full: 16 beats become 8
+	-- half full: 15% off, 16 beats become 13.6
 	local f = fight_with(50)
 	local e = start_of(BossFight.Update(f, 20))
 	eq(e.type, "start")
-	eq(e.attack.stop - e.attack.start, 8)
-	eq(e.attack.cut, 50)
+	T.near(e.attack.stop - e.attack.start, 13.6, 1e-9)
+	eq(e.attack.cut, 15)
 	eq(f.meter, 0)
 	-- empty: the whole length
 	f = fight_with(0)
 	e = start_of(BossFight.Update(f, 20))
 	eq(e.attack.stop - e.attack.start, 16)
-	-- full: blocked
+	-- full: 30% off, not blocked
 	f = fight_with(100)
-	eq(start_of(BossFight.Update(f, 20)).type, "block")
+	e = start_of(BossFight.Update(f, 20))
+	eq(e.type, "start")
+	T.near(e.attack.stop - e.attack.start, 11.2, 1e-9)
 	eq(f.meter, 0)
-	eq(f.blocked, 1)
-	-- under a beat left counts as blocked
-	f = fight_with(96)
-	eq(start_of(BossFight.Update(f, 20)).type, "block")
 end)

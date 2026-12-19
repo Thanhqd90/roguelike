@@ -253,18 +253,77 @@ test("a waiting reward takes over: Start takes a card, Down then Start skips, th
 	eq(MapView.Mode(run, "P1"), "map")
 end)
 
-test("a full build can't take a reward and says so", function()
+test("a full build sells a power-up to take a reward", function()
+	local run, player = new_run("standard")
+	for i = 1, 5 do player.powerups[i] = { id = R.Powerups.List[i].id, paid = i == 2 and 45 or 0 } end
+	local held = {}
+	for _, e in ipairs(player.powerups) do held[e.id] = true end
+	Rewards.Offer(run, "P1", "boss", "x")
+	local view = MapView.New(run, "P1")
+	-- move to a choice the player doesn't hold
+	local choices = Rewards.Current(player).choices
+	local pick
+	for i, id in ipairs(choices) do if not held[id] then pick = i; break end end
+	ok(pick, "a choice the player doesn't hold")
+	for _ = 2, pick do press(view, run, "Right") end
+	eq(view.rewardIndex, pick)
+
+	-- Start with full slots: choose what to sell
+	press(view, run, "Start")
+	local swap = MapView.Swap(view, run, "P1")
+	ok(swap, "the sell list opens")
+	eq(MapView.Reward(view, run, "P1"), nil, "the cards step aside")
+	eq(#swap.items, 5)
+	eq(swap.items[2].price, 23, "half its price, rounded up")
+	eq(swap.items[1].price, R.RunState.FreeSellPrice, "a free one sells for the free price")
+	ok(swap.sub:find(R.Powerups.Get(choices[pick]).name, 1, true))
+
+	-- Back goes back to the cards; Start opens the list again
+	press(view, run, "Back")
+	eq(MapView.Swap(view, run, "P1"), nil)
+	ok(MapView.Reward(view, run, "P1"))
+	eq(view.confirm, nil, "Back here doesn't start quitting")
+	press(view, run, "Start")
+	ok(MapView.Swap(view, run, "P1"))
+
+	-- sell the second one and take the reward
+	press(view, run, "Right")
+	local coins = player.coins
+	local sold = player.powerups[2].id
+	press(view, run, "Start")
+	eq(#player.rewards, 0)
+	eq(#player.powerups, 5)
+	ok(R.RunState.HasPowerup(player, choices[pick]))
+	ok(not R.RunState.HasPowerup(player, sold))
+	eq(player.coins, coins + 23)
+	ok(view.message:find("Sold"), view.message)
+	eq(MapView.Swap(view, run, "P1"), nil)
+end)
+
+test("a reward the player already holds says so", function()
+	local run, player = new_run("standard")
+	Rewards.Offer(run, "P1", "boss", "x")
+	local id = Rewards.Current(player).choices[1]
+	R.Powerups.Gain(player, id, 0)
+	local view = MapView.New(run, "P1")
+	press(view, run, "Start")
+	ok(view.message:find("already"), view.message)
+	eq(view.warn, true)
+	eq(#player.rewards, 1)
+end)
+
+test("the timer skips a reward even while choosing what to sell", function()
 	local run, player = new_run("standard")
 	for i = 1, 5 do player.powerups[i] = { id = R.Powerups.List[i].id, paid = 0 } end
 	Rewards.Offer(run, "P1", "boss", "x")
 	local view = MapView.New(run, "P1")
-	-- pick a choice the player doesn't hold
-	local choices = Rewards.Current(player).choices
-	press(view, run, "Start")
-	ok(view.message:find("full") or view.message:find("already"), view.message)
-	eq(view.warn, true)
-	eq(#player.rewards, 1)
-	eq(#choices, 3)
+	view.swap = { choice = 1, index = 1 }
+	local coins = player.coins
+	MapView.Tick(view, run, "P1", MapView.Seconds + 1)
+	eq(#player.rewards, 0)
+	eq(view.swap, nil)
+	eq(player.coins, coins + R.Payout.SkipReward)
+	eq(#player.powerups, 5)
 end)
 
 test("Phoenix leaves the same song to play again", function()

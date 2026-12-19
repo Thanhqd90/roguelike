@@ -14,31 +14,33 @@ test("Fantastic +3, Excellent +2, Great and held freezes +1", function()
 	eq(s.points, 7)
 end)
 
-test("anything that costs a heart resets the count", function()
+test("anything that costs a heart halves the count", function()
 	for _, kind in ipairs({ "W4", "W5", "Miss", "HitMine", "LetGo" }) do
 		local s = Recovery.New()
-		Recovery.Judge(s, "W1", rules(), true)
+		for _ = 1, 100 do Recovery.Judge(s, "W1", rules(), true) end
 		local got, reset = Recovery.Judge(s, kind, rules(), true)
 		eq(got, 0)
 		eq(reset, true, kind)
-		eq(s.points, 0, kind)
+		eq(s.points, 150, kind)
 	end
 end)
 
-test("the song's rules decide: Brittle resets on a Great, Soft Step and Grip don't reset", function()
+test("the song's rules decide: Brittle knocks it down on a Great, Soft Step and Grip don't", function()
 	local s = Recovery.New()
 	Recovery.Judge(s, "W1", rules({ brittle = true }), true)
+	Recovery.Judge(s, "W1", rules({ brittle = true }), true)
 	Recovery.Judge(s, "W3", rules({ brittle = true }), true)
-	eq(s.points, 0)
+	eq(s.points, 3)
+	s.points = 0
 	Recovery.Judge(s, "W1", rules({ softStep = true, grip = true }), true)
 	Recovery.Judge(s, "W4", rules({ softStep = true, grip = true }), true)
 	Recovery.Judge(s, "LetGo", rules({ softStep = true, grip = true }), true)
 	eq(s.points, 3, "a free Decent or drop scores nothing but keeps the count")
 end)
 
-test("every 900 points is one heart back", function()
+test("every 600 points is one heart back", function()
 	local s, hearts = Recovery.New(), 0
-	for _ = 1, 600 do hearts = hearts + Recovery.Judge(s, "W1", rules(), true) end
+	for _ = 1, 400 do hearts = hearts + Recovery.Judge(s, "W1", rules(), true) end
 	eq(hearts, 2)
 	eq(s.earned, 2)
 	eq(s.points, 0)
@@ -46,7 +48,7 @@ end)
 
 test("at max hearts the count stops, full", function()
 	local s = Recovery.New()
-	for _ = 1, 400 do eq(Recovery.Judge(s, "W1", rules(), false), 0) end
+	for _ = 1, 300 do eq(Recovery.Judge(s, "W1", rules(), false), 0) end
 	eq(s.points, Recovery.Goal)
 	eq(Recovery.Fill(s), 1)
 	eq(Recovery.Judge(s, "W1", rules(), true), 1, "a heart as soon as there's room")

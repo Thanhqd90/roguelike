@@ -185,7 +185,7 @@ Players choose a lifebar before the run, and it shapes how the run feels. Either
 
 - **One currency for healing:** power-ups heal in “hearts.” One heart is 1 battery life or 5% of the gauge, so every power-up works with both bars.
 - **Payout:** Battery runs pay 10% more, since one bad section can end them.
-- **Winning hearts back on Battery:** clean play scores points during the song: Fantastic +3, Excellent +2, Great +1, a held freeze or roll +1. Anything that costs a heart (a Miss, a Decent, a hit mine, a dropped hold, or a Great under Brittle) resets the count to 0. Every 900 points is 1 heart back, up to max hearts; at max the count waits, full. The count starts at 0 each song and never carries over. A thin green bar under the hearts fills toward the next one. 900 points is about 300 Fantastics in a row, so a clean 600-note song wins back 2 hearts. Gauge has its own refill, so this is Battery only.
+- **Winning hearts back on Battery:** clean play scores points during the song: Fantastic +3, Excellent +2, Great +1, a held freeze or roll +1. Anything that costs a heart (a Miss, a Decent, a hit mine, a dropped hold, or a Great under Brittle) halves the count. Every 600 points is 1 heart back, up to max hearts; at max the count waits, full. The count starts at 0 each song and never carries over. A thin green bar under the hearts fills toward the next one. 600 points is about 200 Fantastics, so a clean 600-note song wins back 3 hearts. (The first version needed 900 and reset to 0 on a loss; playtesting found that too strict.) Gauge has its own refill, so this is Battery only.
 - **Shared rules:** mines break combo on both bars. A Decent costs a heart on Battery and takes 2% of the gauge, and lowers score and plate on both. Way Offs are off in every run, so those hits count as misses.
 
 #### Gauge pressure
@@ -326,6 +326,7 @@ A simulation of 3,000 Standard runs per player type, counting coins earned befor
 * **Rising prices:** shop prices go up 15% after each boss, so early savings and late spending stay balanced.
 * **Multiplier cap:** power-ups can raise a song’s total multiplier to ×4 at most, and power-up multipliers together to ×2, so stacked boosts can’t break the economy.
 * **Skipping pays:** passing on a reward choice gives 10 currency.
+* **Full slots:** picking a reward with all 5 slots full opens a list of the player's power-ups with their sell prices; selling one makes room and takes the reward. Back returns to the choices, where Skip still pays 10.
 * **Cut songs:** payouts scale with note count, so a quad on a 45-second cut pays less than a quad on a full song.
 * **Starting coins:** Standard, Long and Endless start with 0 coins; Quick starts with 30 and a common power-up.
 * **Score for tiers:** the score is cut off at two decimals, the way Simply Love shows it, so the tier always matches the number on screen.
@@ -367,7 +368,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Full Combo Heal | Survival  | Common   | Heal 2 hearts on a full combo                                  |
 | Grip            | Survival  | Common   | Dropped holds and rolls cost no life                           |
 | Mender          | Survival  | Uncommon | Heal 1 heart after every cleared song                          |
-| Soft Step       | Survival  | Uncommon | Decents cost no life                                           |
+| Soft Step       | Survival  | Uncommon | Decents cost no life (not on boss songs)                       |
 | Shield          | Survival  | Rare     | The first heart you'd lose in each song is blocked             |
 | Vampire         | Survival  | Uncommon | Every 100 combo heals 1 heart, up to 2 per song                |
 | Overheal        | Survival  | Uncommon | Heals can go 4 past max life; extra lives fade after each song |
@@ -398,7 +399,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 **Version 1 power-ups (16):** Extra Life, Full Combo Heal, Grip, Mine Sweeper, Interest, Bargain and Reroll (common); Vampire, Mender, Soft Step, Difficulty Dial, Grade Insurance and Streak Fever (uncommon); Shield, Phoenix and Plate Upgrade (rare). Glass Cannon, Speed Demon, Blindfold, Clutch Bonus and Scout were cut: the first three traded a weakness for a reward, Clutch Bonus only paid when nearly dead, and Scout added little to what the map already shows.
 
 - **Shield on Battery:** the life meter gets one spare life for the song, and a SHIELD tag shows under the hearts until it's gone. **On Gauge:** the first 5% lost comes back after the song (it can't stop a fail mid-song).
-- **Soft Step and Brittle cancel:** holding Soft Step while Brittle is on (the curse or The Perfectionist's twist) leaves Greats and Decents costing as normal.
+- **Soft Step and Brittle cancel:** holding Soft Step while the Brittle curse is on leaves Greats and Decents costing as normal. Soft Step does nothing on boss songs, so The Perfectionist's Brittle twist always bites (playtesting: Soft Step cancelled it).
 
 ## Curses
 
@@ -460,13 +461,13 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 
 | Boss | Attacks | Twist |
 | --- | --- | --- |
-| Ghost | Hidden, Sudden | Blackout: Hidden for the final 12 seconds |
-| Tornado | Drunk, Tornado | Drain: no healing (none after the song on Battery) |
-| DJ Rewind | Speed up or slow down 10%, Reverse, perspective | Tempo: song rate 1.1× |
+| Ghost | Hidden, Sudden, Dark | Blackout: Hidden for the final 12 seconds |
+| Tornado | Drunk, Tornado, Tipsy | Drain: no healing (none after the song on Battery) |
+| DJ Rewind | Speed up or slow down 10%, Boost, Brake, Reverse, perspective | Tempo: song rate 1.1× |
 | The Perfectionist | Mini (arrows shrink), Blink | Brittle: Greats cost a heart |
-| Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse | Mirror: the chart is mirrored |
-| Captain Swell | Wave, Bumpy, Beat | Undertow: a light Tipsy sway all song |
-| The Jester | Dizzy, Confusion | Turned: the chart is turned Left or Right, from the seed |
+| Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse, Split, Alternate | Mirror: the chart is mirrored |
+| Captain Swell | Wave, Bumpy, Beat, Expand | Undertow: a light Tipsy sway all song |
+| The Jester | Dizzy, Confusion, Twirl | Turned: the chart is turned Left or Right, from the seed |
 
 The Perfectionist and Mirror Twins came back in a form that needs no mid-song rule change: Brittle and the turn are set before the song, and Invert only moves where columns are drawn. Flip (left and right columns swapped mid-song) was tried and cut: it wasn't fun. The Wall still waits, because it has few attacks to show off the system.
 
@@ -500,11 +501,11 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 
 Bosses fight back during the song, like Guitar Hero’s Battle Mode.
 
-- **Attacks:** short modifier bursts lasting 6 to 8 seconds whatever the BPM, starting on a measure line, in the spirit of ITG’s old marathon courses: Hidden or Sudden, the player's own scroll speed up or down 10% (an M650 reads at 715 or 585), a scroll flip to the opposite of the player’s chosen direction, or a perspective shift such as Hallway, Distant or Incoming. Attacks come throughout the song, about one every 24 seconds from a mini boss (at least 3) and every 16 seconds from a boss (at least 4), with at least a measure between them for the warning.
+- **Attacks:** short modifier bursts in the spirit of ITG’s old marathon courses, starting on a measure line and lasting a set number of seconds whatever the BPM. Each kind has its own base length: calm ones 8 seconds (Hidden, Sudden, Dark, Drunk, Tipsy, Wave, Bumpy, Beat, Expand, Mini, Boost, Brake, the 10% speed change), medium ones 6 (Tornado, Blink, Twirl, Hallway, Distant, Incoming) and disorienting ones 5 (Reverse, Invert, Split, Alternate, Dizzy, Confusion). The song scales that: ×0.75 on Easy, ×0.875 Normal, ×1 Hard, ×1.125 elites and mini bosses, ×1.25 bosses, give or take half a second.
 - **Warning:** an icon shows each attack one measure before it lands, and no more than 3 visual effects (curses, twists and attacks together) are active at once; an attack that would make a fourth waits its turn.
-- **Counter meter:** a meter fills as you hit Fantastic streaks, and is spent on each attack as it lands: a full meter blocks it, a part-full one cuts its length by that share (half full, half as long), and the meter goes back to 0 either way.
-- **Hard songs and elites:** regular songs throw attacks too, fewer and milder: a Hard song 1 and an elite 2, from Hidden, Sudden, Drunk, the 10% speed change and Wave. Easy and Normal songs stay clean, so the extra coins of Hard come with extra risk. The song details on the map say "Throws 1 attack", and the song gets a short card (label, attacks left, chips) with the counter meter. Not in Songs only.
-- **First version:** the plan comes from the run's seed and the boss node, so a seed always throws the same attacks at the same beats, spread across the song with none in the first 4 or last 2 measures. Each Fantastic adds 2% to the counter meter (50 in a row fill it) and a Great or worse takes 10% off. The speed change works on whatever kind of speed mod the player uses. An attack that never finds room before the end is dropped. The boss card from the Boss mock-up sits on the side away from the player's notefield, with the warning above it and the counter meter below; Simply Love keeps its own score, lifebar and song progress, so the mock-up's left panel isn't drawn. Each boss has a pixel portrait and a taunt.
+- **Counter meter:** each Fantastic adds 1% (100 in a row fill it), an Excellent takes 1% off and a Great or worse 10%. The meter is spent on each attack as it lands, cutting its length by up to 30%: a full meter takes 30% off, a half-full one 15%. It goes back to 0 either way. Attacks are never blocked outright (playtesting: blocks and big cuts made attacks too easy to skip, and half off still felt too short).
+- **How often:** about one attack every 30 seconds on Easy songs, 24 on Normal, 18 on Hard, 14 on elites, 15 from mini bosses and 12 from bosses, with at least 2, 3, 4, 5, 4 and 5 when the song has room. Each attack gets a measure of warning, and they never overlap. Easy and Normal draw from a mild list (Hidden, Sudden, Drunk, Tipsy, Wave, Dark, Boost, Brake); Hard and elites add the 10% speed change, Expand, Bumpy, Beat, Mini, Blink and Tornado; bosses use their own. The song details on the map say how often, and non-boss songs get a short card (label, attacks left, chips) with the counter meter. Not in Songs only.
+- **First version:** the plan comes from the run's seed and the boss node, so a seed always throws the same attacks at the same beats, spread across the song with none in the first 4 or last 2 measures. The speed change works on whatever kind of speed mod the player uses. An attack that never finds room before the end is dropped. The boss card from the Boss mock-up sits on the side away from the player's notefield, with the warning above it and the counter meter below; Simply Love keeps its own score, lifebar and song progress, so the mock-up's left panel isn't drawn. Each boss has a pixel portrait and a taunt.
 - **How it’s built:** attacks are timed modifiers, the same technique ITG’s Marathon mode used for its scripted distortions.
 
 ### Tug-of-war bar

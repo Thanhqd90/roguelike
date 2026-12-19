@@ -131,7 +131,8 @@ end
 -- curses and a boss's twist together:
 --   noMines, hidden, sudden, drunk, shuffle: booleans
 --   brittle, softStep, grip: what costs a heart (Brittle and Soft Step
---                cancel each other: Greats and Decents cost as normal)
+--                cancel each other: Greats and Decents cost as normal;
+--                Soft Step does nothing on a boss song)
 --   shield:      Shield's lives for the song (0 or 1, Battery)
 --   lifeRules:   RunState.LifeRules for the song
 --   rate:        song rate (1 normally)
@@ -171,7 +172,8 @@ Run.SongMods = function(run, pn)
 		end
 	end
 
-	local soft = mods.softStep
+	-- Soft Step sits out boss songs, so a boss's Brittle twist keeps its bite
+	local soft = mods.softStep and not (node and Roguelike.Map.IsBoss(node))
 	mods.brittle = (brittle and not soft) or false
 	mods.softStep = (soft and not brittle) or false
 	mods.shield = (mods.shield and player.lifebar == "battery") and Roguelike.RunState.HeartAmounts.shield or 0

@@ -12,8 +12,8 @@ On run setup: Lifebar **Battery**, Rules **Full run**, your usual Difficulty ban
 - [ ] Simply Love's score, header and song bar are all there.
 - [ ] Your hearts sit top left, bright: 4 of 4.
 - [ ] A Miss, a Decent, a hit mine and a dropped hold each cost a heart.
-- [ ] A long clean stretch fills the thin green bar under the hearts, and a heart comes back when it's full.
-- [ ] Any Miss empties the green bar.
+- [ ] Clean play fills the thin green bar under the hearts (about 200 Fantastics), and a heart comes back when it's full.
+- [ ] A Miss halves the green bar.
 - [ ] Results: XP row, coins, hearts lost and healed.
 
 **Map and shop**
@@ -34,8 +34,10 @@ On run setup: Lifebar **Battery**, Rules **Full run**, your usual Difficulty ban
 - [ ] A gold INCOMING warning comes a measure before each attack.
 - [ ] Each attack lasts about 6 to 8 seconds, and they keep coming until near the end of the song.
 - [ ] Attacks visibly happen. Note which ones you saw: Hidden, Sudden, Drunk, Tornado, speed up / slow down 10%, Reverse, Hallway / Distant / Incoming, Mini, Blink, Invert, Wave, Bumpy, Beat, Dizzy, Receptor spin.
-- [ ] A long Fantastic streak fills the meter, and the next attack shows BLOCKED. A part-full meter cuts the next attack short ("40% shorter" on the banner), and the meter empties after every attack.
-- [ ] Hard songs throw 1 attack and elites 2, with a short card (HARD SONG or ELITE) and the meter. Easy and Normal songs have none.
+- [ ] The meter fills slowly (about 100 Fantastics), never blocks an attack, and cuts it by up to 30% ("15% shorter" on the banner). It empties after every attack.
+- [ ] Every song throws attacks, more often the harder it is (the map's song details say "Attacks about every 18 s"). Calm attacks (Hidden, Drunk...) last longer than harsh ones (Reverse, Split...). Non-boss songs show a short card (HARD SONG, ELITE...) with the meter.
+- [ ] Soft Step doesn't free Decents on boss songs (and The Perfectionist's Greats still cost).
+- [ ] The gold INCOMING banner shows before each attack. If you can't see it, press Print Screen while an attack is on.
 - [ ] Twists: Mirror Twins' chart is mirrored; Captain Swell's arrows sway all song; The Jester's chart is turned; The Perfectionist makes Greats cost a heart.
 - [ ] After a boss song, back out to run setup (Back twice on the map) and open Options: none of the attacks or twists stuck (Hidden, Mirror and so on are off, your speed is your own).
 

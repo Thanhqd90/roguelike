@@ -136,6 +136,14 @@ local ATTACK_MODS = {
 	Beat      = { { "Beat", 1 } },
 	Dizzy     = { { "Dizzy", 1 } },
 	Confusion = { { "Confusion", 1 } },
+	Boost     = { { "Boost", 1 } },
+	Brake     = { { "Brake", 1 } },
+	Tipsy     = { { "Tipsy", 1 } },
+	Dark      = { { "Dark", 1 } },
+	Expand    = { { "Expand", 1 } },
+	Split     = { { "Split", 1 } },
+	Alternate = { { "Alternate", 1 } },
+	Twirl     = { { "Twirl", 1 } },
 	Hidden   = { { "Hidden", 1 } },
 	Sudden   = { { "Sudden", 1 } },
 	Drunk    = { { "Drunk", 1 } },
@@ -270,7 +278,7 @@ Gameplay.Prepare = function(session)
 		bossNode = node and Roguelike.Map.IsBoss(node) and node.boss and node or nil,
 	}
 	-- Hard songs and elites throw a few mild attacks too (not in songs only)
-	local throws = node and not RunState.SongsOnly(session.run) and (Roguelike.BossFight.SongCount(node) or 0) > 0
+	local throws = node and not RunState.SongsOnly(session.run) and Roguelike.BossFight.Throws(node)
 	session.playing.attackNode = session.playing.bossNode or (throws and node or nil)
 	if session.ownRate == nil then session.ownRate = SL.Global.ActiveModifiers.MusicRate or 1 end
 	set_rate(mods.rate or 1)
@@ -556,6 +564,11 @@ Gameplay.SongEnded = function(session)
 	if playing.gauge then
 		Trace(("[Roguelike] gauge song ended: the bar reads %s (last seen %.3f), failed %s: %d of %d units"):format(
 			tostring(pss:GetCurrentLife()), playing.gauge.level, tostring(pss:GetFailed()), result.life, playing.gauge.maxLife))
+	end
+	if playing.recovery then
+		local r = playing.recovery
+		Trace(("[Roguelike] winning hearts back: best streak %d of %d points, %d won back, %d at the end"):format(
+			r.best or 0, Roguelike.Recovery.Goal, r.earned, r.points))
 	end
 	if note then Warn("Roguelike: " .. note) end
 

@@ -70,6 +70,14 @@ local CHIP = {
 	BEAT = { color("#3A3420"), C.gold },
 	DIZZY = { color("#2E2A4A"), C.purple },
 	CONFUSION = { color("#2E2A4A"), C.purple },
+	BOOST = { color("#4A3A1E"), C.gold },
+	BRAKE = { color("#4A3A1E"), C.gold },
+	TIPSY = { color("#23361E"), C.green },
+	DARK = { color("#1E3A52"), C.cyan },
+	EXPAND = { color("#23361E"), C.green },
+	SPLIT = { color("#4A1E2A"), C.redText },
+	ALTERNATE = { color("#4A1E2A"), C.redText },
+	TWIRL = { color("#2E2A4A"), C.purple },
 }
 
 -- banner looks: { fill, border, kicker color }
@@ -96,18 +104,17 @@ t[#t + 1] = UI.Panel{
 		end
 		local name = BossFight.Attacks[params.kind].name
 		local kicker, line = "INCOMING", name .. " \194\183 next measure"
-		if params.event == "warn" and params.ready then line = name .. " \194\183 will be blocked" end
+		if params.event == "warn" and params.ready then line = name .. " \194\183 meter full" end
 		if params.event == "wait" then kicker, line = "WAITING", name .. " \194\183 3 effects on" end
 		if params.event == "start" then
 			kicker, line = "ATTACK", name
 			if (params.cut or 0) > 0 then line = name .. " \194\183 " .. params.cut .. "% shorter" end
 		end
-		if params.event == "block" then kicker, line = "BLOCKED", "Counter stopped " .. name end
 		UI.ColorPanel(self, look[1], look[2])
 		self:GetChild("Kicker"):settext(kicker):diffuse(look[3])
 		self:GetChild("Line"):settext(line)
 		self:visible(true)
-		banner_clock = params.event == "block" and 2 or nil
+		banner_clock = nil
 	end,
 	UI.Text{ Name = "Kicker", font = "heading", size = 10, x = X + 16, y = 110, color = C.gold },
 	UI.Text{ Name = "Line", font = "body", size = 18, x = X + 112, y = 110, color = C.goldText, maxwidth = W - 124 },
@@ -150,7 +157,7 @@ t[#t + 1] = card
 -- the counter meter
 local SEG, GAP = 10, 3
 local seg_w = (W - GAP * (SEG - 1)) / SEG
-local IDLE_NOTE = "Fantastics fill it; it cuts the next attack short"
+local IDLE_NOTE = "Fantastics fill it; it shortens the next attack"
 local meter = Def.ActorFrame{ Name = "Meter" }
 meter[#meter + 1] = UI.Text{ font = "heading", size = 9, x = X, y = 540 + dy, color = C.muted, text = "COUNTER" }
 meter[#meter + 1] = UI.Text{ Name = "Percent", font = "heading", size = 9, x = X + W, y = 540 + dy, align = 1, color = C.soft, text = "0%" }
@@ -180,8 +187,9 @@ t.InitCommand = function(self)
 			for i = 1, SEG do
 				m:GetChild("Seg" .. i):diffuse(s.meter >= i * (100 / SEG) and C.green or C.divider)
 			end
-			local note = s.meter >= 100 and "Ready: blocks the next attack"
-				or s.meter > 0 and ("Cuts the next attack " .. s.meter .. "% shorter")
+			local cut = BossFight.CutFor(s.meter)
+			local note = s.meter >= 100 and ("Full: cuts the next attack " .. BossFight.MaxCut .. "%")
+				or cut > 0 and ("Cuts the next attack " .. cut .. "% shorter")
 				or IDLE_NOTE
 			m:GetChild("Note"):settext(note):diffuse(s.meter >= 100 and C.green or C.muted)
 		end

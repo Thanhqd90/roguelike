@@ -298,11 +298,11 @@ MapView.Info = function(run, pn, id)
 		if twist then info.foot = twist.name .. ": " .. twist.text end
 		if boss then info.subtitle = boss.name .. (info.subtitle and (" " .. DOT .. " " .. info.subtitle) or "") end
 	end
-	-- Hard songs and elites throw a few mild attacks
-	local attacks = not Roguelike.RunState.SongsOnly(run) and Roguelike.BossFight.SongCount(node) or 0
-	if attacks > 0 then
-		info.attacks = attacks
-		local line = attacks == 1 and "Throws 1 attack" or ("Throws " .. attacks .. " attacks")
+	-- songs and elites throw attacks, more often the harder they are
+	local BossFight = Roguelike.BossFight
+	if not node.boss and BossFight.Throws(node) and not Roguelike.RunState.SongsOnly(run) then
+		info.attackEvery = BossFight.Spacing[BossFight.KindOf(node)]
+		local line = "Attacks about every " .. info.attackEvery .. " s"
 		info.foot = info.foot and (info.foot .. " " .. line .. ".") or (line .. ".")
 	end
 	-- the chance a clear curses the player (Hard songs and elites)
@@ -412,6 +412,7 @@ MapView.Reward = function(view, run, pn)
 		return { heading = "LEVEL UP! LEVEL " .. reward.level, sub = "Pick one reward.", choices = choices,
 			index = min(view.rewardIndex, #choices), skip = false, noSkip = true }
 	end
+	if view.swap then return nil end
 	local headings = { elite = "ELITE REWARD", miniboss = "MINI BOSS REWARD", boss = "BOSS REWARD" }
 	for i, id in ipairs(reward.choices) do
 		local p = Roguelike.Powerups.Get(id)
@@ -421,6 +422,26 @@ MapView.Reward = function(view, run, pn)
 	return { heading = headings[reward.kind] or "REWARD",
 		sub = "Pick one power-up, or skip it for " .. Roguelike.Payout.SkipReward .. " coins.",
 		choices = choices, index = (not skip) and view.rewardIndex or nil, skip = skip }
+end
+
+-- Slots full: the power-ups the player could sell to make room for the
+-- reward they picked. { heading, sub, items = list of { id, name, rarity,
+-- price }, index } or nil when not choosing.
+MapView.Swap = function(view, run, pn)
+	if not view.swap then return nil end
+	local player = player_of(run, pn)
+	local reward = Roguelike.Rewards.Current(player)
+	if not reward then return nil end
+	local wanted = Roguelike.Powerups.Get(reward.choices[view.swap.choice])
+	local items = {}
+	for i, entry in ipairs(player.powerups) do
+		local p = Roguelike.Powerups.Get(entry.id)
+		items[i] = { id = entry.id, name = p.name, rarity = p.rarity, text = p.text,
+			price = Roguelike.RunState.SellPrice(entry.paid) }
+	end
+	return { heading = "YOUR SLOTS ARE FULL",
+		sub = "Sell one to make room for " .. wanted.name .. ".",
+		items = items, index = max(1, min(#items, view.swap.index)) }
 end
 
 -- -----------------------------------------------------------------------
@@ -457,6 +478,7 @@ MapView.Refresh = function(view, run, pn)
 	if mode_key ~= view.modeKey then
 		view.modeKey = mode_key
 		view.rewardIndex, view.lastCard = 1, 1
+		view.swap = nil
 		view.timer = MapView.Seconds
 	end
 end
@@ -644,15 +666,45 @@ local choose = function(view, run, pn, quick)
 end
 
 local skip_reward = function(view, run, pn)
+	view.swap = nil
 	Roguelike.Rewards.Skip(run, pn)
 	say(view, "Skipped: +" .. Roguelike.Payout.SkipReward .. " coins.")
 	MapView.Refresh(view, run, pn)
 	return { go = "save" }
 end
 
+-- Slots full: Left and Right pick a power-up to sell, Start sells it and
+-- takes the reward, Back goes back to the cards.
+local swap_input = function(view, run, pn, button)
+	local Rewards = Roguelike.Rewards
+	local player = player_of(run, pn)
+	local n = #player.powerups
+	if button == "Left" or button == "Right" then
+		view.swap.index = max(1, min(n, view.swap.index + (button == "Left" and -1 or 1)))
+		say(view, nil)
+	elseif button == "Back" then
+		view.swap = nil
+		say(view, nil)
+	elseif button == "Start" then
+		local sell = player.powerups[view.swap.index].id
+		local choice = view.swap.choice
+		local reward = Rewards.Current(player)
+		local name = Roguelike.Powerups.Get(reward.choices[choice]).name
+		local sold = Roguelike.Powerups.Get(sell).name
+		local ok, refund = Rewards.Take(run, pn, choice, sell)
+		view.swap = nil
+		if not ok then return nil end
+		say(view, ("Sold %s for %d coins and took %s."):format(sold, refund or 0, name))
+		MapView.Refresh(view, run, pn)
+		return { go = "save" }
+	end
+	return nil
+end
+
 -- The cards are 1..n; n + 1 is Skip, under them.
 local reward_input = function(view, run, pn, button)
 	local Rewards = Roguelike.Rewards
+	if view.swap then return swap_input(view, run, pn, button) end
 	local reward = Rewards.Current(player_of(run, pn))
 	local n = #reward.choices
 	local on_skip = view.rewardIndex > n
@@ -684,9 +736,13 @@ local reward_input = function(view, run, pn, button)
 		local name = Roguelike.Powerups.Get(id).name
 		local ok, reason = Rewards.Take(run, pn, view.rewardIndex)
 		if not ok then
-			say(view, reason == "full"
-				and "Your 5 power-up slots are full. Skip it for coins, or sell one in a shop first."
-				or ("You already have " .. name .. "."), true)
+			if reason == "full" then
+				-- choose a power-up to sell for it
+				view.swap = { choice = view.rewardIndex, index = 1 }
+				say(view, nil)
+				return nil
+			end
+			say(view, "You already have " .. name .. ".", true)
 			return nil
 		end
 		say(view, "You took " .. name .. ".")
@@ -706,6 +762,8 @@ MapView.Input = function(view, run, pn, button)
 	end
 	if mode == "shop" then return { go = "shop" } end
 	if view.prep and mode == "map" then return prep_input(view, run, pn, button) end
+	-- Back while choosing what to sell goes back to the reward cards
+	if mode == "reward" and view.swap then return swap_input(view, run, pn, button) end
 
 	if button == "Back" then
 		if view.confirm == "quit" then

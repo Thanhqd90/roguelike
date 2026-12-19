@@ -98,7 +98,10 @@ end
 -- Take choice i of the current reward. Returns true, or false and "held"
 -- or "full"; when it's "full" the player sells one first (Powerups.Sell)
 -- and takes it again.
-Rewards.Take = function(run, pn, i)
+-- sell: optional, a power-up to sell first to make room (full slots); it
+-- refunds its usual sell price. Returns true and the refund, or false and
+-- "held" or "full".
+Rewards.Take = function(run, pn, i, sell)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
 	local reward = assert(Rewards.Current(player), "Rewards.Take: no reward is open")
 	local id = reward.choices[i]
@@ -108,10 +111,17 @@ Rewards.Take = function(run, pn, i)
 		table.remove(player.rewards, 1)
 		return true
 	end
+	local RunState = Roguelike.RunState
+	if RunState.HasPowerup(player, id) then return false, "held" end
+	local refund
+	if sell then
+		assert(RunState.HasPowerup(player, sell), "Rewards.Take: can't sell '" .. tostring(sell) .. "'")
+		refund = Roguelike.Powerups.Sell(player, sell)
+	end
 	local ok, reason = Roguelike.Powerups.Gain(player, id, 0)
 	if not ok then return false, reason end
 	table.remove(player.rewards, 1)
-	return true
+	return true, refund
 end
 
 -- Skip the current reward for 10 coins. A level up can't be skipped.

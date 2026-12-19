@@ -31,7 +31,7 @@ Game.Gameplay.Settle(session)
 session.inSong = nil
 
 local run, pn, player = session.run, session.pn, session.player
-local view = MapView.New(run, pn)
+local view = MapView.New(run, pn, (Game.Songs.Cached(run.songListVersion)))
 local leaving = false
 
 -- Dev shortcut: in a dev copy (one with Save/Roguelike-dev.txt), holding
@@ -76,6 +76,9 @@ local refresh = function()
 	shown.layout = MapView.Layout(run, pn)
 	shown.highlighted = MapView.Highlighted(view, run, pn)
 	shown.mode = MapView.Mode(run, pn)
+	-- the before-the-song panel is part of the map, drawn as its own mode
+	if shown.mode == "map" and view.prep then shown.mode = "prep" end
+	shown.prepRows = view.prep and MapView.PrepRows(view, run, pn) or {}
 	MESSAGEMAN:Broadcast("RoguelikeMapRefresh")
 end
 
@@ -481,6 +484,52 @@ for i = 1, 3 do
 end
 t[#t + 1] = reward
 
+-- before the song: arm power-ups, then play
+local PREP_ROWS = 5
+local prep = Def.ActorFrame{
+	InitCommand = function(self) self:visible(false) end,
+	RoguelikeMapRefreshMessageCommand = function(self)
+		self:visible(shown.mode == "prep")
+		if shown.mode ~= "prep" then return end
+		local rows = shown.prepRows
+		local top = 330 - (#rows * 56) / 2
+		local song = Roguelike.Run.Song(run, pn, view.prep.node)
+		self:GetChild("Song"):settext(song and song.title or "")
+		for i = 1, PREP_ROWS do
+			local row = self:GetChild("Row" .. i)
+			local r = rows[i]
+			row:visible(r ~= nil)
+			if r then
+				row:y(UI.P(top + (i - 1) * 56 - 230))
+				local selected = view.prep.index == i
+				local play = r.id == "play"
+				UI.ColorPanel(row:GetChild("Panel"), selected and C.goldFill or (play and C.key or C.panel),
+					selected and C.gold or C.border)
+				row:GetChild("Name"):settext(play and "PLAY" or r.name)
+					:diffuse(r.dim and C.muted or (selected and C.goldText or C.text))
+				row:GetChild("State"):settext(r.state or "")
+					:diffuse(r.dim and C.muted or (r.on and C.gold or C.soft))
+			end
+		end
+		local sel = rows[view.prep.index]
+		self:GetChild("Note"):settext(sel and sel.note or ""):y(UI.Y(top + #rows * 56 + 6))
+	end,
+	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
+	UI.Text{ font = "heading", size = 12, x = 450, y = 130, align = 0.5, color = C.gold, text = "BEFORE THE SONG" },
+	UI.Text{ Name = "Song", font = "body", size = 19, x = 450, y = 160, align = 0.5, color = C.soft, maxwidth = 760 },
+	UI.Text{ Name = "Note", font = "body", size = 17, x = 450, y = 500, align = 0.5, color = C.muted, maxwidth = 780 },
+}
+for i = 1, PREP_ROWS do
+	-- rows are drawn at y = 230 and moved by the refresh to sit centred
+	prep[#prep + 1] = Def.ActorFrame{
+		Name = "Row" .. i,
+		UI.Panel{ Name = "Panel", x = 210, y = 230, w = 480, h = 44, fill = C.panel, border = C.border },
+		UI.Text{ Name = "Name", font = "heading", size = 11, x = 230, y = 252, maxwidth = 200 },
+		UI.Text{ Name = "State", font = "body", size = 17, x = 670, y = 252, align = 1, maxwidth = 230 },
+	}
+end
+t[#t + 1] = prep
+
 -- run over
 t[#t + 1] = Def.ActorFrame{
 	InitCommand = function(self) self:visible(false) end,
@@ -519,6 +568,11 @@ t[#t + 1] = prompt("reward", {
 	{ keys = { "down" }, label = "Skip" },
 	{ keys = { "START" }, label = "Take" },
 	{ keys = { "BACK" }, label = "Save & quit" },
+})
+t[#t + 1] = prompt("prep", {
+	{ keys = { "up", "down" }, label = "Move" },
+	{ keys = { "START" }, label = "Arm / Play" },
+	{ keys = { "BACK" }, label = "Put away" },
 })
 t[#t + 1] = prompt("over", {
 	{ keys = { "START" }, label = "Run summary" },

@@ -42,3 +42,12 @@ The run's rule: every Miss, Decent, hit mine and dropped hold or roll costs 1 li
 
 - ITGmania loads a theme's `Scripts/` folder and its subfolders only one level deep: `Scripts/Roguelike/*.lua` loads, `Scripts/Roguelike/Game/*.lua` doesn't. That's why the engine layer lives in `Scripts/RoguelikeGame/`, beside the plain-Lua logic in `Scripts/Roguelike/`.
 - Subfolders load before the root files, each folder in alphabetical order. Modules only look each other up when called, so the order between them doesn't matter.
+
+## Run song mods (not yet confirmed)
+
+Built 2026-12-19, waiting for an in-game check. What the code does (Scripts/RoguelikeGame/Gameplay.lua):
+
+- **Mods at the start of a song:** NoMines (Mine Sweeper), Hidden and Sudden (Blindfold, the Hidden curse), Drunk and Shuffle (curses) are set on the Preferred level in `Gameplay.Prepare`, beside the life type, and the player's own values go back on Preferred in the gameplay OnCommand. This relies on the same copy that carries the battery in: ScreenGameplay copies Preferred into the per-song levels before it loads the notes. NoMines and Shuffle change the notes as they load, so they can't be set any later.
+- **Song rate:** Speed Demon (1.2x) and the Tempo twist (1.1x) set `MusicRate` on every song options level, the same call that already holds run songs at 1x.
+- **Mid-song Hidden (Blackout):** an update function on the gameplay underlay watches `GAMESTATE:GetSongPosition():GetMusicSeconds()` and, 12 seconds (times the rate) before `Song:GetLastSecond()`, sets `Hidden(1, 2)` on the player's Song level. The Current level should ease toward it, as attacks do.
+- **To check:** the log line `[Roguelike] song mods: ...` before each run song lists what was applied, and `[Roguelike] Blackout: Hidden on at ...` marks Blackout. In the song, look for no mines, the arrows fading near the receptors (Hidden) or near the top (Sudden), and the speed. After the song, the options screen and profile must not show NoMines, Hidden, Sudden, Drunk or Shuffle unless the player set them.

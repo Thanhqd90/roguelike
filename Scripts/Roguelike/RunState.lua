@@ -342,6 +342,8 @@ end
 RunState.ResumeInterrupted = function(player)
 	if not player.songInProgress then return false end
 	player.songInProgress = false
+	-- counted for Untouchable, since it isn't in the song history
+	player.interrupts = (player.interrupts or 0) + 1
 	RunState.Damage(player, RunState.HeartAmounts.interrupt)
 	return true
 end

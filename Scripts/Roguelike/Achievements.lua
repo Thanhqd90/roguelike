@@ -1,0 +1,218 @@
+-- -----------------------------------------------------------------------
+-- Roguelike achievements: the 10 version-1 goals, checked when a run ends
+-- (won or lost), and the player's progress toward them.
+--
+-- Progress is kept per profile, in Roguelike/progress.json (the game layer
+-- reads and writes it):
+--   { version, runs, earned = { [id] = date }, new = { [id] = true },
+--     wins = { battery = n, gauge = n }, bosses = { [bossId] = true } }
+--
+-- What counts: normal runs. Seeded runs (a typed seed or run code) and
+-- retries never count, and guests have no progress to add to.
+--
+-- Unlocks: power-ups. A new profile's runs draw from Achievements.BasePool
+-- (10 power-ups); First Steps, Mini Menace, Clutch and Hoarder add the
+-- other 6 (see PowerupPool). Loadouts, modes and titles are named but not
+-- built yet. Seeded runs use all 16, so a shared seed plays the same for
+-- everyone.
+--
+-- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+
+local Achievements = {}
+
+Achievements.Version = 1
+
+-- Earned when a run that counts ends. check(run, player, s, progress):
+-- s is Run.Summary; progress already includes this run.
+Achievements.List = {
+	{ id = "FirstSteps", name = "First Steps", goal = "Finish your first run, win or lose.",
+		unlocks = "Speed Demon, Blindfold and Difficulty Dial", powerups = { "SpeedDemon", "Blindfold", "DifficultyDial" },
+		check = function() return true end },
+	{ id = "MiniMenace", name = "Mini Menace", goal = "Beat a mini boss.", unlocks = "Phoenix", powerups = { "Phoenix" },
+		check = function(run, player, s)
+			for _, b in ipairs(s.bossesBeaten) do if b.mini then return true end end
+			return false
+		end },
+	{ id = "Champion", name = "Champion", goal = "Win a Standard run.", unlocks = "Long mode",
+		check = function(run, player, s) return s.outcome == "won" and run.mode == "standard" end },
+	{ id = "Untouchable", name = "Untouchable", goal = "Win a run without losing a heart.", unlocks = "Profile title",
+		check = function(run, player, s)
+			if s.outcome ~= "won" or (player.interrupts or 0) > 0 then return false end
+			for _, h in ipairs(player.history) do
+				if (h.lost or 0) > 0 then return false end
+			end
+			return true
+		end },
+	{ id = "Clutch", name = "Clutch", goal = "Beat a boss at 2 hearts or fewer.", unlocks = "Clutch Bonus",
+		powerups = { "ClutchBonus" },
+		check = function(run, player)
+			local per = Roguelike.RunState.Lifebars[player.lifebar].perHeart
+			for _, h in ipairs(player.history) do
+				if h.cleared and (h.kind == "boss" or h.kind == "miniboss") and h.lifeEnd
+				and h.lifeEnd <= 2 * per then
+					return true
+				end
+			end
+			return false
+		end },
+	{ id = "PrecisionRun", name = "Precision Run", goal = "Win with every song at Full Excellent Combo or better.",
+		unlocks = "Precision loadout",
+		check = function(run, player, s)
+			if s.outcome ~= "won" then return false end
+			for _, h in ipairs(player.history) do
+				if not (h.cleared and (h.plate == "quad" or h.plate == "fec")) then return false end
+			end
+			return #player.history > 0
+		end },
+	{ id = "QuadSquad", name = "Quad Squad", goal = "Quad 3 songs in one run.", unlocks = "Precision Lens",
+		check = function(run, player)
+			local n = 0
+			for _, h in ipairs(player.history) do
+				if h.cleared and h.plate == "quad" then n = n + 1 end
+			end
+			return n >= 3
+		end },
+	{ id = "Hoarder", name = "Hoarder", goal = "End a run with 300 or more coins.", unlocks = "Interest",
+		powerups = { "Interest" },
+		check = function(run, player) return player.coins >= 300 end },
+	{ id = "BothBars", name = "Both Bars", goal = "Win once with Battery and once with Gauge.", unlocks = "Profile title",
+		progress = function(progress)
+			local n = 0
+			if (progress.wins.battery or 0) > 0 then n = n + 1 end
+			if (progress.wins.gauge or 0) > 0 then n = n + 1 end
+			return n, 2
+		end },
+	{ id = "BossHunter", name = "Boss Hunter", goal = "Beat all 3 bosses at least once.", unlocks = "Tank loadout",
+		progress = function(progress)
+			local n = 0
+			for _, id in ipairs(Roguelike.Curses.BossIds) do
+				if progress.bosses[id] then n = n + 1 end
+			end
+			return n, #Roguelike.Curses.BossIds
+		end },
+
+	-- secrets: shown as "???" with only the hint until earned
+	{ id = "WindowShopper", name = "Window Shopper", secret = true, hint = "Some shops are just for looking.",
+		goal = "Win a run without buying anything in a shop.", unlocks = "Profile title",
+		check = function(run, player, s) return s.outcome == "won" and (player.shopBuys or 0) == 0 end },
+	{ id = "ByAThread", name = "By a Thread", secret = true, hint = "Hang on until the very end.",
+		goal = "Beat the final boss with exactly 1 heart left.", unlocks = "Profile title",
+		check = function(run, player, s)
+			-- the hearts the boss song ended on, before the level-up refills them
+			local last = player.history[#player.history]
+			local per = Roguelike.RunState.Lifebars[player.lifebar].perHeart
+			return s.outcome == "won" and last ~= nil and last.lifeEnd ~= nil
+				and last.lifeEnd > 0 and last.lifeEnd <= per
+		end },
+}
+
+-- The power-ups a new profile's runs draw from.
+Achievements.BasePool = {
+	"ExtraLife", "FullComboHeal", "MineSweeper", "Reroll", "Vampire",
+	"GradeInsurance", "StreakFever", "Scout", "PlateUpgrade", "GlassCannon",
+}
+
+Achievements.Secrets = 0
+Achievements.Goals = 0
+for _, a in ipairs(Achievements.List) do
+	if a.secret then Achievements.Secrets = Achievements.Secrets + 1 else Achievements.Goals = Achievements.Goals + 1 end
+end
+
+Achievements.ById = {}
+for _, a in ipairs(Achievements.List) do Achievements.ById[a.id] = a end
+
+-- An empty progress record.
+Achievements.NewProgress = function()
+	return { version = Achievements.Version, runs = 0, earned = {}, new = {},
+		wins = { battery = 0, gauge = 0 }, bosses = {} }
+end
+
+-- A progress record read from a file, filled in where it's missing.
+Achievements.Normalize = function(progress)
+	local p = type(progress) == "table" and progress or {}
+	local fresh = Achievements.NewProgress()
+	for k, v in pairs(fresh) do
+		if type(p[k]) ~= type(v) then p[k] = v end
+	end
+	p.wins.battery = p.wins.battery or 0
+	p.wins.gauge = p.wins.gauge or 0
+	return p
+end
+
+-- n, total for an achievement with a counting goal; nil otherwise.
+Achievements.Progress = function(progress, id)
+	local a = Achievements.ById[id]
+	if not (a and a.progress) then return nil end
+	return a.progress(Achievements.Normalize(progress))
+end
+
+-- Add a finished run to the progress and return the ids of achievements
+-- it earned, in list order. A run that doesn't count returns {} and
+-- "seeded". Call once per run.
+Achievements.Record = function(progress, run, pn, date)
+	local RunState = Roguelike.RunState
+	local player = RunState.GetPlayer(run, pn)
+	assert(player.outcome, "Achievements.Record: the run hasn't ended")
+	if run.seeded then return {}, "seeded" end
+
+	progress = Achievements.Normalize(progress)
+	local s = Roguelike.Run.Summary(run, pn)
+	progress.runs = progress.runs + 1
+	if s.outcome == "won" then
+		progress.wins[player.lifebar] = (progress.wins[player.lifebar] or 0) + 1
+	end
+	for _, b in ipairs(s.bossesBeaten) do progress.bosses[b.id] = true end
+
+	local earned = {}
+	for _, a in ipairs(Achievements.List) do
+		if not progress.earned[a.id] then
+			local got
+			if a.progress then
+				local n, total = a.progress(progress)
+				got = n >= total
+			else
+				got = a.check(run, player, s, progress)
+			end
+			if got then
+				progress.earned[a.id] = date or true
+				progress.new[a.id] = true
+				earned[#earned + 1] = a.id
+			end
+		end
+	end
+	return earned
+end
+
+-- How many of the non-secret achievements are earned.
+Achievements.EarnedCount = function(progress)
+	local n = 0
+	for _, a in ipairs(Achievements.List) do
+		if not a.secret and progress and progress.earned and progress.earned[a.id] then n = n + 1 end
+	end
+	return n
+end
+
+-- The power-ups a profile's runs can offer: the base pool plus what its
+-- achievements unlocked, in Powerups.List order. nil progress (a guest)
+-- gives the base pool.
+Achievements.PowerupPool = function(progress)
+	local open = {}
+	for _, id in ipairs(Achievements.BasePool) do open[id] = true end
+	local earned = progress and progress.earned or {}
+	for _, a in ipairs(Achievements.List) do
+		if earned[a.id] then
+			for _, id in ipairs(a.powerups or {}) do open[id] = true end
+		end
+	end
+	local pool = {}
+	for _, p in ipairs(Roguelike.Powerups.List) do
+		if open[p.id] then pool[#pool + 1] = p.id end
+	end
+	return pool
+end
+
+Roguelike.Achievements = Achievements
+return Achievements

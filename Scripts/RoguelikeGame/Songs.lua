@@ -22,6 +22,14 @@ end
 
 -- The pool for a song list version. Returns the pool and a list of the
 -- list's packs that aren't installed.
+-- Songs.Pool's result, read once per version while the game runs (the
+-- song list doesn't change without a restart).
+local cache = {}
+Songs.Cached = function(version)
+	if not cache[version] then cache[version] = { Songs.Pool(version) } end
+	return cache[version][1], cache[version][2]
+end
+
 Songs.Pool = function(version)
 	local SongPool = Roguelike.SongPool
 	local installed = {}

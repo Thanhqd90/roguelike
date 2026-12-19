@@ -383,3 +383,170 @@ test("the dev shortcut can play a whole run to the end", function()
 	eq(player.outcome, "won")
 	eq(#player.history, R.RunState.Modes.standard.stages)
 end)
+
+-- -----------------------------------------------------------------------
+-- before a song
+
+-- A run whose start column's songs have a same-song chart one meter up and
+-- down, holding the given power-ups.
+local prep_run = function(ids, mode)
+	local pool = T.songPool()
+	local run, player = new_run(mode or "standard")
+	-- give every start song a group and same-group charts one meter away
+	for _, id in ipairs(run.map.start) do
+		local node = Map.Node(run.map, id)
+		local g = "Group " .. id
+		node.song.group = g
+		pool[#pool + 1] = { id = g .. "/Easy", group = g, title = node.song.title, meter = node.song.meter - 1 }
+		pool[#pool + 1] = { id = g .. "/Challenge", group = g, title = node.song.title, meter = node.song.meter + 1 }
+	end
+	player.powerups = {}
+	for _, id in ipairs(ids) do R.Powerups.Gain(player, id, 0) end
+	local view = MapView.New(run, "P1", pool)
+	return run, player, view, pool
+end
+
+local row_ids = function(view, run)
+	local t = {}
+	for i, r in ipairs(MapView.PrepRows(view, run, "P1")) do t[i] = r.id end
+	return table.concat(t, ",")
+end
+
+test("Start on a song opens the panel when an armable power-up is held", function()
+	local run, player, view = prep_run({ "MineSweeper", "Vampire" })
+	local id = MapView.Highlighted(view, run, "P1")
+	eq(press(view, run, "Start"), nil)
+	ok(view.prep)
+	eq(view.prep.node, id)
+	eq(row_ids(view, run), "MineSweeper,play")
+	-- it opens on Play: a second Start plays
+	eq(view.prep.index, 2)
+	eq(player.position, nil, "nothing committed yet")
+	press(view, run, "Up", "Start")
+	ok(player.armed.MineSweeper)
+	eq(MapView.PrepRows(view, run, "P1")[1].state, "Armed")
+	local action = press(view, run, "Down", "Start")
+	eq(action.go, "play")
+	eq(player.position, id)
+	eq(view.prep, nil)
+	ok(Run.SongMods(run, "P1").noMines)
+end)
+
+test("without armable power-ups Start plays straight away", function()
+	local run, player, view = prep_run({ "Vampire" })
+	eq(press(view, run, "Start").go, "play")
+end)
+
+test("Back puts everything away and closes the panel", function()
+	local run, player, view = prep_run({ "MineSweeper", "Blindfold" })
+	press(view, run, "Start", "Up", "Start", "Up", "Start")
+	ok(player.armed.MineSweeper and player.armed.Blindfold)
+	eq(press(view, run, "Back"), nil)
+	eq(view.prep, nil)
+	eq(next(player.armed), nil)
+	eq(view.confirm, nil, "Back in the panel isn't the first Back of save and quit")
+	eq(player.position, nil)
+end)
+
+test("the Difficulty Dial picks the same song's chart one meter down, then up", function()
+	local run, player, view = prep_run({ "DifficultyDial" })
+	local id = MapView.Highlighted(view, run, "P1")
+	local base = Map.Node(run.map, id).song
+	press(view, run, "Start", "Up", "Start")
+	eq(player.armed.DifficultyDial, "down")
+	local song = Run.Song(run, "P1", id)
+	eq(song.meter, base.meter - 1)
+	eq(song.group, base.group)
+	eq(MapView.PrepRows(view, run, "P1")[2].state, song.title)
+	press(view, run, "Start")
+	eq(player.armed.DifficultyDial, "up")
+	eq(Run.Song(run, "P1", id).meter, base.meter + 1)
+	press(view, run, "Start")
+	eq(player.armed.DifficultyDial, nil)
+	eq(Run.Song(run, "P1", id).id, base.id)
+	-- dialed up, played and cleared: pays the dial's +50% and records the chart
+	press(view, run, "Start", "Start")
+	local action = press(view, run, "Down", "Start")
+	eq(action.go, "play")
+	local r = Run.SongFinished(run, "P1", { score = 0.97, counts = { W1 = 400 }, maxCombo = 400,
+		endCombo = 400, life = player.life, meter = base.meter + 1 })
+	local fired = {}
+	for _, f in ipairs(r.fired) do fired[f.id] = true end
+	ok(fired.DifficultyDial)
+	eq(player.history[1].meter, base.meter + 1)
+	eq(player.history[1].song, base.group .. "/Challenge")
+	eq(player.dialSong, nil)
+	ok(player.spent.DifficultyDial)
+end)
+
+test("the dial falls back to another song at the target meter", function()
+	local run, player, view, pool = prep_run({ "DifficultyDial" })
+	local id = MapView.Highlighted(view, run, "P1")
+	local base = Map.Node(run.map, id).song
+	base.group = nil
+	local song = Run.SetDial(run, "P1", pool, id, "up")
+	ok(song)
+	eq(song.meter, base.meter + 1)
+	ok(song.id ~= base.id)
+	-- the same choice every time for the seed
+	Run.SetDial(run, "P1", pool, id, false)
+	eq(Run.SetDial(run, "P1", pool, id, "up").id, song.id)
+end)
+
+test("Reroll swaps the chosen song before entering it", function()
+	local run, player, view = prep_run({ "Reroll" })
+	local id = MapView.Highlighted(view, run, "P1")
+	local before = Run.Song(run, "P1", id)
+	press(view, run, "Start", "Up", "Start")
+	eq(Run.Song(run, "P1", id).id, before.id, "first Start only asks")
+	local action = press(view, run, "Start")
+	eq(action.go, "save")
+	local after = Run.Song(run, "P1", id)
+	ok(after.id ~= before.id)
+	eq(after.meter, before.meter)
+	ok(not RunState.HasPowerup(player, "Reroll"))
+	eq(row_ids(view, run), "play")
+	eq(press(view, run, "Start").go, "play")
+	eq(player.position, id)
+end)
+
+test("Reroll and the dial don't work on boss songs", function()
+	local run, player = new_run("quick")
+	local boss = run.map.stretches[1].boss
+	ok(not Run.CanChangeSong(run, boss))
+	R.Powerups.Gain(player, "Reroll", 0)
+	R.Powerups.Gain(player, "DifficultyDial", 0)
+	local _, why = Run.UseReroll(run, "P1", T.songPool(), boss)
+	eq(why, "boss")
+	_, why = Run.SetDial(run, "P1", T.songPool(), boss, "down")
+	eq(why, "boss")
+	local view = MapView.New(run, "P1", T.songPool())
+	view.prep = { node = boss, index = 1 }
+	local rows = MapView.PrepRows(view, run, "P1")
+	for _, r in ipairs(rows) do
+		if r.id ~= "play" then eq(r.state, "Not on bosses"); ok(r.dim) end
+	end
+end)
+
+test("a power-up used this stretch shows as recharging", function()
+	local run, player, view = prep_run({ "MineSweeper" })
+	player.spent.MineSweeper = true
+	press(view, run, "Start")
+	local row = MapView.PrepRows(view, run, "P1")[1]
+	eq(row.state, "Recharging")
+	ok(row.dim)
+	press(view, run, "Up", "Start")
+	ok(view.warn)
+	eq(player.armed.MineSweeper, nil)
+end)
+
+test("the timer plays the song from the panel, and skips the panel from the map", function()
+	local run, player, view = prep_run({ "MineSweeper" })
+	press(view, run, "Start", "Up", "Start")
+	local action = MapView.Tick(view, run, "P1", MapView.Seconds + 1)
+	eq(action.go, "play")
+	ok(player.armed.MineSweeper)
+	local run2, player2, view2 = prep_run({ "MineSweeper" })
+	eq(MapView.Tick(view2, run2, "P1", MapView.Seconds + 1).go, "play")
+	eq(view2.prep, nil)
+end)

@@ -338,3 +338,60 @@ test("two runs on one seed are identical", function()
 	play_through(b, "P1", make)
 	T.same(a, b)
 end)
+
+-- -----------------------------------------------------------------------
+-- Difficulty Dial down and the Drain twist
+
+test("a song dialed down pays one tier less", function()
+	local bonus = function(dial)
+		local run, player = new_run(77)
+		local node = assert(Run.Go(run, "P1", Run.Choices(run, "P1")[1]))
+		player.armed.DifficultyDial = dial
+		local report = Run.SongFinished(run, "P1", result(player))
+		return report, node
+	end
+	local plain, node = bonus(nil)
+	local dialed = bonus("down")
+	local P = R.Payout
+	eq(plain.payout.bonusPercent - dialed.payout.bonusPercent,
+		P.TierBonusPercent[node.tier] - P.TierBonusPercent[P.TierDown[node.tier]])
+	local found = false
+	for _, f in ipairs(dialed.fired) do if f.id == "DifficultyDial" then found = true end end
+	ok(found, "the dial shows as fired")
+	eq(P.TierDown.hard, "normal")
+	eq(P.TierDown.easy, "easy")
+end)
+
+-- The final boss's report for a Quick run whose boss is bossId, with a
+-- heart lost on every song and Vampire held (it heals from max combo).
+local boss_report = function(bossId, lifebar)
+	for seed = 1, 200 do
+		local run, player = new_run(seed, "quick", { lifebar = lifebar or "battery" })
+		local per = RunState.Lifebars[player.lifebar].perHeart
+		local boss
+		for _, n in pairs(run.map.nodes) do if Map.IsFinalBoss(run.map, n) then boss = n end end
+		if boss.boss == bossId then
+			player.powerups = {}
+			RunState.AddPowerup(player, "Vampire")
+			local reports = play_through(run, "P1", function(p) return result(p, { lost = per }) end)
+			return reports[#reports], player
+		end
+	end
+	error("no seed with boss " .. bossId)
+end
+
+test("Drain on Battery: no healing after the boss song", function()
+	local report = boss_report("Tornado")
+	eq(report.healed, 0)
+	local drained = false
+	for _, f in ipairs(report.fired) do
+		ok(f.id ~= "Vampire", "Vampire doesn't fire")
+		if f.id == "Drain" then drained = true end
+	end
+	ok(drained, "Drain shows as fired")
+end)
+
+test("other bosses still heal after the song", function()
+	local report = boss_report("Ghost")
+	ok(report.healed > 0, "healed " .. tostring(report.healed))
+end)

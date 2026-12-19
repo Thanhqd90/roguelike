@@ -238,9 +238,10 @@ local boss_info = function(node)
 	return boss, twist
 end
 
--- The song a node will play: a Reroll's song if there is one.
+-- The song a node will play: the armed dial's chart or a Reroll's song if
+-- there is one.
 local song_of = function(run, pn, node)
-	return player_of(run, pn).songOverrides[node.id] or node.song
+	return Roguelike.Run.Song(run, pn, node.id) or node.song
 end
 
 -- The panel for one node: {
@@ -383,9 +384,10 @@ end
 -- input
 
 -- view: what the screen remembers between presses.
-MapView.New = function(run, pn)
+-- pool: the run's song pool, for the Difficulty Dial and Reroll
+MapView.New = function(run, pn, pool)
 	local view = { index = 1, rewardIndex = 1, lastCard = 1, confirm = nil,
-		message = nil, warn = false, timer = MapView.Seconds }
+		message = nil, warn = false, timer = MapView.Seconds, pool = pool or {} }
 	MapView.Refresh(view, run, pn)
 	return view
 end
@@ -424,11 +426,163 @@ local say = function(view, text, warn)
 	view.message, view.warn = text, warn or false
 end
 
-local choose = function(view, run, pn)
+-- -----------------------------------------------------------------------
+-- before a song: a panel to arm power-ups for the chosen song, then play.
+-- It opens only when the player holds one of these; otherwise Start plays
+-- straight away. Nothing is committed until Play: Back puts it all away.
+
+MapView.PrepIds = { MineSweeper = true, Blindfold = true, DifficultyDial = true, Reroll = true }
+
+local prep_ids = function(run, pn)
+	local out = {}
+	for _, entry in ipairs(player_of(run, pn).powerups) do
+		if MapView.PrepIds[entry.id] then out[#out + 1] = entry.id end
+	end
+	return out
+end
+
+local DIAL_TEXT = { up = "One chart up (+50% pay)", down = "One chart down" }
+
+-- The panel's rows, top to bottom; the last is Play. Each row:
+--   { id, name, state, note, on (armed or used), dim (can't be used now) }
+MapView.PrepRows = function(view, run, pn)
+	local Powerups, Run = Roguelike.Powerups, Roguelike.Run
+	local prep = view.prep
+	if not prep then return {} end
+	local player = player_of(run, pn)
+	local can_change = Run.CanChangeSong(run, prep.node)
+	local rows = {}
+	for _, id in ipairs(prep_ids(run, pn)) do
+		local p = Powerups.Get(id)
+		local row = { id = id, name = p.name, note = p.text, on = false, dim = false }
+		if id ~= "Reroll" and player.spent[id] then
+			row.state, row.dim = "Recharging", true
+			row.note = "Used this stretch. Ready again after the next boss."
+		elseif (id == "DifficultyDial" or id == "Reroll") and not can_change then
+			row.state, row.dim = "Not on bosses", true
+			row.note = "A boss song can't be swapped or dialed."
+		elseif id == "DifficultyDial" then
+			local dir = player.armed.DifficultyDial
+			row.state, row.on = dir and DIAL_TEXT[dir] or "Off", dir ~= nil
+			row.note = "Start: off, one chart down, one chart up."
+		elseif id == "Reroll" then
+			row.state = prep.confirm == "Reroll" and "Press Start again" or "Swap this song"
+			row.note = "Once: a different song at the same meter."
+		else
+			row.on = player.armed[id] == true
+			row.state = row.on and "Armed" or "Off"
+		end
+		rows[#rows + 1] = row
+	end
+	local song = Run.Song(run, pn, prep.node)
+	rows[#rows + 1] = { id = "play", name = "Play", state = song and song.title or "",
+		note = song and ("Meter " .. song.meter) or nil, on = false, dim = false }
+	return rows
+end
+
+local open_prep = function(view, run, pn, id)
+	view.prep = { node = id, confirm = nil }
+	view.prep.index = #MapView.PrepRows(view, run, pn)
+	view.timer = MapView.Seconds
+	say(view, nil)
+end
+
+local close_prep = function(view, run, pn)
+	Roguelike.Run.Disarm(run, pn)
+	view.prep = nil
+end
+
+local prep_play = function(view, run, pn)
+	local Run = Roguelike.Run
+	local id = view.prep.node
+	view.prep = nil
+	local node, reason = Run.Go(run, pn, id)
+	if not node then
+		Run.Disarm(run, pn)
+		say(view, "You can't go there (" .. tostring(reason) .. ").", true)
+		return nil
+	end
+	MapView.Refresh(view, run, pn)
+	return { go = "play" }
+end
+
+local prep_input = function(view, run, pn, button)
+	local Run, Powerups = Roguelike.Run, Roguelike.Powerups
+	local prep = view.prep
+	local rows = MapView.PrepRows(view, run, pn)
+	if button == "Back" then
+		close_prep(view, run, pn)
+		say(view, "Power-ups put away.")
+		return nil
+	end
+	if button == "Up" or button == "Left" or button == "Down" or button == "Right" then
+		local d = (button == "Up" or button == "Left") and -1 or 1
+		prep.index = max(1, min(#rows, prep.index + d))
+		prep.confirm = nil
+		say(view, nil)
+		return nil
+	end
+	if button ~= "Start" then return nil end
+
+	local row = rows[prep.index]
+	if row.id == "play" then return prep_play(view, run, pn) end
+	if row.dim then
+		say(view, row.note, true)
+		return nil
+	end
+	local player = player_of(run, pn)
+	if row.id == "Reroll" then
+		if prep.confirm ~= "Reroll" then
+			prep.confirm = "Reroll"
+			say(view, "Press Start again to swap this song. Reroll is used up.")
+			return nil
+		end
+		prep.confirm = nil
+		local song, reason = Run.UseReroll(run, pn, view.pool, prep.node)
+		if not song then
+			say(view, "No other song at this meter to swap in (" .. tostring(reason) .. ").", true)
+			return nil
+		end
+		-- the Reroll row is gone; stay on Play
+		prep.index = #MapView.PrepRows(view, run, pn)
+		say(view, "Swapped in " .. song.title .. ".")
+		return { go = "save" }
+	elseif row.id == "DifficultyDial" then
+		local now = player.armed.DifficultyDial
+		local nxt = (now == nil and "down") or (now == "down" and "up") or false
+		local song, reason = Run.SetDial(run, pn, view.pool, prep.node, nxt)
+		if nxt and not song then
+			-- no chart that way: try the other direction before turning it off
+			if nxt == "down" then
+				song = Run.SetDial(run, pn, view.pool, prep.node, "up")
+				if song then say(view, "No chart one meter down; dialed up instead.") return nil end
+			end
+			Run.SetDial(run, pn, view.pool, prep.node, false)
+			say(view, "No chart one meter " .. nxt .. (reason == "no chart" and "." or (" (" .. tostring(reason) .. ").")), true)
+			return nil
+		end
+		say(view, song and ("Dialed to " .. song.title .. ", meter " .. song.meter .. ".") or "Difficulty Dial off.")
+		return nil
+	else
+		local on = not player.armed[row.id]
+		local ok, reason = Powerups.Arm(player, row.id, on)
+		if not ok then say(view, tostring(reason), true) return nil end
+		say(view, row.name .. (on and " armed." or " off."))
+		return nil
+	end
+end
+
+-- quick: skip the before-the-song panel (the timer ran out)
+local choose = function(view, run, pn, quick)
 	local Run, Map = Roguelike.Run, Roguelike.Map
 	local id = MapView.Highlighted(view, run, pn)
 	if not id then return nil end
 	if MapView.PendingReplay(run, pn) then return { go = "play" } end
+	local target = Map.Node(run.map, id)
+	if not quick and target and Map.IsSong(target) and #prep_ids(run, pn) > 0 then
+		open_prep(view, run, pn, id)
+		return nil
+	end
 
 	local node, reason = Run.Go(run, pn, id)
 	if not node then
@@ -499,6 +653,7 @@ MapView.Input = function(view, run, pn, button)
 		return nil
 	end
 	if mode == "shop" then return { go = "shop" } end
+	if view.prep and mode == "map" then return prep_input(view, run, pn, button) end
 
 	if button == "Back" then
 		if view.confirm == "quit" then
@@ -543,7 +698,8 @@ end
 MapView.DevFinish = function(view, run, pn)
 	if MapView.Mode(run, pn) ~= "map" then return nil end
 	local Run, Map, RunState = Roguelike.Run, Roguelike.Map, Roguelike.RunState
-	local id = MapView.Highlighted(view, run, pn)
+	local id = view.prep and view.prep.node or MapView.Highlighted(view, run, pn)
+	view.prep = nil
 	local node = id and Map.Node(run.map, id)
 	if not (node and Map.IsSong(node)) then
 		say(view, "Dev: highlight a song to clear it.", true)
@@ -576,7 +732,9 @@ MapView.Tick = function(view, run, pn, seconds)
 	view.timer = MapView.Seconds
 	view.confirm = nil
 	if mode == "reward" then return skip_reward(view, run, pn) end
-	return choose(view, run, pn)
+	-- out of time before a song: play it with whatever is armed
+	if view.prep then return prep_play(view, run, pn) end
+	return choose(view, run, pn, true)
 end
 
 Roguelike.MapView = MapView

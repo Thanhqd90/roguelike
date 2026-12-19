@@ -1,0 +1,67 @@
+local T, sandbox = ...
+local R = sandbox()
+local View, Achievements = R.AchievementsView, R.Achievements
+local test, eq, ok = T.test, T.eq, T.ok
+
+local progress = function()
+	local p = Achievements.NewProgress()
+	p.earned = { FirstSteps = "2026-12-19 10:00", Champion = true }
+	p.new = { Champion = true }
+	p.bosses = { Ghost = true, Tornado = true }
+	return p
+end
+
+test("tiles: the 10 achievements, then the secrets", function()
+	local tiles = View.Tiles(progress())
+	eq(#tiles, 12)
+	eq(tiles[1].name, "First Steps")
+	ok(tiles[1].earned)
+	ok(not tiles[1].new)
+	ok(tiles[3].earned and tiles[3].new, "Champion is new")
+	ok(not tiles[4].earned)
+	ok(tiles[11].secret)
+	eq(tiles[12].name, "???")
+	eq(View.Heading(progress()), "2 of 10 earned \194\183 2 secrets")
+end)
+
+test("the arrows move through a 6-wide grid", function()
+	local v = View.New()
+	View.Input(v, "Left")
+	eq(v.index, 1)
+	View.Input(v, "Down")
+	eq(v.index, 7)
+	View.Input(v, "Down")
+	eq(v.index, 7, "no third row")
+	View.Input(v, "Right"); View.Input(v, "Right"); View.Input(v, "Right")
+	View.Input(v, "Right"); View.Input(v, "Right"); View.Input(v, "Right")
+	eq(v.index, 12)
+	View.Input(v, "Up")
+	eq(v.index, 6)
+	eq(View.Input(v, "Back").go, "back")
+end)
+
+test("the panel shows goal, progress, unlock and date", function()
+	local v = View.New()
+	local d = View.Detail(v, progress())
+	eq(d.name, "First Steps")
+	ok(d.earned)
+	eq(d.date, "2026-12-19 10:00")
+	eq(d.unlocks, "Speed Demon, Blindfold and Difficulty Dial")
+	eq(d.progress, nil)
+	v.index = 10
+	d = View.Detail(v, progress())
+	eq(d.name, "Boss Hunter")
+	eq(d.progress.n, 2)
+	eq(d.progress.total, 3)
+	ok(not d.earned)
+	v.index = 11
+	d = View.Detail(v, progress())
+	eq(d.name, "???")
+	eq(d.unlocks, nil)
+end)
+
+test("seeing the screen clears the new marks", function()
+	local p = View.Seen(progress())
+	eq(next(p.new), nil)
+	ok(p.earned.Champion)
+end)

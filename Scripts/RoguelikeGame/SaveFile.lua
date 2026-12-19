@@ -80,6 +80,48 @@ SaveFile.Clear = function(player)
 end
 
 -- -----------------------------------------------------------------------
+-- achievement progress, in Roguelike/progress.json
+
+local progress_path = function(player)
+	local path = SaveFile.Path(player)
+	return path and path:gsub("run%.json$", "progress.json") or nil
+end
+
+-- The player's achievement progress (see Achievements.lua); an empty
+-- record for a new profile or a guest.
+SaveFile.Progress = function(player)
+	local path = progress_path(player)
+	if not path or not FILEMAN:DoesFileExist(path) then return Roguelike.Achievements.NewProgress() end
+	local text = read_text(path)
+	local progress = text and text ~= "" and Roguelike.Save.Decode(text) or nil
+	return Roguelike.Achievements.Normalize(progress)
+end
+
+-- Returns true, or false for a guest or a failed write.
+SaveFile.WriteProgress = function(player, progress)
+	local path = progress_path(player)
+	if not path then return false end
+	if not write_text(path, Roguelike.Save.Encode(progress)) then
+		Warn("Roguelike: couldn't write " .. path)
+		return false
+	end
+	return true
+end
+
+-- Add a finished run to the achievement progress, once per run. Returns
+-- the ids it earned (kept on the run, so the summary can show them again).
+SaveFile.RecordAchievements = function(player, run, pn, date)
+	if run.achievements then return run.achievements end
+	if not SaveFile.Path(player) then return {} end
+	local progress = SaveFile.Progress(player)
+	local earned = Roguelike.Achievements.Record(progress, run, pn, date)
+	if not SaveFile.WriteProgress(player, progress) then return {} end
+	run.achievements = earned
+	SaveFile.Write(player, run)
+	return earned
+end
+
+-- -----------------------------------------------------------------------
 -- run history: finished runs, newest first, in Roguelike/history.json
 
 local history_path = function(player)

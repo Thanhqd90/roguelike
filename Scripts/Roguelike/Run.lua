@@ -38,10 +38,13 @@ local get = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
 --                         default all of version 1
 --   options.elites        true once elites are unlocked
 --   options.bosses        boss character ids; default the version 1 three
+--   options.seeded        true for a run from a typed seed or a retry: it
+--                         doesn't count toward achievements
 
 Run.New = function(options)
 	local RunState, Powerups = Roguelike.RunState, Roguelike.Powerups
 	local run = RunState.New(options)
+	run.seeded = options.seeded and true or nil
 
 	run.powerupPool = {}
 	if options.powerupPool then
@@ -141,31 +144,116 @@ Run.SongMods = function(run, pn)
 	return mods
 end
 
--- The song at the current node (after any Reroll), or nil.
-Run.Song = function(run, pn)
+-- The song a node will play, or nil: a Difficulty Dial's chart while the
+-- dial is armed for it, else a Reroll's song, else the node's own.
+-- id: a node id; default the current node.
+Run.Song = function(run, pn, id)
 	local player = get(run, pn)
-	local node = Run.Node(run, pn)
+	local node = id and Roguelike.Map.Node(run.map, id) or Run.Node(run, pn)
 	if not (node and Roguelike.Map.IsSong(node)) then return nil end
+	local dialed = player.dialSong
+	if dialed and dialed.node == node.id and player.armed.DifficultyDial then return dialed.song end
 	return player.songOverrides[node.id] or node.song
 end
 
--- Reroll (once): swap the current node's song for another at the same
--- meter that isn't anywhere on the map. Returns the new song, or nil and a
--- reason: "not held", "not a song", "no song".
-Run.UseReroll = function(run, pn, pool)
-	local RunState, Map = Roguelike.RunState, Roguelike.Map
-	local player = get(run, pn)
-	if not RunState.HasPowerup(player, "Reroll") then return nil, "not held" end
-	local node = Run.Node(run, pn)
-	if not (node and Map.IsSong(node)) then return nil, "not a song" end
+-- -----------------------------------------------------------------------
+-- Before a song: arming power-ups for the song at node id, chosen on the
+-- map but not yet entered. Mine Sweeper and Blindfold just arm; the
+-- Difficulty Dial also picks the chart it will play.
 
+-- Reroll and the dial work on regular songs and elites, not bosses: a
+-- boss song is the stretch's planned fight.
+Run.CanChangeSong = function(run, id)
+	local node = Roguelike.Map.Node(run.map, id)
+	return node ~= nil and (node.kind == "song" or node.kind == "elite")
+end
+
+-- The pool's songs not already on the map or rerolled in.
+local used_songs = function(run, player)
+	local Map = Roguelike.Map
 	local used = {}
 	for _, n in pairs(run.map.nodes) do
 		if n.song then used[Map.SongKey(n.song)] = true end
 	end
 	for _, song in pairs(player.songOverrides) do used[Map.SongKey(song)] = true end
+	return used
+end
 
-	local current = Run.Song(run, pn)
+-- Arm the Difficulty Dial for node id: dir "up" or "down", or false to put
+-- it away. The chart is one meter up or down: the same song's chart at
+-- that meter if it has one, else another song at that meter that isn't on
+-- the map, chosen the same way every time for a seed.
+-- Returns the song, or nil and a reason: "spent", "boss", "no chart".
+Run.SetDial = function(run, pn, pool, id, dir)
+	local Map, Powerups = Roguelike.Map, Roguelike.Powerups
+	local player = get(run, pn)
+	if not dir then
+		Powerups.Arm(player, "DifficultyDial", false)
+		player.dialSong = nil
+		return nil
+	end
+	local ok, reason = Powerups.CanArm(player, "DifficultyDial")
+	if not ok then return nil, reason end
+	if not Run.CanChangeSong(run, id) then return nil, "boss" end
+
+	player.armed.DifficultyDial = nil
+	local base = Run.Song(run, pn, id)
+	local target = base.meter + (dir == "up" and 1 or -1)
+	local song
+	for _, s in ipairs(pool) do
+		if base.group and s.group == base.group and s.meter == target then song = s; break end
+	end
+	-- a fallback song is kept, so turning the dial off and on again can't
+	-- fish for a different one
+	player.dialPicks = player.dialPicks or {}
+	local key = id .. "/" .. dir
+	if not song and player.dialPicks[key] then song = player.dialPicks[key] end
+	if not song then
+		local exact = {}
+		for _, s in ipairs(pool) do
+			if s.meter == target then exact[#exact + 1] = s end
+		end
+		table.sort(exact, function(a, b) return tostring(a.id) < tostring(b.id) end)
+		local stream = Roguelike.RunState.Stream(run, pn, "map", "dial/" .. id .. "/" .. dir)
+		song = Map.PickSong(stream, exact, target, used_songs(run, player))
+		if song and song.meter ~= target then song = nil end
+		player.dialPicks[key] = song
+	end
+	if not song then return nil, "no chart" end
+	local copy = {}
+	for k, v in pairs(song) do copy[k] = v end
+	Powerups.Arm(player, "DifficultyDial", dir)
+	player.dialSong = { node = id, song = copy }
+	return copy
+end
+
+-- Put away everything armed for the next song.
+Run.Disarm = function(run, pn)
+	local player = get(run, pn)
+	player.armed = {}
+	player.dialSong = nil
+end
+
+-- Reroll (once): swap the current node's song for another at the same
+-- meter that isn't anywhere on the map. Returns the new song, or nil and a
+-- reason: "not held", "not a song", "no song".
+-- id: a node id; default the current node. Bosses can't be rerolled.
+Run.UseReroll = function(run, pn, pool, id)
+	local RunState, Map = Roguelike.RunState, Roguelike.Map
+	local player = get(run, pn)
+	if not RunState.HasPowerup(player, "Reroll") then return nil, "not held" end
+	local node = id and Map.Node(run.map, id) or Run.Node(run, pn)
+	if not (node and Map.IsSong(node)) then return nil, "not a song" end
+	if not Run.CanChangeSong(run, node.id) then return nil, "boss" end
+
+	local used = used_songs(run, player)
+	-- the dial's chart comes from the song before the reroll; put it away
+	if player.dialSong and player.dialSong.node == node.id then
+		Roguelike.Powerups.Arm(player, "DifficultyDial", false)
+		player.dialSong = nil
+	end
+
+	local current = Run.Song(run, pn, node.id)
 	local meter = current and current.meter or node.meter
 	local exact = {}
 	for _, song in ipairs(pool) do
@@ -220,6 +308,8 @@ Run.SongFinished = function(run, pn, result)
 		song = song and song.id, title = song and song.title,
 		meter = result.meter or node.meter, score = result.score, plate = plate,
 		cleared = cleared, lost = report.lost, healed = 0, coins = 0,
+		-- life when the song ended, before any healing (Clutch)
+		lifeEnd = player.life,
 	}
 	player.history[#player.history + 1] = record
 
@@ -240,14 +330,20 @@ Run.SongFinished = function(run, pn, result)
 		return report
 	end
 
-	-- payout
+	-- payout; a chart dialed down pays one tier less
+	local tier = node.tier or (Roguelike.Map.IsBoss(node) and node.kind) or "normal"
+	if player.armed.DifficultyDial == "down" and Payout.TierDown[tier] then
+		tier = Payout.TierDown[tier]
+		report.fired[#report.fired + 1] = { id = "DifficultyDial",
+			text = "Difficulty Dial: one chart down, pays as " .. tier:sub(1, 1):upper() .. tier:sub(2) }
+	end
 	local mods = Powerups.ForPayout(player, {
 		score = result.score, plate = plate, endCombo = result.endCombo, cleared = true,
 	})
 	report.payout = Payout.Calculate({
 		score = result.score,
 		plate = mods.plate,
-		tier = node.tier or (Roguelike.Map.IsBoss(node) and node.kind) or "normal",
+		tier = tier,
 		lifebar = player.lifebar,
 		minBase = mods.minBase,
 		multipliers = mods.multipliers,
@@ -257,10 +353,17 @@ Run.SongFinished = function(run, pn, result)
 	for _, f in ipairs(mods.fired) do report.fired[#report.fired + 1] = f end
 	RunState.AddCoins(player, report.payout.coins)
 
-	-- heals
-	local hearts, healers = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo })
-	report.healed = RunState.Heal(player, hearts)
-	for _, f in ipairs(healers) do report.fired[#report.fired + 1] = f end
+	-- heals; Battery never refills mid-song, so Drain stops the healing
+	-- after the song instead
+	local twist = Map.IsBoss(node) and Roguelike.Curses.TwistFor(node.boss)
+	if twist and twist.noRefill and player.lifebar == "battery" then
+		report.healed = 0
+		report.fired[#report.fired + 1] = { id = "Drain", text = "Drain: no healing after the song" }
+	else
+		local hearts, healers = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo })
+		report.healed = RunState.Heal(player, hearts)
+		for _, f in ipairs(healers) do report.fired[#report.fired + 1] = f end
+	end
 
 	-- interest, on what's saved after the payout
 	if RunState.HasPowerup(player, "Interest") then
@@ -298,6 +401,7 @@ Run.SongFinished = function(run, pn, result)
 
 	report.cursesEnded = Roguelike.Curses.Tick(player, is_boss)
 	player.armed = {}
+	player.dialSong = nil
 
 	local coins = report.payout.coins + report.interest
 	player.coinsEarned = player.coinsEarned + coins

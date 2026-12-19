@@ -89,12 +89,14 @@ end
 -- from the start of the stretch.
 --   hiddenFinalSeconds  Hidden switches on this many seconds before the end
 --   rate                song rate, multiplied with any other rate change
---   noRefill            the lifebar doesn't refill during the song
+--   noRefill            no healing: on Gauge the bar doesn't refill during the
+--                       song; on Battery (which never refills mid-song)
+--                       power-ups don't heal after it
 
 Curses.Twists = {
 	Blackout = { id = "Blackout", name = "Blackout", text = "Hidden for the final 12 seconds.", hiddenFinalSeconds = 12 },
 	Tempo    = { id = "Tempo",    name = "Tempo",    text = "Song rate 1.1x.",                  rate = 1.1 },
-	Drain    = { id = "Drain",    name = "Drain",    text = "No healing during the song.",      noRefill = true },
+	Drain    = { id = "Drain",    name = "Drain",    text = "No healing: none after the song, and none during it on Gauge.", noRefill = true },
 }
 
 -- -----------------------------------------------------------------------

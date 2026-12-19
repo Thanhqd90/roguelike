@@ -38,6 +38,8 @@ local hex = function(h) return color(h) end
 -- the run history, once
 local date = ("%04d-%02d-%02d %02d:%02d"):format(Year(), MonthOfYear() + 1, DayOfMonth(), Hour(), Minute())
 local in_history = Game.SaveFile.AddToHistory(player, run, SummaryView.HistoryEntry(run, pn, date))
+-- achievements this run earned (seeded runs, retries and guests earn none)
+local earned = Game.SaveFile.RecordAchievements(player, run, pn, date)
 
 -- -----------------------------------------------------------------------
 -- acting
@@ -216,6 +218,41 @@ t[#t + 1] = UI.Text{ font = "body", size = 16, x = 1236, y = 562, align = 1, col
 			self:settext("A new run: same mode and difficulty, a fresh seed."):diffuse(C.muted)
 		end
 	end }
+
+-- achievements earned: one popup at a time, every 3 seconds
+if #earned > 0 then
+	local shown_i, clock = 1, 0
+	local show = function(self)
+		local a = Roguelike.Achievements.ById[earned[shown_i]]
+		self:GetChild("Kicker"):settext((a.secret and "SECRET FOUND" or "ACHIEVEMENT EARNED")
+			.. (#earned > 1 and ("  " .. shown_i .. "/" .. #earned) or ""))
+		self:GetChild("Name"):settext(a.name)
+		-- power-up unlocks say what joined the pool; the rest say the goal
+		self:GetChild("Line"):settext(a.powerups and ("New in shops: " .. a.unlocks) or a.goal)
+	end
+	t[#t + 1] = Def.ActorFrame{
+		InitCommand = function(self)
+			if #earned > 1 then
+				local frame = self
+				self:SetUpdateFunction(function(_, delta)
+					clock = clock + delta
+					if clock >= 3 then
+						clock = 0
+						shown_i = shown_i % #earned + 1
+						show(frame)
+					end
+				end)
+			end
+		end,
+		OnCommand = function(self) show(self) end,
+		UI.Panel{ x = 442, y = 562, w = 352, h = 72, fill = C.goldFill, border = C.gold },
+		UI.Quad{ x = 454, y = 572, w = 52, h = 52, color = C.bar },
+		UI.Icon{ name = "trophy", x = 480, y = 598, size = 4, colors = { ["#"] = C.gold } },
+		UI.Text{ Name = "Kicker", font = "heading", size = 8, x = 520, y = 578, color = C.green },
+		UI.Text{ Name = "Name", font = "heading", size = 13, x = 520, y = 598, color = C.gold, maxwidth = 262 },
+		UI.Text{ Name = "Line", font = "body", size = 15, x = 520, y = 619, color = hex("#F2E4C8"), maxwidth = 262 },
+	}
+end
 
 -- prompt bar
 t[#t + 1] = UI.PromptBar({

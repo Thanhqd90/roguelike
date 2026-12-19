@@ -151,6 +151,13 @@ local shop_of = function(run, pn)
 	return player, player.shop
 end
 
+-- Count a purchase (Window Shopper). Rerolls aren't purchases: they only
+-- change what's on offer.
+local bought = function(player)
+	player.shopBuys = (player.shopBuys or 0) + 1
+	return true
+end
+
 Shop.BuyPowerup = function(run, pn, slot)
 	local RunState, Powerups = Roguelike.RunState, Roguelike.Powerups
 	local player, shop = shop_of(run, pn)
@@ -162,7 +169,7 @@ Shop.BuyPowerup = function(run, pn, slot)
 	if not RunState.SpendCoins(player, offer.price) then return false, "coins" end
 	Powerups.Gain(player, offer.id, offer.price)
 	offer.sold = true
-	return true
+	return bought(player)
 end
 
 Shop.BuyHeal = function(run, pn)
@@ -171,7 +178,7 @@ Shop.BuyHeal = function(run, pn)
 	if player.life >= player.maxLife then return false, "full life" end
 	if not RunState.SpendCoins(player, Shop.Price(player, Shop.BasePrices.heal)) then return false, "coins" end
 	RunState.Heal(player, RunState.HeartAmounts.shopHeal)
-	return true
+	return bought(player)
 end
 
 Shop.BuyBreak = function(run, pn)
@@ -179,7 +186,7 @@ Shop.BuyBreak = function(run, pn)
 	if player.breakSeconds + Shop.BreakSeconds > Shop.MaxBreakSeconds then return false, "break full" end
 	if not Roguelike.RunState.SpendCoins(player, Shop.Price(player, Shop.BasePrices.breakTime)) then return false, "coins" end
 	player.breakSeconds = player.breakSeconds + Shop.BreakSeconds
-	return true
+	return bought(player)
 end
 
 Shop.BuyRemoveCurse = function(run, pn, curse)
@@ -188,7 +195,7 @@ Shop.BuyRemoveCurse = function(run, pn, curse)
 	if not RunState.HasCurse(player, curse) then return false, "no curse" end
 	if not RunState.SpendCoins(player, Shop.Price(player, Shop.BasePrices.removeCurse)) then return false, "coins" end
 	Roguelike.Curses.Remove(player, curse)
-	return true
+	return bought(player)
 end
 
 -- Replace both power-up slots. Never shows anything offered before in

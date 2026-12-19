@@ -62,6 +62,13 @@ Session.New = function(options, pool)
 		bandCeiling = options.bandCeiling,
 		songs = pool,
 		players = { Session.Key(player) },
+		-- a chosen seed (typed, or a retry) doesn't count toward achievements,
+		-- and draws from every power-up so a shared seed plays the same for all
+		seeded = options.seed ~= nil,
+		powerupPool = not options.seed and Roguelike.Achievements.PowerupPool(
+			Roguelike.Game.SaveFile.Progress(player)) or nil,
+		-- elites are on from the first run
+		elites = true,
 	})
 	if run.map.missing > 0 then
 		return nil, "The band doesn't have enough songs for this map. Pick a wider or lower band."

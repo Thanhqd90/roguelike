@@ -65,7 +65,7 @@ if Game.Current and Game.Current.gaveUp then
 	state.message, state.warn = "You gave up the song. Continue restarts it for 2 hearts.", true
 end
 
-local MAX_ROWS = 6
+local MAX_ROWS = 7
 local ROW_TOP, ROW_H, ROW_GAP = 126, 48, 6
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
@@ -94,6 +94,10 @@ local row_text = function(id)
 		return "Seed", "", desc
 	elseif id == "options" then
 		return "Options", "Change your mods", "Kept for the whole run"
+	elseif id == "achievements" then
+		local p = Game.SaveFile.Progress(player)
+		return "Achievements", ("%d of %d earned"):format(Roguelike.Achievements.EarnedCount(p), #Roguelike.Achievements.List),
+			guest and "Guests don't earn them" or "Goals that unlock more"
 	end
 end
 
@@ -122,6 +126,9 @@ local info_text = function(id)
 	elseif id == "options" then
 		return "OPTIONS", "Set your scroll speed, noteskin, Mini and the rest. They stay as you set them for the whole run; there's no options screen during a run.",
 			"Song speed is set by the run."
+	elseif id == "achievements" then
+		return "ACHIEVEMENTS", "Goals to chase across runs, from finishing your first run to beating every boss.",
+			"Normal runs count. Seeded runs and retries don't."
 	end
 end
 
@@ -146,6 +153,14 @@ local act = function(action)
 	if action.go == "back" then
 		leaving = true
 		SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToPrevScreen")
+		return
+	end
+
+	if action.go == "achievements" then
+		Game.SetupKept = { floor = state.floor, seed = state.seed, index = state.index }
+		play("start")
+		leaving = true
+		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeAchievements"):StartTransitioningScreen("SM_GoToNextScreen")
 		return
 	end
 

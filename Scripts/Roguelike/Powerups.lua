@@ -22,7 +22,7 @@ Powerups.List = {
 	{ id = "Vampire",        name = "Vampire",         short = "VMP", rarity = "uncommon", type = "Survival",  text = "After the song, heal 2 hearts per 100 max combo, up to 4." },
 	{ id = "Phoenix",        name = "Phoenix",         short = "PHX", rarity = "rare",     type = "Survival",  text = "Once: a run-ending fail replays the song at 4 hearts.", once = true },
 	{ id = "MineSweeper",    name = "Mine Sweeper",    short = "MIN", rarity = "common",   type = "Chart",     text = "Removes all mines from the next song.", arm = "toggle" },
-	{ id = "DifficultyDial", name = "Difficulty Dial", short = "DIA", rarity = "uncommon", type = "Chart",     text = "Next song one chart lower, or one higher for +50% pay.", arm = "dial" },
+	{ id = "DifficultyDial", name = "Difficulty Dial", short = "DIA", rarity = "uncommon", type = "Chart",     text = "Next song one chart lower for less pay, or higher for +50% pay.", arm = "dial" },
 	{ id = "Interest",       name = "Interest",        short = "INT", rarity = "common",   type = "Scoring",   text = "+1 coin per 10 saved after each song, up to 5." },
 	{ id = "ClutchBonus",    name = "Clutch Bonus",    short = "CLT", rarity = "uncommon", type = "Scoring",   text = "Clearing a song at 2 hearts or fewer pays x2." },
 	{ id = "GradeInsurance", name = "Grade Insurance", short = "GRD", rarity = "uncommon", type = "Scoring",   text = "Once: score payout can't fall below the 95% tier.", once = true },

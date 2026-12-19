@@ -10,6 +10,7 @@
 --   seed       Random, or a seed the player entered; Start edits it
 --   options    Simply Love's options screen (speed mod, noteskin and the
 --              rest), which comes back here; there's none during a run
+--   achievements  the achievements screen, which comes back here
 --
 -- Entering a seed works on a pad: Left and Right move between the 8
 -- slots, Up and Down change the character, Start keeps it and Back goes
@@ -80,6 +81,7 @@ Setup.Rows = function(state)
 	rows[#rows + 1] = "band"
 	rows[#rows + 1] = "seed"
 	rows[#rows + 1] = "options"
+	rows[#rows + 1] = "achievements"
 	return rows
 end
 
@@ -292,6 +294,8 @@ Setup.Input = function(state, button)
 			start_editing(state)
 		elseif row == "options" then
 			return { go = "options" }
+		elseif row == "achievements" then
+			return { go = "achievements" }
 		end
 	end
 	return nil

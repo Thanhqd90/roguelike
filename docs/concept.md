@@ -307,6 +307,10 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 - **Score integrity:** notes handled by an assist never count toward a plate.
 - **Hearts:** “life” in the effects below means one heart, so every power-up works on both lifebars.
 - **Armed power-ups recharge:** Blindfold, Mine Sweeper and Difficulty Dial are armed before a song and can be used once per stretch between bosses. They recharge after each boss, so they stay useful all run without being used on every song.
+- **Before the song:** choosing a song on the map opens a small panel when the player holds Mine Sweeper, Blindfold, Difficulty Dial or Reroll. Start arms or uses the highlighted one (the dial cycles off, one chart down, one chart up; Reroll asks for a second Start), and Play enters the song. Back puts everything away and returns to the map. If the map timer runs out on the panel, the song starts with what's armed; from the map itself the timer skips the panel. Without those power-ups, Start plays straight away.
+- **Dialing down pays less:** a song dialed one chart lower pays as the next tier down (Hard and elites as Normal, Normal as Easy), so it trades coins for safety the way dialing up trades safety for +50%.
+- **Elites from the first run:** elite nodes are on the map from the start, as in Slay the Spire, since they're the map's main risky choice.
+- **Bosses can't be swapped:** Reroll and Difficulty Dial work on regular songs and elites, not boss songs, which are the stretch's planned fight. The dial picks the same song's chart one meter away if it has one, else another song at that meter, the same one every time for a seed.
 
 | Power-up        | Type      | Rarity   | Effect                                                         |
 | --------------- | --------- | -------- | -------------------------------------------------------------- |
@@ -324,7 +328,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Breather        | Chart     | Common   | Removes the 4 beats of notes before the longest stream         |
 | Jump Thinner    | Chart     | Uncommon | Jumps in the densest 8 measures become single notes            |
 | Crossover Cut   | Chart     | Uncommon | Removes crossovers and spins from the next song                |
-| Difficulty Dial | Chart     | Uncommon | Next song one chart lower, or one higher for +50% pay          |
+| Difficulty Dial | Chart     | Uncommon | Next song one chart lower for less pay, or one higher for +50% pay |
 | Hold Steady     | Chart     | Uncommon | Dropped holds and rolls cost no life                           |
 | Autoplay Burst  | Chart     | Rare     | Once: autoplays the densest 2 seconds of a song                |
 | Interest        | Scoring   | Common   | +1 currency per 10 saved after each song, up to 5              |
@@ -416,7 +420,7 @@ Boss fights add a tug-of-war bar that starts in the middle. Good hits pull it to
 | ------------- | -------------------------------------------------------------------------------- |
 | Wall          | Chart from band +2                                                               |
 | Blackout      | Hidden for the final 12 seconds                                                  |
-| Drain         | No healing during the song                                                       |
+| Drain         | No healing: none during the song on Gauge, and on Battery (which never refills mid-song) no power-up heals after it |
 | Perfectionist | Decents cost 2 hearts                                                            |
 | Tempo         | Song rate 1.1×                                                                   |
 | Back to Back  | Two songs in a row with no shop between                                          |
@@ -436,7 +440,7 @@ Power-ups combine into builds, the way jokers stack in Balatro. When two held po
 
 Unlocks add options, not raw power, as in Slay the Spire and Balatro. Permanent stat boosts would let grinding replace skill.
 
-- **Gradual pool:** a first run draws from about 12 power-ups; new ones unlock as players finish runs and hit milestones.
+- **Gradual pool:** a new profile's runs draw from 10 power-ups: Extra Life, Full Combo Heal, Mine Sweeper, Reroll, Vampire, Grade Insurance, Streak Fever, Scout, Plate Upgrade and Glass Cannon. Achievements add the other 6 (see the table below). Seeded runs and retries use all 16, so a shared seed plays the same for everyone; guests get the starting 10.
 - **Loadouts:** Tank (14 lives, prices +20%), Precision (starts with Precision Lens, 8 lives), Gambler (starts with All In and 30 currency).
 - **Heat levels:** each win unlocks a harder tier that adds one rule, such as fewer starting lives, pricier shops or nastier boss twists, like Ascension in Slay the Spire.
 - **Run history:** past runs, best currency and furthest stage per mode and profile.
@@ -447,8 +451,8 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 
 | Achievement      | How to earn it                                        | Unlocks                        |
 | ---------------- | ----------------------------------------------------- | ------------------------------ |
-| First Steps      | Finish your first run, win or lose                    | 4 new power-ups                |
-| Mini Menace      | Beat a mini boss                                      | Elite nodes on the map         |
+| First Steps      | Finish your first run, win or lose                    | Speed Demon, Blindfold, Difficulty Dial |
+| Mini Menace      | Beat a mini boss                                      | Phoenix                        |
 | Champion         | Win a Standard run                                    | Long mode                      |
 | Marathoner       | Win a Long run                                        | Endless mode                   |
 | Deep End         | Clear 25 stages in one Endless run                    | Endless map theme              |
@@ -468,10 +472,11 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 
 **Version 1 ships 10 of these:** First Steps, Mini Menace, Champion, Untouchable, Clutch, Precision Run, Quad Squad, Hoarder, Both Bars and Boss Hunter, plus 2 secrets. In version 1, Boss Hunter unlocks the Tank loadout, since Boss Bane comes later.
 
-- **Secret achievements:** a few stay hidden as “???” with a vague hint until earned, such as winning without ever visiting a shop.
+- **Secret achievements:** a few stay hidden as “???” with a vague hint until earned. Version 1 has two, each unlocking a profile title: **Window Shopper**, win a run without buying anything in a shop (rerolling is only looking) (hint: “Some shops are just for looking.”), and **By a Thread**, beat the final boss with exactly 1 heart left (hint: “Hang on until the very end.”). Secrets don't count toward the “N of 10 earned” total.
 - **What counts:** normal runs and daily runs. Seeded runs and retries never count, the same rule as unlocks.
 - **Popups:** an earned achievement appears as a small pixel badge on the song results or run summary screen, never during a song.
-- **Achievements screen:** reached from the title, with earned badges, locked ones with their goal, and progress bars for counting goals like Daily Regular.
+- **Achievements screen:** reached from the title, with earned badges, locked ones with their goal, and progress bars for counting goals like Daily Regular. The first version is reached from run setup's Achievements row instead, so Simply Love's title menu stays unchanged; newly earned ones are marked NEW until the screen has been seen.
+- **First version:** the 10 version-1 achievements are tracked per profile in `Roguelike/progress.json` and checked when a run ends; the run summary shows each one earned as a popup. Power-up unlocks are granted: they join the pool for the profile's next unseeded run, and the popup says what's new in the shops. Loadouts, modes and titles are named but not built yet. Untouchable also fails if continuing an interrupted song cost hearts.
 - **Healthy goals:** no achievements for playing many songs in one session; stamina is the player’s, not the game’s.
 
 ## Player experience

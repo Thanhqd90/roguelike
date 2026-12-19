@@ -26,10 +26,21 @@
 --      backing out skips OffCommand, so this finishes the song if needed.
 --
 -- The song speed: a run's songs play at 1x whatever the player's own rate
--- mod is (power-ups and boss twists will set their own). Prepare puts 1x
--- on every song options level; Settle, when the map or run setup loads,
--- puts the player's own rate back, so the results screen still shows the
--- speed the song was played at and nothing carries out of the run.
+-- mod is, or at the run's rate (Speed Demon 1.2x, the Tempo twist 1.1x).
+-- Prepare puts it on every song options level; Settle, when the map or run
+-- setup loads, puts the player's own rate back, so the results screen
+-- still shows the speed the song was played at and nothing carries out of
+-- the run.
+--
+-- The run's mods (Run.SongMods): Mine Sweeper's NoMines, Hidden and
+-- Sudden (Blindfold, the Hidden curse), Drunk and Shuffle (curses) go on
+-- Preferred in Prepare with the life type, so the gameplay screen copies
+-- them in before it loads the notes (NoMines and Shuffle change the notes
+-- as they load). SongStarted puts the player's own values back on
+-- Preferred; the song keeps the run's. Blackout (Ghost's twist) turns
+-- Hidden on in the song's final seconds: Gameplay.Update, every frame from
+-- the gameplay underlay, sets it on the Song level when the time comes.
+-- Not yet confirmed in the game: see docs/engine-notes.md.
 --
 -- Battery only for now: Gauge runs need their own engine check first.
 --
@@ -60,6 +71,16 @@ local restore_rate = function(session)
 	session.ownRate = nil
 end
 
+-- The run's mods that go on Preferred: the option's name, and the value
+-- for "on". Their old values are saved and put back in SongStarted.
+local RUN_MODS = {
+	{ mod = "noMines", option = "NoMines", on = true },
+	{ mod = "hidden", option = "Hidden", on = 1 },
+	{ mod = "sudden", option = "Sudden", on = 1 },
+	{ mod = "drunk", option = "Drunk", on = 1 },
+	{ mod = "shuffle", option = "Shuffle", on = true },
+}
+
 local preferred_of = function(session)
 	return GAMESTATE:GetPlayerState(session.player):GetPlayerOptions("ModsLevel_Preferred")
 end
@@ -73,6 +94,7 @@ local restore_preferred = function(session)
 	local po = preferred_of(session)
 	po:LifeSetting(saved.life)
 	po:BatteryLives(saved.lives)
+	for option, value in pairs(saved.mods or {}) do po[option](po, value) end
 	SL[ToEnumShortString(session.player)].PlayerOptionsString =
 		GAMESTATE:GetPlayerState(session.player):GetPlayerOptionsString("ModsLevel_Preferred")
 	saved.restored = true
@@ -92,18 +114,32 @@ Gameplay.Prepare = function(session)
 	GAMESTATE:SetCurrentSong(song)
 	GAMESTATE:SetCurrentSteps(session.player, steps)
 
+	local mods = Run.SongMods(session.run, session.pn)
 	local po = preferred_of(session)
 	session.playing = {
 		startLives = p.life,
 		meter = steps:GetMeter(),
-		preferred = { life = po:LifeSetting(), lives = po:BatteryLives() },
+		preferred = { life = po:LifeSetting(), lives = po:BatteryLives(), mods = {} },
 		started = false,
 		lives = nil,
+		rate = mods.rate or 1,
+		hiddenFinalSeconds = mods.hiddenFinalSeconds,
 	}
 	if session.ownRate == nil then session.ownRate = SL.Global.ActiveModifiers.MusicRate or 1 end
-	set_rate(1)
+	set_rate(mods.rate or 1)
 	po:LifeSetting("LifeType_Battery")
 	po:BatteryLives(p.maxLife)
+	local applied = {}
+	for m in ivalues(RUN_MODS) do
+		if mods[m.mod] then
+			session.playing.preferred.mods[m.option] = (po[m.option](po))
+			po[m.option](po, m.on)
+			applied[#applied + 1] = m.option
+		end
+	end
+	Trace(("[Roguelike] song mods: rate %.2f%s%s"):format(mods.rate or 1,
+		#applied > 0 and (", " .. table.concat(applied, ", ")) or "",
+		mods.twist and (", twist " .. mods.twist) or ""))
 
 	-- saved as started, so quitting from here on costs the restart
 	RunState.StartSong(p)
@@ -124,6 +160,13 @@ Gameplay.SongStarted = function(session)
 		GAMESTATE:GetPlayerState(session.player):GetPlayerOptions(level):DisableTimingWindow("TimingWindow_W5")
 	end
 
+	-- Blackout: when Hidden comes on, in song seconds (the rate shortens
+	-- real time, so the final seconds are counted at the song's speed)
+	if playing.hiddenFinalSeconds then
+		local song = GAMESTATE:GetCurrentSong()
+		playing.blackoutAt = song:GetLastSecond() - playing.hiddenFinalSeconds * playing.rate
+	end
+
 	local meter = SCREENMAN:GetTopScreen():GetLifeMeter(session.player)
 	if meter and meter.GetLivesLeft then
 		meter:ChangeLives(playing.startLives - meter:GetLivesLeft())
@@ -131,6 +174,19 @@ Gameplay.SongStarted = function(session)
 	else
 		Warn("Roguelike: the life meter isn't a battery")
 	end
+end
+
+-- Every frame during the song, from the gameplay underlay: Blackout.
+Gameplay.Update = function(session)
+	local playing = session.playing
+	if not (playing and playing.started and playing.blackoutAt) then return end
+	local now = GAMESTATE:GetSongPosition():GetMusicSeconds()
+	if now < playing.blackoutAt then return end
+	playing.blackoutAt = nil
+	local ps = GAMESTATE:GetPlayerState(session.player)
+	-- the Current level eases toward the Song level; half a second to fade
+	ps:GetPlayerOptions("ModsLevel_Song"):Hidden(1, 2)
+	Trace(("[Roguelike] Blackout: Hidden on at %.1f s"):format(now))
 end
 
 -- Step 3. params from LifeChangedMessageCommand.

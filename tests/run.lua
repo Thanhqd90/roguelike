@@ -18,12 +18,12 @@ local root = here .. "../"
 local MODULES = {
 	"Random", "Seed", "RunState", "Payout", "Powerups",
 	"Curses", "Shop", "Rewards", "Map", "Run", "Save",
-	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView",
+	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView",
 }
 local TEST_FILES = {
 	"RandomTest", "SeedTest", "RunStateTest", "PayoutTest", "PowerupsTest",
 	"CursesTest", "ShopTest", "RewardsTest", "MapTest", "RunTest", "SaveTest",
-	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest",
+	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest",
 }
 
 -- -----------------------------------------------------------------------

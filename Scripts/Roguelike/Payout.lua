@@ -46,6 +46,10 @@ Payout.PlateMultipliers = {
 
 -- Bonus for a song's difficulty label on the map (see Map.lua). Elites pay
 -- Hard's bonus plus their reward; bosses pay as Hard, mini bosses as Normal.
+-- The tier a song pays as when the Difficulty Dial takes it one chart
+-- down: 15% less, never below Easy.
+Payout.TierDown = { elite = "normal", hard = "normal", normal = "easy", easy = "easy" }
+
 Payout.TierBonusPercent = {
 	easy = 0, normal = 15, hard = 30, elite = 30, miniboss = 15, boss = 30,
 }

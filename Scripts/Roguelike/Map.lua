@@ -6,16 +6,25 @@
 --
 -- A run is a chain of stretches, each ending in a boss. Stages count songs
 -- only, so every path through a stretch passes the same number of song
--- nodes: song columns alternate with service columns (shops and rest
--- stops), and the boss comes last. Standard's stretches are:
+-- nodes. Song columns alternate with a shop, so every song is followed by
+-- the shop, and the boss comes last. Standard's stretches are:
 --
---   song  service  song  service  MINI BOSS (stage 3)
---   song  service  song  service  BOSS (stage 6)
+--   song  SHOP  song  SHOP  MINI BOSS (stage 3)
+--   song  SHOP  song  SHOP  BOSS (stage 6)
 --
--- Columns hold 2 or 3 nodes, placed on 5 rows (3 nodes use rows 1, 3, 5;
--- 2 nodes use rows 2, 4; a boss uses row 3), and each node links to the
--- nodes beside it in the next column. Every path to a boss has a shop, and
--- every path to a big boss has a rest stop too.
+-- Song columns hold 2 or 3 nodes, placed on 5 rows (3 nodes use rows 1, 3,
+-- 5; 2 nodes use rows 2, 4). A shop or a boss is one node on row 3. Each
+-- node links to the nodes beside it in the next column, so every song
+-- leads to the shop, and the shop to every song after it.
+--
+-- Each stage has a level, rising through the band, and its songs are
+-- labeled by difficulty around it, harder ones higher up:
+--   3 songs: Hard (level + 1), Normal (level), Easy (level - 1)
+--   2 songs: Normal and Easy, or Hard and Normal
+-- An elite takes the top place, one meter above Hard. Harder labels pay a
+-- bigger bonus (Payout.TierBonusPercent). When the pool has no chart at a
+-- meter and a nearby one is used, the label follows the chart's real
+-- meter, so a label always tells the truth.
 --
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
@@ -26,11 +35,13 @@ local Map = {}
 
 Map.EliteChance = 0.2
 Map.CrossChance = 0.3   -- chance of an extra diagonal link
-Map.Tries = 30          -- layouts tried per stretch before the safe one
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
 local ROWS = { [1] = { 3 }, [2] = { 2, 4 }, [3] = { 1, 3, 5 } }
+
+-- Difficulty labels, and how far each sits from the stage's level.
+Map.TierOffsets = { easy = -1, normal = 0, hard = 1, elite = 2 }
 
 -- -----------------------------------------------------------------------
 -- Stretches from the mode: { songs = n, firstStage = s, boss = "mini" or "boss" }
@@ -56,21 +67,21 @@ local make_columns = function(stream, stretch, elites, first_of_run)
 	for j = 1, stretch.songs do
 		local n = stream:Int(2, 3)
 		local col = { kind = "song", nodes = {} }
-		local elite_at = nil
+		local tiers
+		if n == 3 then tiers = { "hard", "normal", "easy" }
+		elseif stream:Chance(0.5) then tiers = { "hard", "normal" }
+		else tiers = { "normal", "easy" } end
+		-- an elite takes the top place
 		if elites and not (first_of_run and j == 1) and stream:Chance(Map.EliteChance * n) then
-			elite_at = stream:Int(1, n)
+			tiers[1] = "elite"
 		end
 		for i = 1, n do
-			col.nodes[i] = { kind = (i == elite_at) and "elite" or "song", row = ROWS[n][i], songIndex = j }
+			col.nodes[i] = { kind = tiers[i] == "elite" and "elite" or "song", tier = tiers[i],
+				row = ROWS[n][i], songIndex = j }
 		end
 		cols[#cols + 1] = col
 
-		n = stream:Int(2, 3)
-		col = { kind = "service", nodes = {} }
-		for i = 1, n do
-			col.nodes[i] = { kind = stream:Chance(0.5) and "shop" or "rest", row = ROWS[n][i] }
-		end
-		cols[#cols + 1] = col
+		cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 3 } } }
 	end
 	cols[#cols + 1] = { kind = "boss", nodes = { { kind = stretch.boss == "mini" and "miniboss" or "boss", row = 3 } } }
 	return cols
@@ -115,48 +126,6 @@ local link = function(stream, a, b)
 	return out
 end
 
--- Does every path through these columns pass a shop (and a rest stop)?
-local paths_ok = function(cols, links, need_rest)
-	-- walk forward, tracking for each node whether every path to it has
-	-- seen a shop / a rest stop
-	local shop, rest = {}, {}
-	for i, node in ipairs(cols[1].nodes) do
-		shop[i] = node.kind == "shop"
-		rest[i] = node.kind == "rest"
-	end
-	for c = 2, #cols do
-		local s, r = {}, {}
-		for k in ipairs(cols[c].nodes) do s[k], r[k] = true, true end
-		for i in ipairs(cols[c - 1].nodes) do
-			for _, k in ipairs(links[c - 1][i]) do
-				s[k] = s[k] and shop[i]
-				r[k] = r[k] and rest[i]
-			end
-		end
-		for k, node in ipairs(cols[c].nodes) do
-			s[k] = s[k] or node.kind == "shop"
-			r[k] = r[k] or node.kind == "rest"
-		end
-		shop, rest = s, r
-	end
-	-- the last column is the boss
-	return shop[1] and (rest[1] or not need_rest)
-end
-
--- The safe layout, if random ones keep failing: the first service column is
--- all shops and, before a big boss, the last is all rest stops.
-local make_safe = function(cols, need_rest)
-	local services = {}
-	for _, col in ipairs(cols) do
-		if col.kind == "service" then services[#services + 1] = col end
-	end
-	for _, node in ipairs(services[1].nodes) do node.kind = "shop" end
-	if need_rest then
-		assert(#services >= 2, "Map: a stretch before a big boss needs 2 service columns")
-		for _, node in ipairs(services[#services].nodes) do node.kind = "rest" end
-	end
-end
-
 -- -----------------------------------------------------------------------
 -- songs
 
@@ -180,6 +149,13 @@ end
 -- A song at this meter not in used (keyed by Map.SongKey), or the nearest
 -- meter that has one (lower first). Returns a copy of the pool record, or
 -- nil.
+-- The label a song's meter earns at a stage's level.
+Map.TierOf = function(meter, level)
+	if meter < level then return "easy" end
+	if meter > level then return "hard" end
+	return "normal"
+end
+
 Map.PickSong = function(stream, pool, meter, used)
 	for d = 0, 3 do
 		for _, m in ipairs(d == 0 and { meter } or { meter - d, meter + d }) do
@@ -210,7 +186,8 @@ end
 --
 -- Returns:
 --   nodes[id]   { id, kind, column, row, stretch, stage, meter, song,
---                 boss, next = { ids } }
+--                 tier, level (songs: the stage's level), boss,
+--                 next = { ids } }
 --   columns[c]  list of node ids, left to right across the whole run
 --   start       ids of the first column
 --   stretches   { firstColumn, bossColumn, boss, bossStage }
@@ -227,15 +204,9 @@ Map.Generate = function(options)
 	local prev_last = nil  -- ids of the previous column, to link from
 
 	for s, stretch in ipairs(Map.Stretches(options.mode)) do
-		local need_rest = stretch.boss == "boss"
-		local cols, links
-		for try = 1, Map.Tries + 1 do
-			cols = make_columns(stream, stretch, options.elites, s == 1)
-			if try > Map.Tries then make_safe(cols, need_rest) end
-			links = {}
-			for c = 1, #cols - 1 do links[c] = link(stream, cols[c], cols[c + 1]) end
-			if paths_ok(cols, links, need_rest) then break end
-		end
+		local cols = make_columns(stream, stretch, options.elites, s == 1)
+		local links = {}
+		for c = 1, #cols - 1 do links[c] = link(stream, cols[c], cols[c + 1]) end
 
 		-- band for this stretch: up 1 per boss before it
 		local bf, bc = options.band.floor + (s - 1), options.band.ceiling + (s - 1)
@@ -253,12 +224,13 @@ Map.Generate = function(options)
 				node.next = {}
 				if node.kind == "song" or node.kind == "elite" then
 					node.stage = stretch.firstStage + node.songIndex - 1
-					-- songs get harder through the stretch, with a little variety
+					-- the stage's level rises through the stretch; the label
+					-- sets the meter around it
 					local span = max(1, stretch.songs - 1)
-					local target = bf + floor((bc - bf) * (node.songIndex - 1) / span + 0.5)
-					target = min(bc, target + stream:Int(0, 1))
-					node.meter = node.kind == "elite" and target + 1 or target
+					node.level = bf + floor((bc - bf) * (node.songIndex - 1) / span + 0.5)
+					node.meter = node.level + Map.TierOffsets[node.tier]
 				elseif node.kind == "miniboss" or node.kind == "boss" then
+					node.tier = node.kind
 					node.stage = stretch.bossStage
 					node.meter = node.kind == "boss" and bc or stream:Int(bf, bc)
 					if boss_order then
@@ -308,6 +280,7 @@ Map.Generate = function(options)
 				node.song = Map.PickSong(stream, pool, node.meter, used)
 				if node.song then
 					node.meter = node.song.meter
+					if node.kind == "song" then node.tier = Map.TierOf(node.meter, node.level) end
 				else
 					map.missing = map.missing + 1
 				end

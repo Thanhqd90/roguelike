@@ -37,8 +37,6 @@ local play_through = function(run, pn, make)
 		local node = assert(Run.Go(run, pn, Run.Choices(run, pn)[1]))
 		if Map.IsSong(node) then
 			reports[#reports + 1] = Run.SongFinished(run, pn, make(player, node))
-		elseif node.kind == "rest" then
-			Run.Rest(run, pn)
 		end
 	end
 	return reports
@@ -91,12 +89,14 @@ end)
 test("a song's coins follow the payout rules", function()
 	local run, p = new_run()
 	local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
-	-- 97%, FEC, on Battery at the band floor: 28 x 1.5 x 1.1 = 46
+	-- 97%, FEC, on Battery, Hard: 28 x 1.5 x (1 + 0.3 + 0.1) = 58.8
+	node.tier = "hard"
 	local r = Run.SongFinished(run, "P1", result(p, { meter = 9 }))
 	eq(r.plate, "fec")
-	eq(r.payout.coins, 46)
-	eq(p.coins, 46)
-	eq(p.history[1].coins, 46)
+	eq(r.payout.bonusPercent, 40)
+	eq(r.payout.coins, 58)
+	eq(p.coins, 58)
+	eq(p.history[1].coins, 58)
 	eq(p.history[1].stage, node.stage)
 end)
 
@@ -137,7 +137,7 @@ test("heals and interest are paid after the song", function()
 	Powerups.Gain(p, "Vampire", 0)
 	Powerups.Gain(p, "Interest", 0)
 	p.coins = 40
-	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1]).tier = "easy"
 	local r = Run.SongFinished(run, "P1", result(p, { lost = 5, maxCombo = 250, meter = 9 }))
 	eq(r.healed, 4)
 	eq(p.life, 9)
@@ -273,17 +273,6 @@ test("curses count down after each song", function()
 	local r = Run.SongFinished(run, "P1", result(p))
 	T.same(r.cursesEnded, { "Hidden" })
 	ok(RunState.HasCurse(p, "Shuffle"), "lasts until the boss")
-end)
-
-test("rest stops heal 4 hearts, once", function()
-	local run, p = new_run()
-	RunState.Damage(p, 5)
-	for _, node in pairs(run.map.nodes) do
-		if node.kind == "rest" then p.position = node.id break end
-	end
-	eq(Run.Rest(run, "P1"), 4)
-	eq(p.life, 9)
-	eq(select(2, Run.Rest(run, "P1")), "already rested")
 end)
 
 test("Reroll swaps the song for another at the same meter, once", function()

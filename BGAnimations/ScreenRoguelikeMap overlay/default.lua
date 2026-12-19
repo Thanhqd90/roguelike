@@ -1,0 +1,527 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: the run map. Choose the next node; songs go to gameplay, and
+-- every song is followed by the shop. A waiting reward is picked here too.
+-- The screen's logic is Scripts/Roguelike/MapView.lua; this file draws
+-- it, passes it button presses and the timer, and acts on what it asks.
+--
+-- Layout follows docs/ui/mockups/Map.dc.html: the top bar with hearts,
+-- coins and power-ups, the map on the left, the song, boss and curse
+-- panels on the right, and the prompt bar with the timer.
+-- -----------------------------------------------------------------------
+
+local MapView, RunState = Roguelike.MapView, Roguelike.RunState
+local Game = Roguelike.Game
+local UI = Game.UI
+local C = UI.C
+
+local session = Game.Current
+
+-- No run in memory (shouldn't happen): go back to run setup.
+if not (session and session.run) then
+	return Def.ActorFrame{
+		OnCommand = function(self)
+			SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToPrevScreen")
+		end,
+	}
+end
+
+-- Back from a song: finish it if it was failed, and the run is ours again.
+Game.Gameplay.Settle(session)
+session.inSong = nil
+
+local run, pn, player = session.run, session.pn, session.player
+local view = MapView.New(run, pn)
+local leaving = false
+
+-- Dev shortcut: in a dev copy (one with Save/Roguelike-dev.txt), holding
+-- Select or F9 for a second credits the highlighted song as cleared
+-- without playing it (MapView.DevFinish). Players never have the file.
+local DEV = FILEMAN:DoesFileExist("/Save/Roguelike-dev.txt")
+local DEV_HOLD = 1
+local dev_held = nil  -- seconds held, while held
+
+-- -----------------------------------------------------------------------
+-- styles
+
+local hex = function(h) return color(h) end
+
+local KIND_STYLE = {
+	song = { fill = C.panel, border = C.border, text = C.text },
+	elite = { fill = hex("#4A1E2A"), border = C.redDeep, text = C.redText },
+	shop = { fill = hex("#4A3A1E"), border = C.gold, text = C.gold },
+	miniboss = { fill = hex("#5D275D"), border = C.purple, text = C.text },
+	boss = { fill = hex("#4A1E2A"), border = C.red, text = C.text },
+}
+
+local RARITY = {
+	common = { fill = C.key, border = C.muted },
+	uncommon = { fill = hex("#1E3A52"), border = C.cyanDeep },
+	rare = { fill = hex("#4A3A1E"), border = C.gold },
+}
+local RARITY_TEXT = { common = C.muted, uncommon = C.cyan, rare = C.gold }
+
+local PANEL_COLORS = { cyan = C.cyan, red = C.redText, gold = C.gold, green = C.green, purple = C.purple }
+
+local MAX_NODES = 32
+local MAX_HEARTS = 15
+
+-- -----------------------------------------------------------------------
+-- acting on the map
+
+-- What every part of the screen draws from, worked out once per change.
+local shown = {}
+local refresh = function()
+	MapView.Refresh(view, run, pn)
+	shown.layout = MapView.Layout(run, pn)
+	shown.highlighted = MapView.Highlighted(view, run, pn)
+	shown.mode = MapView.Mode(run, pn)
+	MESSAGEMAN:Broadcast("RoguelikeMapRefresh")
+end
+
+local play_sound = function(name) SOUND:PlayOnce(THEME:GetPathS("Common", name)) end
+
+local save = function() Game.SaveFile.Write(player, run) end
+
+local act = function(action)
+	if not action then return end
+	if action.go == "save" then
+		play_sound("start")
+		save()
+	elseif action.go == "play" then
+		local ok, reason = Game.Gameplay.Prepare(session)
+		if not ok then
+			play_sound("invalid")
+			view.message, view.warn = "This song can't be played: " .. tostring(reason) .. ".", true
+			save()
+			return
+		end
+		play_sound("start")
+		leaving = true
+		SCREENMAN:GetTopScreen():SetNextScreenName(Branch.GameplayScreen()):StartTransitioningScreen("SM_GoToNextScreen")
+	elseif action.go == "quit" or action.go == "end" then
+		save()
+		leaving = true
+		SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToPrevScreen")
+	end
+end
+
+local BUTTONS = {
+	MenuUp = "Up", MenuDown = "Down", MenuLeft = "Left", MenuRight = "Right",
+	Start = "Start", Back = "Back",
+}
+
+local is_dev_button = function(event)
+	if not DEV then return false end
+	local d = event.DeviceInput
+	if d and d.device == "InputDevice_Key" and d.button == "DeviceButton_F9" then return true end
+	return event.PlayerNumber == player and event.GameButton == "Select"
+end
+
+local input = function(event)
+	if leaving then return false end
+	if is_dev_button(event) then
+		if event.type == "InputEventType_FirstPress" then
+			dev_held = 0
+			view.message, view.warn = "Dev: keep holding to clear the highlighted song...", false
+			refresh()
+		elseif event.type == "InputEventType_Release" and dev_held then
+			dev_held = nil
+			view.message = nil
+			refresh()
+		end
+		return false
+	end
+	if event.type == "InputEventType_Release" then return false end
+	if event.PlayerNumber ~= player then return false end
+	local button = BUTTONS[event.GameButton]
+	if not button then return false end
+	if event.type == "InputEventType_Repeat" and button ~= "Left" and button ~= "Right" then return false end
+	local before = view.message
+	act(MapView.Input(view, run, pn, button))
+	if view.warn and view.message ~= before then play_sound("invalid") end
+	if not leaving then refresh() end
+	return false
+end
+
+local update = function(self, delta)
+	if leaving then return end
+	if dev_held then
+		dev_held = dev_held + delta
+		if dev_held >= DEV_HOLD then
+			dev_held = nil
+			local action = MapView.DevFinish(view, run, pn)
+			if view.warn then play_sound("invalid") end
+			act(action)
+			if not leaving then refresh() end
+		end
+	end
+	local action = MapView.Tick(view, run, pn, delta)
+	if action then
+		act(action)
+		if not leaving then refresh() end
+	end
+	local timer = self:GetChild("Timer")
+	if timer then
+		local s = math.max(0, math.ceil(view.timer))
+		timer:GetChild("Time"):settext(("%d:%02d"):format(math.floor(s / 60), s % 60))
+	end
+end
+
+-- -----------------------------------------------------------------------
+-- the root frame
+
+local t = Def.ActorFrame{
+	InitCommand = function(self) self:SetUpdateFunction(update) end,
+	OnCommand = function(self)
+		SCREENMAN:GetTopScreen():AddInputCallback(input)
+		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, true) end
+		save()
+		refresh()
+	end,
+	OffCommand = function(self)
+		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, false) end
+	end,
+
+	Def.Quad{ InitCommand = function(self) self:FullScreen():diffuse(C.bg) end },
+}
+
+-- the map area's grid: 40 px squares
+local grid = Def.ActorFrame{}
+for x = 40, 880, 40 do
+	grid[#grid + 1] = UI.Quad{ x = x, y = 76, w = 2, h = 588, color = hex("#20233A") }
+end
+for y = 116, 660, 40 do
+	grid[#grid + 1] = UI.Quad{ x = 0, y = y, w = 900, h = 2, color = hex("#20233A") }
+end
+t[#t + 1] = grid
+
+t[#t + 1] = UI.Text{ font = "heading", size = 12, x = 32, y = 104, color = C.muted, text = "CHOOSE YOUR PATH" }
+
+-- -----------------------------------------------------------------------
+-- links: dashed lines, 4 px wide, 8 on and 8 off, in one actor
+
+local LINK_COLORS = { path = C.divider, past = C.divider, ahead = C.border, choice = C.border }
+
+local dash_verts = function(layout, highlighted)
+	local verts = {}
+	for _, l in ipairs(layout.links) do
+		local c = LINK_COLORS[l.state] or C.border
+		if l.state == "choice" and l.to == highlighted then c = C.cyan end
+		local dx, dy = l.x2 - l.x1, l.y2 - l.y1
+		local len = math.sqrt(dx * dx + dy * dy)
+		local ux, uy = dx / len, dy / len
+		local nx, ny = -uy * 2, ux * 2
+		local d = 0
+		while d < len do
+			local e = math.min(d + 8, len)
+			local ax, ay = l.x1 + ux * d, l.y1 + uy * d
+			local bx, by = l.x1 + ux * e, l.y1 + uy * e
+			for _, p in ipairs({ { ax + nx, ay + ny }, { bx + nx, by + ny }, { bx - nx, by - ny }, { ax - nx, ay - ny } }) do
+				verts[#verts + 1] = { { UI.X(p[1]), UI.Y(p[2]), 0 }, c }
+			end
+			d = d + 16
+		end
+	end
+	return verts
+end
+
+t[#t + 1] = Def.ActorMultiVertex{
+	InitCommand = function(self) self:SetDrawState({ Mode = "DrawMode_Quads" }) end,
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local verts = dash_verts(shown.layout, shown.highlighted)
+		self:SetVertices(verts):SetDrawState({ Mode = "DrawMode_Quads", First = 1, Num = #verts })
+	end,
+}
+
+-- -----------------------------------------------------------------------
+-- nodes
+
+local square = function(name)
+	return Def.Quad{ Name = name, InitCommand = function(self) self:zoomto(0, 0) end }
+end
+
+local style_node = function(frame, n, highlighted)
+	local style = KIND_STYLE[n.kind] or KIND_STYLE.song
+	local size = UI.P(n.size)
+	local selected = n.id == highlighted and n.state == "choice"
+	frame:xy(UI.X(n.x), UI.Y(n.y)):visible(true):diffusealpha(n.state == "passed" and 0.35 or 1)
+
+	local ring, gap, border, fill = frame:GetChild("Ring"), frame:GetChild("Gap"), frame:GetChild("Border"), frame:GetChild("Fill")
+	ring:visible(selected):zoomto(size + UI.P(16), size + UI.P(16)):diffuse(C.cyan)
+	gap:visible(selected):zoomto(size + UI.P(8), size + UI.P(8)):diffuse(C.bg)
+	local border_color = nil
+	if n.state == "here" then border_color = C.text
+	elseif n.state ~= "visited" and not selected then border_color = style.border end
+	border:visible(border_color ~= nil):zoomto(size + UI.P(8), size + UI.P(8))
+	if border_color then border:diffuse(border_color) end
+	local fill_color = selected and C.cyan or (n.state == "visited" and C.panel or style.fill)
+	fill:zoomto(size, size):diffuse(fill_color)
+
+	local text = frame:GetChild("Text")
+	text:visible(n.text ~= nil):settext(n.text or "")
+	text:diffuse(selected and C.bg or (n.state == "visited" and C.muted or style.text))
+	frame:GetChild("Coin"):visible(n.kind == "shop" and n.state ~= "visited")
+	frame:GetChild("Skull"):visible(n.kind == "boss")
+
+	local label = frame:GetChild("Label")
+	label:settext(n.label or ""):y(size / 2 + UI.P(22))
+	local label_color = C.muted
+	if selected then label_color = C.cyan
+	elseif n.state == "here" then label_color = C.text
+	elseif n.kind == "boss" then label_color = C.redText end
+	label:diffuse(label_color)
+end
+
+for k = 1, MAX_NODES do
+	t[#t + 1] = Def.ActorFrame{
+		Name = "Node" .. k,
+		InitCommand = function(self) self:visible(false) end,
+		RoguelikeMapRefreshMessageCommand = function(self)
+			local n = shown.layout.nodes[k]
+			if not n then self:visible(false); return end
+			style_node(self, n, shown.highlighted)
+		end,
+		square("Ring"), square("Gap"), square("Border"), square("Fill"),
+		UI.Text{ Name = "Text", raw = true, font = "heading", size = 14, x = 0, y = 1, align = 0.5 },
+		UI.Icon{ Name = "Coin", raw = true, name = "coin", x = 0, y = 0, size = 4 },
+		UI.Icon{ Name = "Skull", raw = true, name = "skull", x = 0, y = 0, size = 4 },
+		UI.Text{ Name = "Label", raw = true, font = "body", size = 16, x = 0, y = 0, align = 0.5, color = C.muted },
+	}
+end
+
+-- the line under the map for news and warnings
+t[#t + 1] = UI.Text{ Name = "Message", font = "body", size = 17, x = 32, y = 632, color = C.soft, maxwidth = 840,
+	RoguelikeMapRefreshMessageCommand = function(self)
+		self:settext(view.message or ""):diffuse(view.warn and C.redText or C.soft)
+	end }
+
+-- -----------------------------------------------------------------------
+-- top bar
+
+local top = Def.ActorFrame{
+	Def.Quad{ InitCommand = function(self) self:halign(0):valign(0):zoomto(_screen.w, UI.Y(72)):diffuse(C.bar) end },
+	Def.Quad{ InitCommand = function(self) self:halign(0):valign(0):y(UI.Y(72)):zoomto(_screen.w, UI.P(4)):diffuse(C.divider) end },
+	UI.Text{ Name = "Title", font = "heading", size = 16, x = 32, y = 26, color = C.gold },
+	UI.Text{ Name = "Subtitle", font = "body", size = 16, x = 32, y = 52, color = C.muted },
+	UI.Icon{ Name = "Coin", name = "coin", x = 0, y = 38, size = 3 },
+	UI.Text{ Name = "Coins", font = "heading", size = 18, x = 0, y = 39 },
+	UI.Text{ Name = "SlotsLabel", font = "body", size = 16, x = 986, y = 38, align = 1, color = C.muted },
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local bar = MapView.TopBar(run, pn)
+		self:GetChild("Title"):settext(bar.title)
+		self:GetChild("Subtitle"):settext(bar.subtitle)
+		for i = 1, MAX_HEARTS do
+			local h = self:GetChild("Heart" .. i)
+			h:visible(i <= bar.maxHearts):diffuse(i <= bar.hearts and C.red or hex("#3B2A3E"))
+		end
+		local coin_x = 384 + math.min(bar.maxHearts, MAX_HEARTS) * 22 + 20
+		self:GetChild("Coin"):x(UI.X(coin_x + 12))
+		self:GetChild("Coins"):x(UI.X(coin_x + 34)):settext(tostring(bar.coins))
+		self:GetChild("SlotsLabel"):settext(("POWER-UPS %d/%d"):format(#bar.powerups, bar.slots))
+		for i = 1, 5 do
+			local slot = self:GetChild("Slot" .. i)
+			local p = bar.powerups[i]
+			local style = p and RARITY[p.rarity] or { fill = C.bar, border = C.divider }
+			slot:GetChild("Border"):diffuse(style.border)
+			slot:GetChild("Fill"):diffuse(style.fill)
+			slot:GetChild("Short"):settext(p and p.short or "")
+		end
+	end,
+}
+for i = 1, MAX_HEARTS do
+	-- white grid, tinted full or empty
+	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 384 + (i - 1) * 22 + 9, y = 38, size = 2,
+		colors = { ["#"] = { 1, 1, 1, 1 } } }
+end
+for i = 1, 5 do
+	local x = 998 + (i - 1) * 52
+	top[#top + 1] = Def.ActorFrame{
+		Name = "Slot" .. i,
+		UI.Quad{ Name = "Border", x = x - 3, y = 15, w = 46, h = 46, color = C.divider },
+		UI.Quad{ Name = "Fill", x = x, y = 18, w = 40, h = 40, color = C.bar },
+		UI.Text{ Name = "Short", font = "heading", size = 9, x = x + 20, y = 39, align = 0.5 },
+	}
+end
+t[#t + 1] = top
+
+-- -----------------------------------------------------------------------
+-- right column: the highlighted node, the boss, curses
+
+local INFO_X, INFO_W = 904, 340
+
+local stat_box = function(i)
+	local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+	local x, y = 924 + col * 155, 212 + row * 65
+	return Def.ActorFrame{
+		Name = "Stat" .. i,
+		UI.Quad{ x = x, y = y, w = 145, h = 54, color = C.bg },
+		UI.Text{ Name = "Label", font = "body", size = 14, x = x + 12, y = y + 15, color = C.muted },
+		UI.Text{ Name = "Value", font = "heading", size = 16, x = x + 12, y = y + 37, maxwidth = 121 },
+	}
+end
+
+t[#t + 1] = UI.Panel{
+	Name = "Info", x = INFO_X, y = 104, w = INFO_W, h = 280, fill = C.panel, border = C.border,
+	UI.Text{ Name = "Heading", font = "heading", size = 10, x = 924, y = 128, color = C.cyan },
+	UI.Text{ Name = "Title", font = "heading", size = 18, x = 924, y = 160, maxwidth = 300 },
+	UI.Text{ Name = "Subtitle", font = "body", size = 17, x = 924, y = 188, color = C.muted, maxwidth = 300 },
+	stat_box(1), stat_box(2), stat_box(3), stat_box(4),
+	UI.Text{ Name = "Foot", font = "body", size = 16, x = 924, y = 358, color = C.green,
+		InitCommand = function(self) self:wrapwidthpixels(UI.P(300) / UI.Zoom("body", 16)) end },
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local id = shown.highlighted or run.players[pn].position
+		self:visible(id ~= nil)
+		if not id then return end
+		local info = MapView.Info(run, pn, id)
+		self:GetChild("Heading"):settext(info.heading):diffuse(PANEL_COLORS[info.color] or C.cyan)
+		self:GetChild("Title"):settext(info.title or "")
+		self:GetChild("Subtitle"):settext(info.subtitle or "")
+		for i = 1, 4 do
+			local box = self:GetChild("Stat" .. i)
+			local stat = info.stats and info.stats[i]
+			box:visible(stat ~= nil)
+			if stat then
+				box:GetChild("Label"):settext(stat[1])
+				box:GetChild("Value"):settext(stat[2])
+			end
+		end
+		local foot = self:GetChild("Foot")
+		foot:settext(info.foot or ""):diffuse(info.footWarn and C.redText or C.green)
+		-- without stats the foot moves up under the subtitle
+		foot:y(UI.Y(info.stats and 358 or 222))
+	end,
+}
+
+t[#t + 1] = UI.Panel{
+	Name = "Boss", x = INFO_X, y = 409, w = INFO_W, h = 96, fill = hex("#3A1A26"), border = C.redDeep,
+	UI.Text{ Name = "Heading", font = "heading", size = 10, x = 924, y = 430, color = C.redText },
+	UI.Text{ Name = "Name", font = "heading", size = 14, x = 924, y = 452, maxwidth = 300 },
+	UI.Text{ Name = "Line", font = "body", size = 16, x = 924, y = 466, color = hex("#E0C8D0"),
+		InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(300) / UI.Zoom("body", 16)) end },
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local card = MapView.BossCard(run, shown.layout.stretch)
+		self:visible(card ~= nil)
+		if not card then return end
+		self:GetChild("Heading"):settext(card.heading)
+		self:GetChild("Name"):settext(card.name)
+		self:GetChild("Line"):settext(card.line)
+	end,
+}
+
+t[#t + 1] = UI.Panel{
+	Name = "Curse", x = INFO_X, y = 530, w = INFO_W, h = 42, fill = C.panel, border = C.border,
+	UI.Text{ Name = "Text", font = "body", size = 16, x = 924, y = 551, color = C.soft, maxwidth = 300 },
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local line = MapView.CurseLine(run, pn)
+		self:visible(line ~= nil)
+		self:GetChild("Text"):settext(line or "")
+	end,
+}
+
+-- -----------------------------------------------------------------------
+-- reward picker, over the map
+
+local reward = Def.ActorFrame{
+	InitCommand = function(self) self:visible(false) end,
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local panel = shown.mode == "reward" and MapView.Reward(view, run, pn)
+		self:visible(panel and true or false)
+		if not panel then return end
+		self:GetChild("Heading"):settext(panel.heading)
+		for i = 1, 3 do
+			local card = self:GetChild("Card" .. i)
+			local c = panel.choices[i]
+			card:visible(c ~= nil)
+			if c then
+				local selected = panel.index == i
+				UI.ColorPanel(card:GetChild("Panel"), selected and C.goldFill or C.panel,
+					selected and C.gold or RARITY[c.rarity].border)
+				card:GetChild("Rarity"):settext(c.rarity:upper()):diffuse(RARITY_TEXT[c.rarity])
+				card:GetChild("Name"):settext(c.name)
+				card:GetChild("Text"):settext(c.text)
+			end
+		end
+		local skip = self:GetChild("Skip")
+		UI.ColorPanel(skip:GetChild("Panel"), panel.skip and C.goldFill or C.panel, panel.skip and C.gold or C.border)
+		skip:GetChild("Label"):diffuse(panel.skip and C.goldText or C.soft)
+	end,
+	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
+	UI.Text{ Name = "Heading", font = "heading", size = 16, x = 450, y = 150, align = 0.5, color = C.gold },
+	UI.Text{ font = "body", size = 17, x = 450, y = 182, align = 0.5, color = C.soft,
+		text = "Pick one power-up, or skip it for " .. Roguelike.Payout.SkipReward .. " coins." },
+	Def.ActorFrame{
+		Name = "Skip",
+		UI.Panel{ Name = "Panel", x = 330, y = 500, w = 240, h = 44, fill = C.panel, border = C.border },
+		UI.Text{ Name = "Label", font = "heading", size = 11, x = 450, y = 523, align = 0.5,
+			text = "SKIP  +" .. Roguelike.Payout.SkipReward .. " COINS" },
+	},
+}
+for i = 1, 3 do
+	local x, y = 60 + (i - 1) * 270, 220
+	reward[#reward + 1] = Def.ActorFrame{
+		Name = "Card" .. i,
+		UI.Panel{ Name = "Panel", x = x, y = y, w = 240, h = 250, fill = C.panel, border = C.border },
+		UI.Text{ Name = "Rarity", font = "heading", size = 10, x = x + 16, y = y + 24 },
+		UI.Text{ Name = "Name", font = "heading", size = 13, x = x + 16, y = y + 52, maxwidth = 208 },
+		UI.Text{ Name = "Text", font = "body", size = 17, x = x + 16, y = y + 76,
+			InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(208) / UI.Zoom("body", 17)) end },
+	}
+end
+t[#t + 1] = reward
+
+-- run over
+t[#t + 1] = Def.ActorFrame{
+	InitCommand = function(self) self:visible(false) end,
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local outcome = RunState.GetPlayer(run, pn).outcome
+		self:visible(outcome ~= nil)
+		if not outcome then return end
+		local bar = MapView.TopBar(run, pn)
+		self:GetChild("Title"):settext(outcome == "won" and "RUN WON" or "RUN OVER")
+			:diffuse(outcome == "won" and C.gold or C.redText)
+		self:GetChild("Line"):settext(bar.subtitle .. " \194\183 run code " .. RunState.RunCode(run))
+	end,
+	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
+	UI.Text{ Name = "Title", font = "heading", size = 24, x = 450, y = 300, align = 0.5 },
+	UI.Text{ Name = "Line", font = "body", size = 18, x = 450, y = 344, align = 0.5, color = C.soft, maxwidth = 820 },
+	UI.Text{ font = "body", size = 17, x = 450, y = 380, align = 0.5, color = C.muted,
+		text = "Press Start to finish. The run summary comes later." },
+}
+
+-- -----------------------------------------------------------------------
+-- prompt bars and the timer
+
+local prompt = function(mode, items)
+	return Def.ActorFrame{
+		RoguelikeMapRefreshMessageCommand = function(self) self:visible(shown.mode == mode) end,
+		UI.PromptBar(items),
+	}
+end
+t[#t + 1] = prompt("map", {
+	{ keys = { "up", "down" }, label = "Move" },
+	{ keys = { "START" }, label = "Choose path" },
+	{ keys = { "BACK" }, label = "Save & quit" },
+})
+t[#t + 1] = prompt("reward", {
+	{ keys = { "left", "right" }, label = "Choose" },
+	{ keys = { "down" }, label = "Skip" },
+	{ keys = { "START" }, label = "Take" },
+	{ keys = { "BACK" }, label = "Save & quit" },
+})
+t[#t + 1] = prompt("over", {
+	{ keys = { "START" }, label = "Finish" },
+})
+
+if DEV then
+	t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1060, y = 692, align = 1, color = C.redText,
+		text = "DEV: hold SELECT or F9 to clear a song" }
+end
+
+t[#t + 1] = Def.ActorFrame{
+	Name = "Timer",
+	RoguelikeMapRefreshMessageCommand = function(self) self:visible(shown.mode ~= "over") end,
+	UI.Text{ font = "body", size = 17, x = 1192, y = 692, align = 1, color = C.muted, text = "Choose within" },
+	UI.Text{ Name = "Time", font = "heading", size = 12, x = 1248, y = 693, align = 1 },
+}
+
+return t

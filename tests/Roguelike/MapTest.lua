@@ -64,23 +64,27 @@ test("every path plays one song per stage, in order", function()
 	end
 end)
 
-test("every path to a boss has a shop; every path to the big boss has a rest stop", function()
+test("every song leads to the shop, and the shop to every song after it", function()
 	for seed = 1, 80 do
 		for _, mode in ipairs({ "quick", "standard" }) do
-			for _, path in ipairs(all_paths(generate(seed, mode))) do
-				local shop, rest = false, false
-				for _, node in ipairs(path) do
-					if node.kind == "shop" then shop = true end
-					if node.kind == "rest" then rest = true end
-					if Map.IsBoss(node) then
-						ok(shop, mode .. " seed " .. seed .. ": a path to " .. node.id .. " has no shop")
-						if node.kind == "boss" then
-							ok(rest, mode .. " seed " .. seed .. ": a path to the boss has no rest stop")
-						end
-						shop, rest = false, false
+			local map = generate(seed, mode)
+			local shops = 0
+			for c, ids in ipairs(map.columns) do
+				for _, id in ipairs(ids) do
+					local node = map.nodes[id]
+					if node.kind == "song" or node.kind == "elite" then
+						eq(#node.next, 1, mode .. " seed " .. seed .. ": " .. id .. " should lead only to the shop")
+						eq(map.nodes[node.next[1]].kind, "shop", mode .. " seed " .. seed .. ": " .. id)
+					elseif node.kind == "shop" then
+						shops = shops + 1
+						eq(#ids, 1, mode .. " seed " .. seed .. ": the shop shares its column")
+						eq(#node.next, #map.columns[c + 1], mode .. " seed " .. seed .. ": the shop skips a song")
 					end
+					ok(node.kind ~= "rest", "rest stops are gone")
 				end
 			end
+			-- one shop per song stage, so one fewer than the stages per boss
+			eq(shops, R.RunState.Modes[mode].stages - #Map.Stretches(mode), mode .. " seed " .. seed)
 		end
 	end
 end)
@@ -150,18 +154,16 @@ test("two charts of one song never both appear on a map", function()
 	end
 end)
 
-test("song meters stay in the band, which rises 1 after each boss", function()
+test("each stage's level stays in the band, which rises 1 after each boss", function()
 	for seed = 1, 40 do
 		local map = generate(seed)
 		for _, node in pairs(map.nodes) do
-			if node.meter then
+			if node.level then
 				local rise = node.stretch - 1
-				local lo, hi = 9 + rise, 11 + rise
-				if node.kind == "elite" then hi = hi + 1 end
-				ok(node.meter >= lo and node.meter <= hi,
-					("seed %d: %s %s at meter %d"):format(seed, node.kind, node.id, node.meter))
-				eq(node.song.meter, node.meter)
+				ok(node.level >= 9 + rise and node.level <= 11 + rise,
+					("seed %d: %s at level %d"):format(seed, node.id, node.level))
 			end
+			if node.song then eq(node.song.meter, node.meter) end
 		end
 		eq(map.nodes[map.stretches[2].boss].meter, 12, "the boss is at the top of the risen band")
 	end
@@ -170,9 +172,58 @@ end)
 test("songs get harder through a stretch", function()
 	local map = generate(8)
 	for _, node in pairs(map.nodes) do
-		if node.kind == "song" and node.stage == 1 then ok(node.meter <= 10) end
-		if node.kind == "song" and node.stage == 2 then ok(node.meter == 11) end
+		if node.level and node.stage == 1 then eq(node.level, 9) end
+		if node.level and node.stage == 2 then eq(node.level, 11) end
 	end
+end)
+
+test("each stage offers different difficulties, harder ones higher up, and Hard pays more", function()
+	local order = { easy = 1, normal = 2, hard = 3, elite = 4 }
+	for seed = 1, 40 do
+		local map = generate(seed)
+		for _, ids in ipairs(map.columns) do
+			local first = map.nodes[ids[1]]
+			if first.level then
+				ok(#ids >= 2)
+				for i = 2, #ids do
+					local above, below = map.nodes[ids[i - 1]], map.nodes[ids[i]]
+					ok(above.row < below.row)
+					ok(order[above.tier] > order[below.tier],
+						("seed %d: %s (%s) above %s (%s)"):format(seed, above.id, above.tier, below.id, below.tier))
+				end
+				for _, id in ipairs(ids) do
+					local node = map.nodes[id]
+					eq(node.meter, node.level + Map.TierOffsets[node.tier], node.id)
+				end
+			end
+		end
+	end
+	ok(R.Payout.TierBonusPercent.hard > R.Payout.TierBonusPercent.normal)
+	ok(R.Payout.TierBonusPercent.normal > R.Payout.TierBonusPercent.easy)
+end)
+
+test("when a meter is missing from the pool, the label follows the chart used", function()
+	-- no charts at meter 10: songs aimed there use 9 or 11
+	local pool = {}
+	for _, meter in ipairs({ 8, 9, 11, 12, 13 }) do
+		for i = 1, 12 do pool[#pool + 1] = { id = meter .. "-" .. i, meter = meter } end
+	end
+	local at_level_10 = 0
+	for seed = 1, 20 do
+		local map = generate(seed, "standard", { songs = pool })
+		for _, node in pairs(map.nodes) do
+			if node.kind == "song" then
+				eq(node.tier, Map.TierOf(node.meter, node.level), node.id)
+				ok(node.meter ~= 10)
+				-- Normal at level 10 would need a meter 10 chart
+				if node.level == 10 then
+					at_level_10 = at_level_10 + 1
+					ok(node.tier ~= "normal", "seed " .. seed .. ": " .. node.id .. " is labeled Normal without a meter 10 chart")
+				end
+			end
+		end
+	end
+	ok(at_level_10 > 0, "stages at level 10 should appear")
 end)
 
 test("elites appear only when unlocked, never on stage 1", function()

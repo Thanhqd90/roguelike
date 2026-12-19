@@ -80,6 +80,8 @@ Gameplay.Prepare = function(session)
 
 	-- saved as started, so quitting from here on costs the restart
 	RunState.StartSong(p)
+	-- the screens after the song come back to the run (see Branches.lua)
+	session.inSong = true
 	Roguelike.Game.SaveFile.Write(session.player, session.run)
 	return true
 end

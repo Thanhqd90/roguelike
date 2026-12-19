@@ -75,3 +75,15 @@ test("Read refuses text that isn't a saved run, or is from a newer version", fun
 	eq(loaded, nil)
 	ok(err:find("newer", 1, true))
 end)
+
+test("a version 1 save loads with its rest stops turned into shops", function()
+	local run = R.Run.New({ seed = 3, mode = "quick", lifebar = "battery", songListVersion = 1, songs = T.songPool() })
+	local id = run.map.columns[2][1]
+	run.map.nodes[id].kind = "rest"
+	run.players.P1.restedAt = id
+	run.version = 1
+	local loaded = assert(Save.Read(Save.Write(run)))
+	eq(loaded.version, R.RunState.Version)
+	eq(loaded.map.nodes[id].kind, "shop")
+	eq(loaded.players.P1.restedAt, nil)
+end)

@@ -13,7 +13,8 @@ local RestartHandler = function(event)
 		if event.DeviceInput.button == "DeviceButton_left ctrl" then
 			holdingCtrl = true
 		elseif event.DeviceInput.button == "DeviceButton_r" then
-			if holdingCtrl then
+			-- Roguelike: a run's song can't be restarted
+			if holdingCtrl and not (Roguelike and Roguelike.Game and Roguelike.Game.InRun and Roguelike.Game.InRun()) then
 				SCREENMAN:GetTopScreen():SetPrevScreenName(Branch.GameplayScreen()):SetNextScreenName(Branch.GameplayScreen()):begin_backing_out()
 			end
 		end

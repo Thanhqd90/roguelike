@@ -4,8 +4,8 @@
 -- seed. The menu's logic is Scripts/Roguelike/Setup.lua; this file draws
 -- it and passes it the player's button presses.
 --
--- The map screen isn't built yet, so for now starting or continuing a
--- run saves it and says so here.
+-- Starting or continuing a run goes on to the map. Backing out of a run's
+-- song comes back here, so this screen also settles that song first.
 -- -----------------------------------------------------------------------
 
 local Setup, Seed = Roguelike.Setup, Roguelike.Seed
@@ -25,6 +25,13 @@ if #pool == 0 then
 	blocked = "No songs for runs: install the Club Fantastic Season 1 and 2 packs."
 end
 
+-- a run's song left by backing out: finish it if it was failed, otherwise
+-- leave it interrupted (Continue restarts it for 2 hearts)
+if Game.Current then
+	Game.Gameplay.Settle(Game.Current)
+	Game.Current.inSong = nil
+end
+
 local state
 local make_state = function(saved, keep)
 	state = Setup.New({
@@ -40,7 +47,8 @@ local make_state = function(saved, keep)
 		state.message, state.warn = keep.message, keep.warn
 	end
 end
-make_state((Game.SaveFile.Read(player)))
+-- a guest's run isn't saved, so theirs is the one in memory
+make_state(Game.SaveFile.Read(player) or (guest and Game.Current and Game.Current.run) or nil)
 
 local MAX_ROWS = 5
 local ROW_TOP, ROW_H, ROW_GAP = 126, 48, 6
@@ -112,10 +120,11 @@ local play = function(name)
 	SOUND:PlayOnce(THEME:GetPathS("Common", name))
 end
 
-local not_built_yet = " The map screen isn't built yet: that's the next step."
+local leaving = false
 
 local act = function(action)
 	if action.go == "back" then
+		leaving = true
 		SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToPrevScreen")
 		return
 	end
@@ -133,17 +142,8 @@ local act = function(action)
 	end
 
 	play("start")
-	local player_state = Roguelike.RunState.GetPlayer(session.run, pn)
-	local saved_note = guest and "" or " Saved."
-	local message
-	if action.go == "continue" then
-		message = ("Run loaded: %s.%s"):format(plural(Roguelike.RunState.Hearts(player_state), "heart"), not_built_yet)
-	else
-		message = ("New %s run, code %s.%s%s"):format(Setup.ModeNames[action.mode],
-			Roguelike.RunState.RunCode(session.run), saved_note, not_built_yet)
-	end
-	make_state(guest and session.run or Game.SaveFile.Read(player) or session.run,
-		{ floor = state.floor, seed = state.seed, message = message, warn = false })
+	leaving = true
+	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeMap"):StartTransitioningScreen("SM_GoToNextScreen")
 end
 
 local BUTTONS = {
@@ -163,7 +163,7 @@ local typed_key = function(event)
 end
 
 local input = function(event)
-	if event.type == "InputEventType_Release" then return false end
+	if leaving or event.type == "InputEventType_Release" then return false end
 
 	-- Typing a seed on a keyboard. Letter and digit keys usually aren't
 	-- mapped to a player, so this comes before the player check.

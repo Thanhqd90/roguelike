@@ -12,7 +12,6 @@
 --   Run.UseReroll    Reroll: swap that song for another at the same meter
 --   Run.SongFinished apply a finished song: life, payout, heals, bosses,
 --                    rewards, curses, history
---   Run.Rest         heal 4 hearts at a rest stop
 --   Run.Resume       continue a saved run (an interrupted song costs 2 hearts)
 --   Run.Summary      totals for the run summary screen
 --
@@ -100,6 +99,8 @@ Run.Go = function(run, pn, id)
 
 	Roguelike.Shop.Close(run, pn)
 	player.position = id
+	player.path = player.path or {}
+	player.path[#player.path + 1] = id
 	local node = Roguelike.Map.Node(run.map, id)
 	if node.kind == "shop" then Roguelike.Shop.Open(run, pn, id) end
 	return node
@@ -242,12 +243,10 @@ Run.SongFinished = function(run, pn, result)
 	local mods = Powerups.ForPayout(player, {
 		score = result.score, plate = plate, endCombo = result.endCombo, cleared = true,
 	})
-	local band_floor = RunState.Band(run, player)
 	report.payout = Payout.Calculate({
 		score = result.score,
 		plate = mods.plate,
-		meter = result.meter or node.meter,
-		bandFloor = band_floor,
+		tier = node.tier or (Roguelike.Map.IsBoss(node) and node.kind) or "normal",
 		lifebar = player.lifebar,
 		minBase = mods.minBase,
 		multipliers = mods.multipliers,
@@ -304,18 +303,7 @@ Run.SongFinished = function(run, pn, result)
 end
 
 -- -----------------------------------------------------------------------
--- rest stops and continuing
-
--- Heal 4 hearts, once per rest stop. Returns the life units healed, or nil
--- and a reason: "not a rest stop", "already rested".
-Run.Rest = function(run, pn)
-	local player = get(run, pn)
-	local node = Run.Node(run, pn)
-	if not (node and node.kind == "rest") then return nil, "not a rest stop" end
-	if player.restedAt == node.id then return nil, "already rested" end
-	player.restedAt = node.id
-	return Roguelike.RunState.Heal(player, Roguelike.RunState.HeartAmounts.rest)
-end
+-- continuing
 
 -- Call when a saved run is continued. If a song was interrupted it costs
 -- 2 hearts, which can end the run. Returns true if they were charged.

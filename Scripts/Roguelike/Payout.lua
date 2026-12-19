@@ -5,8 +5,8 @@
 -- shows each step:
 --   1. base from the score
 --   2. x plate
---   3. x percentage bonuses added together (+10% per meter above the band
---      floor, +10% on Battery, plus any others)
+--   3. x percentage bonuses added together (the song's difficulty label:
+--      Easy +0%, Normal +15%, Hard +30%; +10% on Battery; plus any others)
 --   4. x power-up multipliers multiplied together, capped at x2 combined
 --   5. capped at 4x base
 --   6. rounded down
@@ -44,7 +44,11 @@ Payout.PlateMultipliers = {
 	clear     = 100,
 }
 
-Payout.MeterBonusPercent = 10
+-- Bonus for a song's difficulty label on the map (see Map.lua). Elites pay
+-- Hard's bonus plus their reward; bosses pay as Hard, mini bosses as Normal.
+Payout.TierBonusPercent = {
+	easy = 0, normal = 15, hard = 30, elite = 30, miniboss = 15, boss = 30,
+}
 Payout.BatteryBonusPercent = 10
 Payout.PowerupMultiplierCap = 200  -- x2, in hundredths
 Payout.BaseCap = 4                 -- a song pays at most 4x its base
@@ -111,8 +115,7 @@ end
 --
 --   input.score         0 to 1, as the engine reports it
 --   input.plate         one of Payout.Plates
---   input.meter         the chart's meter
---   input.bandFloor     the lowest meter of the run's current band
+--   input.tier          the song's label: a key of Payout.TierBonusPercent
 --   input.lifebar       "battery" or "gauge"
 --   input.minBase       optional: lowest base allowed (Grade Insurance)
 --   input.bonusPercent  optional: other percentage bonuses, added in
@@ -127,15 +130,15 @@ Payout.Calculate = function(input)
 	local plate_m = Payout.PlateMultipliers[input.plate]
 	assert(plate_m, "Payout.Calculate: unknown plate '" .. tostring(input.plate) .. "'")
 	assert(type(input.score) == "number", "Payout.Calculate: score must be a number")
-	assert(type(input.meter) == "number" and type(input.bandFloor) == "number",
-		"Payout.Calculate: meter and bandFloor must be numbers")
+	local tier_bonus = Payout.TierBonusPercent[input.tier]
+	assert(tier_bonus, "Payout.Calculate: unknown tier '" .. tostring(input.tier) .. "'")
 
 	-- 1. base
 	local base = Payout.BaseFromScore(input.score)
 	if input.minBase then base = max(base, input.minBase) end
 
 	-- 3. percentage bonuses, added together
-	local bonus = max(0, input.meter - input.bandFloor) * Payout.MeterBonusPercent
+	local bonus = tier_bonus
 	if input.lifebar == "battery" then bonus = bonus + Payout.BatteryBonusPercent end
 	bonus = bonus + (input.bonusPercent or 0)
 

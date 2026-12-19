@@ -61,6 +61,21 @@ UI.X = function(px) return UI.OX + px * UI.S end
 UI.Y = function(px) return UI.OY + px * UI.S end
 UI.P = function(px) return px * UI.S end
 
+-- Add a caller's commands (any key ending in Command) to an actor. A
+-- caller's InitCommand runs after the actor's own, rather than replacing it.
+local add_commands = function(actor, t)
+	for k, v in pairs(t) do
+		if type(k) == "string" and k:match("Command$") then
+			local own = actor[k]
+			if own then
+				actor[k] = function(self, ...) own(self, ...); v(self, ...) end
+			else
+				actor[k] = v
+			end
+		end
+	end
+end
+
 -- -----------------------------------------------------------------------
 -- rectangles and panels
 
@@ -79,8 +94,9 @@ UI.Quad = function(t)
 end
 
 -- A panel: a fill with a 4 px border on each side, corners left open.
--- t: { x, y, w, h, fill, border, Name }; children: t[1], t[2], ... are
--- added inside, positioned in mock-up px from the screen's top-left too.
+-- t: { x, y, w, h, fill, border, Name, and any commands to add };
+-- children: t[1], t[2], ... are added inside, positioned in mock-up px
+-- from the screen's top-left too.
 UI.Panel = function(t)
 	local b = 4
 	local frame = Def.ActorFrame{ Name = t.Name }
@@ -93,6 +109,7 @@ UI.Panel = function(t)
 		frame[#frame + 1] = UI.Quad{ Name = "Right", x = t.x + t.w, y = t.y, w = b, h = t.h, color = c }
 	end
 	for _, child in ipairs(t) do frame[#frame + 1] = child end
+	add_commands(frame, t)
 	return frame
 end
 
@@ -104,21 +121,6 @@ UI.ColorPanel = function(frame, fill, border)
 		if q then
 			q:visible(border ~= nil)
 			if border then q:diffuse(border) end
-		end
-	end
-end
-
--- Add a caller's commands (any key ending in Command) to an actor. A
--- caller's InitCommand runs after the actor's own, rather than replacing it.
-local add_commands = function(actor, t)
-	for k, v in pairs(t) do
-		if type(k) == "string" and k:match("Command$") then
-			local own = actor[k]
-			if own then
-				actor[k] = function(self, ...) own(self, ...); v(self, ...) end
-			else
-				actor[k] = v
-			end
 		end
 	end
 end
@@ -140,6 +142,7 @@ end
 -- t: { font = "heading" | "body" | "semibold", size (CSS px), x, y (the
 --      text's left, centre or right edge by align, and its vertical
 --      middle), align = 0 | 0.5 | 1, color, text, maxwidth (mock-up px),
+--      raw = true to take x and y as screen units inside a parent frame,
 --      Name, and any commands to add }
 UI.Text = function(t)
 	local f = UI.Fonts[t.font or "body"]
@@ -150,8 +153,8 @@ UI.Text = function(t)
 		Text = t.text or "",
 		InitCommand = function(self)
 			self:zoom(zoom):halign(t.align or 0):valign(0.5)
-				:xy(UI.X(t.x or 0), UI.Y(t.y or 0))
-				:diffuse(t.color or UI.C.text)
+			if t.raw then self:xy(t.x or 0, t.y or 0) else self:xy(UI.X(t.x or 0), UI.Y(t.y or 0)) end
+			self:diffuse(t.color or UI.C.text)
 			if f.pixel then self:SetTextureFiltering(false) end
 			if t.maxwidth then self:maxwidth(UI.P(t.maxwidth) / zoom) end
 		end,
@@ -204,6 +207,21 @@ UI.Grids = {
 		"..#####..",
 		"..#####..",
 	},
+	-- the boss skull, from the map mock-up; "o" shows the node behind it
+	skull = {
+		"............",
+		"..########..",
+		".##########.",
+		".##########.",
+		".##oo##oo##.",
+		".##oo##oo##.",
+		".##########.",
+		"..########..",
+		"..########..",
+		"...##o#o#...",
+		"...##o#o#...",
+		"............",
+	},
 	lock = {
 		"..###..",
 		".#...#.",
@@ -219,6 +237,7 @@ UI.Grids = {
 UI.IconColors = {
 	heart = { ["#"] = UI.C.red },
 	coin = { ["#"] = UI.C.gold, o = UI.C.goldShadow },
+	skull = { ["#"] = UI.C.text, o = color("#4A1E2A") },
 }
 
 local white = { 1, 1, 1, 1 }
@@ -226,7 +245,8 @@ local white = { 1, 1, 1, 1 }
 -- t: { name, x, y (the icon's centre, mock-up px), size (mock-up px per
 --      icon pixel), rot (degrees, clockwise; arrows point up at 0),
 --      colors = { ["#"] = c, o = c } (default: the icon's own colors, or
---      white so diffuse can tint it), Name, and any commands to add }
+--      white so diffuse can tint it), raw = true to take x and y as
+--      screen units inside a parent frame, Name, and any commands to add }
 UI.Icon = function(t)
 	local grid = UI.Grids[t.name]
 	local colors = t.colors or UI.IconColors[t.name] or {}
@@ -252,8 +272,8 @@ UI.Icon = function(t)
 		InitCommand = function(self)
 			self:SetDrawState({ Mode = "DrawMode_Quads" })
 				:SetVertices(verts)
-				:xy(UI.X(t.x or 0), UI.Y(t.y or 0))
 				:rotationz(t.rot or 0)
+			if t.raw then self:xy(t.x or 0, t.y or 0) else self:xy(UI.X(t.x or 0), UI.Y(t.y or 0)) end
 		end,
 	}
 	add_commands(actor, t)

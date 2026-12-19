@@ -1,0 +1,578 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: the map screen's logic. What the screen shows (where each
+-- node sits, how it looks, what the side panels say) and what each button
+-- press does. The screen draws what these functions return and acts on
+-- the actions Input returns.
+--
+-- Controls are the standard menu buttons: the arrows move, Start
+-- confirms, Back goes back. The screen has three modes:
+--   map      choose the next node; the arrows move between paths (Up and
+--            Down follow them top to bottom), Start takes the highlighted one
+--   reward   a reward is waiting: Left and Right move between the cards,
+--            Down moves to Skip and Up back to the cards; Start takes the
+--            card, or skips for coins
+--   over     the run is won or lost; Start or Back finishes
+--
+-- Back asks first, then saves and quits. The timer takes the highlighted
+-- path when it runs out, or skips a waiting reward.
+--
+-- The map shows the stretch the player is choosing in, on 7 slots. When
+-- that stretch is shorter (Standard's have 5 columns), the slots to its
+-- left show the node the player is on and the path that led there.
+--
+-- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+
+local MapView = {}
+
+MapView.Slots = 7
+MapView.Seconds = 60
+
+-- mock-up pixels (1280x720) of the map area's slots and rows
+MapView.SlotX = function(slot) return 80 + (slot - 1) * 120 end
+MapView.RowY = { [1] = 232, [2] = 292, [3] = 372, [4] = 452, [5] = 512 }
+
+local floor, max, min = math.floor, math.max, math.min
+local DOT = "\194\183"
+
+local player_of = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
+
+-- -----------------------------------------------------------------------
+-- where the player stands
+
+-- True when Phoenix brought the player back and the song at their node
+-- has to be played again.
+MapView.PendingReplay = function(run, pn)
+	local player = player_of(run, pn)
+	local last = player.history[#player.history]
+	return (last and last.node == player.position and last.replayed and not player.outcome) or false
+end
+
+-- The nodes the player can choose now.
+MapView.Choices = function(run, pn)
+	if player_of(run, pn).outcome then return {} end
+	if MapView.PendingReplay(run, pn) then return { player_of(run, pn).position } end
+	-- top to bottom, so Up and Down follow the screen
+	local map, out = run.map, {}
+	for i, id in ipairs(Roguelike.Run.Choices(run, pn)) do out[i] = id end
+	table.sort(out, function(a, b)
+		local ra, rb = Roguelike.Map.Node(map, a).row or 0, Roguelike.Map.Node(map, b).row or 0
+		if ra ~= rb then return ra < rb end
+		return tostring(a) < tostring(b)
+	end)
+	return out
+end
+
+MapView.Mode = function(run, pn)
+	local player = player_of(run, pn)
+	if player.outcome then return "over" end
+	if Roguelike.Rewards.Current(player) then return "reward" end
+	return "map"
+end
+
+-- -----------------------------------------------------------------------
+-- how a node looks
+
+local KIND_NAMES = {
+	song = "Song", elite = "Elite", shop = "Shop",
+	miniboss = "Mini boss", boss = "Boss",
+}
+local TIER_NAMES = { easy = "Easy", normal = "Normal", hard = "Hard", elite = "Elite" }
+
+-- "Hard +30%", "Easy": a song's label and the bonus it pays.
+MapView.TierText = function(tier)
+	local name = TIER_NAMES[tier]
+	if not name then return nil end
+	local bonus = Roguelike.Payout.TierBonusPercent[tier] or 0
+	return bonus > 0 and (name .. " +" .. bonus .. "%") or name
+end
+
+-- The text in the node's box and the label under it.
+local node_face = function(node, state)
+	local text
+	if state == "visited" then
+		text = "X"
+	elseif node.kind == "song" then
+		text = tostring(node.meter or "?")
+	elseif node.kind == "elite" then
+		text = "E"
+	elseif node.kind == "miniboss" then
+		text = "MB"
+	end
+	local label = KIND_NAMES[node.kind]
+	if state == "here" then
+		label = "You are here"
+	elseif state ~= "visited" and (node.kind == "song" or node.kind == "elite") then
+		label = MapView.TierText(node.tier) or label
+	end
+	return text, label
+end
+
+-- -----------------------------------------------------------------------
+-- layout
+--
+-- Returns {
+--   nodes = list of { id, kind, x, y, size, state, text, label },
+--   links = list of { from, to, x1, y1, x2, y2, state },
+--   stretch = the stretch shown,
+-- }
+-- Node state: "here", "choice", "visited" (on the path behind), "passed"
+-- (a column behind, not taken) or "ahead".
+-- Link state: "path" (taken), "choice" (from here to a choice), "past" or
+-- "ahead"; the screen colors the link to the highlighted choice.
+
+MapView.Layout = function(run, pn)
+	local map, player = run.map, player_of(run, pn)
+	local pos = player.position
+	local here = pos and map.nodes[pos] or nil
+	local choices = MapView.Choices(run, pn)
+
+	local visited = {}
+	for _, h in ipairs(player.history) do if h.node then visited[h.node] = true end end
+	for _, id in ipairs(player.path or {}) do visited[id] = true end
+	if pos then visited[pos] = true end
+
+	local choice_set = {}
+	for _, id in ipairs(choices) do choice_set[id] = true end
+
+	local target = (choices[1] and map.nodes[choices[1]].stretch) or (here and here.stretch) or 1
+	local st = map.stretches[target]
+	local K = st.bossColumn - st.firstColumn + 1
+	local first_slot = MapView.Slots - K + 1
+	local slot_of = function(column) return first_slot + (column - st.firstColumn) end
+
+	local out = { nodes = {}, links = {}, stretch = target }
+	local placed = {}
+
+	local place = function(id, slot)
+		local node = map.nodes[id]
+		local state
+		if id == pos then
+			state = choice_set[id] and "choice" or "here"
+		elseif choice_set[id] then
+			state = "choice"
+		elseif visited[id] then
+			state = "visited"
+		elseif here and node.column <= here.column then
+			state = "passed"
+		else
+			state = "ahead"
+		end
+		local text, label = node_face(node, state == "choice" and "ahead" or state)
+		if id == pos and state == "choice" then label = "Play again" end
+		local p = {
+			id = id, kind = node.kind, state = state, text = text, label = label,
+			x = MapView.SlotX(slot), y = MapView.RowY[node.row or 3],
+			size = node.kind == "boss" and 80 or 56,
+		}
+		out.nodes[#out.nodes + 1] = p
+		placed[id] = p
+	end
+
+	-- the stretch being chosen in: every node
+	for column = st.firstColumn, st.bossColumn do
+		for _, id in ipairs(map.columns[column]) do place(id, slot_of(column)) end
+	end
+
+	-- behind it, in the free slots: the node the player is on and the
+	-- path that led there
+	if here and here.stretch ~= target then
+		local slot = first_slot - 1
+		local column = here.column
+		while slot >= 1 and column >= 1 do
+			for _, id in ipairs(map.columns[column]) do
+				if visited[id] then place(id, slot) end
+			end
+			slot, column = slot - 1, column - 1
+		end
+	end
+
+	for _, from in ipairs(out.nodes) do
+		local node = map.nodes[from.id]
+		for _, to_id in ipairs(node.next) do
+			local to = placed[to_id]
+			if to then
+				local state
+				if visited[from.id] and visited[to_id] and from.id ~= pos then
+					state = "path"
+				elseif from.id == pos and choice_set[to_id] then
+					state = "choice"
+				elseif here and map.nodes[to_id].column <= here.column then
+					state = "past"
+				else
+					state = "ahead"
+				end
+				out.links[#out.links + 1] = {
+					from = from.id, to = to_id, state = state,
+					x1 = from.x, y1 = from.y, x2 = to.x, y2 = to.y,
+				}
+			end
+		end
+	end
+
+	return out
+end
+
+-- -----------------------------------------------------------------------
+-- the side panels
+
+local length_text = function(seconds)
+	if not seconds then return "?" end
+	seconds = floor(seconds + 0.5)
+	return ("%d:%02d"):format(floor(seconds / 60), seconds % 60)
+end
+
+local bpm_text = function(song)
+	if not song or not song.bpm then return "?" end
+	if song.bpmMin and song.bpmMin ~= song.bpm then return song.bpmMin .. "-" .. song.bpm end
+	return tostring(song.bpm)
+end
+
+local boss_info = function(node)
+	local boss = node.boss and Roguelike.Curses.BossById[node.boss]
+	local twist = node.boss and Roguelike.Curses.TwistFor(node.boss)
+	return boss, twist
+end
+
+-- The song a node will play: a Reroll's song if there is one.
+local song_of = function(run, pn, node)
+	return player_of(run, pn).songOverrides[node.id] or node.song
+end
+
+-- The panel for one node: {
+--   heading, title, subtitle, foot, footWarn,
+--   stats = list of { label, value } (songs only), color ("cyan", "red",
+--   "gold", "green", "purple") }
+MapView.Info = function(run, pn, id)
+	local Map = Roguelike.Map
+	local node = Map.Node(run.map, id)
+
+	if node.kind == "shop" then
+		return { heading = "SHOP", title = "Shop", color = "gold",
+			subtitle = "Power-ups, heals and services.",
+			foot = "You have " .. player_of(run, pn).coins .. " coins." }
+	end
+
+	local kinds = { song = "SONG", elite = "ELITE", miniboss = "MINI BOSS", boss = "BOSS" }
+	local tier = node.kind == "song" and TIER_NAMES[node.tier]
+	local heading = "STAGE " .. node.stage .. " " .. DOT .. " " .. (tier and tier:upper() or kinds[node.kind])
+	local bonus = Roguelike.Payout.TierBonusPercent[node.tier]
+	if bonus and bonus > 0 then heading = heading .. " " .. DOT .. " +" .. bonus .. "%" end
+	local color = (node.kind == "elite" or Map.IsBoss(node)) and "red" or "cyan"
+	local song = song_of(run, pn, node)
+	local vis = Roguelike.Run.Visibility(run, pn, id)
+	local info = { heading = heading, color = color }
+
+	if song and vis.details then
+		info.title = song.title or "?"
+		local sub = {}
+		if song.artist and song.artist ~= "" then sub[#sub + 1] = song.artist end
+		if song.pack then sub[#sub + 1] = song.pack end
+		info.subtitle = table.concat(sub, " " .. DOT .. " ")
+		info.stats = {
+			{ "BPM", bpm_text(song) },
+			{ "METER", tostring(song.meter or node.meter) },
+			{ "STREAM", song.stream and tostring(song.stream) or "?" },
+			{ "LENGTH", length_text(song.length) },
+		}
+	else
+		info.title = song and "Unknown song" or "No song found"
+		info.subtitle = "Too far ahead to see."
+		info.stats = {
+			{ "BPM", "?" }, { "METER", tostring(node.meter or "?") },
+			{ "STREAM", "?" }, { "LENGTH", "?" },
+		}
+		info.foot = ("Details show %d columns ahead."):format(Map.DetailColumns)
+	end
+
+	if node.kind == "elite" then
+		info.foot = "One meter above Hard. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
+	elseif Map.IsBoss(node) then
+		local boss, twist = boss_info(node)
+		if twist then info.foot = twist.name .. ": " .. twist.text end
+		if boss then info.subtitle = boss.name .. (info.subtitle and (" " .. DOT .. " " .. info.subtitle) or "") end
+	end
+	if not song then info.foot, info.footWarn = "The band has no song for this node.", true end
+	return info
+end
+
+-- The boss card: the boss at the end of the stretch shown. {
+--   heading = "BOSS · STAGE 6", name = "DJ Rewind",
+--   line = "Final song · Tempo: song rate 1.1x." }
+MapView.BossCard = function(run, stretch)
+	local map = run.map
+	local st = map.stretches[stretch]
+	if not st then return nil end
+	local node = map.nodes[st.boss]
+	local boss, twist = boss_info(node)
+	local final = Roguelike.Map.IsFinalBoss(map, node)
+	local kind = node.kind == "miniboss" and "MINI BOSS" or "BOSS"
+	local parts = { final and "Final song" or ("Meter " .. tostring(node.meter or "?")) }
+	if twist then parts[#parts + 1] = twist.name .. ": " .. twist.text end
+	return {
+		heading = kind .. " " .. DOT .. " STAGE " .. node.stage,
+		name = boss and boss.name or (kind == "BOSS" and "Boss" or "Mini boss"),
+		line = table.concat(parts, " " .. DOT .. " "),
+	}
+end
+
+-- The curse line, or nil: "Curse: Hidden · 2 songs left".
+MapView.CurseLine = function(run, pn)
+	local player = player_of(run, pn)
+	local parts = {}
+	for _, c in ipairs(player.curses) do
+		local def = Roguelike.Curses.Get(c.id)
+		local left = c.untilBoss and "until the boss"
+			or (c.songsLeft .. " song" .. (c.songsLeft == 1 and "" or "s") .. " left")
+		parts[#parts + 1] = def.name .. " " .. DOT .. " " .. left
+	end
+	if #parts == 0 then return nil end
+	return "Curse: " .. table.concat(parts, ", ")
+end
+
+-- The top bar: { title = "QUICK RUN", subtitle = "Stage 1 of 4 cleared ·
+-- Battery · Level 1", hearts, maxHearts, coins, powerups = list of
+-- { id, short, rarity }, slots }
+MapView.TopBar = function(run, pn)
+	local RunState = Roguelike.RunState
+	local player = player_of(run, pn)
+	local stages = RunState.Modes[run.mode].stages
+	local cleared = 0
+	for _, h in ipairs(player.history) do if h.cleared then cleared = cleared + 1 end end
+	local powerups = {}
+	for i, entry in ipairs(player.powerups) do
+		local p = Roguelike.Powerups.Get(entry.id)
+		powerups[i] = { id = p.id, short = p.short, rarity = p.rarity }
+	end
+	return {
+		title = ((Roguelike.Setup and Roguelike.Setup.ModeNames[run.mode]) or run.mode):upper() .. " RUN",
+		subtitle = ("Stage %d of %d cleared %s %s %s Level %d"):format(cleared, stages, DOT,
+			run.lifebar == "battery" and "Battery" or "Gauge", DOT, player.levelUps + 1),
+		hearts = RunState.Hearts(player),
+		maxHearts = RunState.MaxHearts(player),
+		coins = player.coins,
+		powerups = powerups,
+		slots = RunState.MaxPowerups or 5,
+	}
+end
+
+-- -----------------------------------------------------------------------
+-- the reward panel: { heading, choices = list of { id, name, rarity,
+-- text }, index (a card), skip = true when Skip is selected }
+
+MapView.Reward = function(view, run, pn)
+	local reward = Roguelike.Rewards.Current(player_of(run, pn))
+	if not reward then return nil end
+	local headings = { elite = "ELITE REWARD", miniboss = "MINI BOSS REWARD", boss = "BOSS REWARD",
+		blindfold = "BLINDFOLD REWARD" }
+	local choices = {}
+	for i, id in ipairs(reward.choices) do
+		local p = Roguelike.Powerups.Get(id)
+		choices[i] = { id = id, name = p.name, rarity = p.rarity, text = p.text }
+	end
+	local skip = view.rewardIndex > #choices
+	return { heading = headings[reward.kind] or "REWARD", choices = choices,
+		index = (not skip) and view.rewardIndex or nil, skip = skip }
+end
+
+-- -----------------------------------------------------------------------
+-- input
+
+-- view: what the screen remembers between presses.
+MapView.New = function(run, pn)
+	local view = { index = 1, rewardIndex = 1, lastCard = 1, confirm = nil,
+		message = nil, warn = false, timer = MapView.Seconds }
+	MapView.Refresh(view, run, pn)
+	return view
+end
+
+-- Call after the run changes: keeps the highlight on a choice, the
+-- middle one when the choices are new.
+MapView.Refresh = function(view, run, pn)
+	local choices = MapView.Choices(run, pn)
+	local key = table.concat(choices, ",")
+	if key ~= view.choicesKey then
+		view.choicesKey = key
+		view.index = max(1, floor((#choices + 1) / 2))
+		view.timer = MapView.Seconds
+	end
+	view.index = max(1, min(view.index, #choices))
+	-- a new mode, or the next of several waiting rewards, starts fresh
+	local mode = MapView.Mode(run, pn)
+	local mode_key = mode
+	if mode == "reward" then
+		local player = player_of(run, pn)
+		local reward = Roguelike.Rewards.Current(player)
+		mode_key = mode .. #player.rewards .. ":" .. table.concat(reward.choices, ",")
+	end
+	if mode_key ~= view.modeKey then
+		view.modeKey = mode_key
+		view.rewardIndex, view.lastCard = 1, 1
+		view.timer = MapView.Seconds
+	end
+end
+
+MapView.Highlighted = function(view, run, pn)
+	return MapView.Choices(run, pn)[view.index]
+end
+
+local say = function(view, text, warn)
+	view.message, view.warn = text, warn or false
+end
+
+local choose = function(view, run, pn)
+	local Run, Map = Roguelike.Run, Roguelike.Map
+	local id = MapView.Highlighted(view, run, pn)
+	if not id then return nil end
+	if MapView.PendingReplay(run, pn) then return { go = "play" } end
+
+	local node, reason = Run.Go(run, pn, id)
+	if not node then
+		say(view, "You can't go there (" .. tostring(reason) .. ").", true)
+		return nil
+	end
+	MapView.Refresh(view, run, pn)
+	if Map.IsSong(node) then return { go = "play" } end
+	if node.kind == "shop" then
+		say(view, "The shop isn't built yet. Pick your next path.")
+		return { go = "save" }
+	end
+	return { go = "save" }
+end
+
+local skip_reward = function(view, run, pn)
+	Roguelike.Rewards.Skip(run, pn)
+	say(view, "Skipped: +" .. Roguelike.Payout.SkipReward .. " coins.")
+	MapView.Refresh(view, run, pn)
+	return { go = "save" }
+end
+
+-- The cards are 1..n; n + 1 is Skip, under them.
+local reward_input = function(view, run, pn, button)
+	local Rewards = Roguelike.Rewards
+	local reward = Rewards.Current(player_of(run, pn))
+	local n = #reward.choices
+	local on_skip = view.rewardIndex > n
+	if button == "Left" or button == "Right" then
+		if on_skip then return nil end
+		local d = button == "Left" and -1 or 1
+		view.rewardIndex = max(1, min(n, view.rewardIndex + d))
+		view.lastCard = view.rewardIndex
+		say(view, nil)
+	elseif button == "Down" then
+		if not on_skip then view.lastCard = view.rewardIndex end
+		view.rewardIndex = n + 1
+		say(view, nil)
+	elseif button == "Up" then
+		view.rewardIndex = max(1, min(n, view.lastCard or 1))
+		say(view, nil)
+	elseif button == "Start" then
+		if on_skip then return skip_reward(view, run, pn) end
+		local id = reward.choices[view.rewardIndex]
+		local name = Roguelike.Powerups.Get(id).name
+		local ok, reason = Rewards.Take(run, pn, view.rewardIndex)
+		if not ok then
+			say(view, reason == "full"
+				and "Your 5 power-up slots are full. Skip it for coins, or sell one in a shop first."
+				or ("You already have " .. name .. "."), true)
+			return nil
+		end
+		say(view, "You took " .. name .. ".")
+		MapView.Refresh(view, run, pn)
+		return { go = "save" }
+	end
+	return nil
+end
+
+-- button: "Up", "Down", "Left", "Right", "Start" or "Back"
+MapView.Input = function(view, run, pn, button)
+	local mode = MapView.Mode(run, pn)
+
+	if mode == "over" then
+		if button == "Start" or button == "Back" then return { go = "end" } end
+		return nil
+	end
+
+	if button == "Back" then
+		if view.confirm == "quit" then
+			view.confirm = nil
+			return { go = "quit" }
+		end
+		view.confirm = "quit"
+		say(view, "Press Back again to save and quit.")
+		return nil
+	end
+	if view.confirm == "quit" then view.confirm = nil; say(view, nil) end
+
+	if mode == "reward" then return reward_input(view, run, pn, button) end
+
+	local choices = MapView.Choices(run, pn)
+	if button == "Left" or button == "Right" or button == "Up" or button == "Down" then
+		local d = (button == "Left" or button == "Up") and -1 or 1
+		view.index = max(1, min(#choices, view.index + d))
+		say(view, nil)
+	elseif button == "Start" then
+		return choose(view, run, pn)
+	end
+	return nil
+end
+
+-- -----------------------------------------------------------------------
+-- dev shortcut: credit the highlighted song as cleared without playing it
+-- (the screen offers it only in a dev copy; see the map screen)
+
+-- The result a dev clear gives: 96%, a Full Combo, no hearts lost.
+MapView.DevResult = function(run, pn)
+	return {
+		score = 0.96, counts = { W1 = 400, W2 = 100, W3 = 20 },
+		maxCombo = 520, endCombo = 520,
+		life = player_of(run, pn).life, failed = false,
+	}
+end
+
+-- Moves to the highlighted song and finishes it with MapView.DevResult.
+-- Returns { go = "save" } and says what happened, or nil if no song is
+-- highlighted.
+MapView.DevFinish = function(view, run, pn)
+	if MapView.Mode(run, pn) ~= "map" then return nil end
+	local Run, Map, RunState = Roguelike.Run, Roguelike.Map, Roguelike.RunState
+	local id = MapView.Highlighted(view, run, pn)
+	local node = id and Map.Node(run.map, id)
+	if not (node and Map.IsSong(node)) then
+		say(view, "Dev: highlight a song to clear it.", true)
+		return nil
+	end
+	if not MapView.PendingReplay(run, pn) then
+		local ok, reason = Run.Go(run, pn, id)
+		if not ok then
+			say(view, "Dev: can't go there (" .. tostring(reason) .. ").", true)
+			return nil
+		end
+	end
+	local player = player_of(run, pn)
+	RunState.StartSong(player)
+	local song = Run.Song(run, pn)
+	local report = Run.SongFinished(run, pn, MapView.DevResult(run, pn))
+	MapView.Refresh(view, run, pn)
+	local coins = (report.payout and report.payout.coins or 0) + (report.interest or 0)
+	say(view, "Dev: cleared " .. tostring(song and song.title or "the song") .. " " .. DOT .. " +" .. coins .. " coins.")
+	return { go = "save" }
+end
+
+-- Count the timer down. When it runs out the map takes the highlighted
+-- path and a waiting reward is skipped. Returns an action like Input.
+MapView.Tick = function(view, run, pn, seconds)
+	local mode = MapView.Mode(run, pn)
+	if mode == "over" then return nil end
+	view.timer = view.timer - seconds
+	if view.timer > 0 then return nil end
+	view.timer = MapView.Seconds
+	view.confirm = nil
+	if mode == "reward" then return skip_reward(view, run, pn) end
+	return choose(view, run, pn)
+end
+
+Roguelike.MapView = MapView
+return MapView

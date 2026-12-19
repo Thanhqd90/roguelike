@@ -19,7 +19,10 @@ Roguelike = Roguelike or {}
 local RunState = {}
 
 -- Bump when the saved shape changes, so old saves can be upgraded.
-RunState.Version = 1
+--   1  maps with rest stops
+--   2  no rest stops: the shop follows every song; songs have difficulty
+--      labels (node.tier)
+RunState.Version = 2
 
 RunState.MaxPowerups = 5
 
@@ -53,7 +56,6 @@ RunState.HeartAmounts = {
 	levelUp       = 2,  -- max hearts gained for beating a boss
 	extraLife     = 2,  -- Extra Life: max hearts gained, and healed
 	shopHeal      = 2,
-	rest          = 4,
 	fullComboHeal = 2,
 	vampirePer100 = 2,  -- Vampire: per 100 max combo...
 	vampireMax    = 4,  -- ...up to this
@@ -137,6 +139,8 @@ RunState.New = function(options)
 			streams = streams,
 			-- map node the player is on; nil before the first choice
 			position = nil,
+			-- every node moved to, in order, for drawing the path taken
+			path = {},
 			-- per-song choices made before a song, e.g. { DifficultyDial = "up" }
 			armed = {},
 			-- armed power-ups used this stretch: { [id] = true }; cleared

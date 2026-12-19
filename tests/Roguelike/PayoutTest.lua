@@ -3,8 +3,7 @@ local Payout = sandbox().Payout
 local test, eq = T.test, T.eq
 
 local pay = function(input)
-	input.meter = input.meter or 10
-	input.bandFloor = input.bandFloor or 10
+	input.tier = input.tier or "easy"
 	input.lifebar = input.lifebar or "gauge"
 	input.plate = input.plate or "clear"
 	return Payout.Calculate(input)
@@ -60,7 +59,7 @@ end)
 -- -----------------------------------------------------------------------
 -- the whole calculation
 
-test("the design doc's example: 97% FEC at the floor on Battery pays 46", function()
+test("the design doc's example: 97% FEC on an Easy song on Battery pays 46", function()
 	local r = pay({ score = 0.97, plate = "fec", lifebar = "battery" })
 	eq(r.base, 28)
 	eq(r.plateMultiplier, 1.5)
@@ -78,21 +77,24 @@ test("each plate's multiplier", function()
 end)
 
 test("percentage bonuses add together, not multiply", function()
-	-- 2 meters above the floor on Battery: +20% +10% = +30%, not 1.2 x 1.1
-	local r = pay({ score = 0.97, meter = 12, lifebar = "battery" })
-	eq(r.bonusPercent, 30)
-	eq(r.coins, 36)  -- 28 x 1.3 = 36.4
+	-- Normal on Battery: +15% +10% = +25%, not 1.15 x 1.1
+	local r = pay({ score = 0.97, tier = "normal", lifebar = "battery" })
+	eq(r.bonusPercent, 25)
+	eq(r.coins, 35)  -- 28 x 1.25
 end)
 
-test("a chart below the band floor gets no bonus, not a penalty", function()
-	eq(pay({ score = 0.97, meter = 9 }).bonusPercent, 0)
+test("each difficulty label's bonus", function()
+	local want = { easy = 0, normal = 15, hard = 30, elite = 30, miniboss = 15, boss = 30 }
+	for tier, bonus in pairs(want) do
+		eq(pay({ score = 0.97, tier = tier }).bonusPercent, bonus, tier)
+	end
 end)
 
 test("whole-number math: a payout of exactly 63 isn't rounded down to 62", function()
 	-- 36 x 1.25 x 1.4 is 62.999999999999993 in floating point
-	eq(pay({ score = 0.99, plate = "fc", meter = 14 }).coins, 63)
+	eq(pay({ score = 0.99, plate = "fc", tier = "hard", lifebar = "battery" }).coins, 63)
 	-- 36 x 1.25 x 1.4 x 2 is 125.99999999999999 in floating point
-	eq(pay({ score = 0.99, plate = "fc", meter = 14, multipliers = { 2 } }).coins, 126)
+	eq(pay({ score = 0.99, plate = "fc", tier = "hard", lifebar = "battery", multipliers = { 2 } }).coins, 126)
 end)
 
 test("power-up multipliers multiply, capped at x2", function()
@@ -111,7 +113,7 @@ end)
 
 test("a song pays at most 4x its base", function()
 	-- 36 x 2 x 1.4 x 2 = 201.6, capped at 144
-	local r = pay({ score = 0.995, plate = "quad", meter = 13, lifebar = "battery", multipliers = { 1.5, 1.5 } })
+	local r = pay({ score = 0.995, plate = "quad", tier = "hard", lifebar = "battery", multipliers = { 1.5, 1.5 } })
 	eq(r.cap, 144)
 	eq(r.capped, true)
 	eq(r.coins, 144)
@@ -133,6 +135,7 @@ end)
 test("bad input is refused", function()
 	T.raises(function() pay({ score = 0.97, plate = "gold" }) end)
 	T.raises(function() Payout.Calculate({ score = 0.97, plate = "fc" }) end)
+	T.raises(function() pay({ score = 0.97, tier = "brutal" }) end)
 end)
 
 -- -----------------------------------------------------------------------

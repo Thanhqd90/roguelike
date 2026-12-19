@@ -223,7 +223,19 @@ Save.Read = function(text)
 	if run.version > Roguelike.RunState.Version then
 		return nil, "Save: this run was saved by a newer version of the mod"
 	end
-	-- (no older versions yet)
+	if run.version < 2 then
+		-- rest stops were removed: they become shops, so the run carries on
+		-- and songs gained difficulty labels: older ones pay as Normal
+		for _, node in pairs(type(run.map) == "table" and run.map.nodes or {}) do
+			if node.kind == "rest" then node.kind = "shop" end
+			if not node.tier then
+				if node.kind == "song" then node.tier = "normal"
+				elseif node.kind == "elite" or node.kind == "boss" or node.kind == "miniboss" then node.tier = node.kind end
+			end
+		end
+		for _, player in pairs(run.players) do player.restedAt = nil end
+		run.version = 2
+	end
 	return run
 end
 

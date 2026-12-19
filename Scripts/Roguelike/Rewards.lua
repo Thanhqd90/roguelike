@@ -1,12 +1,12 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: rewards
 --
--- A reward offers 3 power-ups plus a skip, which pays 10 coins. What it
+-- A reward offers 3 power-ups plus a skip, which pays 10 coins. Level
+-- ups (Levels.lua) wait in the same queue, as kind "level". What it
 -- draws from depends on where it came from:
 --   elite      uncommon or better (25% rare per choice)
 --   miniboss   uncommon
 --   boss       rare
---   blindfold  rare (clearing a song with Blindfold armed)
 -- If a rarity runs out (the player holds them all, or they're locked), the
 -- choices fall back to the next rarity down.
 --
@@ -34,7 +34,7 @@ local rarity_for = function(kind, stream)
 		return stream:Chance(Rewards.EliteRareChance) and "rare" or "uncommon"
 	elseif kind == "miniboss" then
 		return "uncommon"
-	elseif kind == "boss" or kind == "blindfold" then
+	elseif kind == "boss" then
 		return "rare"
 	elseif kind == "start" then
 		return "common"
@@ -75,7 +75,7 @@ Rewards.Draw = function(run, pn, kind, key, n)
 end
 
 -- Rewards wait in a queue in player.rewards, so two at once (an elite
--- cleared with Blindfold armed) are offered one after the other.
+-- and a level up) are offered one after the other.
 
 -- Queue a reward. Queuing the same kind and key twice does nothing.
 -- Returns the queued reward: { id, kind, choices = { power-up ids } }.
@@ -103,16 +103,22 @@ Rewards.Take = function(run, pn, i)
 	local reward = assert(Rewards.Current(player), "Rewards.Take: no reward is open")
 	local id = reward.choices[i]
 	assert(id, "Rewards.Take: no choice " .. tostring(i))
+	if reward.kind == "level" then
+		Roguelike.Levels.Apply(run, pn, id)
+		table.remove(player.rewards, 1)
+		return true
+	end
 	local ok, reason = Roguelike.Powerups.Gain(player, id, 0)
 	if not ok then return false, reason end
 	table.remove(player.rewards, 1)
 	return true
 end
 
--- Skip the current reward for 10 coins.
+-- Skip the current reward for 10 coins. A level up can't be skipped.
 Rewards.Skip = function(run, pn)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
-	assert(Rewards.Current(player), "Rewards.Skip: no reward is open")
+	local reward = assert(Rewards.Current(player), "Rewards.Skip: no reward is open")
+	assert(reward.kind ~= "level", "Rewards.Skip: a level up can't be skipped")
 	table.remove(player.rewards, 1)
 	Roguelike.RunState.AddCoins(player, Roguelike.Payout.SkipReward)
 end

@@ -41,14 +41,20 @@ local get = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
 --   options.bosses        boss character ids; default the version 1 three
 --   options.seeded        true for a run from a typed seed or a retry: it
 --                         doesn't count toward achievements
+--   options.rules         "songs" for songs only: no shops, power-ups,
+--                         elites, curses, boss characters or levels; songs
+--                         heal instead (see SongFinished)
 
 Run.New = function(options)
 	local RunState, Powerups = Roguelike.RunState, Roguelike.Powerups
 	local run = RunState.New(options)
 	run.seeded = options.seeded and true or nil
 
+	local songs_only = RunState.SongsOnly(run)
 	run.powerupPool = {}
-	if options.powerupPool then
+	if songs_only then
+		-- none
+	elseif options.powerupPool then
 		for i, id in ipairs(options.powerupPool) do
 			Powerups.Get(id)
 			run.powerupPool[i] = id
@@ -62,8 +68,9 @@ Run.New = function(options)
 		mode = run.mode,
 		band = run.band,
 		songs = options.songs or {},
-		elites = options.elites,
-		bosses = options.bosses or Roguelike.Curses.BossIds,
+		elites = options.elites and not songs_only,
+		bosses = not songs_only and (options.bosses or Roguelike.Curses.BossIds) or nil,
+		noShops = songs_only,
 	})
 
 	-- the loadout: hearts, prices and any starting power-up
@@ -71,7 +78,7 @@ Run.New = function(options)
 	for _, player in pairs(run.players) do Roguelike.Loadouts.Apply(player, run.loadout) end
 
 	-- Quick starts with one common power-up, so a build still forms
-	if run.mode == "quick" then
+	if run.mode == "quick" and not songs_only then
 		for pn, player in pairs(run.players) do
 			local id = Roguelike.Rewards.Draw(run, pn, "start", "run", 1)[1]
 			if id then Powerups.Gain(player, id, 0) end
@@ -117,26 +124,33 @@ end
 -- What the map shows this player for a node (see Map.Visibility).
 Run.Visibility = function(run, pn, id)
 	local player = get(run, pn)
-	return Roguelike.Map.Visibility(run.map, player.position, id,
-		Roguelike.RunState.HasPowerup(player, "Scout"))
+	return Roguelike.Map.Visibility(run.map, player.position, id, false)
 end
 
--- Everything the engine has to change for the next song, from armed
--- power-ups and curses together:
+-- Everything the engine has to change for the next song, from power-ups,
+-- curses and a boss's twist together:
 --   noMines, hidden, sudden, drunk, shuffle: booleans
+--   brittle, softStep, grip: what costs a heart (Brittle and Soft Step
+--                cancel each other: Greats and Decents cost as normal)
+--   shield:      Shield's lives for the song (0 or 1, Battery)
+--   lifeRules:   RunState.LifeRules for the song
 --   rate:        song rate (1 normally)
 --   chartOffset: -1, 0 or +1 charts from the node's chart
 -- and on a boss song, from its twist:
 --   twist:              the twist's id
 --   hiddenFinalSeconds: Hidden for this many seconds at the end (Blackout)
 --   noRefill:           no healing during the song (Drain)
+--   turn:               "Mirror", "Left" or "Right" (Mirror, Turned)
+--   tipsy:              Tipsy for the whole song (Undertow)
 Run.SongMods = function(run, pn)
 	local player = get(run, pn)
 	local mods = Roguelike.Powerups.SongMods(player)
 	local curse = Roguelike.Curses.SongMods(player)
-	mods.hidden = mods.hidden or curse.hidden
+	mods.hidden = curse.hidden
+	mods.sudden = curse.sudden
 	mods.drunk = curse.drunk
 	mods.shuffle = curse.shuffle
+	local brittle = curse.brittle
 
 	local node = Run.Node(run, pn)
 	local twist = node and Roguelike.Map.IsBoss(node) and Roguelike.Curses.TwistFor(node.boss)
@@ -145,7 +159,23 @@ Run.SongMods = function(run, pn)
 		mods.rate = mods.rate * (twist.rate or 1)
 		mods.hiddenFinalSeconds = twist.hiddenFinalSeconds
 		mods.noRefill = twist.noRefill or false
+		mods.tipsy = twist.tipsy
+		brittle = brittle or twist.brittle or false
+		if twist.turn == "LeftRight" then
+			-- a fresh stream every time, so asking again gives the same turn
+			local Random = Roguelike.Random
+			local rng = Random.Wrap(Random.NewState(run.seed, "events/turn/" .. tostring(node.id)))
+			mods.turn = rng:Chance(0.5) and "Left" or "Right"
+		else
+			mods.turn = twist.turn
+		end
 	end
+
+	local soft = mods.softStep
+	mods.brittle = (brittle and not soft) or false
+	mods.softStep = (soft and not brittle) or false
+	mods.shield = (mods.shield and player.lifebar == "battery") and Roguelike.RunState.HeartAmounts.shield or 0
+	mods.lifeRules = Roguelike.RunState.LifeRules(player.lifebar, mods)
 	return mods
 end
 
@@ -163,7 +193,7 @@ end
 
 -- -----------------------------------------------------------------------
 -- Before a song: arming power-ups for the song at node id, chosen on the
--- map but not yet entered. Mine Sweeper and Blindfold just arm; the
+-- map but not yet entered. Mine Sweeper just arms; the
 -- Difficulty Dial also picks the chart it will play.
 
 -- Reroll and the dial work on regular songs and elites, not bosses: a
@@ -301,6 +331,15 @@ Run.SongFinished = function(run, pn, result)
 	RunState.FinishSong(player)
 	local before = player.life
 	player.life = max(0, min(player.maxLife, result.life))
+	-- Shield on Gauge: the first heart lost comes back after the song (on
+	-- Battery the meter had a spare life, so result.life already has it)
+	local shielded = result.shielded
+	if player.lifebar == "gauge" and RunState.HasPowerup(player, "Shield") and not result.failed
+	and player.life > 0 and player.life < before then
+		local per = RunState.Lifebars.gauge.perHeart
+		player.life = min(before, player.life + RunState.HeartAmounts.shield * per)
+		shielded = true
+	end
 
 	local plate = Payout.PlateFromCounts(result.counts or {})
 	local cleared = not result.failed and player.life > 0
@@ -335,6 +374,33 @@ Run.SongFinished = function(run, pn, result)
 		return report
 	end
 
+	-- songs only: a clear heals, a boss grows max life, and that's all
+	if RunState.SongsOnly(run) then
+		report.healed = RunState.Heal(player, RunState.HeartAmounts.songsHeal)
+		if report.healed > 0 then
+			report.fired[#report.fired + 1] = { id = "SongHeal",
+				text = ("Song cleared: +%s"):format(Run.HeartsText(player, report.healed)) }
+		end
+		if Map.IsBoss(node) then
+			player.bossesBeaten = player.bossesBeaten + 1
+			if Map.IsFinalBoss(run.map, node) then
+				player.outcome = "won"
+				report.outcome = "won"
+			elseif RunState.GrowMaxLife(player, RunState.HeartAmounts.songsBoss) then
+				report.grew = true
+				report.fired[#report.fired + 1] = { id = "BossHeart",
+					text = ("Boss beaten: +%s max"):format(Run.HeartsText(player, RunState.HeartAmounts.songsBoss * RunState.Lifebars[player.lifebar].perHeart)) }
+			end
+		end
+		record.healed = report.healed
+		return report
+	end
+
+	if shielded then
+		report.fired[#report.fired + 1] = { id = "Shield",
+			text = "Shield: blocked " .. Run.HeartsText(player, RunState.HeartAmounts.shield * RunState.Lifebars[player.lifebar].perHeart) }
+	end
+
 	-- payout; a chart dialed down pays one tier less
 	local tier = node.tier or (Roguelike.Map.IsBoss(node) and node.kind) or "normal"
 	if player.armed.DifficultyDial == "down" and Payout.TierDown[tier] then
@@ -364,6 +430,12 @@ Run.SongFinished = function(run, pn, result)
 	if twist and twist.noRefill and player.lifebar == "battery" then
 		report.healed = 0
 		report.fired[#report.fired + 1] = { id = "Drain", text = "Drain: no healing after the song" }
+	elseif RunState.HasCurse(player, "HeavyHeart") then
+		report.healed = 0
+		local hearts = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo })
+		if hearts > 0 then
+			report.fired[#report.fired + 1] = { id = "HeavyHeart", text = "Heavy Heart: no healing from power-ups" }
+		end
 	else
 		local hearts, healers = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo })
 		report.healed = RunState.Heal(player, hearts)
@@ -382,15 +454,30 @@ Run.SongFinished = function(run, pn, result)
 		if choice then player.spent[id] = true end
 	end
 
-	-- bosses and elites
+	-- XP; a level up queues its reward before any power-up reward, except
+	-- after the final boss, when the run is over
+	local Levels = Roguelike.Levels
 	local is_boss = Map.IsBoss(node)
+	local xp, parts = Levels.SongXP({ tier = tier, plate = plate, score = result.score })
+	local final = is_boss and Map.IsFinalBoss(run.map, node)
+	local levels = 0
+	if final then
+		player.xp = (player.xp or 0) + xp
+	else
+		levels = Levels.Add(run, pn, xp)
+	end
+	report.xp = { gained = xp, parts = parts, levels = levels, level = Levels.Level(player),
+		into = player.xp, needed = Levels.Needed(Levels.Level(player)) }
+	report.levelUp = levels > 0 or nil
+	record.xp = xp
+	record.levelUp = levels > 0 and levels or nil
+
+	-- bosses and elites
 	if is_boss then
 		-- ...and recharge after each boss
 		player.spent = {}
 		player.bossesBeaten = player.bossesBeaten + 1
-		report.levelUp = RunState.LevelUp(player)
-		record.levelUp = report.levelUp or nil
-		if Map.IsFinalBoss(run.map, node) then
+		if final then
 			player.outcome = "won"
 			report.outcome = "won"
 		else
@@ -400,11 +487,18 @@ Run.SongFinished = function(run, pn, result)
 		player.eliteRareBoost = true
 		Roguelike.Rewards.Offer(run, pn, "elite", node.id)
 	end
-	if player.armed.Blindfold and not report.outcome then
-		Roguelike.Rewards.Offer(run, pn, "blindfold", node.id)
-	end
-
 	report.cursesEnded = Roguelike.Curses.Tick(player, is_boss)
+	-- a Hard song or an elite may curse the player, after the old curses
+	-- tick, so a new one lasts its full length
+	if not report.outcome then
+		local cursed = Roguelike.Curses.Cast(run, pn, player, node)
+		if cursed then
+			local c = Roguelike.Curses.Get(cursed)
+			report.cursed = cursed
+			record.cursed = cursed
+			report.fired[#report.fired + 1] = { id = "Curse", text = "Cursed: " .. c.name .. " \194\183 " .. c.text }
+		end
+	end
 	player.armed = {}
 	player.dialSong = nil
 
@@ -412,6 +506,12 @@ Run.SongFinished = function(run, pn, result)
 	player.coinsEarned = player.coinsEarned + coins
 	record.healed, record.coins = report.healed, coins
 	return report
+end
+
+-- "2 hearts" or, on Gauge, "10%", for life units
+Run.HeartsText = function(player, units)
+	if player.lifebar == "gauge" then return ("%d%%"):format(math.floor(units / 10 + 0.5)) end
+	return units .. (units == 1 and " heart" or " hearts")
 end
 
 -- -----------------------------------------------------------------------
@@ -454,6 +554,7 @@ Run.Summary = function(run, pn)
 		runCode = RunState.RunCode(run),
 		mode = run.mode,
 		lifebar = run.lifebar,
+		rules = run.rules,
 		stagesCleared = cleared,
 		coinsEarned = player.coinsEarned,
 		hearts = RunState.Hearts(player),

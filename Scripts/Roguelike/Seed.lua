@@ -133,7 +133,7 @@ for name, letter in pairs(Seed.LifebarLetters) do lifebar_of_letter[letter] = na
 -- band ({ floor, ceiling }, meters 1 to 99), it ends with 4 digits for it:
 -- 7F3K-92QD-SB2-0913 is meters 9 to 13.
 
-Seed.FormatRunCode = function(code, mode, lifebar, songListVersion, band)
+Seed.FormatRunCode = function(code, mode, lifebar, songListVersion, band, rules)
 	local m, l = Seed.ModeLetters[mode], Seed.LifebarLetters[lifebar]
 	assert(Seed.Parse(code) == code, "Seed.FormatRunCode: not an 8-character seed code")
 	assert(m, "Seed.FormatRunCode: unknown mode '" .. tostring(mode) .. "'")
@@ -141,7 +141,8 @@ Seed.FormatRunCode = function(code, mode, lifebar, songListVersion, band)
 	assert(type(songListVersion) == "number" and songListVersion == floor(songListVersion)
 		and songListVersion >= 0 and songListVersion <= Seed.MaxSongListVersion,
 		"Seed.FormatRunCode: song list version must be a whole number from 0 to 999")
-	local text = Seed.Format(code) .. "-" .. m .. l .. songListVersion
+	-- songs-only runs add an O after the lifebar letter
+	local text = Seed.Format(code) .. "-" .. m .. l .. (rules == "songs" and "O" or "") .. songListVersion
 	if band then
 		local f, c = band.floor, band.ceiling
 		assert(f == floor(f) and c == floor(c) and f >= 1 and f <= c and c <= 99,
@@ -154,7 +155,7 @@ end
 -- Read a typed run code or bare seed. Ignores case, dashes and spaces.
 -- Returns a table, or nil and a reason:
 --   { code = "7F3K92QD", mode = "standard", lifebar = "battery", songListVersion = 1,
---     band = { floor = 9, ceiling = 13 } }
+--     band = { floor = 9, ceiling = 13 }, rules = "songs" or nil }
 -- For a bare seed, mode, lifebar and songListVersion are nil; band is nil
 -- for codes made before it was added. The song list number is 1 to 3
 -- digits and the band always 4, so they can't be confused.
@@ -169,10 +170,11 @@ Seed.ParseRunCode = function(text)
 	local suffix = clean:sub(Seed.Length + 1)
 	if suffix == "" then return { code = code } end
 
-	local m, l, digits = suffix:match("^(%a)(%a)(%d+)$")
+	local m, l, o, digits = suffix:match("^(%a)(%a)(%a?)(%d+)$")
 	if not m then
 		return nil, "after the seed comes a mode letter, a lifebar letter and a number, like SB1"
 	end
+	if o ~= "" and o ~= "O" then return nil, "'" .. o .. "' isn't a rules letter (O for songs only)" end
 	if not mode_of_letter[m] then return nil, "'" .. m .. "' isn't a mode (Q, S, L, E or P)" end
 	if not lifebar_of_letter[l] then return nil, "'" .. l .. "' isn't a lifebar (B or G)" end
 
@@ -196,6 +198,7 @@ Seed.ParseRunCode = function(text)
 		lifebar = lifebar_of_letter[l],
 		songListVersion = version,
 		band = band,
+		rules = o == "O" and "songs" or nil,
 	}
 end
 

@@ -21,11 +21,11 @@ local floor = math.floor
 
 Loadouts.List = {
 	{ id = "Standard",  name = "Standard",  hearts = 0,
-		text = "10 hearts and normal prices." },
-	{ id = "Tank",      name = "Tank",      hearts = 4, priceUp = 20, achievement = "BossHunter",
-		text = "4 more hearts, but shop prices are 20% higher." },
-	{ id = "Precision", name = "Precision", hearts = -2, powerup = "PlateUpgrade", achievement = "PrecisionRun",
-		text = "2 fewer hearts, but you start with Plate Upgrade." },
+		text = "4 hearts and normal prices." },
+	{ id = "Tank",      name = "Tank",      hearts = 2, priceUp = 20, achievement = "BossHunter",
+		text = "2 more hearts, but shop prices are 20% higher." },
+	{ id = "Precision", name = "Precision", hearts = -1, powerup = "PlateUpgrade", achievement = "PrecisionRun",
+		text = "1 fewer heart, but you start with Plate Upgrade." },
 }
 
 Loadouts.ById = {}

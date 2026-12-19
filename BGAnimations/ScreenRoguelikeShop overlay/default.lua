@@ -174,10 +174,20 @@ local place = function(q, x, y, w, h, c)
 	return q
 end
 
-local card_width = function(it) return it.kind == "powerup" and 150 or 126 end
+-- Power-ups are 150 px wide, the rest 126; when there are too many cards
+-- for the screen (curses and a deal), the others narrow to fit, down to
+-- 96 px.
+local small_w = 126
+local card_width = function(it) return it.kind == "powerup" and 150 or small_w end
 
 -- x of each card (mock-up px), with a divider between groups
 local layout_row = function(items)
+	local fixed, n, gaps = 36 + 36, 0, 0
+	for i, it in ipairs(items) do
+		if it.kind == "powerup" then fixed = fixed + 150 else n = n + 1 end
+		if i > 1 then gaps = gaps + (items[i - 1].group ~= it.group and 44 or 20) end
+	end
+	small_w = n > 0 and math.max(96, math.min(126, math.floor((1280 - fixed - gaps) / n))) or 126
 	local xs, dividers, x = {}, {}, 36
 	for i, it in ipairs(items) do
 		if i > 1 then
@@ -219,6 +229,8 @@ local style_card = function(card, it, selected)
 		label, label_color, icon_bg = "SERVICE", C.redText, hex("#4A1E2A")
 	elseif it.kind == "curse" then
 		label, label_color, icon_bg, icon_text, icon_color = "CURSED", C.purple, hex("#2E2A4A"), "CRS", C.purple
+	elseif it.kind == "deal" then
+		label, label_color, icon_bg = "DEAL", C.purple, hex("#2E2A4A")
 	elseif it.kind == "reroll" then
 		label, label_color, icon_bg, icon_text, icon_color = "REROLL", C.gold, C.key, "RR", C.gold
 	end
@@ -229,16 +241,20 @@ local style_card = function(card, it, selected)
 	if icon_bg then place(card:GetChild("IconBox"), cx - 26, 36, 52, 52, icon_bg) end
 	card:GetChild("IconText"):settext(icon_text):diffuse(icon_color):xy(UI.P(cx), UI.P(63))
 	card:GetChild("Heart"):visible(it.kind == "heal"):xy(UI.P(cx), UI.P(62))
+	card:GetChild("Skull"):visible(it.kind == "deal"):xy(UI.P(cx), UI.P(62))
 
 	local name = card:GetChild("Name")
+	name:wrapwidthpixels(UI.P(w - 8) / UI.Zoom("body", 17))
 	name:settext(it.name):xy(UI.P(cx), UI.P(it.kind == "leave" and h / 2 - 12 or 116))
 	name:diffuse(it.kind == "leave" and C.muted or C.text)
 	local extra = card:GetChild("Extra")
 	local extra_text = ""
 	if it.kind == "reroll" then extra_text = "next: " .. it.next
 	elseif it.kind == "leave" then extra_text = "Press Start"
+	elseif it.kind == "deal" then extra_text = it.sold and "Taken" or it.reward
 	elseif it.sold then extra_text = "Bought" end
 	extra:settext(extra_text):xy(UI.P(cx), UI.P(it.kind == "leave" and h / 2 + 16 or 156))
+	extra:diffuse((it.kind == "deal" and not it.sold) and C.gold or C.muted)
 
 	local has_price = it.price ~= nil and not it.sold
 	local price = card:GetChild("Price")
@@ -272,6 +288,7 @@ for k = 1, MAX_CARDS do
 		rquad("IconBox"),
 		UI.Text{ Name = "IconText", raw = true, font = "heading", size = 10, align = 0.5 },
 		UI.Icon{ Name = "Heart", raw = true, name = "heart", size = 3 },
+		UI.Icon{ Name = "Skull", raw = true, name = "skull", size = 3 },
 		UI.Text{ Name = "Name", raw = true, font = "body", size = 17, align = 0.5,
 			InitCommand = function(self) self:wrapwidthpixels(UI.P(118) / UI.Zoom("body", 17)):vertspacing(-2) end },
 		UI.Text{ Name = "Extra", raw = true, font = "body", size = 14, align = 0.5, color = C.muted },

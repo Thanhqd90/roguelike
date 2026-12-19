@@ -29,15 +29,18 @@ RunState.MaxPowerups = 5
 -- Version 1 modes. When Long and Endless arrive they start with 0 coins,
 -- like Standard. Quick also starts with a common power-up, granted at run
 -- setup from the rewards stream.
+--   quick     5 stages: a mini boss at 3, the boss at 5
+--   standard  10 stages: mini bosses at 4 and 7, the boss at 10
 RunState.Modes = {
-	quick    = { stages = 4, bosses = { [4] = "boss" },               startCoins = 30 },
-	standard = { stages = 6, bosses = { [3] = "mini", [6] = "boss" }, startCoins = 0  },
+	quick    = { stages = 5,  bosses = { [3] = "mini", [5] = "boss" },                 startCoins = 30 },
+	standard = { stages = 10, bosses = { [4] = "mini", [7] = "mini", [10] = "boss" }, startCoins = 0  },
 }
 
--- Battery starts at 10 hearts (max 15). Gauge starts at the normal bar
--- (20 hearts of 5%) and can grow to 150% of it.
+-- Battery starts at 4 hearts (max 8), like ITG's 4-life battery; level
+-- ups grow it. Gauge starts at the normal bar (20 hearts of 5%) and can
+-- grow to 150% of it.
 RunState.Lifebars = {
-	battery = { start = 10,   cap = 15,   perHeart = 1  },
+	battery = { start = 4,    cap = 8,    perHeart = 1  },
 	gauge   = { start = 1000, cap = 1500, perHeart = 50 },
 }
 
@@ -46,24 +49,64 @@ RunState.Lifebars = {
 --   gauge:   lifebar change per judgment, as a fraction of the bar; the
 --            judgments not listed keep Simply Love's ITG values
 RunState.SongLifeRules = {
-	battery = { Miss = 1, W4 = 1, HitMine = 1, LetGo = 1 },
+	battery = { Miss = 1, W3 = 0, W4 = 1, HitMine = 1, LetGo = 1 },
 	gauge   = { W4 = -0.02 },
 }
 
+-- A song's life rules after power-ups, curses and the twist change them.
+--   changes: brittle (Greats cost like a Decent), softStep (Decents free),
+--            grip (dropped holds and rolls free); Run.SongMods works these
+--            out, with Brittle and Soft Step cancelling each other
+-- Battery: the full table of lives lost per judgment. Gauge: the values
+-- that differ from SongLifeRules.gauge.
+RunState.LifeRules = function(lifebar, changes)
+	changes = changes or {}
+	if lifebar == "gauge" then
+		local out = {}
+		for k, v in pairs(RunState.SongLifeRules.gauge) do out[k] = v end
+		if changes.brittle then out.W3 = RunState.SongLifeRules.gauge.W4 end
+		if changes.softStep then out.W4 = 0 end
+		if changes.grip then out.LetGo = 0 end
+		return out
+	end
+	local out = {}
+	for k, v in pairs(RunState.SongLifeRules.battery) do out[k] = v end
+	if changes.brittle then out.W3 = 1 end
+	if changes.softStep then out.W4 = 0 end
+	if changes.grip then out.LetGo = 0 end
+	return out
+end
+
 -- Every heart amount the run uses, in one place for balancing.
+-- Tuned for Battery's 4 starting hearts; on Gauge a heart is 5%.
 RunState.HeartAmounts = {
-	interrupt     = 2,  -- continuing after pausing or quitting mid-song
-	levelUp       = 2,  -- max hearts gained for beating a boss
-	extraLife     = 2,  -- Extra Life: max hearts gained, and healed
-	shopHeal      = 2,
+	interrupt     = 1,  -- continuing after pausing or quitting mid-song
+	levelUp       = 1,  -- a level up's +1 max heart (Levels.lua)
+	levelHeal     = 2,  -- a level up's Heal
+	extraLife     = 1,  -- Extra Life: max hearts gained, and healed
+	shopHeal      = 1,
 	fullComboHeal = 2,
-	secondWind    = 4,  -- Second Wind: healed, or...
-	vampirePer100 = 2,  -- Vampire: per 100 max combo...
-	vampireMax    = 4,  -- ...up to this
-	phoenix       = 4,  -- Phoenix replays the song at this many hearts
-	tightBelt     = 2,  -- Tight Belt: max hearts taken
-	clutch        = 2,  -- Clutch Bonus pays at this many hearts or fewer
+	mender        = 1,  -- Mender: healed after every cleared song
+	shield        = 1,  -- Shield: lives blocked per song
+	secondWind    = 2,  -- Second Wind: healed, or...
+	secondWindLow = 1,  -- ...offered at this many hearts or fewer
+	vampirePer100 = 1,  -- Vampire: per 100 max combo...
+	vampireMax    = 2,  -- ...up to this
+	phoenix       = 2,  -- Phoenix replays the song at this many hearts
+	tightBelt     = 1,  -- Tight Belt: max hearts taken
+	clutch        = 1,  -- the Clutch achievement: a boss beaten at this many hearts or fewer
+	songsHeal     = 2,  -- songs only: healed after each cleared song
+	songsBoss     = 1,  -- songs only: max hearts gained (and filled) per boss beaten
 }
+
+-- Rules: "full" (shops, power-ups, curses, boss effects, levels) or
+-- "songs" (songs only: the branching map and the boss bands, nothing else)
+RunState.Rules = { full = true, songs = true }
+
+-- True for a songs-only run.
+RunState.SongsOnly = function(run)
+	return run.rules == "songs"
+end
 
 RunState.StepTypes = { singles = true }
 
@@ -103,6 +146,7 @@ RunState.New = function(options)
 	assert(mode, "RunState.New: unknown mode '" .. tostring(options.mode) .. "'")
 	assert(bar, "RunState.New: unknown lifebar '" .. tostring(options.lifebar) .. "'")
 	assert(RunState.StepTypes[stepType], "RunState.New: unknown step type '" .. tostring(stepType) .. "'")
+	assert(options.rules == nil or RunState.Rules[options.rules], "RunState.New: unknown rules '" .. tostring(options.rules) .. "'")
 	local bf, bc = options.bandFloor or 9, options.bandCeiling or 11
 	assert(bf == floor(bf) and bc == floor(bc) and bf >= 1 and bf <= bc,
 		"RunState.New: the band must be whole meters with floor <= ceiling")
@@ -123,7 +167,9 @@ RunState.New = function(options)
 		folders = slv == 0 and options.folders or nil,
 		maxLength = slv == 0 and options.maxLength or nil,
 		scales = slv == 0 and options.scales and next(options.scales) and options.scales or nil,
-		loadout = options.loadout or "Standard",
+		loadout = options.rules == "songs" and "Standard" or options.loadout or "Standard",
+		-- nil for the full rules, "songs" for songs only
+		rules = options.rules == "songs" and "songs" or nil,
 		-- the band at the start; it rises by 1 after each boss, see Band()
 		band = { floor = bf, ceiling = bc },
 		players = {},
@@ -139,12 +185,14 @@ RunState.New = function(options)
 			lifebar = options.lifebar,
 			life = bar.start,
 			maxLife = bar.start,
-			coins = mode.startCoins,
+			coins = options.rules == "songs" and 0 or mode.startCoins,
 			-- list of { id = "Interest", paid = 20 }, in the order bought
 			powerups = {},
 			stage = 0,
 			bossesBeaten = 0,
 			levelUps = 0,
+			-- XP toward the next level (Levels.lua); levelUps counts levels gained
+			xp = 0,
 			-- true from the moment a song starts until its result is in;
 			-- if a saved run is continued with this set, the song was
 			-- interrupted and costs a heart
@@ -179,7 +227,6 @@ RunState.New = function(options)
 			-- seconds of Break Time bought, up to 180
 			breakSeconds = 0,
 			-- life units Glass Cannon took away, given back if it's sold
-			glassCannonUnits = 0,
 			-- life units the Tight Belt curse took away, given back when it ends
 			tightBeltUnits = 0,
 		}
@@ -197,7 +244,7 @@ end
 -- The code players share, e.g. "7F3K-92QD-SB1" (see Seed.lua).
 RunState.RunCode = function(run)
 	local Seed = Roguelike.Seed
-	return Seed.FormatRunCode(Seed.Encode(run.seed), run.mode, run.lifebar, run.songListVersion, run.band)
+	return Seed.FormatRunCode(Seed.Encode(run.seed), run.mode, run.lifebar, run.songListVersion, run.band, run.rules)
 end
 
 -- -----------------------------------------------------------------------
@@ -236,11 +283,11 @@ RunState.Damage = function(player, hearts)
 	return before - player.life
 end
 
--- Low enough for Second Wind: 2 hearts or fewer on Battery, under 20% of
+-- Low enough for Second Wind: 1 heart or fewer on Battery, under 20% of
 -- the starting bar on Gauge.
 RunState.SecondWindLow = function(player)
 	if player.lifebar == "gauge" then return player.life < RunState.Lifebars.gauge.start * 0.2 end
-	return player.life <= 2 * bar_of(player).perHeart
+	return player.life <= RunState.HeartAmounts.secondWindLow * bar_of(player).perHeart
 end
 
 RunState.IsDead = function(player)
@@ -248,8 +295,8 @@ RunState.IsDead = function(player)
 end
 
 -- Grow max life by some hearts (a level up's worth if not given) and fill
--- the new space; damage already taken stays. Used for boss level ups and
--- Extra Life, which share one cap. Returns false if the bar is already at
+-- the new space; damage already taken stays. Used for the level-up reward
+-- +1 Max Heart (Levels.lua) and Extra Life, which share one cap. Returns false if the bar is already at
 -- its cap.
 RunState.GrowMaxLife = function(player, hearts)
 	local bar = bar_of(player)
@@ -259,12 +306,6 @@ RunState.GrowMaxLife = function(player, hearts)
 	player.maxLife = player.maxLife + grown
 	player.life = player.life + grown
 	return true
-end
-
--- Beating any boss levels the player up.
-RunState.LevelUp = function(player)
-	player.levelUps = player.levelUps + 1
-	return RunState.GrowMaxLife(player)
 end
 
 -- -----------------------------------------------------------------------
@@ -377,8 +418,12 @@ end
 -- -----------------------------------------------------------------------
 -- Band and pressure, both of which step up after each boss.
 
--- The player's current band: the starting band plus 1 per boss beaten.
+-- The player's current band: the starting band plus 1 per boss beaten,
+-- but not past the songs' top meter (the map knows each stretch's band).
 RunState.Band = function(run, player)
+	local stretches = run.map and run.map.stretches
+	local st = stretches and stretches[math.min(player.bossesBeaten + 1, #stretches)]
+	if st and st.band then return st.band[1], st.band[2] end
 	return run.band.floor + player.bossesBeaten, run.band.ceiling + player.bossesBeaten
 end
 
@@ -417,7 +462,8 @@ end
 -- and the same share of the starting bar. Decents take 2%
 -- (SongLifeRules.gauge). Pressure multiplies every loss by its drain and
 -- every gain by its refill percentage. options.noRefill (Tornado's Drain
--- twist) stops every gain.
+-- twist) stops every gain; options.rules replaces SongLifeRules.gauge
+-- (RunState.LifeRules: Brittle, Soft Step, Grip).
 -- Returns { start = the bar's starting level (0 to 1), values = { W1 = ...,
 -- ... }, pressure = RunState.GaugePressure(player) }.
 RunState.GaugeSong = function(player, base, options)
@@ -426,8 +472,9 @@ RunState.GaugeSong = function(player, base, options)
 	local pressure = RunState.GaugePressure(player)
 	local scale = bar.start / player.maxLife
 	local values = {}
+	local rules = options.rules or RunState.SongLifeRules.gauge
 	for k, v in pairs(base) do
-		v = RunState.SongLifeRules.gauge[k] or v
+		if rules[k] ~= nil then v = rules[k] end
 		if v < 0 then
 			v = v * pressure.drain * scale
 		elseif v > 0 then

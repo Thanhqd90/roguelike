@@ -6,8 +6,11 @@
 -- within one shop. Each shop draws from its own stream, keyed by its map
 -- node, so rerolling here never changes any other shop.
 --
+-- About 1 shop in 3 also offers a deal: take a curse, get hearts or
+-- coins. A curse taken in a deal can't be removed in the same shop.
+--
 -- The open shop is saved in player.shop, so a shop left by save-and-quit
--- reopens with the same stock and reroll price.
+-- reopens with the same stock, deal and reroll price.
 --
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
@@ -38,6 +41,26 @@ Shop.Odds = { common = 70, uncommon = 25, rare = 5 }
 Shop.RarePity = 3
 Shop.EliteRare = 20
 
+-- Deals: the chance a shop has one, and what each curse pays. A deal
+-- pays hearts or coins at even odds (coins only for Tight Belt, and
+-- coins when the hearts wouldn't fit); coins rise after each boss like
+-- prices. Paying more than Remove curse costs is safe because a curse
+-- taken here can't be removed in this shop.
+Shop.DealChance = 1 / 3
+Shop.Deals = {
+	Hidden     = { hearts = 2, coins = 45 },
+	Sudden     = { hearts = 2, coins = 45 },
+	Drunk      = { hearts = 1, coins = 35 },
+	Brittle    = { hearts = 2, coins = 55 },
+	Shuffle    = { hearts = 1, coins = 35 },
+	Tax        = { hearts = 1, coins = 30 },
+	HeavyHeart = { coins = 45 },
+	TightBelt  = { coins = 55 },
+}
+
+-- Bargain: percent off every shop price.
+Shop.BargainPercent = 20
+
 Shop.BreakSeconds = 60
 Shop.MaxBreakSeconds = 180
 
@@ -47,8 +70,18 @@ local floor = math.floor
 -- Prices
 
 -- The base price, raised after each boss and by the loadout (Tank: +20%).
+-- A price after the rise per boss and the percent changes: a loadout's
+-- priceUp, the Tax curse and Bargain.
+Shop.PricePercent = function(player)
+	local RunState = Roguelike.RunState
+	local pct = 100 + (player.priceUp or 0)
+	if RunState.HasCurse(player, "Tax") then pct = pct + Roguelike.Curses.TaxPercent end
+	if RunState.HasPowerup(player, "Bargain") then pct = pct - Shop.BargainPercent end
+	return pct
+end
+
 Shop.Price = function(player, base)
-	return floor(base * Shop.PriceRise ^ player.bossesBeaten * (100 + (player.priceUp or 0)) / 100 + 0.5)
+	return floor(base * Shop.PriceRise ^ player.bossesBeaten * Shop.PricePercent(player) / 100 + 0.5)
 end
 
 Shop.PowerupPrice = function(player, id)
@@ -112,6 +145,31 @@ local fill = function(run, pn, player, shop)
 	end
 end
 
+-- The deal for a new shop, or nil. Drawn from the events stream, keyed by
+-- the shop's node, so it never changes the shop's power-ups.
+local make_deal = function(run, pn, player, node)
+	local RunState, Curses = Roguelike.RunState, Roguelike.Curses
+	local stream = RunState.Stream(run, pn, "events", "deal/" .. tostring(node))
+	if not stream:Chance(Shop.DealChance) then return nil end
+	-- one curse at a time
+	if Curses.Any(player) then return nil end
+	local options = {}
+	for _, c in ipairs(Curses.List) do
+		if Shop.Deals[c.id] and not RunState.HasCurse(player, c.id) then options[#options + 1] = c.id end
+	end
+	if #options == 0 then return nil end
+	local id = stream:Pick(options)
+	local pay = Shop.Deals[id]
+	local reward = (pay.hearts and (not pay.coins or stream:Chance(0.5))) and "hearts" or "coins"
+	if reward == "hearts" and pay.coins then
+		local per = RunState.Lifebars[player.lifebar].perHeart
+		if player.life + pay.hearts * per > player.maxLife then reward = "coins" end
+	end
+	local amount = reward == "hearts" and pay.hearts
+		or floor(pay.coins * Shop.PriceRise ^ player.bossesBeaten + 0.5)
+	return { curse = id, reward = reward, amount = amount, taken = false }
+end
+
 -- Open the shop at a map node. Reopening the same node keeps its state.
 Shop.Open = function(run, pn, node)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
@@ -127,6 +185,7 @@ Shop.Open = function(run, pn, node)
 	player.shop = shop
 	player.eliteRareBoost = false
 	fill(run, pn, player, shop)
+	shop.deal = make_deal(run, pn, player, node)
 	return shop
 end
 
@@ -142,7 +201,7 @@ end
 
 -- -----------------------------------------------------------------------
 -- Second Wind: the shop just before a boss, to a player who's low (see
--- RunState.SecondWindLow), first offers a free choice: heal 4 hearts, or
+-- RunState.SecondWindLow), first offers a free choice: heal 2 hearts, or
 -- take 50 coins. Desperate players get a lifeline; confident ones get paid
 -- for refusing it. Once per shop, kept in player.secondWind[shop node].
 
@@ -231,11 +290,38 @@ end
 
 Shop.BuyRemoveCurse = function(run, pn, curse)
 	local RunState = Roguelike.RunState
-	local player = shop_of(run, pn)
+	local player, shop = shop_of(run, pn)
 	if not RunState.HasCurse(player, curse) then return false, "no curse" end
+	if Shop.JustTaken(shop, curse) then return false, "just taken" end
 	if not RunState.SpendCoins(player, Shop.Price(player, Shop.BasePrices.removeCurse)) then return false, "coins" end
 	Roguelike.Curses.Remove(player, curse)
 	return bought(player)
+end
+
+-- -----------------------------------------------------------------------
+-- Deals. Taking one isn't a purchase (Window Shopper): nothing is paid.
+
+-- True if the curse was taken in this shop's deal.
+Shop.JustTaken = function(shop, curse)
+	return shop ~= nil and shop.deal ~= nil and shop.deal.taken and shop.deal.curse == curse
+end
+
+-- Take the curse and the reward. Returns true, or false and "no deal" or
+-- "taken".
+Shop.TakeDeal = function(run, pn)
+	local RunState = Roguelike.RunState
+	local player, shop = shop_of(run, pn)
+	local deal = shop.deal
+	if not deal then return false, "no deal" end
+	if deal.taken then return false, "taken" end
+	Roguelike.Curses.Add(player, deal.curse)
+	if deal.reward == "hearts" then
+		RunState.Heal(player, deal.amount)
+	else
+		player.coins = player.coins + deal.amount
+	end
+	deal.taken = true
+	return true
 end
 
 -- Replace both power-up slots. Never shows anything offered before in

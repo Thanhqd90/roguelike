@@ -6,8 +6,10 @@
 --
 --   1. BossFight.Plan picks the attacks before the song, from the run's
 --      seed and the boss node, so the same seed always throws the same
---      attacks at the same beats. A mini boss throws 2 or 3, a boss 4 to
---      6, each 2 to 4 measures long, spread across the song.
+--      attacks at the same beats. Attacks come throughout the song: about
+--      one every 24 seconds from a mini boss and every 16 from a boss.
+--      Each lasts 6 to 8 seconds whatever the BPM, and starts on a
+--      measure line.
 --   2. Every frame, BossFight.Update says what changes at the current
 --      beat: a warning one measure before an attack, the attack starting
 --      and ending, or the counter meter blocking it.
@@ -17,8 +19,9 @@
 --   4. BossFight.Judge fills the counter meter from Fantastics. A full
 --      meter blocks the next attack automatically and empties.
 --
--- Beats, not seconds, so BPM changes and song rate don't move attacks off
--- their measures.
+-- Attacks are planned in beats, so BPM changes and song rate don't move
+-- them off their measures; their lengths are chosen in seconds and turned
+-- into beats with the song's timing.
 --
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
@@ -40,6 +43,15 @@ BossFight.Attacks = {
 	Hallway  = { name = "Hallway view",    chip = "HALLWAY" },
 	Distant  = { name = "Distant view",    chip = "DISTANT" },
 	Incoming = { name = "Incoming view",   chip = "INCOMING" },
+	Mini     = { name = "Shrink",          chip = "MINI" },
+	Blink    = { name = "Blink",           chip = "BLINK" },
+	Flip     = { name = "Column flip",     chip = "FLIP" },
+	Invert   = { name = "Column swap",     chip = "INVERT" },
+	Wave     = { name = "Wave",            chip = "WAVE" },
+	Bumpy    = { name = "Bumpy ride",      chip = "BUMPY" },
+	Beat     = { name = "Beat pulse",      chip = "BEAT" },
+	Dizzy    = { name = "Dizzy spin",      chip = "DIZZY" },
+	Confusion = { name = "Receptor spin",  chip = "CONFUSION" },
 }
 
 -- a boss's "Perspective" attack is one of these, chosen in the plan
@@ -53,37 +65,73 @@ BossFight.Meter = { W1 = 2, W2 = 0, W3 = -10, W4 = -10, W5 = -10, Miss = -10 }
 
 -- attacks start this many measures in, and end this many before the end
 local LEAD_MEASURES, TAIL_MEASURES = 4, 2
--- a slot holds one attack: a measure of warning, then 2 to 4 measures
-local MIN_SLOT = 5
+
+-- How long an attack lasts, in seconds (a whole number from the range).
+BossFight.AttackSeconds = { 6, 8 }
+-- About one attack per this many seconds of song.
+BossFight.Spacing = { miniboss = 24, boss = 16 }
+-- At least this many, when the song has room for them.
+BossFight.MinAttacks = { miniboss = 3, boss = 4 }
+
+-- Without the song's timing (the tests): a steady 120 BPM.
+local STEADY = {
+	toSeconds = function(beat) return beat / 2 end,
+	toBeat = function(seconds) return seconds * 2 end,
+}
 
 -- The attacks for a boss song.
 --   seed: the run's seed; node: the boss node { id, kind, boss };
 --   lastBeat: the song's last beat
+--   timing: { toSeconds(beat), toBeat(seconds) } from the song's timing
+--           data; default a steady 120 BPM
 -- Returns { attacks = { { kind, start, stop } ... } (beats, in order),
 --           limit = the beat no attack may run past }
-BossFight.Plan = function(seed, node, lastBeat)
+BossFight.Plan = function(seed, node, lastBeat, timing)
 	local Random = Roguelike.Random
 	local boss = Roguelike.Curses.BossById[node.boss]
 	assert(boss, "BossFight.Plan: unknown boss '" .. tostring(node.boss) .. "'")
 	local rng = Random.Wrap(Random.NewState(seed, "events/attacks/" .. tostring(node.id)))
+	timing = timing or STEADY
+	local kind_of = node.kind == "miniboss" and "miniboss" or "boss"
 
 	local plan = { attacks = {}, limit = max(0, lastBeat - 4) }
-	local count = node.kind == "miniboss" and rng:Int(2, 3) or rng:Int(4, 6)
-	local first = LEAD_MEASURES
-	local last = floor(lastBeat / 4) - TAIL_MEASURES
-	local measures = last - first
-	count = min(count, floor(measures / MIN_SLOT))
+	local first = LEAD_MEASURES * 4
+	local last = (floor(lastBeat / 4) - TAIL_MEASURES) * 4
+	if last <= first then return plan end
+	local t0, t1 = timing.toSeconds(first), timing.toSeconds(last)
+	local duration = t1 - t0
+
+	-- a slot holds a measure of warning, the longest attack and a breath
+	local longest = BossFight.AttackSeconds[2]
+	local count = max(BossFight.MinAttacks[kind_of], floor(duration / BossFight.Spacing[kind_of]))
+	local need = function(n)
+		local d = duration / n
+		local warn = timing.toSeconds(first + 4) - t0
+		return d >= longest + warn + 1
+	end
+	while count > 0 and not need(count) do count = count - 1 end
 	if count <= 0 then return plan end
 
-	local slot = measures / count
+	local slot = duration / count
+	local prev_stop = first - 4
 	for i = 1, count do
-		local a = first + floor((i - 1) * slot)
-		local b = first + floor(i * slot)
-		local length = min(rng:Int(2, 4), b - a - 1)
-		local start = rng:Int(a + 1, b - length)
+		local slot_start = timing.toBeat(t0 + (i - 1) * slot)
+		local slot_end = floor(timing.toBeat(t0 + i * slot))
+		local seconds = rng:Int(BossFight.AttackSeconds[1], BossFight.AttackSeconds[2])
+		-- the first measure line with a measure of warning after the slot
+		-- opens and after the last attack
+		local a = math.ceil((max(slot_start, prev_stop) + 4) / 4)
+		local b = floor(timing.toBeat(t0 + i * slot - seconds) / 4)
+		if b < a then b = a end
+		local start = rng:Int(a, b) * 4
+		local stop = floor(timing.toBeat(timing.toSeconds(start) + seconds) + 0.5)
+		stop = min(stop, slot_end, last)
 		local kind = rng:Pick(boss.attacks)
 		if kind == "Perspective" then kind = rng:Pick(BossFight.Perspectives) end
-		plan.attacks[i] = { kind = kind, start = start * 4, stop = (start + length) * 4 }
+		if stop > start then
+			plan.attacks[#plan.attacks + 1] = { kind = kind, start = start, stop = stop }
+			prev_stop = stop
+		end
 	end
 	return plan
 end
@@ -188,6 +236,7 @@ BossFight.OtherEffects = function(mods, blackoutOn)
 	if mods.hidden then n = n + 1 end
 	if mods.sudden then n = n + 1 end
 	if mods.drunk then n = n + 1 end
+	if mods.tipsy then n = n + 1 end
 	if blackoutOn and not mods.hidden then n = n + 1 end
 	return n
 end

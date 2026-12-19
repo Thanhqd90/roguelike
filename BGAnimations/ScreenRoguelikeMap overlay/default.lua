@@ -58,8 +58,10 @@ local RARITY = {
 	common = { fill = C.key, border = C.muted },
 	uncommon = { fill = hex("#1E3A52"), border = C.cyanDeep },
 	rare = { fill = hex("#4A3A1E"), border = C.gold },
+	level = { fill = hex("#1E4A2E"), border = C.green },
 }
-local RARITY_TEXT = { common = C.muted, uncommon = C.cyan, rare = C.gold }
+local RARITY_TEXT = { common = C.muted, uncommon = C.cyan, rare = C.gold, level = C.green }
+local RARITY_LABEL = { level = "LEVEL UP" }
 
 local PANEL_COLORS = { cyan = C.cyan, red = C.redText, gold = C.gold, green = C.green, purple = C.purple }
 
@@ -333,11 +335,14 @@ local top = Def.ActorFrame{
 		local gauge = self:GetChild("Gauge")
 		gauge:visible(bar.gauge ~= nil)
 		if bar.gauge then coin_x = 384 + UI.SetGauge(gauge, bar.gauge) + 20 end
-		self:GetChild("Coin"):x(UI.X(coin_x + 12))
-		self:GetChild("Coins"):x(UI.X(coin_x + 34)):settext(tostring(bar.coins))
-		self:GetChild("SlotsLabel"):settext(("POWER-UPS %d/%d"):format(#bar.powerups, bar.slots))
+		-- songs only: no coins or power-ups to show
+		local full = not bar.songsOnly
+		self:GetChild("Coin"):visible(full):x(UI.X(coin_x + 12))
+		self:GetChild("Coins"):visible(full):x(UI.X(coin_x + 34)):settext(tostring(bar.coins))
+		self:GetChild("SlotsLabel"):visible(full):settext(("POWER-UPS %d/%d"):format(#bar.powerups, bar.slots))
 		for i = 1, 5 do
 			local slot = self:GetChild("Slot" .. i)
+			slot:visible(full)
 			local p = bar.powerups[i]
 			local style = p and RARITY[p.rarity] or { fill = C.bar, border = C.divider }
 			slot:GetChild("Border"):diffuse(style.border)
@@ -447,6 +452,7 @@ local reward = Def.ActorFrame{
 		self:visible(panel and true or false)
 		if not panel then return end
 		self:GetChild("Heading"):settext(panel.heading)
+		self:GetChild("Sub"):settext(panel.sub or "")
 		for i = 1, 3 do
 			local card = self:GetChild("Card" .. i)
 			local c = panel.choices[i]
@@ -455,19 +461,19 @@ local reward = Def.ActorFrame{
 				local selected = panel.index == i
 				UI.ColorPanel(card:GetChild("Panel"), selected and C.goldFill or C.panel,
 					selected and C.gold or RARITY[c.rarity].border)
-				card:GetChild("Rarity"):settext(c.rarity:upper()):diffuse(RARITY_TEXT[c.rarity])
+				card:GetChild("Rarity"):settext(RARITY_LABEL[c.rarity] or c.rarity:upper()):diffuse(RARITY_TEXT[c.rarity])
 				card:GetChild("Name"):settext(c.name)
 				card:GetChild("Text"):settext(c.text)
 			end
 		end
 		local skip = self:GetChild("Skip")
+		skip:visible(not panel.noSkip)
 		UI.ColorPanel(skip:GetChild("Panel"), panel.skip and C.goldFill or C.panel, panel.skip and C.gold or C.border)
 		skip:GetChild("Label"):diffuse(panel.skip and C.goldText or C.soft)
 	end,
 	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
 	UI.Text{ Name = "Heading", font = "heading", size = 16, x = 450, y = 150, align = 0.5, color = C.gold },
-	UI.Text{ font = "body", size = 17, x = 450, y = 182, align = 0.5, color = C.soft,
-		text = "Pick one power-up, or skip it for " .. Roguelike.Payout.SkipReward .. " coins." },
+	UI.Text{ Name = "Sub", font = "body", size = 17, x = 450, y = 182, align = 0.5, color = C.soft },
 	Def.ActorFrame{
 		Name = "Skip",
 		UI.Panel{ Name = "Panel", x = 330, y = 500, w = 240, h = 44, fill = C.panel, border = C.border },
@@ -556,9 +562,17 @@ t[#t + 1] = Def.ActorFrame{
 -- -----------------------------------------------------------------------
 -- prompt bars and the timer
 
-local prompt = function(mode, items)
+-- level: true for the level-up picker only, false for every other reward
+local prompt = function(mode, items, level)
 	return Def.ActorFrame{
-		RoguelikeMapRefreshMessageCommand = function(self) self:visible(shown.mode == mode) end,
+		RoguelikeMapRefreshMessageCommand = function(self)
+			local show = shown.mode == mode
+			if show and level ~= nil then
+				local r = Roguelike.Rewards.Current(run.players[pn])
+				show = ((r and r.kind == "level") or false) == level
+			end
+			self:visible(show)
+		end,
 		UI.PromptBar(items),
 	}
 end
@@ -572,7 +586,12 @@ t[#t + 1] = prompt("reward", {
 	{ keys = { "down" }, label = "Skip" },
 	{ keys = { "START" }, label = "Take" },
 	{ keys = { "BACK" }, label = "Save & quit" },
-})
+}, false)
+t[#t + 1] = prompt("reward", {
+	{ keys = { "left", "right" }, label = "Choose" },
+	{ keys = { "START" }, label = "Take" },
+	{ keys = { "BACK" }, label = "Save & quit" },
+}, true)
 t[#t + 1] = prompt("prep", {
 	{ keys = { "up", "down" }, label = "Move" },
 	{ keys = { "START" }, label = "Arm / Play" },

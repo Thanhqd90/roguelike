@@ -43,11 +43,11 @@ local step = function(view, run, player)
 end
 
 test("a new run shows the first stretch, all of it ahead, with the start column to choose", function()
-	local run = new_run("quick")
+	local run = new_run("standard")
 	local layout = MapView.Layout(run, "P1")
 	local st = run.map.stretches[1]
 	eq(layout.stretch, 1)
-	-- Quick's one stretch fills all 7 slots
+	-- Standard's first stretch (3 songs, then the mini boss) fills all 7 slots
 	eq(st.bossColumn - st.firstColumn + 1, 7)
 	local nodes = by_id(layout)
 	for _, id in ipairs(run.map.start) do
@@ -57,8 +57,9 @@ test("a new run shows the first stretch, all of it ahead, with the start column 
 	local boss = nodes[st.boss]
 	eq(boss.x, MapView.SlotX(7))
 	eq(boss.y, MapView.RowY[3])
-	eq(boss.size, 80)
-	eq(boss.label, "Boss")
+	-- a mini boss: smaller than the final boss's 80
+	eq(boss.size, 56)
+	ok(boss.label:find("Mini boss", 1, true), boss.label)
 end)
 
 test("song nodes show their meter, other kinds their mark", function()
@@ -321,10 +322,11 @@ end)
 test("the boss card names the boss and its twist", function()
 	local run = new_run("standard")
 	local card = MapView.BossCard(run, 1)
-	eq(card.heading, "MINI BOSS \194\183 STAGE 3")
+	eq(card.heading, "MINI BOSS \194\183 STAGE 4")
 	ok(card.line:find(":"), card.line)
-	local final = MapView.BossCard(run, 2)
-	eq(final.heading, "BOSS \194\183 STAGE 6")
+	eq(MapView.BossCard(run, 2).heading, "MINI BOSS \194\183 STAGE 7")
+	local final = MapView.BossCard(run, 3)
+	eq(final.heading, "BOSS \194\183 STAGE 10")
 	ok(final.line:find("^Final song"), final.line)
 end)
 
@@ -340,7 +342,7 @@ test("the top bar shows the mode, progress, hearts, coins and build", function()
 	local run, player = new_run("quick")
 	local bar = MapView.TopBar(run, "P1")
 	eq(bar.title, "QUICK RUN")
-	eq(bar.subtitle, "Stage 0 of 4 cleared \194\183 Battery \194\183 Level 1")
+	eq(bar.subtitle, "Stage 0 of 5 cleared \194\183 Battery \194\183 Level 1 (0/40 XP)")
 	eq(bar.hearts, RunState.Hearts(player))
 	eq(bar.coins, player.coins)
 	eq(#bar.powerups, #player.powerups)
@@ -438,9 +440,9 @@ test("without armable power-ups Start plays straight away", function()
 end)
 
 test("Back puts everything away and closes the panel", function()
-	local run, player, view = prep_run({ "MineSweeper", "Blindfold" })
+	local run, player, view = prep_run({ "MineSweeper", "DifficultyDial" })
 	press(view, run, "Start", "Up", "Start", "Up", "Start")
-	ok(player.armed.MineSweeper and player.armed.Blindfold)
+	ok(player.armed.MineSweeper or player.armed.DifficultyDial)
 	eq(press(view, run, "Back"), nil)
 	eq(view.prep, nil)
 	eq(next(player.armed), nil)
@@ -494,9 +496,11 @@ test("the dial falls back to another song at the target meter", function()
 end)
 
 test("Reroll swaps the chosen song before entering it", function()
-	local run, player, view = prep_run({ "Reroll" })
+	local run, player, view, pool = prep_run({ "Reroll" })
 	local id = MapView.Highlighted(view, run, "P1")
 	local before = Run.Song(run, "P1", id)
+	-- spare charts at its meter, in case the map used every test chart there
+	for i = 1, 3 do pool[#pool + 1] = { id = "Spare/" .. i, title = "Spare " .. i, meter = before.meter } end
 	press(view, run, "Start", "Up", "Start")
 	eq(Run.Song(run, "P1", id).id, before.id, "first Start only asks")
 	local action = press(view, run, "Start")

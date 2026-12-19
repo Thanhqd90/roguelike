@@ -57,8 +57,8 @@ Payout.BatteryBonusPercent = 10
 Payout.PowerupMultiplierCap = 200  -- x2, in hundredths
 Payout.BaseCap = 4                 -- a song pays at most 4x its base
 
-Payout.InterestPer = 10   -- +1 coin per 10 saved...
-Payout.InterestMax = 5    -- ...up to 5
+Payout.InterestPer = 5    -- +1 coin per 5 saved...
+Payout.InterestMax = 10   -- ...up to 10
 Payout.SkipReward = 10    -- passing on a reward choice
 
 local floor, max = math.floor, math.max

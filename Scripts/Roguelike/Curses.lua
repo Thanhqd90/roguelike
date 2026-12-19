@@ -3,12 +3,18 @@
 --
 -- Curses are forced modifiers. Each lasts a number of songs or until the
 -- next boss, and can be removed at a shop. The version 1 curses are each
--- set before a song or change only the lifebar, so none needs mid-song
--- engine work. Their effects in a song are only described here, by
--- SongMods(); the engine layer applies them.
+-- set before a song, change only what costs a heart, or change the shop,
+-- so none needs mid-song engine work. Their effects in a song are only
+-- described here, by SongMods(); the engine layer applies them.
+--
+-- How a player gets one: clearing a Hard song or an elite can cast one
+-- (Curses.Cast, chances in CastChance, shown on the map), or the player
+-- takes one in a shop deal for a reward. A player holds at most one curse
+-- at a time: while cursed, nothing casts or offers another.
 --
 -- The version 1 bosses are listed here too. Their attacks use only effects
--- ITG's marathon courses already changed mid-song.
+-- ITG's marathon courses already changed mid-song; their twists are set
+-- before the song or change only the lifebar.
 --
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
@@ -19,11 +25,23 @@ local Curses = {}
 
 -- duration: a number of songs, or "boss" for until the next boss
 Curses.List = {
-	{ id = "Hidden",    name = "Hidden",     duration = 3,      text = "Hidden for the next 3 songs." },
-	{ id = "Drunk",     name = "Drunk",      duration = 2,      text = "Drunk for the next 2 songs." },
-	{ id = "Shuffle",   name = "Shuffle",    duration = "boss", text = "Shuffle until the next boss." },
-	{ id = "TightBelt", name = "Tight Belt", duration = "boss", text = "Max hearts -2 until the next boss." },
+	{ id = "Hidden",     name = "Hidden",      duration = 3,      text = "Arrows fade out near the receptors for 3 songs." },
+	{ id = "Sudden",     name = "Sudden",      duration = 3,      text = "Arrows appear late, near the receptors, for 3 songs." },
+	{ id = "Drunk",      name = "Drunk",       duration = 2,      text = "The arrow columns sway for 2 songs." },
+	{ id = "Brittle",    name = "Brittle",     duration = 2,      text = "Greats cost a heart for 2 songs." },
+	{ id = "Shuffle",    name = "Shuffle",     duration = "boss", text = "Arrows shuffled between columns until the next boss." },
+	{ id = "Tax",        name = "Tax",         duration = "boss", text = "Shop prices +25% until the next boss." },
+	{ id = "HeavyHeart", name = "Heavy Heart", duration = "boss", text = "Power-ups don't heal until the next boss." },
+	{ id = "TightBelt",  name = "Tight Belt",  duration = "boss", text = "Max hearts -1 until the next boss." },
 }
+
+-- Chance that clearing a song casts a curse, by the node's difficulty. Only
+-- when the player holds no curse; drawn from the events stream, keyed by
+-- the node, so a seed always curses the same songs.
+Curses.CastChance = { hard = 0.15, elite = 0.40 }
+
+-- Shop prices while Tax is held: percent added.
+Curses.TaxPercent = 25
 
 Curses.ById = {}
 for _, c in ipairs(Curses.List) do Curses.ById[c.id] = c end
@@ -36,7 +54,7 @@ end
 
 local min, max = math.min, math.max
 
--- Tight Belt takes 2 hearts of max life, never the last one; what it took
+-- Tight Belt takes 1 heart of max life, never the last one; what it took
 -- comes back, empty, when it ends.
 local tighten = function(player)
 	local RunState = Roguelike.RunState
@@ -50,6 +68,33 @@ end
 local loosen = function(player)
 	player.maxLife = min(Roguelike.RunState.Cap(player), player.maxLife + player.tightBeltUnits)
 	player.tightBeltUnits = 0
+end
+
+-- True if the player holds any curse.
+Curses.Any = function(player)
+	return #player.curses > 0
+end
+
+-- The chance (0 to 1) that clearing this node casts a curse, or 0.
+Curses.ChanceFor = function(node)
+	if not node then return 0 end
+	if node.kind == "elite" then return Curses.CastChance.elite end
+	if node.kind == "song" then return Curses.CastChance[node.tier] or 0 end
+	return 0
+end
+
+-- After clearing a song: maybe cast a curse. Returns the curse's id, or
+-- nil. Never casts while the player holds one.
+Curses.Cast = function(run, pn, player, node)
+	local chance = Curses.ChanceFor(node)
+	if chance <= 0 or Curses.Any(player) then return nil end
+	local stream = Roguelike.RunState.Stream(run, pn, "events", "curse/" .. tostring(node.id))
+	if not stream:Chance(chance) then return nil end
+	local ids = {}
+	for i, c in ipairs(Curses.List) do ids[i] = c.id end
+	local id = stream:Pick(ids)
+	Curses.Add(player, id)
+	return id
 end
 
 -- Take a curse. Taking one already held restarts its duration.
@@ -80,7 +125,14 @@ end
 -- What the engine has to change for the next song.
 Curses.SongMods = function(player)
 	local has = function(id) return Roguelike.RunState.HasCurse(player, id) end
-	return { hidden = has("Hidden"), drunk = has("Drunk"), shuffle = has("Shuffle") }
+	return { hidden = has("Hidden"), sudden = has("Sudden"), drunk = has("Drunk"),
+		shuffle = has("Shuffle"), brittle = has("Brittle") }
+end
+
+-- "Hidden: 2 songs left" or "Tax: until the boss", for a held curse.
+Curses.LeftText = function(c)
+	if c.untilBoss then return "until the boss" end
+	return c.songsLeft .. (c.songsLeft == 1 and " song left" or " songs left")
 end
 
 -- -----------------------------------------------------------------------
@@ -91,11 +143,19 @@ end
 --   noRefill            no healing: on Gauge the bar doesn't refill during the
 --                       song; on Battery (which never refills mid-song)
 --                       power-ups don't heal after it
+--   brittle             Greats cost a heart (2% on Gauge)
+--   turn                the chart is turned: "Mirror", or "LeftRight" for
+--                       Left or Right, picked from the seed
+--   tipsy               a light Tipsy sway for the whole song (0 to 1)
 
 Curses.Twists = {
 	Blackout = { id = "Blackout", name = "Blackout", text = "Hidden for the final 12 seconds.", hiddenFinalSeconds = 12 },
 	Tempo    = { id = "Tempo",    name = "Tempo",    text = "Song rate 1.1x.",                  rate = 1.1 },
 	Drain    = { id = "Drain",    name = "Drain",    text = "No healing: none after the song, and none during it on Gauge.", noRefill = true },
+	Brittle  = { id = "Brittle",  name = "Brittle",  text = "Greats cost a heart.",              brittle = true },
+	Mirror   = { id = "Mirror",   name = "Mirror",   text = "The chart is mirrored.",            turn = "Mirror" },
+	Undertow = { id = "Undertow", name = "Undertow", text = "The arrows sway for the whole song.", tipsy = 0.5 },
+	Turned   = { id = "Turned",   name = "Turned",   text = "The chart is turned left or right.", turn = "LeftRight" },
 }
 
 -- -----------------------------------------------------------------------
@@ -108,6 +168,14 @@ Curses.Bosses = {
 		taunt = "Hold on to something. Anything. It won't help." },
 	{ id = "DJRewind", name = "DJ Rewind", twist = "Tempo",    personality = "Showboat who loves tempo tricks", attacks = { "Speed", "Reverse", "Perspective" },
 		taunt = "Keep up. I'm just getting warmed up. Let's flip the tempo!" },
+	{ id = "Perfectionist", name = "The Perfectionist", twist = "Brittle", personality = "A fussy judge", attacks = { "Mini", "Blink" },
+		taunt = "Great? I've seen better from a metronome." },
+	{ id = "MirrorTwins", name = "Mirror Twins", twist = "Mirror", personality = "Two voices finishing each other's lines", attacks = { "Flip", "Invert" },
+		taunt = "Left is right. Right is left. We're both always right." },
+	{ id = "CaptainSwell", name = "Captain Swell", twist = "Undertow", personality = "A seasick pirate", attacks = { "Wave", "Bumpy", "Beat" },
+		taunt = "Ahoy! Mind the waves. I never do." },
+	{ id = "Jester", name = "The Jester", twist = "Turned", personality = "A prankster who laughs at your misses", attacks = { "Dizzy", "Confusion" },
+		taunt = "Round and round! Which way is up? Ha!" },
 }
 
 Curses.BossById = {}

@@ -1,7 +1,7 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: the quit warning during a run's song. Loaded from default.lua
--- when quitting now would end the run (RunState.InterruptWouldEnd: the 2
--- hearts a restart costs are all the player has left, or 10% of the gauge
+-- when quitting now would end the run (RunState.InterruptWouldEnd: the
+-- heart a restart costs is all the player has left, or 5% of the gauge
 -- or less). While Back or Start is held, a red panel over the notefield
 -- says so, next to the engine's own "keep holding to give up" text.
 --
@@ -23,7 +23,7 @@ local RunState = Roguelike.RunState
 local player = RunState.GetPlayer(session.run, session.pn)
 local cost = RunState.HeartAmounts.interrupt
 local why = session.run.lifebar == "battery"
-	and ("A restart costs " .. cost .. " hearts, and you have " .. RunState.Hearts(player) .. ".")
+	and ("A restart costs " .. cost .. (cost == 1 and " heart" or " hearts") .. ", and you have " .. RunState.Hearts(player) .. ".")
 	or ("A restart costs " .. (cost * RunState.Lifebars.gauge.perHeart / 10) .. "% of your gauge.")
 
 local held = {}

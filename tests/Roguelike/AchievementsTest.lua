@@ -18,7 +18,7 @@ local play = function(run, make)
 	local player = RunState.GetPlayer(run, "P1")
 	local n = 0
 	while not player.outcome do
-		while R.Rewards.Current(player) do R.Rewards.Skip(run, "P1") end
+		T.passRewards(R, run, "P1")
 		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
 		if Map.IsSong(node) then
 			n = n + 1
@@ -51,14 +51,14 @@ test("a clean Quick win earns First Steps and Untouchable, and records the boss"
 	ok(has(got, "Untouchable"))
 	ok(has(got, "PrecisionRun"), "every song FEC")
 	ok(not has(got, "Champion"), "Champion needs Standard")
-	ok(not has(got, "MiniMenace"), "Quick has no mini boss")
+	ok(has(got, "MiniMenace"), "Quick has a mini boss on stage 3")
 	eq(progress.runs, 1)
 	eq(progress.wins.battery, 1)
 	eq(progress.earned.FirstSteps, "2026-12-19 10:00")
 	ok(progress.new.FirstSteps)
 	local n, total = Achievements.Progress(progress, "BossHunter")
-	eq(n, 1)
-	eq(total, 3)
+	eq(n, 2, "Quick has 2 bosses")
+	eq(total, 5)
 end)
 
 test("an achievement is earned once", function()
@@ -94,16 +94,16 @@ test("losing a heart rules out Untouchable, and so does an interrupted song", fu
 	ok(not has(Achievements.Record(Achievements.NewProgress(), run2, "P1"), "Untouchable"))
 end)
 
-test("Clutch: a boss beaten at 2 hearts or fewer", function()
+test("Clutch: a boss beaten at 1 heart", function()
 	local run = new_run("quick")
 	play(run, function(p, n, node)
-		if node.kind == "boss" then return result(p, { life = 2 }) end
+		if node.kind == "boss" then return result(p, { life = 1 }) end
 		return result(p)
 	end)
 	ok(has(Achievements.Record(Achievements.NewProgress(), run, "P1"), "Clutch"))
 	local run2 = new_run("quick")
 	play(run2, function(p, n, node)
-		if node.kind == "boss" then return result(p, { life = 3 }) end
+		if node.kind == "boss" then return result(p, { life = 2 }) end
 		return result(p)
 	end)
 	ok(not has(Achievements.Record(Achievements.NewProgress(), run2, "P1"), "Clutch"))
@@ -135,11 +135,12 @@ end)
 
 test("Boss Hunter and Both Bars count across runs", function()
 	local progress = Achievements.NewProgress()
-	progress.bosses = { Ghost = true, Tornado = true }
+	progress.bosses = { Ghost = true, Tornado = true, DJRewind = true }
 	progress.wins.gauge = 1
 	local run = new_run("quick")
-	-- make sure the boss is the one still missing
-	run.map.nodes[run.map.stretches[1].boss].boss = "DJRewind"
+	-- make sure both bosses are ones still missing
+	run.map.nodes[run.map.stretches[1].boss].boss = "Jester"
+	run.map.nodes[run.map.stretches[2].boss].boss = "MirrorTwins"
 	play(run, function(p) return result(p) end)
 	local got = Achievements.Record(progress, run, "P1")
 	ok(has(got, "BossHunter"))
@@ -182,7 +183,7 @@ test("achievements add their power-ups to the pool", function()
 	progress.earned.FirstSteps = "2026-12-19"
 	local pool = Achievements.PowerupPool(progress)
 	eq(#pool, 13)
-	ok(has(pool, "SpeedDemon") and has(pool, "Blindfold") and has(pool, "DifficultyDial"), "First Steps' three")
+	ok(has(pool, "Shield") and has(pool, "SoftStep") and has(pool, "DifficultyDial"), "First Steps' three")
 	progress.earned.MiniMenace, progress.earned.Clutch, progress.earned.Hoarder = "x", "x", "x"
 	eq(#Achievements.PowerupPool(progress), #R.Powerups.List)
 end)
@@ -214,7 +215,7 @@ test("Window Shopper: win without buying anything in a shop", function()
 		local run2, player2 = new_run()
 		local Shop = R.Shop
 		while not player2.outcome do
-			while R.Rewards.Current(player2) do R.Rewards.Skip(run2, "P1") end
+			T.passRewards(R, run2, "P1")
 			local node = Run.Go(run2, "P1", Run.Choices(run2, "P1")[1])
 			if node.kind == "shop" then
 				Shop.Open(run2, "P1", node)

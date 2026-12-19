@@ -33,7 +33,7 @@ ResultsView.TierNames = {
 }
 
 -- power-ups whose chip is shown as a heal
-ResultsView.Heals = { FullComboHeal = true, Vampire = true, Phoenix = true }
+ResultsView.Heals = { FullComboHeal = true, Vampire = true, Phoenix = true, SongHeal = true, BossHeart = true }
 
 local floor = math.floor
 
@@ -139,16 +139,16 @@ ResultsView.Summary = function(run, pn, report)
 		fired[#fired + 1] = { text = f.text, kind = kind }
 	end
 	local gauge = player.lifebar == "gauge"
-	if report.levelUp then
-		local text = gauge and ("Level up: +" .. RunState.HeartAmounts.levelUp * per / 10 .. "% max gauge")
-			or ("Level up: +" .. RunState.HeartAmounts.levelUp .. " max hearts")
-		fired[#fired + 1] = { text = text, kind = "level" }
-		if gauge then
-			-- the boss just beaten raised the pressure
-			local pr = RunState.GaugePressure(player)
-			fired[#fired + 1] = { text = ("Pressure %s: losses x%s, refill %d%%"):format(
-				RunState.PressureName(pr.level), tostring(pr.drain), pr.refill), kind = "other" }
-		end
+	local xp = report.xp
+	if xp and xp.levels > 0 then
+		fired[#fired + 1] = { text = (xp.levels > 1 and (xp.levels .. " level ups") or "Level up")
+			.. ": pick a reward on the map", kind = "level" }
+	end
+	if gauge and report.cleared and node and Map.IsBoss(node) and report.outcome ~= "won" then
+		-- the boss just beaten raised the pressure
+		local pr = RunState.GaugePressure(player)
+		fired[#fired + 1] = { text = ("Pressure %s: losses x%s, refill %d%%"):format(
+			RunState.PressureName(pr.level), tostring(pr.drain), pr.refill), kind = "other" }
 	end
 
 	local next_line
@@ -173,8 +173,19 @@ ResultsView.Summary = function(run, pn, report)
 		lifeLabel = gauge and "GAUGE" or "HEARTS",
 		lifeText = ResultsView.LifeText(player, report),
 		fired = fired,
+		-- the XP row, or nil when the song earned none: { gained, level,
+		-- into, needed, levels, text = "+23 XP", levelText = "LEVEL 2",
+		-- barText = "13/50" }
+		xp = xp and {
+			gained = xp.gained, level = xp.level, into = xp.into, needed = xp.needed, levels = xp.levels,
+			text = "+" .. xp.gained .. " XP", levelText = "LEVEL " .. xp.level,
+			barText = xp.into .. "/" .. xp.needed,
+		} or nil,
 		outcome = report.outcome,
 		next = next_line,
+		-- songs only: no payout or coins to show
+		songsOnly = RunState.SongsOnly(run) or nil,
+		firedLabel = RunState.SongsOnly(run) and "THIS SONG" or "POWER-UPS FIRED",
 	}
 end
 

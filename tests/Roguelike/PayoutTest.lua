@@ -141,13 +141,13 @@ end)
 -- -----------------------------------------------------------------------
 -- interest and skipping
 
-test("interest: +1 per 10 saved, up to 5", function()
+test("interest: +1 per 5 saved, up to 10", function()
 	eq(Payout.Interest(0), 0)
-	eq(Payout.Interest(9), 0)
-	eq(Payout.Interest(10), 1)
-	eq(Payout.Interest(49), 4)
-	eq(Payout.Interest(50), 5)
-	eq(Payout.Interest(500), 5)
+	eq(Payout.Interest(4), 0)
+	eq(Payout.Interest(5), 1)
+	eq(Payout.Interest(49), 9)
+	eq(Payout.Interest(50), 10)
+	eq(Payout.Interest(500), 10)
 end)
 
 test("skipping a reward pays 10", function()

@@ -17,14 +17,16 @@ local max, min, floor = math.max, math.min, math.floor
 SongResult.Judgments = { "W1", "W2", "W3", "W4", "W5", "Miss", "HitMine" }
 
 -- Lives a Battery song should end on: the lives it started with, minus
--- what each judgment costs (RunState.SongLifeRules.battery), never below
--- 0. counts is { W1=, ..., Miss=, HitMine= }, letGo the dropped holds and
--- rolls. A Way Off (W5) costs what a Miss does: Way Offs are off in a run,
--- so one showing up means a Miss the engine judged differently.
-SongResult.ExpectedLives = function(startLives, counts, letGo)
-	local rules = Roguelike.RunState.SongLifeRules.battery
+-- what each judgment costs (rules, from RunState.LifeRules; default
+-- RunState.SongLifeRules.battery), never below 0. counts is { W1=, ...,
+-- Miss=, HitMine= }, letGo the dropped holds and rolls. A Way Off (W5)
+-- costs what a Miss does: Way Offs are off in a run, so one showing up
+-- means a Miss the engine judged differently.
+SongResult.ExpectedLives = function(startLives, counts, letGo, rules)
+	rules = rules or Roguelike.RunState.SongLifeRules.battery
 	local c = function(k) return counts[k] or 0 end
 	local lost = (c("Miss") + c("W5")) * rules.Miss
+		+ c("W3") * (rules.W3 or 0)
 		+ c("W4") * rules.W4
 		+ c("HitMine") * rules.HitMine
 		+ (letGo or 0) * rules.LetGo
@@ -39,7 +41,15 @@ end
 --   failed      true if the engine failed the player
 --   lives       Battery lives the life meter showed at the end, or nil if
 --               it couldn't be read
---   startLives  Battery lives the song started with
+--   startLives  Battery lives the song started with (the run's, without
+--               a Shield)
+--   shield      lives Shield added to the meter for the song (0 or 1); the
+--               meter started at startLives + shield, and the first lives
+--               lost come off the shield
+--   shieldUp    true if the shield's spare life was still on the meter at
+--               the end; default: the meter never dropped below its start
+--   recovered   hearts won back during the song (Recovery.lua)
+--   rules       Battery: lives lost per judgment (RunState.LifeRules)
 --   gauge       Gauge runs only: { level = the bar at the end (0 to 1, as
 --               the engine reads it), maxLife = the player's max life in
 --               units }. The bar's 1 is the player's max life.
@@ -52,7 +62,7 @@ SongResult.FromStats = function(stats)
 		counts[k] = max(0, floor(tonumber(stats.counts and stats.counts[k]) or 0))
 	end
 
-	local lives, note
+	local lives, note, shielded
 	if stats.gauge then
 		local level = tonumber(stats.gauge.level)
 		if not level then
@@ -62,12 +72,20 @@ SongResult.FromStats = function(stats)
 			lives = floor(min(1, max(0, level)) * stats.gauge.maxLife + 0.5)
 		end
 	else
-		local expected = SongResult.ExpectedLives(stats.startLives or 0, counts, stats.letGo)
+		local shield = stats.shield or 0
+		local start = (stats.startLives or 0) + shield
+		local expected = SongResult.ExpectedLives(start, counts, stats.letGo, stats.rules) + (stats.recovered or 0)
 		lives = stats.lives
 		if type(lives) ~= "number" then
 			lives = expected
 		elseif lives ~= expected and not stats.failed then
 			note = ("the life meter ended at %d lives, the judgments say %d"):format(lives, expected)
+		end
+		if shield > 0 then
+			local up = stats.shieldUp
+			if up == nil then up = lives >= start end
+			shielded = not up
+			if up then lives = lives - shield end
 		end
 	end
 	if stats.failed then lives = 0 end
@@ -80,6 +98,7 @@ SongResult.FromStats = function(stats)
 		life = max(0, lives),
 		failed = stats.failed and true or false,
 		meter = stats.meter,
+		shielded = shielded or nil,
 	}
 	return result, note
 end

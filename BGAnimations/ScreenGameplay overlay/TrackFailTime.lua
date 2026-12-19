@@ -118,7 +118,8 @@ local af = Def.Actor{
 			storage.GraphLabel = graphLabel
 
 			-- find out if this measure was a stream (16ths or higher)
-			if streams.NotesPerMeasure[currentMeasure+1] >= 16 then
+			-- Roguelike: run songs skip song select, so the stream data can be missing
+			if (streams.NotesPerMeasure[currentMeasure+1] or 0) >= 16 then
 				-- find out which measure the fail was 
 				for i=1,#streams.Measures do
 					if currentMeasure >= streams.Measures[i].streamStart and currentMeasure < streams.Measures[i].streamEnd  then							

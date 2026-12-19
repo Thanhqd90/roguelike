@@ -21,20 +21,22 @@ Your normal Simply Love isn't changed. To go back, pick **Simply Love** in the s
 
 1. Join with your profile and choose **1 Player**.
 2. Pick **ITG** if it asks, then **Roguelike** (the third choice, after Regular and Marathon).
-3. On run setup, check **Lifebar** (Battery or Gauge, see below), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run.
-4. Pick **New Quick run** (4 songs, about 12 minutes) or **New Standard run** (6 songs, about 20 minutes).
+3. On run setup, check **Lifebar** (Battery or Gauge, see below), **Rules** (Full run, or Songs only), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run.
+4. Pick **New Quick run** (5 songs and 2 bosses, about 17 minutes) or **New Standard run** (10 songs and 3 bosses, about 35 minutes).
 
 Menus use the normal menu buttons: arrows to move, Start to choose, Back to go back.
 
 ## How a run works
 
-- **Battery (hearts):** 10 hearts for the run. Every Miss, Decent, hit mine and dropped hold costs a heart. Run out and the run ends. Pays 10% more coins.
+- **Battery (hearts):** 4 hearts to start (up to 8 as you level up). Every Miss, Decent, hit mine and dropped hold costs a heart; a long clean streak in a song wins one back (the thin green bar under your hearts). Run out and the run ends. Pays 10% more coins.
 - **Gauge:** the normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes losses drain more. The gentler choice. Shop heals count in hearts: 1 heart is 5% of the gauge.
 - **Way Offs** are turned off in every run.
+- **Levelling up:** every cleared song earns XP for clearing it, its difficulty, your plate and your score. Fill the bar to level up and pick 1 of 3 rewards on the map: +1 max heart, a heal, coins, or better odds of rare power-ups in the next shop.
 - **The map:** after each song you choose your next one. Hard songs pay more coins than Normal or Easy ones.
-- **The shop:** after every song. Buy power-ups (5 slots, one of each), heal, or save your coins. Selling gives back half the price. If you reach the shop before a boss at 2 hearts or fewer (under 20% on Gauge), you get Second Wind first: a free heal of 4 hearts, or 50 coins to turn it down.
+- **The shop:** after every song. Buy power-ups (5 slots, one of each), heal, or save your coins. Selling gives back half the price. If you reach the shop before a boss at 1 heart (under 20% on Gauge), you get Second Wind first: a free heal of 2 hearts, or 50 coins to turn it down. Some shops offer a Deal: take a curse (like Hidden for 3 songs) and get hearts or coins for it. Curses can be removed in a later shop.
 - **Bosses:** a boss throws attacks at you during its song (fading arrows, wobble, speed changes). A gold warning shows each one a measure ahead. A long run of Fantastics fills the counter meter, which blocks the next attack.
-- **Quitting:** Back twice on the map saves and quits. Leaving during a song, or holding Start to give up, also saves the run, but continuing restarts that song and costs 2 hearts. If that would end your run, a red warning says so first.
+- **Quitting:** Back twice on the map saves and quits. Leaving during a song, or holding Start to give up, also saves the run, but continuing restarts that song and costs 1 heart. If that would end your run, a red warning says so first.
+- **Songs only:** pick it on the Rules row for just the branching song choices: no shops, power-ups, curses, levels or boss attacks. Bosses are the hardest songs of the band. Each cleared song heals 2 hearts, and each mini boss adds a max heart. These runs don't count toward achievements.
 - **Seeds:** the summary at the end shows the run's seed. A friend can type its 8 characters on run setup's Seed row and play the same map, as long as they pick the same run length, difficulty and songs.
 
 ## Not in this build yet

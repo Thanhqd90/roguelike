@@ -26,17 +26,29 @@
 --      backing out skips OffCommand, so this finishes the song if needed.
 --
 -- The song speed: a run's songs play at 1x whatever the player's own rate
--- mod is, or at the run's rate (Speed Demon 1.2x, the Tempo twist 1.1x).
+-- mod is, or at the run's rate (the Tempo twist 1.1x).
 -- Prepare puts it on every song options level; Settle, when the map or run
 -- setup loads, puts the player's own rate back, so the results screen
 -- still shows the speed the song was played at and nothing carries out of
 -- the run.
 --
--- The run's mods (Run.SongMods): Mine Sweeper's NoMines, Hidden and
--- Sudden (Blindfold, the Hidden curse), Drunk and Shuffle (curses) go on
--- Preferred in Prepare with the life type, so the gameplay screen copies
--- them in before it loads the notes (NoMines and Shuffle change the notes
--- as they load). SongStarted puts the player's own values back on
+-- The run's mods (Run.SongMods): Mine Sweeper's NoMines, the Hidden,
+-- Sudden, Drunk and Shuffle curses, and the boss twists' turn (Mirror,
+-- Left, Right) and Tipsy go on Preferred in Prepare with the life type,
+-- so the gameplay screen copies them in before it loads the notes
+-- (NoMines, Shuffle and turns change the notes as they load).
+--
+-- What costs a life on Battery (Brittle, Soft Step, Grip): metrics.ini's
+-- [LifeMeterBattery] values are calls to RoguelikeBatteryRule, which
+-- reads Gameplay.batteryRules. Prepare sets it from the song's life rules
+-- and SongStarted clears it once the meter is built, so normal play keeps
+-- the default. Shield gives the meter one spare life for the song; the
+-- result takes it off again (SongResult).
+--
+-- Winning hearts back on Battery (Recovery.lua): Judgment scores each
+-- judgment, and every 900 points adds a life to the meter with
+-- LifeMeterBattery:ChangeLives(1), up to max hearts. Not yet confirmed in
+-- the game: "[Roguelike] heart won back" lines show each one. SongStarted puts the player's own values back on
 -- Preferred; the song keeps the run's. Blackout (Ghost's twist) turns
 -- Hidden on in the song's final seconds: Gameplay.Update, every frame from
 -- the gameplay underlay, sets it on the Song level when the time comes.
@@ -115,6 +127,15 @@ local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Curren
 -- "speed" means 1.5 times the player's own scroll speed, whichever kind of
 -- speed mod (C, M or X) they play on.
 local ATTACK_MODS = {
+	Mini      = { { "Mini", 0.6 } },
+	Blink     = { { "Blink", 1 } },
+	Flip      = { { "Flip", 1 } },
+	Invert    = { { "Invert", 1 } },
+	Wave      = { { "Wave", 1 } },
+	Bumpy     = { { "Bumpy", 1 } },
+	Beat      = { { "Beat", 1 } },
+	Dizzy     = { { "Dizzy", 1 } },
+	Confusion = { { "Confusion", 1 } },
 	Hidden   = { { "Hidden", 1 } },
 	Sudden   = { { "Sudden", 1 } },
 	Drunk    = { { "Drunk", 1 } },
@@ -158,7 +179,31 @@ local RUN_MODS = {
 	{ mod = "sudden", option = "Sudden", on = 1 },
 	{ mod = "drunk", option = "Drunk", on = 1 },
 	{ mod = "shuffle", option = "Shuffle", on = true },
+	{ mod = "tipsy", option = "Tipsy", value = true },
+	{ turn = "Mirror", option = "Mirror", on = true },
+	{ turn = "Left", option = "Left", on = true },
+	{ turn = "Right", option = "Right", on = true },
 }
+
+-- -----------------------------------------------------------------------
+-- Battery: what costs a life this song. metrics.ini's [LifeMeterBattery]
+-- calls this while the meter is built; outside a run song it gives the
+-- default back.
+Gameplay.batteryRules = nil
+
+function RoguelikeBatteryRule(name, default)
+	local r = Gameplay.batteryRules
+	if r and r[name] ~= nil then return r[name] end
+	return default
+end
+
+-- The metric values for a song's life rules (RunState.LifeRules).
+local battery_metrics = function(rules)
+	local keep = "TapNoteScore_W3"
+	if (rules.W3 or 0) > 0 then keep = "TapNoteScore_W2" end
+	if (rules.W4 or 1) == 0 then keep = "TapNoteScore_W4" end
+	return { MinScoreToKeepLife = keep, MinesSubtractLives = rules.HitMine or 1, LetGoSubtractLives = rules.LetGo or 1 }
+end
 
 local preferred_of = function(session)
 	return GAMESTATE:GetPlayerState(session.player):GetPlayerOptions("ModsLevel_Preferred")
@@ -178,6 +223,16 @@ local restore_preferred = function(session)
 	SL[ToEnumShortString(session.player)].PlayerOptionsString =
 		GAMESTATE:GetPlayerState(session.player):GetPlayerOptionsString("ModsLevel_Preferred")
 	saved.restored = true
+	Trace("[Roguelike] own options back: " .. SL[ToEnumShortString(session.player)].PlayerOptionsString)
+end
+
+-- After a run's song: the per-song levels go back to the player's own
+-- options, so nothing the run or a boss set (Hidden, attacks) lingers on
+-- the next screens.
+local clear_song_levels = function(session)
+	local ps = GAMESTATE:GetPlayerState(session.player)
+	ps:ApplyPreferredOptionsToOtherLevels()
+	Trace("[Roguelike] song levels cleared: " .. ps:GetPlayerOptionsString("ModsLevel_Song"))
 end
 
 -- Step 1. Returns true, or false and a reason.
@@ -193,6 +248,11 @@ Gameplay.Prepare = function(session)
 	GAMESTATE:SetCurrentSong(song)
 	GAMESTATE:SetCurrentSteps(session.player, steps)
 
+	-- prepared before but the song never started (backed out while it
+	-- loaded): put the player's own options back first, or the run's mods
+	-- would be saved as theirs and stay on after the run
+	if session.playing and not session.playing.started then restore_preferred(session) end
+
 	local mods = Run.SongMods(session.run, session.pn)
 	local po = preferred_of(session)
 	local node = p.position and session.run.map.nodes[p.position]
@@ -205,12 +265,13 @@ Gameplay.Prepare = function(session)
 		rate = mods.rate or 1,
 		hiddenFinalSeconds = mods.hiddenFinalSeconds,
 		mods = mods,
-		bossNode = node and Roguelike.Map.IsBoss(node) and node or nil,
+		-- songs-only bosses have no character, so no card or attacks
+		bossNode = node and Roguelike.Map.IsBoss(node) and node.boss and node or nil,
 	}
 	if session.ownRate == nil then session.ownRate = SL.Global.ActiveModifiers.MusicRate or 1 end
 	set_rate(mods.rate or 1)
 	if session.run.lifebar == "gauge" then
-		local g = RunState.GaugeSong(p, gauge_base(), { noRefill = mods.noRefill })
+		local g = RunState.GaugeSong(p, gauge_base(), { noRefill = mods.noRefill, rules = mods.lifeRules })
 		gauge_apply(g.values)
 		po:LifeSetting("LifeType_Bar")
 		po:DrainSetting("DrainType_Normal")
@@ -220,14 +281,27 @@ Gameplay.Prepare = function(session)
 			g.start, select(2, RunState.GaugePercent(p)), RunState.PressureName(g.pressure.level),
 			v.Miss or 0, v.W4 or 0, v.HitMine or 0, v.LetGo or 0, v.W1 or 0, v.Held or 0))
 	else
+		local shield = mods.shield or 0
 		po:LifeSetting("LifeType_Battery")
-		po:BatteryLives(p.maxLife)
+		po:BatteryLives(p.maxLife + shield)
+		session.playing.shield = shield
+		session.playing.meterStart = p.life + shield
+		session.playing.rules = mods.lifeRules
+		session.playing.recovery = Roguelike.Recovery.New()
+		session.playing.shieldUp = shield > 0
+		session.playing.maxHearts = p.maxLife
+		Gameplay.batteryRules = battery_metrics(mods.lifeRules or RunState.SongLifeRules.battery)
+		local r = Gameplay.batteryRules
+		Trace(("[Roguelike] battery rules: keep a life at %s or better, mines %d, dropped holds %d, shield %d; the metric now reads %s"):format(
+			r.MinScoreToKeepLife, r.MinesSubtractLives, r.LetGoSubtractLives, shield,
+			tostring(THEME:GetMetric("LifeMeterBattery", "MinScoreToKeepLife"))))
 	end
 	local applied = {}
 	for m in ivalues(RUN_MODS) do
-		if mods[m.mod] then
+		local on = m.turn and (mods.turn == m.turn) or (not m.turn and mods[m.mod])
+		if on then
 			session.playing.preferred.mods[m.option] = (po[m.option](po))
-			po[m.option](po, m.on)
+			po[m.option](po, m.value and mods[m.mod] or m.on)
 			applied[#applied + 1] = m.option
 		end
 	end
@@ -235,7 +309,18 @@ Gameplay.Prepare = function(session)
 	-- the boss card reads the plan as the gameplay screen loads
 	if session.playing.bossNode then
 		local BossFight = Roguelike.BossFight
-		local plan = BossFight.Plan(session.run.seed, session.playing.bossNode, song:GetLastBeat())
+		-- attack lengths are in real seconds: the song's timing turns them
+		-- into beats, and the song rate makes the music run faster
+		local timing
+		local td = song.GetTimingData and song:GetTimingData()
+		if td and td.GetElapsedTimeFromBeat and td.GetBeatFromElapsedTime then
+			local rate = mods.rate or 1
+			timing = {
+				toSeconds = function(beat) return td:GetElapsedTimeFromBeat(beat) / rate end,
+				toBeat = function(seconds) return td:GetBeatFromElapsedTime(seconds * rate) end,
+			}
+		end
+		local plan = BossFight.Plan(session.run.seed, session.playing.bossNode, song:GetLastBeat(), timing)
 		session.playing.fight = BossFight.New(plan)
 		local list = {}
 		for a in ivalues(plan.attacks) do list[#list + 1] = ("%s %d-%d"):format(a.kind, a.start, a.stop) end
@@ -271,6 +356,8 @@ Gameplay.SongStarted = function(session)
 	playing.started = true
 
 	restore_preferred(session)
+	-- the meter is built: back to the default rules for anything after
+	Gameplay.batteryRules = nil
 	for level in ivalues(PER_SONG_LEVELS) do
 		GAMESTATE:GetPlayerState(session.player):GetPlayerOptions(level):DisableTimingWindow("TimingWindow_W5")
 	end
@@ -298,8 +385,10 @@ Gameplay.SongStarted = function(session)
 			tostring(THEME:GetMetric("LifeMeterBar", "LifePercentChangeW1"))))
 		if meter and meter.GetLivesLeft then Warn("Roguelike: a Gauge song got a battery") end
 	elseif meter and meter.GetLivesLeft then
-		meter:ChangeLives(playing.startLives - meter:GetLivesLeft())
+		meter:ChangeLives((playing.meterStart or playing.startLives) - meter:GetLivesLeft())
 		playing.lives = meter:GetLivesLeft()
+		Trace(("[Roguelike] battery song started: %d lives on the meter (%d hearts, shield %d)"):format(
+			playing.lives, playing.startLives, playing.shield or 0))
 	else
 		Warn("Roguelike: the life meter isn't a battery")
 	end
@@ -356,8 +445,22 @@ Gameplay.Update = function(session)
 	local BossFight = Roguelike.BossFight
 	local beat = position:GetSongBeat()
 	playing.others = BossFight.OtherEffects(playing.mods, playing.blackoutOn)
+	if not playing.fightLogged then
+		playing.fightLogged = true
+		Trace(("[Roguelike] boss fight running: beat %.1f, %d attacks planned"):format(beat, #fight.plan.attacks))
+	end
+	local check = playing.check
+	if check and position:GetMusicSeconds() >= check.at then
+		playing.check = nil
+		local cur = GAMESTATE:GetPlayerState(session.player):GetPlayerOptions("ModsLevel_Current")
+		Trace(("[Roguelike] boss attack check: %s %s on the Song level, %s on the Current level"):format(
+			check.option, tostring((po[check.option](po))), tostring((cur[check.option](cur)))))
+	end
 	for e in ivalues(BossFight.Update(fight, beat, playing.others)) do
-		if e.type == "start" then start_attack(po, e.attack)
+		if e.type == "start" then
+			start_attack(po, e.attack)
+			local first = ATTACK_MODS[e.attack.kind][1][1]
+			if first ~= "speed" then playing.check = { at = position:GetMusicSeconds() + 1, option = first } end
 		elseif e.type == "end" then end_attack(po, e.attack) end
 		if e.type ~= "warn" then
 			Trace(("[Roguelike] boss attack %s: %s at beat %.1f"):format(e.type, e.attack.kind, beat))
@@ -366,12 +469,32 @@ Gameplay.Update = function(session)
 	end
 end
 
--- From JudgmentMessageCommand: taps fill or drain the counter meter.
+-- From JudgmentMessageCommand: taps fill or drain the boss's counter
+-- meter, and on Battery every judgment counts toward a heart back.
 Gameplay.Judgment = function(session, params)
 	local playing = session.playing
-	if not (playing and playing.fight and params.Player == session.player) then return end
-	if params.HoldNoteScore or not params.TapNoteScore then return end
-	Roguelike.BossFight.Judge(playing.fight, ToEnumShortString(params.TapNoteScore))
+	if not (playing and playing.started and params.Player == session.player) then return end
+	local kind
+	if params.HoldNoteScore then
+		kind = ToEnumShortString(params.HoldNoteScore)
+	elseif params.TapNoteScore then
+		kind = ToEnumShortString(params.TapNoteScore)
+		if playing.fight then Roguelike.BossFight.Judge(playing.fight, kind) end
+	end
+
+	local recovery = playing.recovery
+	if not (recovery and kind) then return end
+	local meter = SCREENMAN:GetTopScreen():GetLifeMeter(session.player)
+	if not (meter and meter.GetLivesLeft) then return end
+	local spare = playing.shieldUp and (playing.shield or 0) or 0
+	local room = meter:GetLivesLeft() - spare < playing.maxHearts
+	local got = Roguelike.Recovery.Judge(recovery, kind, playing.rules, room)
+	if got > 0 then
+		meter:ChangeLives(got)
+		playing.lives = meter:GetLivesLeft()
+		Trace(("[Roguelike] heart won back: the meter now has %d lives (%d won back this song)"):format(playing.lives, recovery.earned))
+	end
+	MESSAGEMAN:Broadcast("RoguelikeRecovery", { fill = Roguelike.Recovery.Fill(recovery), healed = got > 0 })
 end
 
 -- Step 3. params from LifeChangedMessageCommand.
@@ -382,7 +505,10 @@ Gameplay.LifeChanged = function(session, params)
 	if playing.gauge then
 		if meter and meter.GetLife then playing.gauge.level = meter:GetLife() end
 	elseif meter and meter.GetLivesLeft then
-		playing.lives = meter:GetLivesLeft()
+		local now = meter:GetLivesLeft()
+		-- the shield's spare life is the first to go
+		if playing.lives and now < playing.lives then playing.shieldUp = false end
+		playing.lives = now
 	end
 end
 
@@ -414,6 +540,10 @@ Gameplay.SongEnded = function(session)
 		failed = pss:GetFailed(),
 		lives = playing.lives,
 		startLives = playing.startLives,
+		shield = playing.shield,
+		shieldUp = playing.shieldUp,
+		recovered = playing.recovery and playing.recovery.earned or 0,
+		rules = playing.rules,
 		meter = playing.meter,
 		gauge = playing.gauge and { level = pss:GetCurrentLife() or playing.gauge.level, maxLife = playing.gauge.maxLife } or nil,
 	})
@@ -435,10 +565,15 @@ end
 -- restarts it at the usual cost. Returns the report if it finished one.
 Gameplay.Settle = function(session)
 	Gameplay.RestoreGauge()
+	Gameplay.batteryRules = nil
 	if session then restore_rate(session) end
 	local playing = session and session.playing
-	if not playing then return nil end
+	if not playing then
+		if session then clear_song_levels(session) end
+		return nil
+	end
 	restore_preferred(session)
+	clear_song_levels(session)
 	if playing.started and STATSMAN:GetCurStageStats():GetPlayerStageStats(session.player):GetFailed() then
 		return Gameplay.SongEnded(session)
 	end

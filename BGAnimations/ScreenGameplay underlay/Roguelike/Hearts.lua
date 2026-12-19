@@ -1,13 +1,17 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: the hearts meter during a Battery run song. It takes the
--- place of Simply Love's lifebar (LifeMeter/default.lua skips its own
--- for this player; see Gameplay.ShowsHearts), in the same spot at the
--- top of the screen.
+-- place of Simply Love's lifebar: LifeMeter/default.lua loads this file
+-- instead of its own for this player (see Gameplay.ShowsHearts), in the
+-- same spot at the top of the screen and after the header, so the
+-- header's dark bar doesn't cover it.
 --
 -- One pixel heart per heart of max life, filled for the hearts left, in
 -- rows of up to 8 (Roguelike.HeartsView), and the count beside them. A
--- heart that empties flashes and pops; at 2 hearts or fewer (all a
--- restart costs) the hearts pulse.
+-- heart that empties flashes and pops; at 1 heart (all a
+-- restart costs) the hearts pulse. With Shield, the meter holds one spare
+-- life: the hearts show the run's hearts, and a SHIELD tag shows until
+-- the first life is lost. A thin bar under the frame fills toward the
+-- next heart won back (Recovery.lua).
 -- -----------------------------------------------------------------------
 
 local session = ...
@@ -39,8 +43,18 @@ local cx = _screen.cx + (pn == PLAYER_1 and -1 or 1) * SL_WideScale(238, 288)
 local cy = 20
 
 local shown = nil
+local meter_start = session.playing.meterStart or p.life
+local shield = session.playing.shield or 0
+
+local up = shield > 0
+local last_raw = meter_start
 
 local paint = function(frame, lives, animate)
+	-- the shield's spare life is the first to go
+	if lives < last_raw then up = false end
+	last_raw = lives
+	lives = math.min(max, lives - (up and shield or 0))
+	frame:GetChild("Shield"):visible(up)
 	local s = HeartsView.State(lives, max, danger_at)
 	for i = 1, max do
 		local h = frame:GetChild("Hearts"):GetChild("Heart" .. i)
@@ -76,7 +90,7 @@ end
 return Def.ActorFrame{
 	Name = "RoguelikeHearts",
 	InitCommand = function(self) self:xy(cx, cy) end,
-	OnCommand = function(self) paint(self, session.playing.lives or session.playing.startLives, false) end,
+	OnCommand = function(self) paint(self, session.playing.lives or meter_start, false) end,
 	LifeChangedMessageCommand = function(self, params)
 		if params.Player ~= pn or not (params.LifeMeter and params.LifeMeter.GetLivesLeft) then return end
 		paint(self, params.LifeMeter:GetLivesLeft(), true)
@@ -87,4 +101,17 @@ return Def.ActorFrame{
 	Def.Quad{ InitCommand = function(self) self:zoomto(W, H):diffuse(C.bg) end },
 	hearts,
 	UI.Text{ Name = "Count", font = "heading", size = 12, raw = true, align = 1, x = W / 2 - PAD, y = 0 },
+	-- toward the next heart won back
+	Def.Quad{ InitCommand = function(self) self:y(H / 2 + 5):zoomto(W, 3):diffuse(EMPTY) end },
+	Def.Quad{
+		Name = "Recovery",
+		InitCommand = function(self) self:halign(0):xy(-W / 2, H / 2 + 5):zoomto(W, 3):diffuse(C.green):zoomx(0) end,
+		RoguelikeRecoveryMessageCommand = function(self, params)
+			self:stoptweening():linear(0.1):zoomx(W * params.fill)
+			if params.healed then self:diffuse({ 1, 1, 1, 1 }):linear(0.4):diffuse(C.green) end
+		end,
+	},
+	-- Shield: shown until the first life is lost
+	UI.Text{ Name = "Shield", font = "heading", size = 10, raw = true, x = 0, y = H / 2 + 16, color = C.cyan,
+		text = "SHIELD", align = 0.5 },
 }

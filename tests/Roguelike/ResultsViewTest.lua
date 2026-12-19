@@ -49,8 +49,9 @@ test("power-up multipliers and interest get their own rows", function()
 	local run, player = on_song()
 	ok(RunState.AddPowerup(player, "StreakFever", 45))
 	ok(RunState.AddPowerup(player, "Interest", 20))
+	-- a Full Excellent Combo, so the multipliers stay under the 4x cap
 	local report = Run.SongFinished(run, "P1", { score = 0.99,
-		counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = player.life })
+		counts = { W1 = 399, W2 = 1 }, maxCombo = 400, endCombo = 400, life = player.life })
 	local rows = values(ResultsView.PayoutRows(run, "P1", report))
 	eq(#rows, 5)
 	ok(rows[4]:find("^Power%-ups: Streak Fever | x1.5 = %d+$"), rows[4])
@@ -129,26 +130,30 @@ test("Start or the timer moves on", function()
 	eq(view.timer, 0)
 end)
 
-test("beating a boss shows a level-up chip", function()
-	local run = Run.New({ seed = 21, mode = "quick", lifebar = "battery",
+test("a level up shows a chip, and every cleared song an XP row", function()
+	local run = Run.New({ seed = 21, mode = "standard", lifebar = "battery",
 		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
 	local player = RunState.GetPlayer(run, "P1")
-	local report
-	while not player.outcome do
-		while R.Rewards.Current(player) do R.Rewards.Skip(run, "P1") end
+	local leveled
+	while not player.outcome and not leveled do
+		T.passRewards(R, run, "P1")
 		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
 		if R.Map.IsSong(node) then
-			report = Run.SongFinished(run, "P1", { score = 0.97, counts = { W1 = 400 },
+			local report = Run.SongFinished(run, "P1", { score = 0.97, counts = { W1 = 400 },
 				maxCombo = 400, endCombo = 400, life = player.life })
+			local s = ResultsView.Summary(run, "P1", report)
+			eq(s.xp.text, "+" .. report.xp.gained .. " XP")
+			eq(s.xp.barText, player.xp .. "/" .. R.Levels.Needed(R.Levels.Level(player)))
+			if report.levelUp then leveled = s end
 		end
 	end
-	ok(report.levelUp)
-	local s = ResultsView.Summary(run, "P1", report)
+	ok(leveled, "a clean run levels up")
 	local found
-	for _, f in ipairs(s.fired) do
+	for _, f in ipairs(leveled.fired) do
 		if f.kind == "level" then found = f.text end
 	end
-	eq(found, "Level up: +2 max hearts")
+	eq(found, "Level up: pick a reward on the map")
+	eq(leveled.xp.levelText, "LEVEL 2")
 end)
 
 test("a Gauge run shows life in percent, and the map and shop do too", function()

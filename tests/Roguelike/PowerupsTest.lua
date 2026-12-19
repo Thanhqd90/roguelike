@@ -11,13 +11,19 @@ end
 -- -----------------------------------------------------------------------
 -- catalog
 
-test("version 1 has 16 power-ups: 5 common, 8 uncommon, 3 rare", function()
+test("version 1 has 16 power-ups: 7 common, 6 uncommon, 3 rare", function()
 	eq(#Powerups.List, 16)
 	local n = { common = 0, uncommon = 0, rare = 0 }
 	for _, p in ipairs(Powerups.List) do n[p.rarity] = n[p.rarity] + 1 end
-	eq(n.common, 5)
-	eq(n.uncommon, 8)
+	eq(n.common, 7)
+	eq(n.uncommon, 6)
 	eq(n.rare, 3)
+end)
+
+test("no power-up trades a weakness for a reward", function()
+	for _, id in ipairs({ "GlassCannon", "SpeedDemon", "Blindfold", "ClutchBonus", "Scout" }) do
+		T.raises(function() Powerups.Get(id) end, id .. " is gone")
+	end
 end)
 
 test("every power-up has a name, a 3-letter-or-shorter tag and text", function()
@@ -30,66 +36,38 @@ test("every power-up has a name, a 3-letter-or-shorter tag and text", function()
 	end
 end)
 
-test("the first playable's 8 power-ups are all in the catalog", function()
-	eq(#Powerups.FirstPlayable, 8)
-	for _, id in ipairs(Powerups.FirstPlayable) do Powerups.Get(id) end
-	T.raises(function() Powerups.Get("ComboBank") end, "later power-ups aren't in version 1")
+test("later power-ups aren't in version 1", function()
+	T.raises(function() Powerups.Get("ComboBank") end)
 end)
 
 -- -----------------------------------------------------------------------
 -- gaining and losing
 
-test("Extra Life: +2 max hearts and heal 2", function()
+test("Extra Life: +1 max heart and heal 1", function()
 	local p = player_for()
-	RunState.Damage(p, 4)
+	RunState.Damage(p, 3)
 	ok(Powerups.Gain(p, "ExtraLife", 20))
-	eq(p.maxLife, 12)
-	eq(p.life, 10, "6 + 2 new hearts + 2 healed")
+	eq(p.maxLife, 5)
+	eq(p.life, 3, "1 + 1 new heart + 1 healed")
 end)
 
-test("Extra Life at the cap still heals 2", function()
+test("Extra Life at the cap still heals 1", function()
 	local p = player_for()
-	for _ = 1, 3 do RunState.GrowMaxLife(p) end
+	for _ = 1, 4 do RunState.GrowMaxLife(p) end
 	RunState.Damage(p, 4)
 	Powerups.Gain(p, "ExtraLife", 20)
-	eq(p.maxLife, 15)
-	eq(p.life, 13)
-end)
-
-test("Glass Cannon halves max life, rounded up to a whole heart", function()
-	local p = player_for()
-	Powerups.Gain(p, "GlassCannon", 80)
-	eq(p.maxLife, 5)
+	eq(p.maxLife, 8)
 	eq(p.life, 5)
-
-	local q = player_for()
-	RunState.GrowMaxLife(q, 1)
-	Powerups.Gain(q, "GlassCannon", 80)
-	eq(q.maxLife, 6, "11 halved is 5.5, rounded up")
-
-	local g = player_for("gauge")
-	Powerups.Gain(g, "GlassCannon", 80)
-	eq(g.maxLife, 500)
-	eq(g.life, 500)
-end)
-
-test("selling Glass Cannon gives the max life back, empty", function()
-	local p = player_for()
-	Powerups.Gain(p, "GlassCannon", 80)
-	eq(Powerups.Sell(p, "GlassCannon"), 40)
-	eq(p.maxLife, 10)
-	eq(p.life, 5)
-	eq(p.glassCannonUnits, 0)
 end)
 
 test("Gain refuses a power-up already held, and a sixth", function()
 	local p = player_for()
-	ok(Powerups.Gain(p, "Scout", 45))
-	local added, reason = Powerups.Gain(p, "Scout", 45)
+	ok(Powerups.Gain(p, "Bargain", 20))
+	local added, reason = Powerups.Gain(p, "Bargain", 20)
 	eq(added, false)
 	eq(reason, "held")
 	for _, id in ipairs({ "Interest", "Vampire", "Reroll", "Phoenix" }) do Powerups.Gain(p, id, 0) end
-	added, reason = Powerups.Gain(p, "SpeedDemon", 45)
+	added, reason = Powerups.Gain(p, "Grip", 20)
 	eq(reason, "full")
 end)
 
@@ -119,7 +97,8 @@ test("arming takes the right choices, only for held power-ups", function()
 	eq(mods.noMines, true)
 	eq(mods.chartOffset, -1)
 	eq(mods.rate, 1)
-	eq(mods.hidden, false)
+	eq(mods.softStep, false)
+	eq(mods.shield, false)
 end)
 
 test("an armed power-up that's spent can't be armed until it recharges", function()
@@ -136,21 +115,21 @@ end)
 
 test("free power-ups sell for 10, bought ones for half", function()
 	local p = player_for()
-	Powerups.Gain(p, "Scout", 0)
+	Powerups.Gain(p, "Grip", 0)
 	Powerups.Gain(p, "Vampire", 52)
-	eq(Powerups.Sell(p, "Scout"), 10)
+	eq(Powerups.Sell(p, "Grip"), 10)
 	eq(Powerups.Sell(p, "Vampire"), 26)
 end)
 
-test("Speed Demon sets the rate; Blindfold sets Hidden and Sudden", function()
+test("Soft Step, Grip and Shield are always on while held", function()
 	local p = player_for()
-	Powerups.Gain(p, "SpeedDemon", 45)
-	Powerups.Gain(p, "Blindfold", 45)
-	Powerups.Arm(p, "Blindfold", true)
+	Powerups.Gain(p, "SoftStep", 45)
+	Powerups.Gain(p, "Grip", 20)
+	Powerups.Gain(p, "Shield", 80)
 	local mods = Powerups.SongMods(p)
-	eq(mods.rate, 1.2)
-	eq(mods.hidden, true)
-	eq(mods.sudden, true)
+	eq(mods.softStep, true)
+	eq(mods.grip, true)
+	eq(mods.shield, true)
 end)
 
 -- -----------------------------------------------------------------------
@@ -163,37 +142,11 @@ local song = function(t)
 	return t
 end
 
-test("Clutch Bonus pays x2 only when clearing at 2 hearts or fewer", function()
-	local p = player_for()
-	Powerups.Gain(p, "ClutchBonus", 45)
-	eq(#Powerups.ForPayout(p, song({})).multipliers, 0)
-	RunState.Damage(p, 7)
-	eq(#Powerups.ForPayout(p, song({})).multipliers, 0, "3 hearts left")
-	RunState.Damage(p, 1)
-	T.same(Powerups.ForPayout(p, song({})).multipliers, { 2 })
-end)
-
-test("Clutch Bonus on Gauge counts 10% or less as 1 heart", function()
-	local p = player_for("gauge")
-	Powerups.Gain(p, "ClutchBonus", 45)
-	p.life = 101
-	eq(#Powerups.ForPayout(p, song({})).multipliers, 0)
-	p.life = 100
-	eq(#Powerups.ForPayout(p, song({})).multipliers, 1)
-end)
-
 test("Streak Fever needs 300 combo at the end of the song", function()
 	local p = player_for()
 	Powerups.Gain(p, "StreakFever", 45)
 	eq(#Powerups.ForPayout(p, song({ endCombo = 299 })).multipliers, 0)
 	T.same(Powerups.ForPayout(p, song({ endCombo = 300 })).multipliers, { 1.5 })
-end)
-
-test("Glass Cannon and Speed Demon always pay", function()
-	local p = player_for()
-	Powerups.Gain(p, "GlassCannon", 80)
-	Powerups.Gain(p, "SpeedDemon", 45)
-	T.same(Powerups.ForPayout(p, song({})).multipliers, { 1.5, 1.75 })
 end)
 
 test("Difficulty Dial pays +50% only when dialled up", function()
@@ -234,12 +187,20 @@ test("Full Combo Heal heals 2 on a full combo or better", function()
 	eq((Powerups.HealsAfterSong(p, { plate = "fewbreaks" })), 0)
 end)
 
-test("Vampire heals 2 per 100 max combo, up to 4", function()
+test("Mender heals 1 after every cleared song", function()
+	local p = player_for()
+	Powerups.Gain(p, "Mender", 45)
+	local hearts, fired = Powerups.HealsAfterSong(p, { plate = "clear", maxCombo = 10 })
+	eq(hearts, 1)
+	eq(fired[1].id, "Mender")
+end)
+
+test("Vampire heals 1 per 100 max combo, up to 2", function()
 	local p = player_for()
 	Powerups.Gain(p, "Vampire", 45)
 	eq((Powerups.HealsAfterSong(p, { plate = "clear", maxCombo = 99 })), 0)
-	eq((Powerups.HealsAfterSong(p, { plate = "clear", maxCombo = 150 })), 2)
+	eq((Powerups.HealsAfterSong(p, { plate = "clear", maxCombo = 150 })), 1)
 	local hearts, fired = Powerups.HealsAfterSong(p, { plate = "clear", maxCombo = 431 })
-	eq(hearts, 4)
-	eq(fired[1].text, "Vampire: +4 hearts")
+	eq(hearts, 2)
+	eq(fired[1].text, "Vampire: +2 hearts")
 end)

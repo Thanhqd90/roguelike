@@ -227,12 +227,11 @@ test("Heal only when missing life", function()
 	p.coins = 100
 	local bought, reason = Shop.BuyHeal(run, "P1")
 	eq(reason, "full life")
-	RunState.Damage(p, 3)
+	RunState.Damage(p, 1)
 	ok(Shop.BuyHeal(run, "P1"))
-	eq(p.life, 9, "heals 2 hearts")
+	eq(p.life, 4, "heals 1 heart")
 	eq(p.coins, 75)
-	ok(Shop.BuyHeal(run, "P1"))
-	eq(p.life, 10, "never past max")
+	eq(select(2, Shop.BuyHeal(run, "P1")), "full life", "never past max")
 end)
 
 test("Break Time banks 60 seconds a time, up to 3 minutes", function()
@@ -255,4 +254,110 @@ test("Remove curse only for a curse the player holds", function()
 	ok(Shop.BuyRemoveCurse(run, "P1", "Hidden"))
 	ok(not RunState.HasCurse(p, "Hidden"))
 	eq(p.coins, 60)
+end)
+
+-- -----------------------------------------------------------------------
+-- deals
+
+-- the first of nodes 1..n with a deal, for a run of this seed
+local find_deal = function(seed, want, life)
+	for i = 1, 60 do
+		local run, p = new_run(seed)
+		if life then p.life = life end
+		local shop = Shop.Open(run, "P1", "deal-" .. i)
+		if shop.deal and (not want or want(shop.deal)) then return run, p, shop, "deal-" .. i end
+	end
+end
+
+test("deals: about 1 shop in 3 has one, the same every time for a seed", function()
+	local with = 0
+	for i = 1, 300 do
+		local run = new_run(7)
+		if Shop.Open(run, "P1", "n" .. i).deal then with = with + 1 end
+	end
+	ok(with > 70 and with < 130, "deals in 300 shops: " .. with)
+	local a, b = new_run(7), new_run(7)
+	local da, db = Shop.Open(a, "P1", "n5").deal, Shop.Open(b, "P1", "n5").deal
+	eq(da and (da.curse .. da.reward .. da.amount), db and (db.curse .. db.reward .. db.amount))
+end)
+
+test("deals: a deal never changes the shop's power-ups", function()
+	for seed = 1, 20 do
+		local run = new_run(seed)
+		local shop = Shop.Open(run, "P1", "1-2-3")
+		local run2 = new_run(seed)
+		local p2 = RunState.GetPlayer(run2, "P1")
+		-- the same shop with the events stream used up first
+		RunState.Stream(run2, "P1", "events", "deal/1-2-3"):Next()
+		eq(ids_of(Shop.Open(run2, "P1", "1-2-3")), ids_of(shop))
+	end
+end)
+
+test("deals: taking one adds the curse and pays", function()
+	local run, p, shop = find_deal(3, function(d) return d.reward == "coins" end)
+	ok(shop, "found a coins deal")
+	local coins = p.coins
+	ok(Shop.TakeDeal(run, "P1"))
+	ok(RunState.HasCurse(p, shop.deal.curse))
+	eq(p.coins, coins + shop.deal.amount)
+	eq(select(2, Shop.TakeDeal(run, "P1")), "taken")
+	-- not a purchase
+	eq(p.shopBuys or 0, 0)
+end)
+
+test("deals: a hearts deal heals", function()
+	local run, p, shop = find_deal(5, function(d) return d.reward == "hearts" end, 2)
+	ok(shop, "found a hearts deal")
+	ok(Shop.TakeDeal(run, "P1"))
+	eq(p.life, 2 + shop.deal.amount)
+end)
+
+test("deals: a curse taken here can't be removed here, but can be at the next shop", function()
+	local run, p, shop, node = find_deal(11)
+	p.coins = 500
+	Shop.TakeDeal(run, "P1")
+	eq(select(2, Shop.BuyRemoveCurse(run, "P1", shop.deal.curse)), "just taken")
+	local curse = shop.deal.curse
+	Shop.Close(run, "P1")
+	Shop.Open(run, "P1", "later")
+	ok(Shop.BuyRemoveCurse(run, "P1", curse))
+	ok(not RunState.HasCurse(p, curse))
+end)
+
+test("deals: never a curse already held; none when all are held; Tight Belt pays coins", function()
+	for i = 1, 60 do
+		local run, p = new_run(13)
+		R.Curses.Add(p, "Hidden")
+		local d = Shop.Open(run, "P1", "h" .. i).deal
+		ok(not d or d.curse ~= "Hidden", "offered a held curse")
+		if d and d.curse == "TightBelt" then eq(d.reward, "coins") end
+	end
+	for i = 1, 30 do
+		local run, p = new_run(13)
+		for _, c in ipairs(R.Curses.List) do R.Curses.Add(p, c.id) end
+		eq(Shop.Open(run, "P1", "a" .. i).deal, nil)
+	end
+end)
+
+test("deals: hearts that wouldn't fit pay coins instead", function()
+	for i = 1, 60 do
+		local run, p = new_run(17)
+		-- full life: a hearts deal can't fit
+		local d = Shop.Open(run, "P1", "f" .. i).deal
+		if d then eq(d.reward, "coins") end
+	end
+end)
+
+test("deals: coins rise after each boss like prices", function()
+	local run, p = new_run(19)
+	p.bossesBeaten = 1
+	for i = 1, 60 do
+		local d = Shop.Open(run, "P1", "b" .. i).deal
+		if d and d.reward == "coins" then
+			eq(d.amount, math.floor(Shop.Deals[d.curse].coins * 1.15 + 0.5))
+			return
+		end
+		Shop.Close(run, "P1")
+	end
+	error("no coins deal found")
 end)

@@ -298,6 +298,14 @@ MapView.Info = function(run, pn, id)
 		if twist then info.foot = twist.name .. ": " .. twist.text end
 		if boss then info.subtitle = boss.name .. (info.subtitle and (" " .. DOT .. " " .. info.subtitle) or "") end
 	end
+	-- the chance a clear curses the player (Hard songs and elites)
+	local chance = not Roguelike.RunState.SongsOnly(run) and Roguelike.Curses.ChanceFor(node) or 0
+	if chance > 0 then
+		info.curseChance = floor(chance * 100 + 0.5)
+		local line = info.curseChance .. "% chance a clear curses you"
+		if Roguelike.Curses.Any(player_of(run, pn)) then line = line .. " (not while cursed)" end
+		info.foot = info.foot and (info.foot .. " " .. line .. ".") or (line .. ".")
+	end
 	if not song then info.foot, info.footWarn = "The band has no song for this node.", true end
 	return info
 end
@@ -359,12 +367,17 @@ MapView.TopBar = function(run, pn)
 		local p = Roguelike.Powerups.Get(entry.id)
 		powerups[i] = { id = p.id, short = p.short, rarity = p.rarity }
 	end
+	local songs_only = RunState.SongsOnly(run)
+	local bar_name = run.lifebar == "battery" and "Battery"
+		or ("Gauge " .. DOT .. " Pressure " .. RunState.PressureName(RunState.GaugePressure(player).level))
+	-- songs only: no levels, so the rules instead
+	local last = songs_only and "Songs only"
+		or ("Level %d (%d/%d XP)"):format(Roguelike.Levels.Level(player), player.xp or 0,
+			Roguelike.Levels.Needed(Roguelike.Levels.Level(player)))
 	return {
 		title = ((Roguelike.Setup and Roguelike.Setup.ModeNames[run.mode]) or run.mode):upper() .. " RUN",
-		subtitle = ("Stage %d of %d cleared %s %s %s Level %d"):format(cleared, stages, DOT,
-			run.lifebar == "battery" and "Battery"
-				or ("Gauge " .. DOT .. " Pressure " .. RunState.PressureName(RunState.GaugePressure(player).level)),
-			DOT, player.levelUps + 1),
+		subtitle = ("Stage %d of %d cleared %s %s %s %s"):format(cleared, stages, DOT, bar_name, DOT, last),
+		songsOnly = songs_only or nil,
 		gauge = MapView.Gauge(player),
 		hearts = RunState.Hearts(player),
 		maxHearts = RunState.MaxHearts(player),
@@ -375,22 +388,32 @@ MapView.TopBar = function(run, pn)
 end
 
 -- -----------------------------------------------------------------------
--- the reward panel: { heading, choices = list of { id, name, rarity,
--- text }, index (a card), skip = true when Skip is selected }
+-- the reward panel: { heading, sub (the line under it), choices = list
+-- of { id, name, rarity, text }, index (a card), skip = true when Skip is
+-- selected, noSkip = true for a level up, which can't be skipped }
 
 MapView.Reward = function(view, run, pn)
-	local reward = Roguelike.Rewards.Current(player_of(run, pn))
+	local player = player_of(run, pn)
+	local reward = Roguelike.Rewards.Current(player)
 	if not reward then return nil end
-	local headings = { elite = "ELITE REWARD", miniboss = "MINI BOSS REWARD", boss = "BOSS REWARD",
-		blindfold = "BLINDFOLD REWARD" }
 	local choices = {}
+	if reward.kind == "level" then
+		for i, id in ipairs(reward.choices) do
+			local d = Roguelike.Levels.Describe(player, id)
+			choices[i] = { id = id, name = d.name, rarity = "level", text = d.text }
+		end
+		return { heading = "LEVEL UP! LEVEL " .. reward.level, sub = "Pick one reward.", choices = choices,
+			index = min(view.rewardIndex, #choices), skip = false, noSkip = true }
+	end
+	local headings = { elite = "ELITE REWARD", miniboss = "MINI BOSS REWARD", boss = "BOSS REWARD" }
 	for i, id in ipairs(reward.choices) do
 		local p = Roguelike.Powerups.Get(id)
 		choices[i] = { id = id, name = p.name, rarity = p.rarity, text = p.text }
 	end
 	local skip = view.rewardIndex > #choices
-	return { heading = headings[reward.kind] or "REWARD", choices = choices,
-		index = (not skip) and view.rewardIndex or nil, skip = skip }
+	return { heading = headings[reward.kind] or "REWARD",
+		sub = "Pick one power-up, or skip it for " .. Roguelike.Payout.SkipReward .. " coins.",
+		choices = choices, index = (not skip) and view.rewardIndex or nil, skip = skip }
 end
 
 -- -----------------------------------------------------------------------
@@ -444,7 +467,7 @@ end
 -- It opens only when the player holds one of these; otherwise Start plays
 -- straight away. Nothing is committed until Play: Back puts it all away.
 
-MapView.PrepIds = { MineSweeper = true, Blindfold = true, DifficultyDial = true, Reroll = true }
+MapView.PrepIds = { MineSweeper = true, DifficultyDial = true, Reroll = true }
 
 local prep_ids = function(run, pn)
 	local out = {}
@@ -626,6 +649,8 @@ local reward_input = function(view, run, pn, button)
 	local reward = Rewards.Current(player_of(run, pn))
 	local n = #reward.choices
 	local on_skip = view.rewardIndex > n
+	local level = reward.kind == "level"
+	if level and (button == "Down" or button == "Up") then return nil end
 	if button == "Left" or button == "Right" then
 		if on_skip then return nil end
 		local d = button == "Left" and -1 or 1
@@ -642,6 +667,13 @@ local reward_input = function(view, run, pn, button)
 	elseif button == "Start" then
 		if on_skip then return skip_reward(view, run, pn) end
 		local id = reward.choices[view.rewardIndex]
+		if level then
+			local name = Roguelike.Levels.Describe(player_of(run, pn), id).name
+			Rewards.Take(run, pn, view.rewardIndex)
+			say(view, "Level " .. reward.level .. ": " .. name .. ".")
+			MapView.Refresh(view, run, pn)
+			return { go = "save" }
+		end
 		local name = Roguelike.Powerups.Get(id).name
 		local ok, reason = Rewards.Take(run, pn, view.rewardIndex)
 		if not ok then
@@ -744,7 +776,15 @@ MapView.Tick = function(view, run, pn, seconds)
 	if view.timer > 0 then return nil end
 	view.timer = MapView.Seconds
 	view.confirm = nil
-	if mode == "reward" then return skip_reward(view, run, pn) end
+	if mode == "reward" then
+		-- a level up can't be skipped: out of time, take the highlighted one
+		local reward = Roguelike.Rewards.Current(player_of(run, pn))
+		if reward.kind == "level" then
+			view.rewardIndex = max(1, min(#reward.choices, view.rewardIndex))
+			return reward_input(view, run, pn, "Start")
+		end
+		return skip_reward(view, run, pn)
+	end
 	-- out of time before a song: play it with whatever is armed
 	if view.prep then return prep_play(view, run, pn) end
 	return choose(view, run, pn, true)

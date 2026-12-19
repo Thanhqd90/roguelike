@@ -5,8 +5,9 @@
 -- the actions Input returns. The buying itself is in Shop.lua.
 --
 -- Two rows:
---   shop   the 2 power-ups, then the services (Heal, and Remove for each
---          curse held), then Reroll and Leave shop
+--   shop   the 2 power-ups, then the services (Heal, Remove for each
+--          curse held, and the deal when there is one), then Reroll and
+--          Leave shop
 --   held   the player's own power-ups, to sell
 -- Left and Right move along a row, Down and Up move between the rows.
 -- Start buys at once (Start is a deliberate press); selling asks for a
@@ -40,9 +41,10 @@ local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s
 -- what's shown
 
 -- The row of items. Each item: { kind = "powerup" | "heal" | "curse" |
--- "reroll" | "leave", group = "powerups" | "services" | "actions", name,
--- price (nil for leave), and by kind: slot, id, short, rarity, sold,
--- empty (powerup); curse (curse id); next (reroll: the price after) }
+-- "deal" | "reroll" | "leave", group = "powerups" | "services" |
+-- "actions", name, price (nil for leave and deal), and by kind: slot, id,
+-- short, rarity, sold, empty (powerup); curse (curse id); reward (deal:
+-- "+2 hearts"), sold (deal: taken); next (reroll: the price after) }
 ShopView.Items = function(run, pn)
 	local Shop, Powerups, RunState = Roguelike.Shop, Roguelike.Powerups, Roguelike.RunState
 	local player = player_of(run, pn)
@@ -62,9 +64,18 @@ ShopView.Items = function(run, pn)
 		name = "Heal " .. plural(RunState.HeartAmounts.shopHeal, "heart"),
 		price = Shop.Price(player, Shop.BasePrices.heal) }
 	for _, c in ipairs(player.curses) do
-		items[#items + 1] = { kind = "curse", group = "services", curse = c.id,
-			name = "Remove " .. Roguelike.Curses.Get(c.id).name,
-			price = Shop.Price(player, Shop.BasePrices.removeCurse) }
+		-- a curse taken in this shop's deal can't be removed here
+		if not Shop.JustTaken(shop, c.id) then
+			items[#items + 1] = { kind = "curse", group = "services", curse = c.id,
+				name = "Remove " .. Roguelike.Curses.Get(c.id).name,
+				price = Shop.Price(player, Shop.BasePrices.removeCurse) }
+		end
+	end
+	if shop and shop.deal then
+		local c = Roguelike.Curses.Get(shop.deal.curse)
+		items[#items + 1] = { kind = "deal", group = "services", curse = c.id,
+			name = ShopView.DealName(c), reward = ShopView.DealReward(player, shop.deal),
+			sold = shop.deal.taken }
 	end
 	if shop then
 		local price = Shop.RerollPrice(shop)
@@ -76,6 +87,21 @@ ShopView.Items = function(run, pn)
 	end
 	items[#items + 1] = { kind = "leave", group = "actions", name = "Leave shop" }
 	return items
+end
+
+-- "Hidden for 3 songs", "Shuffle until boss"
+ShopView.DealName = function(curse)
+	if curse.duration == "boss" then return curse.name .. " until boss" end
+	return curse.name .. " for " .. plural(curse.duration, "song")
+end
+
+-- "+2 hearts", "+10% gauge", "+45 coins"
+ShopView.DealReward = function(player, deal)
+	if deal.reward == "coins" then return "+" .. deal.amount .. " coins" end
+	if player.lifebar == "gauge" then
+		return "+" .. (deal.amount * Roguelike.RunState.Lifebars.gauge.perHeart / 10) .. "% gauge"
+	end
+	return "+" .. plural(deal.amount, "heart")
 end
 
 -- The player's power-ups, to sell: list of { id, name, short, rarity, sell }.
@@ -179,6 +205,17 @@ ShopView.Detail = function(view, run, pn)
 		d.title, d.tag, d.text = it.name, "CURSED", "Lifts the " .. c.name .. " curse now."
 		d.button = "BUY"
 		afford(it.price)
+	elseif it.kind == "deal" then
+		local c = Roguelike.Curses.Get(it.curse)
+		d.title, d.tag = "Deal: " .. c.name, "DEAL " .. DOT .. " CURSE"
+		d.text = "Take a curse: " .. c.text .. " In return, " .. it.reward
+			.. ". It can't be removed in this shop."
+		d.button = "TAKE DEAL"
+		if it.sold then
+			d.after, d.buttonOff = "You took this deal", true
+		else
+			d.after = "Free: you get paid"
+		end
 	elseif it.kind == "reroll" then
 		d.title, d.tag = "Reroll", "NEW POWER-UPS"
 		d.text = ("Replace both power-ups with new ones. The next reroll here costs %d."):format(it.next)
@@ -249,6 +286,9 @@ local reasons = {
 	empty = "Nothing to buy there.",
 	["full life"] = "Your hearts are already full.",
 	["no curse"] = "You don't have that curse.",
+	["just taken"] = "You just took that curse: it can't be removed in this shop.",
+	taken = "You already took this deal.",
+	["no deal"] = "There's no deal here.",
 }
 
 local buy = function(view, run, pn, it)
@@ -272,6 +312,9 @@ local buy = function(view, run, pn, it)
 	elseif it.kind == "curse" then
 		ok, reason = Shop.BuyRemoveCurse(run, pn, it.curse)
 		if ok then say(view, "The curse is lifted.") end
+	elseif it.kind == "deal" then
+		ok, reason = Shop.TakeDeal(run, pn)
+		if ok then say(view, "Deal taken: " .. it.name .. ", " .. it.reward .. ".") end
 	elseif it.kind == "reroll" then
 		ok, reason = Shop.Reroll(run, pn)
 		if ok then say(view, "New power-ups are in.") end

@@ -37,6 +37,12 @@ local twist_text = function()
 	if twist.rate then return ("%s %sx"):format(twist.name, tostring(twist.rate)) end
 	if twist.hiddenFinalSeconds then return ("%s, final %d s"):format(twist.name, twist.hiddenFinalSeconds) end
 	if twist.noRefill then return twist.name .. ", no healing" end
+	if twist.brittle then return twist.name .. ", Greats cost" end
+	if twist.turn then
+		local turn = playing.mods and playing.mods.turn
+		return twist.name .. ", " .. (turn and turn:lower() or "turned")
+	end
+	if twist.tipsy then return twist.name .. ", sway" end
 	return twist.name
 end
 
@@ -51,6 +57,15 @@ local CHIP = {
 	SUDDEN = { color("#1E3A52"), C.cyan },
 	DRUNK = { color("#23361E"), C.green },
 	TORNADO = { color("#23361E"), C.green },
+	MINI = { color("#3A3420"), C.gold },
+	BLINK = { color("#1E3A52"), C.cyan },
+	FLIP = { color("#4A1E2A"), C.redText },
+	INVERT = { color("#4A1E2A"), C.redText },
+	WAVE = { color("#23361E"), C.green },
+	BUMPY = { color("#23361E"), C.green },
+	BEAT = { color("#3A3420"), C.gold },
+	DIZZY = { color("#2E2A4A"), C.purple },
+	CONFUSION = { color("#2E2A4A"), C.purple },
 }
 
 -- banner looks: { fill, border, kicker color }

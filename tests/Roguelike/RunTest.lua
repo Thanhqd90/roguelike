@@ -33,7 +33,7 @@ local play_through = function(run, pn, make)
 	local player = RunState.GetPlayer(run, pn)
 	local reports = {}
 	while not player.outcome do
-		while R.Rewards.Current(player) do R.Rewards.Skip(run, pn) end
+		T.passRewards(R, run, pn)
 		local node = assert(Run.Go(run, pn, Run.Choices(run, pn)[1]))
 		if Map.IsSong(node) then
 			reports[#reports + 1] = Run.SongFinished(run, pn, make(player, node))
@@ -68,21 +68,23 @@ test("Go only moves to a next node", function()
 	eq(Run.Node(run, "P1").id, first[1])
 end)
 
-test("a clean Standard run is won after 6 songs", function()
+test("a clean Standard run is won after 10 songs", function()
 	local run, p = new_run()
 	local reports = play_through(run, "P1", function(player) return result(player) end)
 	eq(p.outcome, "won")
-	eq(#reports, 6)
-	eq(reports[6].outcome, "won")
-	eq(p.bossesBeaten, 2)
-	eq(p.maxLife, 14, "two level ups of 2 hearts")
+	eq(#reports, 10)
+	eq(reports[10].outcome, "won")
+	eq(p.bossesBeaten, 3)
+	ok(p.levelUps >= 2, "levels gained: " .. p.levelUps)
 	local s = Run.Summary(run, "P1")
-	eq(s.stagesCleared, 6)
-	eq(#s.bossesBeaten, 2)
+	eq(s.stagesCleared, 10)
+	eq(#s.bossesBeaten, 3)
 	ok(s.bossesBeaten[1].mini)
-	-- every song paid, and coins held = coins earned + 10 per skipped reward
-	for _, h in ipairs(s.songs) do ok(h.coins > 0) end
-	eq((p.coins - s.coinsEarned) % 10, 0)
+	ok(s.bossesBeaten[2].mini)
+	ok(not s.bossesBeaten[3].mini)
+	-- every song paid and earned XP; coins held include skipped rewards
+	for _, h in ipairs(s.songs) do ok(h.coins > 0); ok(h.xp > 0) end
+	for _, r in ipairs(reports) do ok(r.xp and r.xp.gained > 0) end
 	ok(p.coins >= s.coinsEarned)
 end)
 
@@ -104,7 +106,7 @@ test("life comes from the engine, and running out loses the run", function()
 	local run, p = new_run()
 	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
 	local r = Run.SongFinished(run, "P1", result(p, { lost = 2, counts = { W1 = 400, Miss = 2 } }))
-	eq(p.life, 8)
+	eq(p.life, 2)
 	eq(r.lost, 2)
 	eq(r.plate, "fewbreaks")
 
@@ -117,13 +119,13 @@ test("life comes from the engine, and running out loses the run", function()
 	eq(r.payout, nil, "a failed song pays nothing")
 end)
 
-test("Phoenix replays a run-ending fail at 4 hearts, once", function()
+test("Phoenix replays a run-ending fail at 2 hearts, once", function()
 	local run, p = new_run()
 	Powerups.Gain(p, "Phoenix", 0)
 	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
 	local r = Run.SongFinished(run, "P1", result(p, { life = 0, failed = true }))
 	ok(r.replay)
-	eq(p.life, 4)
+	eq(p.life, 2)
 	eq(p.outcome, nil)
 	ok(not RunState.HasPowerup(p, "Phoenix"))
 	-- the same node is played again
@@ -138,28 +140,32 @@ test("heals and interest are paid after the song", function()
 	Powerups.Gain(p, "Interest", 0)
 	p.coins = 40
 	Run.Go(run, "P1", Run.Choices(run, "P1")[1]).tier = "easy"
-	local r = Run.SongFinished(run, "P1", result(p, { lost = 5, maxCombo = 250, meter = 9 }))
-	eq(r.healed, 4)
-	eq(p.life, 9)
-	-- 40 + 46 = 86 saved -> +5 (capped)
-	eq(r.interest, 5)
-	eq(p.coins, 91)
-	eq(p.history[1].coins, 51)
+	local r = Run.SongFinished(run, "P1", result(p, { lost = 3, maxCombo = 250, meter = 9 }))
+	eq(r.healed, 2)
+	eq(p.life, 3)
+	-- 40 + 46 = 86 saved -> +10 (capped)
+	eq(r.interest, 10)
+	eq(p.coins, 96)
+	eq(p.history[1].coins, 56)
 end)
 
-test("beating the mini boss levels up and offers an uncommon reward", function()
+test("beating the mini boss earns big XP and offers an uncommon reward", function()
 	local run, p = new_run()
 	local reports = {}
 	repeat
-		while R.Rewards.Current(p) do R.Rewards.Skip(run, "P1") end
+		T.passRewards(R, run, "P1")
 		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
 		if Map.IsSong(node) then reports[#reports + 1] = Run.SongFinished(run, "P1", result(p, { lost = node.kind == "miniboss" and 2 or 0 })) end
 	until node.kind == "miniboss"
 	local last = reports[#reports]
-	ok(last.levelUp)
-	eq(p.maxLife, 12)
-	eq(p.life, 10, "8 of 10 becomes 10 of 12")
-	eq(R.Rewards.Current(p).kind, "miniboss")
+	local mini = false
+	for _, part in ipairs(last.xp.parts) do if part[1] == "Mini boss" then mini = part[2] end end
+	eq(mini, 20)
+	-- a level up (if any) comes first, then the boss's reward
+	local kinds = {}
+	for _, r in ipairs(p.rewards) do kinds[#kinds + 1] = r.kind end
+	eq(kinds[#kinds], "miniboss")
+	if last.levelUp then eq(kinds[1], "level") end
 	eq(select(2, Run.Go(run, "P1", Run.Choices(run, "P1")[1])), "reward waiting")
 	eq(RunState.Band(run, p), 10, "the band rose by 1")
 end)
@@ -185,14 +191,101 @@ test("an elite win offers a reward and boosts the next shop's rare odds", functi
 	error("no seed had an elite in stretch 1")
 end)
 
-test("Blindfold: a clear with it armed queues a rare reward", function()
+test("Shield on Battery: the first heart lost in a song is blocked", function()
 	local run, p = new_run()
-	Powerups.Gain(p, "Blindfold", 45)
+	Powerups.Gain(p, "Shield", 0)
 	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
-	Powerups.Arm(p, "Blindfold", true)
-	Run.SongFinished(run, "P1", result(p))
-	eq(R.Rewards.Current(p).kind, "blindfold")
-	eq(p.armed.Blindfold, nil, "armed choices last one song")
+	eq(Run.SongMods(run, "P1").shield, 1)
+	-- the engine side: the meter had a spare life, and SongResult took it off
+	local res = R.SongResult.FromStats({ percent = 0.95, counts = { W1 = 300, Miss = 2 }, lives = 3, startLives = 4, shield = 1,
+		rules = RunState.LifeRules("battery", {}) })
+	eq(res.life, 3, "2 Misses cost 1 heart")
+	eq(res.shielded, true)
+	local r = Run.SongFinished(run, "P1", res)
+	eq(p.life, 3)
+	local seen = false
+	for _, f in ipairs(r.fired) do if f.id == "Shield" then seen = true end end
+	ok(seen, "the results show the Shield")
+end)
+
+test("Shield on Battery: a clean song doesn't use it", function()
+	local res = R.SongResult.FromStats({ percent = 0.99, counts = { W1 = 300 }, lives = 5, startLives = 4, shield = 1 })
+	eq(res.life, 4)
+	eq(res.shielded, nil)
+end)
+
+test("Shield on Gauge gives back the first 5% lost after the song", function()
+	local run, p = new_run(314, "standard", { lifebar = "gauge" })
+	Powerups.Gain(p, "Shield", 0)
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	eq(Run.SongMods(run, "P1").shield, 0, "no spare life on Gauge")
+	p.life = 800
+	Run.SongFinished(run, "P1", result(p, { lost = 120 }))
+	eq(p.life, 730)
+end)
+
+test("Brittle makes Greats cost a heart; Soft Step cancels it", function()
+	local run, p = new_run()
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	R.Curses.Add(p, "Brittle")
+	local mods = Run.SongMods(run, "P1")
+	eq(mods.brittle, true)
+	eq(mods.lifeRules.W3, 1)
+	Powerups.Gain(p, "SoftStep", 0)
+	mods = Run.SongMods(run, "P1")
+	eq(mods.brittle, false)
+	eq(mods.softStep, false)
+	eq(mods.lifeRules.W3, 0)
+	eq(mods.lifeRules.W4, 1)
+	R.Curses.Remove(p, "Brittle")
+	eq(Run.SongMods(run, "P1").lifeRules.W4, 0, "Soft Step alone frees Decents")
+end)
+
+test("Grip frees dropped holds", function()
+	local run, p = new_run()
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	Powerups.Gain(p, "Grip", 0)
+	eq(Run.SongMods(run, "P1").lifeRules.LetGo, 0)
+	eq(R.SongResult.ExpectedLives(4, { W1 = 10 }, 3, Run.SongMods(run, "P1").lifeRules), 4)
+end)
+
+test("Heavy Heart stops power-ups healing until the boss", function()
+	local run, p = new_run()
+	Powerups.Gain(p, "Mender", 0)
+	R.Curses.Add(p, "HeavyHeart")
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	local r = Run.SongFinished(run, "P1", result(p, { lost = 2 }))
+	eq(r.healed, 0)
+	eq(p.life, 2)
+end)
+
+test("clearing Hard songs and elites can curse, one curse at a time", function()
+	local cursed, runs = 0, 0
+	for seed = 1, 60 do
+		local run, p = new_run(seed)
+		while not p.outcome do
+			T.passRewards(R, run, "P1")
+			-- the riskiest choice: an elite, else a Hard song
+			local choices, pick = Run.Choices(run, "P1"), nil
+			for _, id in ipairs(choices) do
+				local n = run.map.nodes[id]
+				if n.kind == "elite" or (n.tier == "hard" and not pick) then pick = id end
+			end
+			local node = Run.Go(run, "P1", pick or choices[1])
+			if Map.IsSong(node) then
+				local before = #p.curses
+				local r = Run.SongFinished(run, "P1", result(p))
+				ok(#p.curses <= 1, "never two curses")
+				if r.cursed then
+					cursed = cursed + 1
+					eq(before - #r.cursesEnded, 0, "only when none was held (or the last one just ended)")
+					ok(node.kind == "elite" or node.tier == "hard", "only Hard songs and elites")
+				end
+			end
+		end
+		runs = runs + 1
+	end
+	ok(cursed > 0, "some runs got cursed")
 end)
 
 test("armed power-ups work once per stretch and recharge after the boss", function()
@@ -200,7 +293,7 @@ test("armed power-ups work once per stretch and recharge after the boss", functi
 	Powerups.Gain(p, "MineSweeper", 20)
 	local armed_on = {}
 	while not p.outcome do
-		while R.Rewards.Current(p) do R.Rewards.Skip(run, "P1") end
+		T.passRewards(R, run, "P1")
 		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
 		if Map.IsSong(node) then
 			if Powerups.Arm(p, "MineSweeper", true) then armed_on[#armed_on + 1] = node.stage end
@@ -208,38 +301,38 @@ test("armed power-ups work once per stretch and recharge after the boss", functi
 			Run.SongFinished(run, "P1", result(p))
 		end
 	end
-	-- stage 1 (stretch 1), then recharged after the mini boss: stage 4
-	T.same(armed_on, { 1, 4 })
+	-- stage 1 (stretch 1), then recharged after each mini boss: stages 5 and 8
+	T.same(armed_on, { 1, 5, 8 })
 end)
 
 test("used on the boss song, it's ready again straight after", function()
 	local run, p = new_run()
-	Powerups.Gain(p, "Blindfold", 45)
+	Powerups.Gain(p, "MineSweeper", 20)
 	repeat
-		while R.Rewards.Current(p) do R.Rewards.Skip(run, "P1") end
+		T.passRewards(R, run, "P1")
 		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
 		if Map.IsSong(node) then
-			if node.kind == "miniboss" then ok(Powerups.Arm(p, "Blindfold", true)) end
+			if node.kind == "miniboss" then ok(Powerups.Arm(p, "MineSweeper", true)) end
 			Run.SongFinished(run, "P1", result(p))
 		end
 	until node.kind == "miniboss"
-	ok(Powerups.CanArm(p, "Blindfold"))
+	ok(Powerups.CanArm(p, "MineSweeper"))
 end)
 
 test("curses and armed power-ups combine in the song's mods", function()
 	local run, p = new_run()
 	R.Curses.Add(p, "Drunk")
-	Powerups.Gain(p, "Blindfold", 45)
-	Powerups.Arm(p, "Blindfold", true)
+	Powerups.Gain(p, "MineSweeper", 20)
+	Powerups.Arm(p, "MineSweeper", true)
 	local mods = Run.SongMods(run, "P1")
-	ok(mods.drunk and mods.hidden and mods.sudden)
+	ok(mods.drunk and mods.noMines)
 	eq(mods.shuffle, false)
+	eq(mods.hidden, false)
 end)
 
 test("a boss song carries its twist; other songs don't", function()
-	for _, boss in ipairs({ "Ghost", "Tornado", "DJRewind" }) do
+	for _, boss in ipairs(R.Curses.BossIds) do
 		local run, p = new_run(1, "standard", { bosses = { boss } })
-		Powerups.Gain(p, "SpeedDemon", 45)
 		p.position = run.map.columns[1][1]
 		eq(Run.SongMods(run, "P1").twist, nil)
 
@@ -248,7 +341,14 @@ test("a boss song carries its twist; other songs don't", function()
 		eq(mods.twist, R.Curses.TwistFor(boss).id)
 		if boss == "Ghost" then eq(mods.hiddenFinalSeconds, 12) end
 		if boss == "Tornado" then eq(mods.noRefill, true) end
-		if boss == "DJRewind" then T.near(mods.rate, 1.32, 1e-9, "Tempo stacks with Speed Demon") end
+		if boss == "DJRewind" then T.near(mods.rate, 1.1, 1e-9) end
+		if boss == "Perfectionist" then eq(mods.brittle, true); eq(mods.lifeRules.W3, 1) end
+		if boss == "MirrorTwins" then eq(mods.turn, "Mirror") end
+		if boss == "CaptainSwell" then eq(mods.tipsy, 0.5) end
+		if boss == "Jester" then
+			ok(mods.turn == "Left" or mods.turn == "Right")
+			eq(Run.SongMods(run, "P1").turn, mods.turn, "the seed picks the same turn every time")
+		end
 	end
 end)
 
@@ -257,7 +357,8 @@ test("the version 1 bosses are dealt out by default", function()
 	local a = run.map.nodes[run.map.stretches[1].boss].boss
 	local b = run.map.nodes[run.map.stretches[2].boss].boss
 	ok(a ~= b, "no boss twice in a run")
-	local valid = { Ghost = true, Tornado = true, DJRewind = true }
+	local valid = {}
+	for _, id in ipairs(R.Curses.BossIds) do valid[id] = true end
 	ok(valid[a] and valid[b])
 end)
 
@@ -290,20 +391,12 @@ test("Reroll swaps the song for another at the same meter, once", function()
 	eq(select(2, Run.UseReroll(run, "P1", POOL)), "not held")
 end)
 
-test("holding Scout lets the player see further", function()
-	local run, p = new_run()
-	local far = run.map.columns[4][1]
-	eq(Run.Visibility(run, "P1", far).details, false)
-	Powerups.Gain(p, "Scout", 45)
-	eq(Run.Visibility(run, "P1", far).details, true)
-end)
-
-test("continuing after an interrupted song costs 2 hearts and can end the run", function()
+test("continuing after an interrupted song costs 1 heart and can end the run", function()
 	local run, p = new_run()
 	RunState.StartSong(p)
 	ok(Run.Resume(run, "P1"))
-	eq(p.life, 8)
-	RunState.Damage(p, 6)
+	eq(p.life, 3)
+	RunState.Damage(p, 2)
 	RunState.StartSong(p)
 	Run.Resume(run, "P1")
 	eq(Run.Outcome(run, "P1"), "lost")

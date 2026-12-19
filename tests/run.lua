@@ -18,12 +18,12 @@ local root = here .. "../"
 local MODULES = {
 	"Random", "Seed", "RunState", "Payout", "Powerups",
 	"Curses", "Shop", "Rewards", "Map", "Run", "Save",
-	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView", "BossFight", "Loadouts", "Folders", "FoldersView", "Version", "HeartsView",
+	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView", "BossFight", "Loadouts", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery",
 }
 local TEST_FILES = {
 	"RandomTest", "SeedTest", "RunStateTest", "PayoutTest", "PowerupsTest",
 	"CursesTest", "ShopTest", "RewardsTest", "MapTest", "RunTest", "SaveTest",
-	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest", "BossFightTest", "LoadoutsTest", "FoldersTest", "VersionTest", "HeartsViewTest",
+	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest", "BossFightTest", "LoadoutsTest", "FoldersTest", "VersionTest", "HeartsViewTest", "LevelsTest", "SongsOnlyTest", "RecoveryTest",
 }
 
 -- -----------------------------------------------------------------------
@@ -106,6 +106,15 @@ T.songPool = function()
 		end
 	end
 	return pool
+end
+
+-- Clear every waiting reward: skip power-up rewards (10 coins each), and
+-- take the first choice of a level up, which can't be skipped.
+T.passRewards = function(R, run, pn)
+	local player = R.RunState.GetPlayer(run, pn)
+	while R.Rewards.Current(player) do
+		if R.Rewards.Current(player).kind == "level" then R.Rewards.Take(run, pn, 1) else R.Rewards.Skip(run, pn) end
+	end
 end
 
 T.raises = function(fn, msg)

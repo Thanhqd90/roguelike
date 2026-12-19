@@ -25,6 +25,8 @@ return Def.ActorFrame{
 			-- Listen for that here, and find the underline actor for the StepChart
 			-- OptionRow amidst myriad unnamed children belonging to the topscreen
 			-- each and every time.
+			-- Roguelike: the run's options screen has no Stepchart row
+			if not StepchartOptRowIndex then return end
 			local optrow = SCREENMAN:GetTopScreen():GetChild("Container"):GetChild("")[StepchartOptRowIndex+1]
 			if not optrow then return end
 

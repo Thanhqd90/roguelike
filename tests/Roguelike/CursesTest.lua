@@ -8,9 +8,9 @@ local player_for = function(lifebar)
 	return RunState.GetPlayer(run, "P1")
 end
 
-test("version 1 has 4 curses and 3 bosses", function()
-	eq(#Curses.List, 4)
-	T.same(Curses.BossIds, { "Ghost", "Tornado", "DJRewind" })
+test("version 1 has 8 curses and 7 bosses", function()
+	eq(#Curses.List, 8)
+	T.same(Curses.BossIds, { "Ghost", "Tornado", "DJRewind", "Perfectionist", "MirrorTwins", "CaptainSwell", "Jester" })
 	T.raises(function() Curses.Get("ArrowColorLock") end, "Arrow Color Lock waits for later")
 end)
 
@@ -20,6 +20,19 @@ test("each boss has its twist", function()
 	eq(Curses.TwistFor("DJRewind").rate, 1.1)
 	eq(Curses.TwistFor("Tornado").noRefill, true)
 	eq(Curses.TwistFor("TheWall"), nil)
+	eq(Curses.TwistFor("Perfectionist").brittle, true)
+	eq(Curses.TwistFor("MirrorTwins").turn, "Mirror")
+	eq(Curses.TwistFor("CaptainSwell").tipsy, 0.5)
+	eq(Curses.TwistFor("Jester").turn, "LeftRight")
+end)
+
+test("every boss's attacks are known attacks", function()
+	for _, b in ipairs(Curses.Bosses) do
+		for _, a in ipairs(b.attacks) do
+			ok(R.BossFight.Attacks[a] or a == "Perspective", b.id .. ": " .. a)
+		end
+		ok(b.taunt ~= "" and b.name ~= "", b.id)
+	end
 end)
 
 test("Hidden lasts 3 songs, Drunk 2", function()
@@ -41,28 +54,77 @@ end)
 
 test("curses show up in the song's mods", function()
 	local p = player_for()
-	T.same(Curses.SongMods(p), { hidden = false, drunk = false, shuffle = false })
+	T.same(Curses.SongMods(p), { hidden = false, sudden = false, drunk = false, shuffle = false, brittle = false })
 	Curses.Add(p, "Hidden")
 	Curses.Add(p, "Shuffle")
-	T.same(Curses.SongMods(p), { hidden = true, drunk = false, shuffle = true })
+	Curses.Add(p, "Brittle")
+	T.same(Curses.SongMods(p), { hidden = true, sudden = false, drunk = false, shuffle = true, brittle = true })
 end)
 
-test("Tight Belt takes 2 hearts of max life until the next boss", function()
+-- -----------------------------------------------------------------------
+-- casting
+
+local run_for = function(seed)
+	local run = RunState.New({ seed = seed or 1, mode = "standard", lifebar = "battery", songListVersion = 1 })
+	return run, RunState.GetPlayer(run, "P1")
+end
+
+test("only Hard songs and elites can curse: 15% and 40%", function()
+	eq(Curses.ChanceFor({ kind = "song", tier = "easy" }), 0)
+	eq(Curses.ChanceFor({ kind = "song", tier = "normal" }), 0)
+	eq(Curses.ChanceFor({ kind = "song", tier = "hard" }), 0.15)
+	eq(Curses.ChanceFor({ kind = "elite", tier = "hard" }), 0.40)
+	eq(Curses.ChanceFor({ kind = "boss" }), 0)
+	eq(Curses.ChanceFor({ kind = "miniboss" }), 0)
+end)
+
+test("casting is seeded by the node, and happens about as often as its chance", function()
+	local hits = 0
+	for i = 1, 400 do
+		local run, p = run_for(i)
+		local node = { id = "s1c" .. (i % 7), kind = "elite", tier = "hard" }
+		local id = Curses.Cast(run, "P1", p, node)
+		local run2, p2 = run_for(i)
+		eq(Curses.Cast(run2, "P1", p2, node), id, "same seed, same node, same curse")
+		if id then
+			hits = hits + 1
+			ok(RunState.HasCurse(p, id))
+		end
+	end
+	ok(hits > 120 and hits < 200, "about 40% of 400: " .. hits)
+end)
+
+test("one curse at a time: nothing casts while one is held", function()
+	for i = 1, 60 do
+		local run, p = run_for(i)
+		Curses.Add(p, "Drunk")
+		eq(Curses.Cast(run, "P1", p, { id = "n" .. i, kind = "elite", tier = "hard" }), nil)
+		eq(#p.curses, 1)
+	end
+end)
+
+test("the curse line says how long is left", function()
+	eq(Curses.LeftText({ songsLeft = 2 }), "2 songs left")
+	eq(Curses.LeftText({ songsLeft = 1 }), "1 song left")
+	eq(Curses.LeftText({ untilBoss = true }), "until the boss")
+end)
+
+test("Tight Belt takes 1 heart of max life until the next boss", function()
 	local p = player_for()
 	Curses.Add(p, "TightBelt")
-	eq(p.maxLife, 8)
-	eq(p.life, 8)
+	eq(p.maxLife, 3)
+	eq(p.life, 3)
 	Curses.Tick(p, false)
-	eq(p.maxLife, 8)
+	eq(p.maxLife, 3)
 	Curses.Tick(p, true)
-	eq(p.maxLife, 10)
-	eq(p.life, 8, "the hearts come back empty")
+	eq(p.maxLife, 4)
+	eq(p.life, 3, "the heart comes back empty")
 end)
 
-test("Tight Belt on Gauge takes 10% of the bar", function()
+test("Tight Belt on Gauge takes 5% of the bar", function()
 	local p = player_for("gauge")
 	Curses.Add(p, "TightBelt")
-	eq(p.maxLife, 900)
+	eq(p.maxLife, 950)
 end)
 
 test("Tight Belt never takes the last heart, or stacks", function()
@@ -75,21 +137,21 @@ test("Tight Belt never takes the last heart, or stacks", function()
 
 	p.maxLife, p.life = 2, 2
 	Curses.Add(p, "TightBelt")
-	eq(p.maxLife, 1, "only 1 can go")
+	eq(p.maxLife, 1)
 	Curses.Remove(p, "TightBelt")
 	eq(p.maxLife, 2)
 
 	local q = player_for()
 	Curses.Add(q, "TightBelt")
 	Curses.Add(q, "TightBelt")
-	eq(q.maxLife, 8)
+	eq(q.maxLife, 3)
 end)
 
 test("removing Tight Belt at the shop gives the hearts back, empty", function()
 	local p = player_for()
 	Curses.Add(p, "TightBelt")
 	ok(Curses.Remove(p, "TightBelt"))
-	eq(p.maxLife, 10)
-	eq(p.life, 8)
+	eq(p.maxLife, 4)
+	eq(p.life, 3)
 	eq(Curses.Remove(p, "TightBelt"), false)
 end)

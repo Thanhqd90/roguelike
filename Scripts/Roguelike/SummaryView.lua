@@ -40,9 +40,10 @@ local signed = function(n)
 	return tostring(n)
 end
 
-local boss_name = function(id)
-	local b = Roguelike.Curses.BossById[id]
-	return b and b.name or tostring(id)
+local boss_name = function(id, mini)
+	local b = id and Roguelike.Curses.BossById[id]
+	if b then return b.name end
+	return mini and "Mini boss" or "Boss"
 end
 
 -- Everything the summary screen shows.
@@ -62,7 +63,7 @@ SummaryView.Build = function(run, pn)
 	for i, h in ipairs(s.songs) do
 		local prefix
 		-- bosses by name (the bosses panel says which was the mini boss)
-		if h.kind == "boss" or h.kind == "miniboss" then prefix = boss_name(h.boss) .. ": "
+		if h.kind == "boss" or h.kind == "miniboss" then prefix = boss_name(h.boss, h.kind == "miniboss") .. ": "
 		elseif h.kind == "elite" then prefix = "Elite: " end
 		local hearts = floor(((h.healed or 0) - (h.lost or 0)) / (gauge and 10 or per) + 0.5)
 		local hearts_text = signed(hearts) .. (gauge and "%" or "")
@@ -88,7 +89,7 @@ SummaryView.Build = function(run, pn)
 
 	local bosses = {}
 	for _, b in ipairs(s.bossesBeaten) do
-		bosses[#bosses + 1] = boss_name(b.id) .. (b.mini and " (mini)" or "")
+		bosses[#bosses + 1] = b.id and (boss_name(b.id) .. (b.mini and " (mini)" or "")) or boss_name(nil, b.mini)
 	end
 
 	local build = {}
@@ -96,6 +97,12 @@ SummaryView.Build = function(run, pn)
 		local p = Roguelike.Powerups.Get(id)
 		build[i] = { name = p.name, rarity = p.rarity }
 	end
+
+	-- songs only: no coins, so the first tile is the healing
+	local songs_only = RunState.SongsOnly(run)
+	local healed = 0
+	for _, h in ipairs(s.songs) do healed = healed + (h.healed or 0) end
+	local healed_text = gauge and ("+%d%%"):format(floor(healed / 10 + 0.5)) or ("+" .. healed)
 
 	local kicker
 	if won then kicker = "RUN COMPLETE"
@@ -108,13 +115,16 @@ SummaryView.Build = function(run, pn)
 		title = won and "RUN WON!" or "RUN OVER",
 		subtitle = ("%s \194\183 %s \194\183 %d stages"):format(SummaryView.ModeNames[run.mode] or run.mode,
 			SummaryView.LifebarNames[run.lifebar] or run.lifebar, stages)
-			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or ""),
+			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or "")
+			.. (songs_only and " \194\183 Songs only" or ""),
+		songsOnly = songs_only or nil,
 		seed = Seed.Format(Seed.Encode(run.seed)),
 		runCode = s.runCode,
 		-- the run code can't hold folder names, so the summary shows them
 		folders = Roguelike.Folders.RunLabel(run),
 		tiles = {
-			{ label = "COINS EARNED", value = tostring(s.coinsEarned), color = "gold" },
+			songs_only and { label = gauge and "GAUGE HEALED" or "HEARTS HEALED", value = healed_text, color = "gold" }
+				or { label = "COINS EARNED", value = tostring(s.coinsEarned), color = "gold" },
 			gauge and { label = "GAUGE LEFT", value = ("%d%%/%d%%"):format(RunState.GaugePercent(player)), color = "red" }
 				or { label = "HEARTS LEFT", value = ("%d/%d"):format(floor(s.hearts), floor(s.maxHearts)), color = "red" },
 			{ label = "BEST SCORE", value = pct(s.bestScore), color = "text" },
@@ -141,6 +151,7 @@ SummaryView.HistoryEntry = function(run, pn, date)
 		runCode = s.runCode,
 		mode = run.mode,
 		lifebar = run.lifebar,
+		rules = run.rules,
 		band = { floor = run.band.floor, ceiling = run.band.ceiling },
 		outcome = s.outcome,
 		stagesCleared = s.stagesCleared,
@@ -190,7 +201,7 @@ SummaryView.Input = function(view, button)
 	return nil
 end
 
--- What a retry or new run starts with: the same mode, lifebar and band,
+-- What a retry or new run starts with: the same mode, lifebar, rules and band,
 -- and the same seed only for a retry. For Session.New.
 SummaryView.NextRun = function(run, choice)
 	return {
@@ -201,6 +212,7 @@ SummaryView.NextRun = function(run, choice)
 		bandCeiling = run.band.ceiling,
 		seed = choice == "retry" and Roguelike.Seed.Encode(run.seed) or nil,
 		loadout = run.loadout,
+		rules = run.rules,
 		-- the same folders and length limit as this run
 		spec = Roguelike.Folders.RunSpec(run),
 	}

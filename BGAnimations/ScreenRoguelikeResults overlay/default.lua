@@ -181,7 +181,10 @@ t[#t + 1] = UI.Text{ font = "body", size = 16, x = 773, y = 446, align = 1, colo
 -- the run panel
 local panel = UI.Panel{ x = 812, y = 36, w = 428, h = 604, fill = C.panel, border = C.border }
 panel[#panel + 1] = UI.Text{ font = "heading", size = 9, x = 834, y = 62, color = C.gold, text = "RUN" }
+local songs_only = summary and summary.songsOnly
 local shown_rows = #rows > 0 and rows or { { report and not report.cleared and "No coins: the song wasn't cleared." or "", "" } }
+-- songs only: no payout rows or coins
+if songs_only then shown_rows = {} end
 for i = 1, math.min(#shown_rows, MAX_ROWS) do
 	local y = 100 + (i - 1) * 40
 	panel[#panel + 1] = UI.Text{ font = "body", size = 18, x = 834, y = y, color = C.soft, maxwidth = 280, text = shown_rows[i][1] }
@@ -195,7 +198,9 @@ t[#t + 1] = panel
 if summary then
 	local n = math.min(#shown_rows, MAX_ROWS)
 	local earned_y = 93 + n * 40
-	-- coins earned
+	-- coins earned (songs only: none, and the life boxes move up)
+	if songs_only then earned_y = 93 - 59 + 44 end
+	if not songs_only then
 	t[#t + 1] = UI.Quad{ x = 834, y = earned_y, w = 382, h = 44, color = C.goldFill }
 	t[#t + 1] = UI.Text{ font = "heading", size = 11, x = 850, y = earned_y + 22, color = C.gold, text = "EARNED" }
 	t[#t + 1] = UI.Text{ font = "body", size = 17, x = 1200, y = earned_y + 22, align = 1, color = C.soft,
@@ -203,6 +208,7 @@ if summary then
 	t[#t + 1] = UI.Text{ Name = "Earned", font = "heading", size = 18, x = 1108, y = earned_y + 22, align = 1, color = C.gold,
 		text = "+" .. summary.earned }
 	t[#t + 1] = UI.Icon{ name = "coin", x = 1108 - 18 - #tostring("+" .. summary.earned) * 18, y = earned_y + 22, size = 2.5 }
+	end
 
 	-- hearts lost and healed
 	local hy = earned_y + 59
@@ -215,10 +221,25 @@ if summary then
 	t[#t + 1] = UI.Icon{ name = "heart", x = 1054, y = hy + 34, size = 2 }
 	t[#t + 1] = UI.Text{ font = "heading", size = 15, x = 1070, y = hy + 34, color = C.redText, maxwidth = 140, text = summary.lifeText }
 
-	-- power-ups that fired
+	-- XP: what the song earned, and the bar to the next level
 	local fy = hy + 71
+	if summary.xp then
+		local x = summary.xp
+		local xy = hy + 66
+		local BAR_X, BAR_W = 1000, 150
+		t[#t + 1] = UI.Quad{ x = 834, y = xy, w = 382, h = 44, color = C.bar }
+		t[#t + 1] = UI.Text{ font = "heading", size = 11, x = 850, y = xy + 22, color = C.green, text = x.text }
+		t[#t + 1] = UI.Text{ font = "heading", size = 9, x = BAR_X - 12, y = xy + 22, align = 1,
+			color = x.levels > 0 and C.gold or C.muted, text = x.levelText }
+		t[#t + 1] = UI.Quad{ x = BAR_X, y = xy + 14, w = BAR_W, h = 16, color = C.bg }
+		t[#t + 1] = UI.Quad{ x = BAR_X, y = xy + 14, w = math.max(0, math.floor(BAR_W * x.into / x.needed)), h = 16, color = C.green }
+		t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1200, y = xy + 22, align = 1, color = C.soft, text = x.barText }
+		fy = fy + 56
+	end
+
+	-- power-ups that fired
 	t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 834, y = fy, color = C.muted,
-		text = #summary.fired > 0 and "POWER-UPS FIRED" or "" }
+		text = #summary.fired > 0 and summary.firedLabel or "" }
 	local CHIP = {
 		heal = { hex("#4A1E2A"), C.redText },
 		pay = { hex("#1E3A52"), C.cyan },

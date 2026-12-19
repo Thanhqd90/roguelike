@@ -25,30 +25,51 @@ local of_type = function(events, kind)
 	return list
 end
 
-test("a boss throws 4 to 6 attacks and a mini boss 2 or 3, all from its list", function()
+-- a steady tempo, as the song's timing data would give it
+local tempo = function(bpm)
+	return {
+		toSeconds = function(beat) return beat * 60 / bpm end,
+		toBeat = function(seconds) return seconds * bpm / 60 end,
+	}
+end
+
+test("attacks come throughout the song: about one per 16 s from a boss, 24 s from a mini boss", function()
 	for seed = 1, 40 do
+		-- 400 beats at 120 BPM: 188 seconds between the lead-in and the tail
 		local p = BossFight.Plan(seed, boss("DJRewind"), 400)
-		ok(#p.attacks >= 4 and #p.attacks <= 6, "boss: " .. #p.attacks)
+		eq(#p.attacks, 11)
 		for _, a in ipairs(p.attacks) do
 			ok(a.kind == "Speed" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming", a.kind)
 		end
+		ok(p.attacks[#p.attacks].start > 300, "the last attack comes near the end")
 		local m = BossFight.Plan(seed, boss("Ghost", "miniboss"), 400)
-		ok(#m.attacks >= 2 and #m.attacks <= 3, "mini boss: " .. #m.attacks)
+		eq(#m.attacks, 7)
 		for _, a in ipairs(m.attacks) do ok(a.kind == "Hidden" or a.kind == "Sudden", a.kind) end
 	end
 end)
 
-test("attacks are 2 to 4 measures, on measure lines, in order, apart, and clear of both ends", function()
-	for seed = 1, 60 do
-		local p = BossFight.Plan(seed, boss("Tornado"), 300)
-		local prev_stop = 16
-		for _, a in ipairs(p.attacks) do
-			local len = (a.stop - a.start) / 4
-			ok(len >= 2 and len <= 4, "length " .. len)
-			eq(a.start % 4, 0)
-			ok(a.start >= prev_stop + 4, "a measure of warning after the last attack")
-			ok(a.stop <= 300 - 8, "ends 2 measures before the end")
-			prev_stop = a.stop
+test("a short song still gets the minimum, when it has room", function()
+	-- 200 beats at 120 BPM: 88 seconds, 5 by spacing for a boss, 3 for a mini boss
+	eq(#BossFight.Plan(1, boss("DJRewind"), 200).attacks, 5)
+	eq(#BossFight.Plan(1, boss("Ghost", "miniboss"), 200).attacks, 3)
+end)
+
+test("each attack lasts 6 to 8 seconds whatever the BPM, starts on a measure line, and they stay apart", function()
+	for _, bpm in ipairs({ 90, 120, 150, 200, 240 }) do
+		local t = tempo(bpm)
+		local last = 300 * bpm / 120
+		for seed = 1, 40 do
+			local p = BossFight.Plan(seed, boss("Tornado"), last, t)
+			ok(#p.attacks >= 4, bpm .. " BPM: " .. #p.attacks)
+			local prev_stop = 12
+			for _, a in ipairs(p.attacks) do
+				local secs = t.toSeconds(a.stop) - t.toSeconds(a.start)
+				ok(secs >= 6 - 0.3 and secs <= 8 + 0.3, bpm .. " BPM: " .. secs .. " seconds")
+				eq(a.start % 4, 0)
+				ok(a.start >= prev_stop + 4, "a measure of warning after the last attack")
+				ok(a.stop <= (math.floor(last / 4) - 2) * 4, "ends 2 measures before the end")
+				prev_stop = a.stop
+			end
 		end
 	end
 end)

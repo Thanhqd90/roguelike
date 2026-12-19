@@ -137,7 +137,7 @@ local build = UI.Panel{ x = 44, y = 304, w = 362, h = build_h, fill = C.panel, b
 	UI.Text{ font = "heading", size = 9, x = 58, y = 322, color = C.muted, text = "FINAL BUILD" },
 }
 if #v.build == 0 then
-	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 58, y = 352, color = C.muted, text = "No power-ups" }
+	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 58, y = 352, color = C.muted, text = v.songsOnly and "Songs only: no power-ups" or "No power-ups" }
 end
 for i, p in ipairs(v.build) do
 	local y = 352 + (i - 1) * 26
@@ -162,7 +162,8 @@ t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.song, y = 150, color =
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.score, y = 150, color = C.muted, text = "SCORE" }
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.plate, y = 150, color = C.muted, text = "PLATE" }
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.hearts, y = 150, color = C.muted, text = v.heartsLabel }
-t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.earned, y = 150, align = 1, color = C.muted, text = "EARNED" }
+-- songs only: no coins, so no EARNED column
+t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.earned, y = 150, align = 1, color = C.muted, text = v.songsOnly and "" or "EARNED" }
 t[#t + 1] = UI.Quad{ x = TABLE_X, y = 164, w = TABLE_W, h = 4, color = C.divider }
 
 local hearts_color = function(sign)
@@ -185,7 +186,7 @@ for i, r in ipairs(v.rows) do
 	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.plate, y = y, maxwidth = 150,
 		color = r.failed and C.redText or (r.quad and C.cyan or C.text), text = r.plate }
 	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.hearts, y = y, maxwidth = 120, color = hearts_color(r.heartsSign), text = r.hearts }
-	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.earned, y = y, align = 1, text = r.earned }
+	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.earned, y = y, align = 1, text = v.songsOnly and "" or r.earned }
 	-- the mock-up's dashed line between rows, as dashes
 	for d = 0, TABLE_W - 8, 12 do
 		t[#t + 1] = UI.Quad{ x = TABLE_X + d, y = 168 + i * row_h - 2, w = 6, h = 2, color = C.divider }
@@ -196,7 +197,7 @@ local total_y = 168 + #v.rows * row_h
 t[#t + 1] = UI.Quad{ x = TABLE_X, y = total_y, w = TABLE_W, h = 40, color = C.divider }
 t[#t + 1] = UI.Text{ font = "heading", size = 10, x = COLS.song, y = total_y + 20, text = "TOTAL" }
 t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.hearts, y = total_y + 20, color = hearts_color(v.total.heartsSign), text = v.total.hearts }
-t[#t + 1] = UI.Text{ font = "heading", size = 12, x = COLS.earned, y = total_y + 21, align = 1, color = C.gold, text = v.total.earned }
+t[#t + 1] = UI.Text{ font = "heading", size = 12, x = COLS.earned, y = total_y + 21, align = 1, color = C.gold, text = v.songsOnly and "" or v.total.earned }
 
 -- the two choices
 local choices = Def.ActorFrame{}

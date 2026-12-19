@@ -36,12 +36,13 @@ end
 
 test("the row: 2 power-ups, Heal, a Remove per curse, Reroll and Leave", function()
 	local run, player = at_shop()
+	player.shop.deal = nil  -- this shop has one; see the deal tests
 	eq(kinds(ShopView.Items(run, "P1")), "powerup,powerup,heal,reroll,leave")
 	R.Curses.Add(player, "Hidden")
 	local items = ShopView.Items(run, "P1")
 	eq(kinds(items), "powerup,powerup,heal,curse,reroll,leave")
 	eq(items[4].name, "Remove Hidden")
-	eq(items[3].name, "Heal 2 hearts")
+	eq(items[3].name, "Heal 1 heart")
 	eq(items[5].price, 10)
 	eq(items[5].next, 15)
 	eq(items[1].price, Shop.PowerupPrice(player, items[1].id))
@@ -103,11 +104,11 @@ end)
 test("moving away cancels a sell", function()
 	local run, player, view = at_shop()
 	Powerups.Gain(player, "Interest", 20)
-	Powerups.Gain(player, "Scout", 45)
+	Powerups.Gain(player, "Vampire", 45)
 	press(view, run, "Down", "Start", "Right", "Start")
 	ok(RunState.HasPowerup(player, "Interest"))
-	ok(RunState.HasPowerup(player, "Scout"))
-	eq(view.confirmSell, "Scout")
+	ok(RunState.HasPowerup(player, "Vampire"))
+	eq(view.confirmSell, "Vampire")
 end)
 
 test("Down does nothing with no power-ups to sell; the cursor stays on the row", function()
@@ -120,7 +121,7 @@ test("Down does nothing with no power-ups to sell; the cursor stays on the row",
 	eq(view.index, #ShopView.Items(run, "P1"))
 end)
 
-test("Heal heals 2 hearts, and is refused at full hearts", function()
+test("Heal heals 1 heart, and is refused at full hearts", function()
 	local run, player, view = at_shop(200)
 	view.index = index_of(run, "heal")
 	eq(ShopView.Detail(view, run, "P1").buttonOff, true)
@@ -129,8 +130,8 @@ test("Heal heals 2 hearts, and is refused at full hearts", function()
 	RunState.Damage(player, 3)
 	local life = player.life
 	T.same(press(view, run, "Start"), { go = "save" })
-	eq(player.life, life + 2)
-	eq(view.message, "You heal 2 hearts.")
+	eq(player.life, life + 1)
+	eq(view.message, "You heal 1 heart.")
 end)
 
 test("removing a curse lifts it, and its card goes", function()
@@ -190,17 +191,18 @@ end)
 -- -----------------------------------------------------------------------
 -- Second Wind
 
--- A Standard run walked to the shop before the mini boss (after song 2),
+-- A Standard run walked to the shop before the mini boss (after song 3),
 -- with life set before the shop opens.
 local before_boss = function(lifebar, life)
 	local run = Run.New({ seed = 21, mode = "standard", lifebar = lifebar or "battery",
 		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
 	local player = RunState.GetPlayer(run, "P1")
 	Run.Go(run, "P1", run.map.start[1])
-	for _ = 1, 2 do
+	for i = 1, 3 do
 		Run.SongFinished(run, "P1", { score = 0.97, counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = player.life })
+		T.passRewards(R, run, "P1")
 		assert(Run.Go(run, "P1", Run.Choices(run, "P1")[1]))
-		if _ == 1 then
+		if i < 3 then
 			Shop.Open(run, "P1", player.position)
 			Shop.Close(run, "P1")
 			assert(Run.Go(run, "P1", Run.Choices(run, "P1")[1]))
@@ -211,14 +213,14 @@ local before_boss = function(lifebar, life)
 end
 
 test("the shop before a boss offers Second Wind when you're low", function()
-	local run, player = before_boss("battery", 2)
+	local run, player = before_boss("battery", 1)
 	local coins = player.coins
 	local view = ShopView.New(run, "P1")
 	eq(view.wind, 1)
 	local panel = ShopView.SecondWind(view, run, "P1")
 	eq(panel.title, "SECOND WIND")
-	ok(panel.text:find("2 hearts", 1, true), panel.text)
-	eq(panel.choices[1].label, "Heal 4 hearts")
+	ok(panel.text:find("1 heart", 1, true), panel.text)
+	eq(panel.choices[1].label, "Heal 2 hearts")
 	eq(panel.choices[2].label, "Take 50 coins")
 	-- the shop's time stands still until it's answered
 	eq(ShopView.Tick(view, run, "P1", 100), nil)
@@ -228,7 +230,7 @@ test("the shop before a boss offers Second Wind when you're low", function()
 	eq(view.wind, 2)
 	press(view, run, "Left")
 	T.same(press(view, run, "Start"), { go = "save" })
-	eq(player.life, 6)
+	eq(player.life, 3)
 	eq(player.coins, coins)
 	eq(view.wind, nil)
 	-- once per shop, even reopened
@@ -246,8 +248,8 @@ test("turning Second Wind down pays 50 coins", function()
 	eq(player.secondWind[player.shop.node], "coins")
 end)
 
-test("no Second Wind above 2 hearts, or in a shop that isn't before a boss", function()
-	local run = before_boss("battery", 3)
+test("no Second Wind above 1 heart, or in a shop that isn't before a boss", function()
+	local run = before_boss("battery", 2)
 	eq(ShopView.New(run, "P1").wind, nil)
 	local run2, player2 = at_shop(50)
 	player2.life = 1
@@ -255,14 +257,66 @@ test("no Second Wind above 2 hearts, or in a shop that isn't before a boss", fun
 	eq(Shop.TakeSecondWind(run2, "P1", "heal"), false)
 end)
 
-test("on Gauge, Second Wind comes under 20% and heals 20%", function()
+test("on Gauge, Second Wind comes under 20% and heals 10%", function()
 	local run = before_boss("gauge", 200)
 	eq(Shop.SecondWindOffered(run, "P1"), false)
 	local run2, player2 = before_boss("gauge", 190)
 	local view = ShopView.New(run2, "P1")
 	local panel = ShopView.SecondWind(view, run2, "P1")
 	ok(panel.text:find("19%", 1, true), panel.text)
-	eq(panel.choices[1].detail, "+20% of the gauge")
+	eq(panel.choices[1].detail, "+10% of the gauge")
 	press(view, run2, "Start")
-	eq(player2.life, 390)
+	eq(player2.life, 290)
+end)
+
+-- -----------------------------------------------------------------------
+-- deals
+
+-- the first shop, with this deal in it (the test sets it)
+local at_deal = function(curse, reward, amount)
+	local run, player, view = at_shop(100)
+	player.shop.deal = { curse = curse, reward = reward, amount = amount, taken = false }
+	return run, player, view
+end
+
+test("deal: a card after the services, with the curse and the reward", function()
+	local run, player, view = at_deal("Hidden", "hearts", 4)
+	local items = ShopView.Items(run, "P1")
+	eq(kinds(items), "powerup,powerup,heal,deal,reroll,leave")
+	eq(items[4].name, "Hidden for 3 songs")
+	eq(items[4].reward, "+4 hearts")
+	eq(items[4].price, nil)
+	view.index = 4
+	local d = ShopView.Detail(view, run, "P1")
+	eq(d.title, "Deal: Hidden")
+	eq(d.button, "TAKE DEAL")
+	ok(d.text:find("Arrows fade out near the receptors for 3 songs.", 1, true), d.text)
+	ok(d.text:find("+4 hearts", 1, true), d.text)
+end)
+
+test("deal: names and rewards for each kind", function()
+	eq(ShopView.DealName(R.Curses.Get("Shuffle")), "Shuffle until boss")
+	eq(ShopView.DealName(R.Curses.Get("Drunk")), "Drunk for 2 songs")
+	local _, player = at_shop()
+	eq(ShopView.DealReward(player, { reward = "coins", amount = 55 }), "+55 coins")
+	player.lifebar = "gauge"
+	eq(ShopView.DealReward(player, { reward = "hearts", amount = 4 }), "+20% gauge")
+end)
+
+test("deal: Start takes it once; the curse can't be removed in this shop", function()
+	local run, player, view = at_deal("Drunk", "coins", 35)
+	view.index = index_of(run, "deal")
+	local coins = player.coins
+	eq(press(view, run, "Start").go, "save")
+	eq(player.coins, coins + 35)
+	ok(RunState.HasCurse(player, "Drunk"))
+	ok(view.message:find("Deal taken", 1, true), view.message)
+	-- no Remove Drunk card here, and the deal shows as taken
+	eq(index_of(run, "curse"), nil)
+	local it = ShopView.Items(run, "P1")[index_of(run, "deal")]
+	ok(it.sold)
+	view.index = index_of(run, "deal")
+	eq(ShopView.Detail(view, run, "P1").buttonOff, true)
+	eq(press(view, run, "Start"), nil)
+	eq(player.coins, coins + 35)
 end)

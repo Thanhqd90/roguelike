@@ -74,7 +74,7 @@ end
 
 -- Start a new run for the master player and save it.
 --   options: { mode, lifebar, bandFloor, bandCeiling, seed = code or nil,
---              spec = pool spec (see Folders.lua) }
+--              loadout, rules = "songs" or nil, spec = pool spec (see Folders.lua) }
 -- Returns the session, or nil and a reason.
 Session.New = function(options, pool)
 	local spec = options.spec or Session.Spec()
@@ -91,6 +91,7 @@ Session.New = function(options, pool)
 		bandFloor = options.bandFloor,
 		bandCeiling = options.bandCeiling,
 		loadout = options.loadout,
+		rules = options.rules,
 		songs = pool,
 		players = { Session.Key(player) },
 		-- a chosen seed (typed, or a retry) doesn't count toward achievements,

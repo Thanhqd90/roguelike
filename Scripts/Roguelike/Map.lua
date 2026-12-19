@@ -9,8 +9,11 @@
 -- nodes. Song columns alternate with a shop, so every song is followed by
 -- the shop, and the boss comes last. Standard's stretches are:
 --
---   song  SHOP  song  SHOP  MINI BOSS (stage 3)
---   song  SHOP  song  SHOP  BOSS (stage 6)
+--   song  SHOP  song  SHOP  song  SHOP  MINI BOSS (stage 4)
+--   song  SHOP  song  SHOP  MINI BOSS (stage 7)
+--   song  SHOP  song  SHOP  BOSS (stage 10)
+--
+-- The longest stretch is 7 columns, what the map screen shows at once.
 --
 -- Song columns hold 2 or 3 nodes, placed on 5 rows (3 nodes use rows 1, 3,
 -- 5; 2 nodes use rows 2, 4). A shop or a boss is one node on row 3. Each
@@ -60,9 +63,31 @@ Map.Stretches = function(mode)
 end
 
 -- -----------------------------------------------------------------------
+-- Stage levels shift up through the run.
+--
+-- A stage's level is drawn from its stretch's band, weighted by how far
+-- through the run it is (progress 0 on stage 1, 1 on the last stage).
+-- The weights peak at the meter that far up the band and fall off on
+-- either side, so the lowest meter is common early and rare late. For a
+-- 3-meter band: about 65/22/13% on stage 1, 20/60/20% halfway, and
+-- 13/22/65% on the last stage.
+
+Map.LevelWeights = function(width, progress)
+	local k = width - 1
+	local x = k * math.max(0, math.min(1, progress))
+	local weights = {}
+	for i = 0, k do weights[#weights + 1] = 1 / (1 + 2 * abs(i - x)) end
+	return weights
+end
+
+Map.DrawLevel = function(stream, floor_, ceiling, progress)
+	return floor_ + stream:Weighted(Map.LevelWeights(ceiling - floor_ + 1, progress)) - 1
+end
+
+-- -----------------------------------------------------------------------
 -- layout of one stretch
 
-local make_columns = function(stream, stretch, elites, first_of_run)
+local make_columns = function(stream, stretch, elites, first_of_run, no_shops)
 	local cols = {}
 	for j = 1, stretch.songs do
 		local n = stream:Int(2, 3)
@@ -81,7 +106,9 @@ local make_columns = function(stream, stretch, elites, first_of_run)
 		end
 		cols[#cols + 1] = col
 
-		cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 3 } } }
+		if not no_shops then
+			cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 3 } } }
+		end
 	end
 	cols[#cols + 1] = { kind = "boss", nodes = { { kind = stretch.boss == "mini" and "miniboss" or "boss", row = 3 } } }
 	return cols
@@ -172,6 +199,9 @@ Map.BossOrder = function(floor_, ceiling)
 	local order = {}
 	for m = ceiling, floor_, -1 do order[#order + 1] = m end
 	for d = 1, 3 do order[#order + 1] = ceiling + d end
+	-- below the band last, so a band risen past the packs' top meter
+	-- still gets a boss song
+	for d = 1, 3 do order[#order + 1] = floor_ - d end
 	return order
 end
 
@@ -217,6 +247,7 @@ end
 --   options.songs       the song pool: list of { id, meter, title, ... }
 --   options.elites      true once elites are unlocked
 --   options.bosses      optional list of boss character ids
+--   options.noShops     true for songs only: songs link straight to songs
 --
 -- Returns:
 --   nodes[id]   { id, kind, column, row, stretch, stage, meter, song,
@@ -224,7 +255,7 @@ end
 --                 next = { ids } }
 --   columns[c]  list of node ids, left to right across the whole run
 --   start       ids of the first column
---   stretches   { firstColumn, bossColumn, boss, bossStage }
+--   stretches   { band = { floor, ceiling }, firstColumn, bossColumn, boss, bossStage }
 --   missing     number of song nodes the pool couldn't fill
 
 Map.Generate = function(options)
@@ -235,21 +266,33 @@ Map.Generate = function(options)
 
 	local map = { nodes = {}, columns = {}, stretches = {}, missing = 0 }
 	local boss_order = options.bosses and #options.bosses > 0 and stream:Shuffle(options.bosses) or nil
+	-- the band rises after each boss, but not past the pool's top meter
+	local top = options.band.ceiling
+	for _, song in ipairs(pool) do if song.meter > top then top = song.meter end end
+	local max_rise = top - options.band.ceiling
+	local total_stages = Roguelike.RunState.Modes[options.mode].stages
 	local prev_last = nil  -- ids of the previous column, to link from
 
 	for s, stretch in ipairs(Map.Stretches(options.mode)) do
-		local cols = make_columns(stream, stretch, options.elites, s == 1)
+		local cols = make_columns(stream, stretch, options.elites, s == 1, options.noShops)
 		local links = {}
 		for c = 1, #cols - 1 do links[c] = link(stream, cols[c], cols[c + 1]) end
 
-		-- band for this stretch: up 1 per boss before it
-		local bf, bc = options.band.floor + (s - 1), options.band.ceiling + (s - 1)
+		-- band for this stretch: up 1 per boss before it, until the top
+		local rise = math.min(s - 1, max_rise)
+		local bf, bc = options.band.floor + rise, options.band.ceiling + rise
 		local first_column = #map.columns + 1
 		local ids_by_col = {}
 
 		for c, col in ipairs(cols) do
 			local column = first_column + c - 1
 			ids_by_col[c] = {}
+			-- every song of a stage shares its level
+			local level = nil
+			if col.kind == "song" then
+				local stage = stretch.firstStage + col.nodes[1].songIndex - 1
+				level = Map.DrawLevel(stream, bf, bc, (stage - 1) / max(1, total_stages - 1))
+			end
 			for i, node in ipairs(col.nodes) do
 				local id = s .. "-" .. c .. "-" .. node.row
 				node.id = id
@@ -258,10 +301,8 @@ Map.Generate = function(options)
 				node.next = {}
 				if node.kind == "song" or node.kind == "elite" then
 					node.stage = stretch.firstStage + node.songIndex - 1
-					-- the stage's level rises through the stretch; the label
-					-- sets the meter around it
-					local span = max(1, stretch.songs - 1)
-					node.level = bf + floor((bc - bf) * (node.songIndex - 1) / span + 0.5)
+					-- the label sets the meter around the stage's level
+					node.level = level
 					node.meter = node.level + Map.TierOffsets[node.tier]
 				elseif node.kind == "miniboss" or node.kind == "boss" then
 					node.tier = node.kind
@@ -300,6 +341,7 @@ Map.Generate = function(options)
 		prev_last = ids_by_col[#cols]
 
 		map.stretches[s] = {
+			band = { bf, bc },
 			firstColumn = first_column,
 			bossColumn = first_column + #cols - 1,
 			boss = ids_by_col[#cols][1],

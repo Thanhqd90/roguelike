@@ -30,26 +30,42 @@ end
 
 -- -----------------------------------------------------------------------
 
-test("Standard: a mini boss on stage 3 and the boss on stage 6", function()
+test("Standard: mini bosses on stages 4 and 7, the boss on stage 10", function()
 	local map = generate(1)
+	eq(#map.stretches, 3)
+	eq(map.nodes[map.stretches[1].boss].kind, "miniboss")
+	eq(map.nodes[map.stretches[1].boss].stage, 4)
+	eq(map.nodes[map.stretches[2].boss].kind, "miniboss")
+	eq(map.nodes[map.stretches[2].boss].stage, 7)
+	eq(map.nodes[map.stretches[3].boss].kind, "boss")
+	eq(map.nodes[map.stretches[3].boss].stage, 10)
+	ok(Map.IsFinalBoss(map, map.nodes[map.stretches[3].boss]))
+	ok(not Map.IsFinalBoss(map, map.nodes[map.stretches[2].boss]))
+end)
+
+test("Quick: a mini boss on stage 3, the boss on stage 5", function()
+	local map = generate(1, "quick")
 	eq(#map.stretches, 2)
 	eq(map.nodes[map.stretches[1].boss].kind, "miniboss")
 	eq(map.nodes[map.stretches[1].boss].stage, 3)
 	eq(map.nodes[map.stretches[2].boss].kind, "boss")
-	eq(map.nodes[map.stretches[2].boss].stage, 6)
-	ok(Map.IsFinalBoss(map, map.nodes[map.stretches[2].boss]))
+	eq(map.nodes[map.stretches[2].boss].stage, 5)
 end)
 
-test("Quick: one boss, on stage 4", function()
-	local map = generate(1, "quick")
-	eq(#map.stretches, 1)
-	eq(map.nodes[map.stretches[1].boss].stage, 4)
+test("no stretch is longer than the map screen's 7 slots", function()
+	for seed = 1, 20 do
+		for _, mode in ipairs({ "quick", "standard" }) do
+			for _, st in ipairs(generate(seed, mode).stretches) do
+				ok(st.bossColumn - st.firstColumn + 1 <= 7, mode .. " seed " .. seed)
+			end
+		end
+	end
 end)
 
 test("every path plays one song per stage, in order", function()
 	for seed = 1, 60 do
 		for _, mode in ipairs({ "quick", "standard" }) do
-			local stages = mode == "quick" and 4 or 6
+			local stages = mode == "quick" and 5 or 10
 			for _, path in ipairs(all_paths(generate(seed, mode))) do
 				local n = 0
 				for _, node in ipairs(path) do
@@ -165,16 +181,49 @@ test("each stage's level stays in the band, which rises 1 after each boss", func
 			end
 			if node.song then eq(node.song.meter, node.meter) end
 		end
-		eq(map.nodes[map.stretches[2].boss].meter, 12, "the boss is at the top of the risen band")
+		eq(map.nodes[map.stretches[3].boss].meter, 13, "the boss is at the top of the band risen twice")
 	end
 end)
 
-test("songs get harder through a stretch", function()
-	local map = generate(8)
+test("the band stops rising at the pool's top meter", function()
+	-- a pool topping out at 12: band 9-11 rises once to 10-12, then stays
+	local pool = {}
+	for _, song in ipairs(POOL) do if song.meter <= 12 then pool[#pool + 1] = song end end
+	local map = generate(3, "standard", { songs = pool })
+	eq(map.nodes[map.stretches[2].boss].meter <= 12, true)
+	eq(map.nodes[map.stretches[3].boss].meter, 12)
 	for _, node in pairs(map.nodes) do
-		if node.level and node.stage == 1 then eq(node.level, 9) end
-		if node.level and node.stage == 2 then eq(node.level, 11) end
+		if node.level and node.stretch == 3 then
+			ok(node.level >= 10 and node.level <= 12, node.id .. " level " .. node.level)
+		end
 	end
+	eq(map.missing, 0)
+end)
+
+test("the lowest level gets rarer as the run goes on", function()
+	-- weights for a 3-meter band at the start, halfway and the end
+	local share = function(w, i) return w[i] / (w[1] + w[2] + w[3]) end
+	local w0, w5, w1 = Map.LevelWeights(3, 0), Map.LevelWeights(3, 0.5), Map.LevelWeights(3, 1)
+	ok(share(w0, 1) > 0.6 and share(w5, 1) < 0.25 and share(w1, 1) < 0.15)
+	ok(share(w1, 3) > 0.6)
+	-- over many maps: how often a stage sits at the band's floor (the
+	-- band rises 1 per boss, so the floor is 9 + stretch - 1)
+	local at_floor, seen = {}, {}
+	for seed = 1, 200 do
+		local map = generate(seed, "standard", { elites = false })
+		local counted = {}
+		for _, node in pairs(map.nodes) do
+			if node.level and not counted[node.stage] then
+				counted[node.stage] = true
+				seen[node.stage] = (seen[node.stage] or 0) + 1
+				if node.level == 9 + node.stretch - 1 then at_floor[node.stage] = (at_floor[node.stage] or 0) + 1 end
+			end
+		end
+	end
+	local rate = function(stage) return (at_floor[stage] or 0) / seen[stage] end
+	ok(rate(1) > 0.5, "stage 1 at the floor " .. rate(1))
+	ok(rate(9) < 0.2, "stage 9 at the floor " .. rate(9))
+	ok(rate(1) > rate(5) and rate(5) > rate(9))
 end)
 
 test("each stage offers different difficulties, harder ones higher up, and Hard pays more", function()
@@ -328,26 +377,26 @@ test("bosses draw from the top of their band, highest first, before other songs"
 	end
 	sparse[#sparse + 1] = { id = "p/top/Hard", meter = 10 }
 	for seed = 1, 20 do
-		-- Quick: one boss, band 8-10. The one 10 goes to it, not to the
-		-- Hard song on stage 3 before it.
-		local map = generate(seed, "quick", { songs = sparse, band = { floor = 8, ceiling = 10 }, elites = false })
-		local boss = map.nodes[map.stretches[1].boss]
-		eq(boss.song.id, "p/top/Hard")
-
-		-- Standard: the mini boss (band 8-10) and the boss (band 9-11, one
-		-- higher after the mini boss) both stay in their bands, and the 10
-		-- goes to one of them
-		map = generate(seed, "standard", { songs = sparse, band = { floor = 8, ceiling = 10 }, elites = false })
-		local mini = map.nodes[map.stretches[1].boss]
-		local final = map.nodes[map.stretches[2].boss]
-		ok(mini.meter >= 8 and mini.meter <= 10, "mini boss meter " .. mini.meter)
-		ok(final.meter >= 9 and final.meter <= 11, "boss meter " .. final.meter)
-		ok(mini.song.id == "p/top/Hard" or final.song.id == "p/top/Hard", "seed " .. seed)
+		-- The one 10 goes to a boss, not to a Hard song before one.
+		-- The band doesn't rise past the folder's top (10), so every
+		-- song and boss gets a chart.
+		for _, mode in ipairs({ "quick", "standard" }) do
+			local map = generate(seed, mode, { songs = sparse, band = { floor = 8, ceiling = 10 }, elites = false })
+			local got = false
+			for i, st in ipairs(map.stretches) do
+				local b = map.nodes[st.boss]
+				ok(b.song, ("%s seed %d boss %d has a song"):format(mode, seed, i))
+				ok(b.meter >= 8 and b.meter <= 10, ("%s seed %d boss %d meter %d"):format(mode, seed, i, b.meter))
+				if b.song.id == "p/top/Hard" then got = true end
+			end
+			ok(got, mode .. " seed " .. seed)
+			eq(map.missing, 0, mode .. " seed " .. seed)
+		end
 	end
 end)
 
 test("with the top used up, a boss takes the next meter down inside its band", function()
-	eq(table.concat(Map.BossOrder(8, 10), ","), "10,9,8,11,12,13")
+	eq(table.concat(Map.BossOrder(8, 10), ","), "10,9,8,11,12,13,7,6,5")
 	eq(table.concat(Map.BandOrder(9, 8, 11), ","), "9,8,10,11,7,12,6,13,5,14")
 	eq(table.concat(Map.NearOrder(9), ","), "9,8,10,7,11,6,12")
 	local pool = {

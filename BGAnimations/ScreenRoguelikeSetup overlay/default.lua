@@ -68,6 +68,8 @@ local make_state = function(saved, keep)
 		loadout = (keep and keep.loadout) or (saved and saved.loadout),
 		-- the lifebar of the last run, unless the player just changed it
 		lifebar = (keep and keep.lifebar) or (saved and saved.lifebar),
+		-- the rules of the last run, unless the player just changed them
+		rules = (keep and keep.rules) or (saved and saved.rules),
 	})
 	if keep then
 		state.seed = keep.seed
@@ -84,8 +86,8 @@ if Game.Current and Game.Current.gaveUp then
 	state.message, state.warn = "You gave up the song. Continue restarts it for 2 hearts.", true
 end
 
-local MAX_ROWS = 10
-local ROW_TOP, ROW_H, ROW_GAP = 122, 40, 5
+local MAX_ROWS = 11
+local ROW_TOP, ROW_H, ROW_GAP = 122, 36, 4
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
 -- the band's low and high meters sit this far either side of VALUE_X
@@ -101,14 +103,14 @@ local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s
 -- the loadout row's right-hand text, by lifebar
 local LOADOUT_SHORT = {
 	battery = {
-		Standard = "10 hearts, normal prices",
-		Tank = "14 hearts, prices +20%",
-		Precision = "8 hearts, Plate Upgrade",
+		Standard = "4 hearts, normal prices",
+		Tank = "6 hearts, prices +20%",
+		Precision = "3 hearts, Plate Upgrade",
 	},
 	gauge = {
 		Standard = "100% gauge, normal prices",
-		Tank = "120% gauge, prices +20%",
-		Precision = "90% gauge, Plate Upgrade",
+		Tank = "110% gauge, prices +20%",
+		Precision = "95% gauge, Plate Upgrade",
 	},
 }
 
@@ -117,14 +119,17 @@ local row_text = function(id)
 		local s = Setup.SavedSummary(state)
 		return "Continue",
 			("%s \194\183 Stage %d of %d"):format(s.mode, math.min(s.stage + 1, s.stages), s.stages),
-			s.life .. " \194\183 " .. plural(s.coins, "coin")
+			s.songsOnly and (s.life .. " \194\183 Songs only") or (s.life .. " \194\183 " .. plural(s.coins, "coin"))
 	elseif id == "quick" then
-		return "New Quick run", "4 songs \194\183 1 boss", "About 12 minutes"
+		return "New Quick run", "5 songs \194\183 2 bosses", "About 17 minutes"
 	elseif id == "standard" then
-		return "New Standard run", "6 songs \194\183 2 bosses", "About 20 minutes"
+		return "New Standard run", "10 songs \194\183 3 bosses", "About 35 minutes"
 	elseif id == "lifebar" then
 		return "Lifebar", Setup.LifebarNames[state.lifebar],
-			state.lifebar == "battery" and "10 hearts, 1 per mistake" or "The ITG lifebar, carried over"
+			state.lifebar == "battery" and "4 hearts, 1 per mistake" or "The ITG lifebar, carried over"
+	elseif id == "rules" then
+		return "Rules", Setup.RulesNames[state.rules],
+			state.rules == "songs" and "No shops or effects" or "Shops, power-ups, bosses"
 	elseif id == "band" then
 		return "Difficulty", Setup.BandLabel(state), plural(Setup.BandCount(state), "chart")
 	elseif id == "songs" then
@@ -152,12 +157,27 @@ local info_text = function(id)
 			or ("Run code " .. s.runCode)
 		return "CONTINUE", "Pick up your saved run where you left it, with your hearts, coins and power-ups.", tip, s.interrupted
 	elseif id == "quick" then
-		return "QUICK RUN", "Four songs and a boss. You start with 30 coins and a free power-up.", "A good first run."
+		if state.rules == "songs" then
+			return "QUICK RUN", "Five songs: a mini boss on the third and a boss on the fifth, from the top of the band.", "A good first run."
+		end
+		return "QUICK RUN", "Five songs, with a mini boss on the third and a boss on the fifth. You start with 30 coins and a free power-up.", "A good first run."
 	elseif id == "standard" then
-		return "STANDARD RUN", "Six songs, with a mini boss after the third and a boss at the end. You start with no coins.", "The full run."
+		if state.rules == "songs" then
+			return "STANDARD RUN", "Ten songs: mini bosses on the fourth and seventh, and a boss on the tenth, from the top of the band.", "The full run."
+		end
+		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with no coins.", "The full run."
+	elseif id == "rules" then
+		if state.rules == "songs" then
+			local heal = state.lifebar == "gauge" and "10%" or "2 hearts"
+			local grow = state.lifebar == "gauge" and "5% more max gauge" or "1 more max heart"
+			return "RULES \194\183 SONGS ONLY", "Just the branching map and the songs: no shops, power-ups, curses, levels or boss effects. Bosses are the hardest songs in the band. Each cleared song heals "
+				.. heal .. ", and each boss gives " .. grow .. ".", "Achievements are for full runs."
+		end
+		return "RULES \194\183 FULL RUN", "Shops after every song, power-ups, deals and curses, levelling up, and bosses that attack mid-song.",
+			"Left, Right or Start switch to Songs only."
 	elseif id == "lifebar" then
 		if state.lifebar == "battery" then
-			return "LIFEBAR \194\183 BATTERY", "10 hearts for the whole run. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
+			return "LIFEBAR \194\183 BATTERY", "4 hearts to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
 				"Left, Right or Start switch to Gauge."
 		end
 		return "LIFEBAR \194\183 GAUGE", "The normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes misses drain more. The gentler choice.",
@@ -198,7 +218,7 @@ local default_message = function()
 	if guest then return "Playing as a guest: this run can't be saved.", true end
 	if #missing > 0 then return table.concat(missing, ", ") .. " isn't installed; runs use the rest.", false end
 	if state.lifebar == "gauge" then return "Lifebar: Gauge. New runs start with a full bar.", false end
-	return "Lifebar: Battery, 10 hearts.", false
+	return "Lifebar: Battery, 4 hearts.", false
 end
 
 -- -----------------------------------------------------------------------
@@ -220,7 +240,7 @@ local act = function(action)
 	end
 
 	if action.go == "achievements" then
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeAchievements"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -228,7 +248,7 @@ local act = function(action)
 	end
 
 	if action.go == "folders" then
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeFolders"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -242,7 +262,7 @@ local act = function(action)
 			state.message, state.warn = why, true
 			return
 		end
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenPlayerOptions"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -383,7 +403,7 @@ for i = 1, MAX_ROWS do
 				arrow_x = VALUE_X + (state.bandEnd == "low" and -BAND_GAP or BAND_GAP)
 			end
 			local spread = id == "band" and 28 or 62
-			local arrows = selected and (id == "band" or id == "lifebar" or (id == "loadout" and #state.loadouts > 1))
+			local arrows = selected and (id == "band" or id == "lifebar" or id == "rules" or (id == "loadout" and #state.loadouts > 1))
 			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x - spread))
 			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x + spread))
 

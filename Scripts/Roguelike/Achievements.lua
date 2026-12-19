@@ -22,6 +22,7 @@
 Roguelike = Roguelike or {}
 
 local Achievements = {}
+Achievements.BossHunterGoal = 5
 
 Achievements.Version = 1
 
@@ -29,7 +30,7 @@ Achievements.Version = 1
 -- s is Run.Summary; progress already includes this run.
 Achievements.List = {
 	{ id = "FirstSteps", name = "First Steps", goal = "Finish your first run, win or lose.",
-		unlocks = "Speed Demon, Blindfold and Difficulty Dial", powerups = { "SpeedDemon", "Blindfold", "DifficultyDial" },
+		unlocks = "Shield, Soft Step and Difficulty Dial", powerups = { "Shield", "SoftStep", "DifficultyDial" },
 		check = function() return true end },
 	{ id = "MiniMenace", name = "Mini Menace", goal = "Beat a mini boss.", unlocks = "Phoenix", powerups = { "Phoenix" },
 		check = function(run, player, s)
@@ -46,13 +47,13 @@ Achievements.List = {
 			end
 			return true
 		end },
-	{ id = "Clutch", name = "Clutch", goal = "Beat a boss at 2 hearts or fewer.", unlocks = "Clutch Bonus",
-		powerups = { "ClutchBonus" },
+	{ id = "Clutch", name = "Clutch", goal = "Beat a boss at 1 heart.", unlocks = "Mender",
+		powerups = { "Mender" },
 		check = function(run, player)
 			local per = Roguelike.RunState.Lifebars[player.lifebar].perHeart
 			for _, h in ipairs(player.history) do
 				if h.cleared and (h.kind == "boss" or h.kind == "miniboss") and h.lifeEnd
-				and h.lifeEnd <= 2 * per then
+				and h.lifeEnd <= Roguelike.RunState.HeartAmounts.clutch * per then
 					return true
 				end
 			end
@@ -85,13 +86,13 @@ Achievements.List = {
 			if (progress.wins.gauge or 0) > 0 then n = n + 1 end
 			return n, 2
 		end },
-	{ id = "BossHunter", name = "Boss Hunter", goal = "Beat all 3 bosses at least once.", unlocks = "Tank loadout", loadout = "Tank",
+	{ id = "BossHunter", name = "Boss Hunter", goal = "Beat 5 different bosses.", unlocks = "Tank loadout", loadout = "Tank",
 		progress = function(progress)
 			local n = 0
 			for _, id in ipairs(Roguelike.Curses.BossIds) do
 				if progress.bosses[id] then n = n + 1 end
 			end
-			return n, #Roguelike.Curses.BossIds
+			return math.min(n, Achievements.BossHunterGoal), Achievements.BossHunterGoal
 		end },
 
 	-- secrets: shown as "???" with only the hint until earned
@@ -101,7 +102,7 @@ Achievements.List = {
 	{ id = "ByAThread", name = "By a Thread", secret = true, hint = "Hang on until the very end.",
 		goal = "Beat the final boss with exactly 1 heart left.", unlocks = "Profile title",
 		check = function(run, player, s)
-			-- the hearts the boss song ended on, before the level-up refills them
+			-- the hearts the boss song ended on, before any healing
 			local last = player.history[#player.history]
 			local per = Roguelike.RunState.Lifebars[player.lifebar].perHeart
 			return s.outcome == "won" and last ~= nil and last.lifeEnd ~= nil
@@ -111,8 +112,8 @@ Achievements.List = {
 
 -- The power-ups a new profile's runs draw from.
 Achievements.BasePool = {
-	"ExtraLife", "FullComboHeal", "MineSweeper", "Reroll", "Vampire",
-	"GradeInsurance", "StreakFever", "Scout", "PlateUpgrade", "GlassCannon",
+	"ExtraLife", "FullComboHeal", "Grip", "MineSweeper", "Reroll",
+	"Vampire", "Bargain", "GradeInsurance", "StreakFever", "PlateUpgrade",
 }
 
 Achievements.Secrets = 0
@@ -157,6 +158,8 @@ Achievements.Record = function(progress, run, pn, date)
 	local player = RunState.GetPlayer(run, pn)
 	assert(player.outcome, "Achievements.Record: the run hasn't ended")
 	if run.seeded then return {}, "seeded" end
+	-- songs-only runs have no shops or power-ups, which most goals are about
+	if Roguelike.RunState.SongsOnly(run) then return {}, "songs only" end
 
 	progress = Achievements.Normalize(progress)
 	local s = Roguelike.Run.Summary(run, pn)

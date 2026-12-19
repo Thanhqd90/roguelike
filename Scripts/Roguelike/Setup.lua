@@ -1,0 +1,296 @@
+-- -----------------------------------------------------------------------
+-- Roguelike run setup: the menu that opens when the player picks
+-- Roguelike, before the map.
+--
+-- Rows, top to bottom:
+--   continue   only when the profile has a saved run that isn't over
+--   quick      start a new Quick run
+--   standard   start a new Standard run
+--   band       the difficulty band; Left and Right change it
+--   seed       Random, or a seed the player entered; Start edits it
+--
+-- Entering a seed works on a pad: Left and Right move between the 8
+-- slots, Up and Down change the character, Start keeps it and Back goes
+-- back up to the list without changing the seed. Left or Right on the
+-- Seed row goes back to a random seed. Starting a new run while one is
+-- saved asks first, since there's one run per profile.
+--
+-- Back on the list asks first; a second Back leaves for the screen
+-- before, Select Mode.
+--
+-- The screen passes each button press to Setup.Input and draws the state;
+-- Input returns what to do when the screen has to act (continue, start a
+-- run, leave), otherwise nil.
+--
+-- Battery only for now: Gauge runs wait for their engine check.
+--
+-- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+
+local Setup = {}
+
+-- A band covers this many meters: floor, floor + 1, floor + 2.
+Setup.BandWidth = 3
+-- A run needs this many charts in its band.
+Setup.MinCharts = 30
+Setup.DefaultFloor = 9
+
+Setup.ModeNames = { quick = "Quick", standard = "Standard" }
+
+
+-- -----------------------------------------------------------------------
+-- options.saved    the profile's saved run, or nil
+-- options.pn       the run's player key, such as "P1"
+-- options.counts   charts in the pool per meter, see SongPool.CountByMeter
+-- options.floor    the band floor to start on; default 9
+-- options.blocked  a reason no run can start (such as two players), or nil
+
+Setup.New = function(options)
+	local saved = options.saved
+	if saved and saved.players[options.pn] == nil then saved = nil end
+	if saved and saved.players[options.pn].outcome then saved = nil end
+
+	local state = {
+		saved = saved,
+		pn = options.pn,
+		counts = options.counts or {},
+		floor = options.floor or Setup.DefaultFloor,
+		blocked = options.blocked,
+		seed = nil,      -- an 8-character seed code, or nil for random
+		editing = nil,   -- { slot = 1..8, chars = { "2", ... } } while entering a seed
+		confirm = nil,   -- the row waiting for a second Start
+		message = nil,   -- a line for the screen to show, or nil
+		warn = false,    -- true when message is a refusal or a warning
+		index = 1,
+	}
+	state.floor = math.max(1, math.min(state.floor, Setup.MaxFloor(state)))
+	-- row 1 is Continue when there is a saved run, else Quick
+	return state
+end
+
+Setup.Rows = function(state)
+	local rows = {}
+	if state.saved then rows[#rows + 1] = "continue" end
+	rows[#rows + 1] = "quick"
+	rows[#rows + 1] = "standard"
+	rows[#rows + 1] = "band"
+	rows[#rows + 1] = "seed"
+	return rows
+end
+
+Setup.Row = function(state)
+	return Setup.Rows(state)[state.index]
+end
+
+-- -----------------------------------------------------------------------
+-- the band
+
+Setup.MaxMeter = function(state)
+	local top = 0
+	for meter, n in pairs(state.counts) do
+		if n > 0 and meter > top then top = meter end
+	end
+	return top
+end
+
+-- The highest floor that still has a whole band of meters under the top.
+Setup.MaxFloor = function(state)
+	return math.max(1, Setup.MaxMeter(state) - (Setup.BandWidth - 1))
+end
+
+Setup.Band = function(state)
+	return state.floor, state.floor + Setup.BandWidth - 1
+end
+
+Setup.BandCount = function(state, f)
+	f = f or state.floor
+	local n = 0
+	for meter = f, f + Setup.BandWidth - 1 do
+		n = n + (state.counts[meter] or 0)
+	end
+	return n
+end
+
+Setup.BandLabel = function(state)
+	local lo, hi = Setup.Band(state)
+	return lo .. "\226\128\147" .. hi  -- an en dash
+end
+
+-- -----------------------------------------------------------------------
+-- the seed
+
+local ALPHABET = function() return Roguelike.Seed.Alphabet end
+
+local char_index = function(c)
+	return ALPHABET():find(c, 1, true)
+end
+
+-- The seed row's text: "Random", the code being edited, or the seed.
+Setup.SeedLabel = function(state)
+	if state.editing then
+		return Roguelike.Seed.Format(table.concat(state.editing.chars))
+	end
+	if state.seed then return Roguelike.Seed.Format(state.seed) end
+	return "Random"
+end
+
+local start_editing = function(state)
+	local chars = {}
+	local from = state.seed or string.rep(ALPHABET():sub(1, 1), Roguelike.Seed.Length)
+	for i = 1, Roguelike.Seed.Length do chars[i] = from:sub(i, i) end
+	state.editing = { slot = 1, chars = chars }
+	state.message = nil
+end
+
+local turn_char = function(state, delta)
+	local e = state.editing
+	local alphabet = ALPHABET()
+	local i = char_index(e.chars[e.slot]) - 1
+	i = (i + delta) % #alphabet
+	e.chars[e.slot] = alphabet:sub(i + 1, i + 1)
+end
+
+-- A key typed on a keyboard while entering a seed: a seed character goes
+-- in the current slot and the cursor moves right. Returns true if used.
+-- Typing on the Seed row starts entering a seed with that character.
+Setup.Type = function(state, char)
+	if type(char) ~= "string" or #char ~= 1 then return false end
+	if not state.editing and Setup.Row(state) ~= "seed" then return false end
+	char = char:upper()
+	if not char_index(char) then return false end
+	if not state.editing then start_editing(state) end
+	local e = state.editing
+	e.chars[e.slot] = char
+	e.slot = math.min(Roguelike.Seed.Length, e.slot + 1)
+	return true
+end
+
+-- Backspace while entering a seed: back one slot. Returns true if used.
+Setup.Backspace = function(state)
+	local e = state.editing
+	if not e or e.slot == 1 then return false end
+	e.slot = e.slot - 1
+	return true
+end
+
+-- -----------------------------------------------------------------------
+-- the saved run, for the Continue row
+
+-- { mode = "Quick", stage = 2, stages = 4, hearts = 7, maxHearts = 10,
+--   coins = 40, runCode = "7F3K-92QD-QB1" }
+Setup.SavedSummary = function(state)
+	local run = state.saved
+	if not run then return nil end
+	local RunState = Roguelike.RunState
+	local player = RunState.GetPlayer(run, state.pn)
+	return {
+		mode = Setup.ModeNames[run.mode] or run.mode,
+		stage = player.stage,
+		stages = RunState.Modes[run.mode] and RunState.Modes[run.mode].stages,
+		hearts = RunState.Hearts(player),
+		maxHearts = RunState.MaxHearts(player),
+		coins = player.coins,
+		runCode = RunState.RunCode(run),
+		interrupted = player.songInProgress,
+	}
+end
+
+-- -----------------------------------------------------------------------
+-- input
+
+local start_new = function(state, mode)
+	if state.blocked then
+		state.message, state.warn = state.blocked, true
+		return nil
+	end
+	local n = Setup.BandCount(state)
+	if n < Setup.MinCharts then
+		state.message = ("Only %d charts in %s. A run needs %d: pick another band."):format(
+			n, Setup.BandLabel(state), Setup.MinCharts)
+		state.warn = true
+		return nil
+	end
+	if state.saved and state.confirm ~= mode then
+		state.confirm = mode
+		state.message = "This ends your saved run. Press Start again to begin a new one."
+		state.warn = true
+		return nil
+	end
+	local lo, hi = Setup.Band(state)
+	state.confirm = nil
+	return { go = "new", mode = mode, lifebar = "battery", bandFloor = lo, bandCeiling = hi, seed = state.seed }
+end
+
+-- button: "Up", "Down", "Left", "Right", "Start" or "Back"
+Setup.Input = function(state, button)
+	local e = state.editing
+
+	if e then
+		if button == "Up" then turn_char(state, 1)
+		elseif button == "Down" then turn_char(state, -1)
+		elseif button == "Left" then e.slot = math.max(1, e.slot - 1)
+		elseif button == "Right" then e.slot = math.min(Roguelike.Seed.Length, e.slot + 1)
+		elseif button == "Start" then
+			state.seed = table.concat(e.chars)
+			state.editing = nil
+			state.message = "Runs will use seed " .. Roguelike.Seed.Format(state.seed) .. "."
+			state.warn = false
+		elseif button == "Back" then
+			state.editing = nil
+			state.message = state.seed and ("Seed unchanged: " .. Roguelike.Seed.Format(state.seed) .. ".")
+				or "Seed unchanged: random."
+			state.warn = false
+		end
+		return nil
+	end
+
+	local rows = Setup.Rows(state)
+	local row = rows[state.index]
+
+	if button == "Back" then
+		if state.confirm == "back" then
+			state.confirm = nil
+			return { go = "back" }
+		elseif state.confirm then
+			-- Back cancels a new run waiting for its second Start
+			state.confirm, state.message = nil, nil
+		else
+			state.confirm = "back"
+			state.message, state.warn = "Press Back again to go back to Select Mode.", false
+		end
+		return nil
+	end
+	-- any other button cancels a Back waiting for its second press
+	if state.confirm == "back" then state.confirm, state.message = nil, nil end
+
+	if button == "Up" or button == "Down" then
+		local delta = button == "Up" and -1 or 1
+		state.index = (state.index - 1 + delta) % #rows + 1
+		state.confirm = nil
+		state.message = nil
+	elseif button == "Left" or button == "Right" then
+		if row == "band" then
+			local delta = button == "Left" and -1 or 1
+			state.floor = math.max(1, math.min(state.floor + delta, Setup.MaxFloor(state)))
+			state.confirm = nil
+			state.message = nil
+		elseif row == "seed" and state.seed then
+			state.seed = nil
+			state.message, state.warn = "Runs will use a random seed.", false
+		end
+	elseif button == "Start" then
+		if row == "continue" then
+			return { go = "continue" }
+		elseif row == "quick" or row == "standard" then
+			return start_new(state, row)
+		elseif row == "seed" then
+			start_editing(state)
+		end
+	end
+	return nil
+end
+
+Roguelike.Setup = Setup
+return Setup

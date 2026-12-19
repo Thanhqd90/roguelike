@@ -1,7 +1,7 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: a run's song. Loaded from ../default.lua. Does nothing unless
 -- Gameplay.Prepare set up the song this screen is playing; see
--- Scripts/Roguelike/Game/Gameplay.lua for the steps.
+-- Scripts/RoguelikeGame/Gameplay.lua for the steps.
 -- -----------------------------------------------------------------------
 
 local session = Roguelike and Roguelike.Game and Roguelike.Game.Current

@@ -37,3 +37,8 @@ The run's rule: every Miss, Decent, hit mine and dropped hold or roll costs 1 li
 
 - Failing and backing out don't send OffCommand to the gameplay underlay, so anything that must happen at the end of a song (restoring options, recording results) needs a fallback, for example on the next screen.
 - `JudgmentMessageCommand` gives each judgment as it happens (`params.TapNoteScore`, `params.HoldNoteScore`, `params.Player`).
+
+## Loading scripts
+
+- ITGmania loads a theme's `Scripts/` folder and its subfolders only one level deep: `Scripts/Roguelike/*.lua` loads, `Scripts/Roguelike/Game/*.lua` doesn't. That's why the engine layer lives in `Scripts/RoguelikeGame/`, beside the plain-Lua logic in `Scripts/Roguelike/`.
+- Subfolders load before the root files, each folder in alphabetical order. Modules only look each other up when called, so the order between them doesn't matter.

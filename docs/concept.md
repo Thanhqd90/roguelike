@@ -458,7 +458,7 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 | --- | --- | --- |
 | Ghost | Hidden, Sudden | Blackout: Hidden for the final 12 seconds |
 | Tornado | Drunk, Tornado | Drain: no healing (none after the song on Battery) |
-| DJ Rewind | Speed burst, Reverse, perspective | Tempo: song rate 1.1× |
+| DJ Rewind | Speed up or slow down 10%, Reverse, perspective | Tempo: song rate 1.1× |
 | The Perfectionist | Mini (arrows shrink), Blink | Brittle: Greats cost a heart |
 | Mirror Twins | Flip, Invert (columns swap where they're drawn) | Mirror: the chart is mirrored |
 | Captain Swell | Wave, Bumpy, Beat | Undertow: a light Tipsy sway all song |
@@ -483,7 +483,7 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 
 | Boss              | Personality                     | Twist and attacks                           |
 | ----------------- | ------------------------------- | ------------------------------------------- |
-| DJ Rewind         | Showboat who loves tempo tricks | Speed bursts and sudden BPM-display changes |
+| DJ Rewind         | Showboat who loves tempo tricks | Speed ups, slow downs and sudden BPM-display changes |
 | The Perfectionist | A fussy judge                   | Greats cost a heart; shrink and blink bursts |
 | Ghost             | Quiet and sneaky                | Hidden and Sudden bursts                    |
 | Mirror Twins      | Two voices finishing each other's lines | Mirrored chart; column flips and swaps |
@@ -496,7 +496,7 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 
 Bosses fight back during the song, like Guitar Hero’s Battle Mode.
 
-- **Attacks:** short modifier bursts lasting 6 to 8 seconds whatever the BPM, starting on a measure line, in the spirit of ITG’s old marathon courses: Hidden or Sudden, a speed burst, a scroll flip to the opposite of the player’s chosen direction, or a perspective shift such as Hallway, Distant or Incoming. Attacks come throughout the song, about one every 24 seconds from a mini boss (at least 3) and every 16 seconds from a boss (at least 4), with at least a measure between them for the warning.
+- **Attacks:** short modifier bursts lasting 6 to 8 seconds whatever the BPM, starting on a measure line, in the spirit of ITG’s old marathon courses: Hidden or Sudden, the player's own scroll speed up or down 10% (an M650 reads at 715 or 585), a scroll flip to the opposite of the player’s chosen direction, or a perspective shift such as Hallway, Distant or Incoming. Attacks come throughout the song, about one every 24 seconds from a mini boss (at least 3) and every 16 seconds from a boss (at least 4), with at least a measure between them for the warning.
 - **Warning:** an icon shows each attack one measure before it lands, and no more than 3 visual effects (curses, twists and attacks together) are active at once; an attack that would make a fourth waits its turn.
 - **Counter meter:** a meter fills as you hit Fantastic streaks. When full, it blocks the next attack automatically.
 - **First version:** the plan comes from the run's seed and the boss node, so a seed always throws the same attacks at the same beats, spread across the song with none in the first 4 or last 2 measures. Each Fantastic adds 2% to the counter meter (50 in a row fill it) and a Great or worse takes 10% off. The speed burst is 1.5 times the player's own scroll speed, whatever kind of speed mod they use. An attack that never finds room before the end is dropped. The boss card from the Boss mock-up sits on the side away from the player's notefield, with the warning above it and the counter meter below; Simply Love keeps its own score, lifebar and song progress, so the mock-up's left panel isn't drawn. Each boss has a pixel portrait and a taunt.

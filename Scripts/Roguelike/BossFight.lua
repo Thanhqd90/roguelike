@@ -38,7 +38,8 @@ BossFight.Attacks = {
 	Sudden   = { name = "Sudden",          chip = "SUDDEN" },
 	Drunk    = { name = "Drunk wobble",    chip = "DRUNK" },
 	Tornado  = { name = "Tornado wobble",  chip = "TORNADO" },
-	Speed    = { name = "Speed burst",     chip = "SPEED" },  -- 1.5x scroll speed
+	SpeedUp  = { name = "Speed up 10%",    chip = "FASTER" },  -- see SpeedChange
+	SlowDown = { name = "Slow down 10%",   chip = "SLOWER" },
 	Reverse  = { name = "Scroll flip",     chip = "REVERSE" },
 	Hallway  = { name = "Hallway view",    chip = "HALLWAY" },
 	Distant  = { name = "Distant view",    chip = "DISTANT" },
@@ -56,6 +57,10 @@ BossFight.Attacks = {
 
 -- a boss's "Perspective" attack is one of these, chosen in the plan
 BossFight.Perspectives = { "Hallway", "Distant", "Incoming" }
+-- a boss's "Speed" attack is one of these: the player's own scroll speed
+-- (M, C or X) goes up or down by SpeedChange, so an M650 reads at 715 or 585
+BossFight.Speeds = { "SpeedUp", "SlowDown" }
+BossFight.SpeedChange = 0.10
 
 BossFight.MaxEffects = 3
 
@@ -128,6 +133,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing)
 		stop = min(stop, slot_end, last)
 		local kind = rng:Pick(boss.attacks)
 		if kind == "Perspective" then kind = rng:Pick(BossFight.Perspectives) end
+		if kind == "Speed" then kind = rng:Pick(BossFight.Speeds) end
 		if stop > start then
 			plan.attacks[#plan.attacks + 1] = { kind = kind, start = start, stop = stop }
 			prev_stop = stop
@@ -208,7 +214,7 @@ BossFight.Judge = function(fight, judgment)
 	return fight.meter
 end
 
--- For the boss card: { left, total, effects, meter, chips = { "SPEED", ... } }
+-- For the boss card: { left, total, effects, meter, chips = { "FASTER", ... } }
 -- left counts attacks not yet thrown or blocked; chips are the plan's
 -- attack kinds in the order they first appear.
 BossFight.Status = function(fight, others)

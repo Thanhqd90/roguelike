@@ -48,7 +48,8 @@ end
 
 -- chip colors: { fill, text }
 local CHIP = {
-	SPEED = { color("#4A3A1E"), C.gold },
+	FASTER = { color("#4A3A1E"), C.gold },
+	SLOWER = { color("#4A3A1E"), C.gold },
 	REVERSE = { color("#4A1E2A"), C.redText },
 	HALLWAY = { color("#2E2A4A"), C.purple },
 	DISTANT = { color("#2E2A4A"), C.purple },

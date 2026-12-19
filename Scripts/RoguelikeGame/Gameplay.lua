@@ -124,8 +124,9 @@ local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Curren
 
 -- What each boss attack sets on the Song level. "flip" means the opposite
 -- of the player's own value (Reverse flips the scroll whichever way it is);
--- "speed" means 1.5 times the player's own scroll speed, whichever kind of
--- speed mod (C, M or X) they play on.
+-- "speed" changes the player's own scroll speed, whichever kind of speed
+-- mod (C, M or X) they play on, by BossFight.SpeedChange: +1 faster, -1
+-- slower.
 local ATTACK_MODS = {
 	Mini      = { { "Mini", 0.6 } },
 	Blink     = { { "Blink", 1 } },
@@ -140,7 +141,8 @@ local ATTACK_MODS = {
 	Sudden   = { { "Sudden", 1 } },
 	Drunk    = { { "Drunk", 1 } },
 	Tornado  = { { "Tornado", 1 } },
-	Speed    = { { "speed", 1.5 } },
+	SpeedUp  = { { "speed", 1 } },
+	SlowDown = { { "speed", -1 } },
 	Reverse  = { { "Reverse", "flip" } },
 	Hallway  = { { "Tilt", -1 }, { "Skew", 0 } },
 	Distant  = { { "Tilt", 1 }, { "Skew", 0 } },
@@ -403,8 +405,9 @@ local start_attack = function(po, attack)
 			for kind in ivalues(SPEED_MODS) do
 				local own = (po[kind](po))
 				if own then
+					local to = own * (1 + value * Roguelike.BossFight.SpeedChange)
 					attack.saved[kind] = own
-					po[kind](po, own * value, ease(own, own * value))
+					po[kind](po, to, ease(own, to))
 					break
 				end
 			end

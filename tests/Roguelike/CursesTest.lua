@@ -29,7 +29,7 @@ end)
 test("every boss's attacks are known attacks", function()
 	for _, b in ipairs(Curses.Bosses) do
 		for _, a in ipairs(b.attacks) do
-			ok(R.BossFight.Attacks[a] or a == "Perspective", b.id .. ": " .. a)
+			ok(R.BossFight.Attacks[a] or a == "Perspective" or a == "Speed", b.id .. ": " .. a)
 		end
 		ok(b.taunt ~= "" and b.name ~= "", b.id)
 	end

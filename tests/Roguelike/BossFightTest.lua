@@ -39,7 +39,7 @@ test("attacks come throughout the song: about one per 16 s from a boss, 24 s fro
 		local p = BossFight.Plan(seed, boss("DJRewind"), 400)
 		eq(#p.attacks, 11)
 		for _, a in ipairs(p.attacks) do
-			ok(a.kind == "Speed" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming", a.kind)
+			ok(a.kind == "SpeedUp" or a.kind == "SlowDown" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming", a.kind)
 		end
 		ok(p.attacks[#p.attacks].start > 300, "the last attack comes near the end")
 		local m = BossFight.Plan(seed, boss("Ghost", "miniboss"), 400)
@@ -164,16 +164,16 @@ end)
 
 test("the boss card: attacks left, effects on and the chips", function()
 	local plan = { attacks = {
-		{ kind = "Speed", start = 20, stop = 28 },
+		{ kind = "SpeedUp", start = 20, stop = 28 },
 		{ kind = "Reverse", start = 40, stop = 48 },
-		{ kind = "Speed", start = 60, stop = 68 },
+		{ kind = "SpeedUp", start = 60, stop = 68 },
 	}, limit = 200 }
 	local fight = BossFight.New(plan)
 	local s = BossFight.Status(fight, 1)
 	eq(s.left, 3)
 	eq(s.total, 3)
 	eq(s.effects, 1)
-	eq(table.concat(s.chips, " "), "SPEED REVERSE")
+	eq(table.concat(s.chips, " "), "FASTER REVERSE")
 	BossFight.Update(fight, 22, 1)
 	s = BossFight.Status(fight, 1)
 	eq(s.left, 2)
@@ -192,7 +192,18 @@ test("every boss has a taunt and attacks the fight knows", function()
 	for _, b in ipairs(R.Curses.Bosses) do
 		ok(type(b.taunt) == "string" and b.taunt ~= "", b.id .. " taunt")
 		for _, k in ipairs(b.attacks) do
-			ok(k == "Perspective" or BossFight.Attacks[k], b.id .. ": " .. k)
+			ok(k == "Perspective" or k == "Speed" or BossFight.Attacks[k], b.id .. ": " .. k)
 		end
 	end
+end)
+
+test("a Speed attack is a 10% speed up or slow down, both turning up", function()
+	eq(BossFight.SpeedChange, 0.10)
+	local seen = {}
+	for seed = 1, 40 do
+		for _, a in ipairs(BossFight.Plan(seed, boss("DJRewind"), 400).attacks) do seen[a.kind] = true end
+	end
+	ok(seen.SpeedUp, "speed up")
+	ok(seen.SlowDown, "slow down")
+	ok(not seen.Speed, "always one or the other")
 end)

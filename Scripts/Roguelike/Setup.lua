@@ -8,6 +8,8 @@
 --   standard   start a new Standard run
 --   band       the difficulty band; Left and Right change it
 --   seed       Random, or a seed the player entered; Start edits it
+--   options    Simply Love's options screen (speed mod, noteskin and the
+--              rest), which comes back here; there's none during a run
 --
 -- Entering a seed works on a pad: Left and Right move between the 8
 -- slots, Up and Down change the character, Start keeps it and Back goes
@@ -77,6 +79,7 @@ Setup.Rows = function(state)
 	rows[#rows + 1] = "standard"
 	rows[#rows + 1] = "band"
 	rows[#rows + 1] = "seed"
+	rows[#rows + 1] = "options"
 	return rows
 end
 
@@ -287,9 +290,75 @@ Setup.Input = function(state, button)
 			return start_new(state, row)
 		elseif row == "seed" then
 			start_editing(state)
+		elseif row == "options" then
+			return { go = "options" }
 		end
 	end
 	return nil
+end
+
+-- -----------------------------------------------------------------------
+-- the player's mods, shown on the screen without opening the options
+
+-- Engine mod names in a player options string, grouped by what they do.
+Setup.TurnMods = { "Mirror", "LRMirror", "UDMirror", "Left", "Right", "Shuffle", "SoftShuffle", "SuperShuffle", "HyperShuffle", "Backwards" }
+Setup.HideMods = { "Hidden", "Sudden", "Stealth", "Blink", "RandomVanish" }
+Setup.RemoveMods = { "Little", "NoMines", "NoHolds", "NoRolls", "NoJumps", "NoHands", "NoQuads", "NoStretch", "NoLifts", "NoFakes" }
+Setup.Perspectives = { "Hallway", "Distant", "Incoming", "Space" }
+
+-- The mods in a player options string such as "1.5x, 50% Reverse,
+-- Mirror, Overhead", as a set of names without amounts.
+Setup.ParseMods = function(options_string)
+	local set = {}
+	for token in tostring(options_string or ""):gmatch("[^,]+") do
+		local name = token:gsub("^%s+", ""):gsub("%s+$", "")
+		name = name:gsub("^%*[%d%.]+%s+", ""):gsub("^[%d%.]+%%%s+", "")
+		if name ~= "" then set[name] = true end
+	end
+	return set
+end
+
+local found = function(set, names)
+	local out = {}
+	for _, n in ipairs(names) do if set[n] then out[#out + 1] = n end end
+	return out
+end
+
+-- Lines for the mods panel: a list of { label, value }.
+-- active: Simply Love's saved mods (SpeedModType, SpeedMod, Mini,
+--   JudgmentGraphic, BackgroundFilter, VisualDelay)
+-- options_string: the engine's Preferred player options string
+-- noteskin: the noteskin's name
+Setup.ModLines = function(active, options_string, noteskin)
+	active = active or {}
+	local set = Setup.ParseMods(options_string)
+
+	local speed
+	local kind, n = active.SpeedModType, tonumber(active.SpeedMod)
+	if not n then speed = "?"
+	elseif kind == "X" then speed = ("%gx"):format(n)
+	else speed = (kind or "M") .. ("%d"):format(n) end
+
+	local judgment = tostring(active.JudgmentGraphic or "?")
+	judgment = judgment:gsub("%.png$", ""):gsub("%s*%(doubleres%)", ""):gsub("%s+%d+x%d+$", "")
+
+	local perspective = found(set, Setup.Perspectives)[1] or "Overhead"
+	local extras = {}
+	for _, list in ipairs({ found(set, Setup.TurnMods), found(set, Setup.HideMods), found(set, Setup.RemoveMods) }) do
+		for _, m in ipairs(list) do extras[#extras + 1] = m end
+	end
+
+	return {
+		{ "Speed", speed },
+		{ "Mini", tostring(active.Mini or "0%") },
+		{ "Noteskin", tostring(noteskin or "?") },
+		{ "Judgment", judgment },
+		{ "Scroll", set.Reverse and "Reverse" or "Standard" },
+		{ "Perspective", perspective },
+		{ "Filter", tostring(active.BackgroundFilter or "Off") },
+		{ "Visual delay", tostring(active.VisualDelay or "0ms") },
+		{ "Other", #extras > 0 and table.concat(extras, ", ") or "None" },
+	}
 end
 
 Roguelike.Setup = Setup

@@ -1,0 +1,141 @@
+local T, sandbox = ...
+local R = sandbox()
+local SummaryView, Run, RunState, Map, Seed = R.SummaryView, R.Run, R.RunState, R.Map, R.Seed
+local test, eq, ok = T.test, T.eq, T.ok
+
+local POOL = T.songPool()
+
+local new_run = function(mode, seed)
+	local run = Run.New({ seed = seed or 77, mode = mode or "quick", lifebar = "battery",
+		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
+	return run, RunState.GetPlayer(run, "P1")
+end
+
+-- Play to the end, taking the first choice; make(player, n) gives song n's result.
+local play = function(run, make)
+	local player = RunState.GetPlayer(run, "P1")
+	local n = 0
+	while not player.outcome do
+		while R.Rewards.Current(player) do R.Rewards.Skip(run, "P1") end
+		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+		if Map.IsSong(node) then
+			n = n + 1
+			Run.SongFinished(run, "P1", make(player, n))
+		end
+	end
+end
+
+local clean = function(score)
+	return function(player)
+		return { score = score or 0.97, counts = { W1 = 400, W2 = 20 }, maxCombo = 420,
+			endCombo = 420, life = player.life }
+	end
+end
+
+test("a won Quick run", function()
+	local run, player = new_run("quick")
+	play(run, clean(0.9742))
+	local v = SummaryView.Build(run, "P1")
+	ok(v.won)
+	eq(v.title, "RUN WON!")
+	eq(v.kicker, "RUN COMPLETE")
+	eq(v.subtitle, "Quick \194\183 Battery \194\183 4 stages")
+	eq(v.seed, Seed.Format(Seed.Encode(77)))
+	eq(v.runCode, RunState.RunCode(run))
+	eq(#v.rows, 4)
+	eq(v.tiles[3].value, "97.42%")
+	eq(v.tiles[4].value, "4 of 4")
+	eq(v.tiles[2].value, ("%d/%d"):format(player.life, player.maxLife))
+	eq(v.rows[4].prefix, R.Curses.BossById[player.history[4].boss].name .. ": ")
+	ok(v.rows[4].hearts:find("level up", 1, true))
+	eq(v.rows[1].plate, "Full Excellent Combo")
+	ok(v.bosses:find("Bosses beaten: ", 1, true))
+	eq(v.endedBy, nil)
+end)
+
+test("the song table adds up to coins earned", function()
+	local run = new_run("standard")
+	play(run, clean())
+	local v = SummaryView.Build(run, "P1")
+	local sum = 0
+	for _, r in ipairs(v.rows) do sum = sum + tonumber(r.earned) end
+	eq(v.total.earned, tostring(sum))
+	eq(v.tiles[1].value, tostring(sum))
+	eq(#v.rows, 6)
+	local p = RunState.GetPlayer(run, "P1")
+	eq(v.rows[3].prefix, R.Curses.BossById[p.history[3].boss].name .. ": ")
+	ok(v.bosses:find("(mini)", 1, true))
+end)
+
+test("a lost run says where it ended", function()
+	local run, player = new_run("quick")
+	play(run, function(p, n)
+		if n == 2 then
+			return { score = 0.5, counts = { W1 = 100, Miss = 300 }, maxCombo = 20,
+				endCombo = 0, life = 0, failed = true }
+		end
+		return clean()(p)
+	end)
+	eq(player.outcome, "lost")
+	local v = SummaryView.Build(run, "P1")
+	ok(not v.won)
+	eq(v.title, "RUN OVER")
+	eq(v.kicker, ("RUN ENDED \194\183 STAGE %d"):format(player.history[2].stage))
+	eq(v.rows[2].plate, "Failed")
+	ok(v.rows[2].failed)
+	ok(v.endedBy:find(player.history[2].title, 1, true))
+	eq(v.tiles[4].value, "1 of 4")
+end)
+
+test("hearts lost show as a negative number", function()
+	local run = new_run("quick")
+	play(run, function(p, n)
+		return { score = 0.95, counts = { W1 = 400, Miss = 3 }, maxCombo = 200,
+			endCombo = 200, life = p.life - 3 }
+	end)
+	local v = SummaryView.Build(run, "P1")
+	eq(v.rows[1].hearts, "-3")
+	eq(v.rows[1].heartsSign, -3)
+end)
+
+test("history keeps the newest run first and caps its length", function()
+	local run = new_run("quick")
+	play(run, clean())
+	local e = SummaryView.HistoryEntry(run, "P1", "2026-12-18 21:40")
+	eq(e.outcome, "won")
+	eq(e.date, "2026-12-18 21:40")
+	eq(e.runCode, RunState.RunCode(run))
+	local h = {}
+	for i = 1, SummaryView.HistoryMax + 5 do h = SummaryView.AddToHistory(h, { n = i }) end
+	eq(#h, SummaryView.HistoryMax)
+	eq(h[1].n, SummaryView.HistoryMax + 5)
+	local h2 = SummaryView.AddToHistory(nil, e)
+	eq(#h2, 1)
+	-- the entry survives a save round trip
+	local back = R.Save.Decode(R.Save.Encode(h2))
+	eq(back[1].runCode, e.runCode)
+end)
+
+test("menu: arrows move, Start picks, Back goes to the title", function()
+	local view = SummaryView.New()
+	eq(SummaryView.Selected(view), "retry")
+	SummaryView.Input(view, "Down")
+	eq(SummaryView.Selected(view), "new")
+	SummaryView.Input(view, "Down")
+	eq(SummaryView.Selected(view), "retry")
+	SummaryView.Input(view, "Up")
+	eq(SummaryView.Input(view, "Start").go, "new")
+	eq(SummaryView.Input(view, "Back").go, "title")
+	eq(SummaryView.Input(view, "Select"), nil)
+end)
+
+test("retry keeps the seed, new run doesn't", function()
+	local run = new_run("standard", 1234)
+	local r = SummaryView.NextRun(run, "retry")
+	eq(r.seed, Seed.Encode(1234))
+	eq(r.mode, "standard")
+	eq(r.lifebar, "battery")
+	eq(r.bandFloor, 9)
+	eq(r.bandCeiling, 11)
+	eq(SummaryView.NextRun(run, "new").seed, nil)
+end)

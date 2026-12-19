@@ -1,0 +1,320 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: the shop screen's logic. What the screen shows (the row of
+-- items, the details panel, the player's power-ups) and what each button
+-- press does. The screen draws what these functions return and acts on
+-- the actions Input returns. The buying itself is in Shop.lua.
+--
+-- Two rows:
+--   shop   the 2 power-ups, then the services (Heal, and Remove for each
+--          curse held), then Reroll and Leave shop
+--   held   the player's own power-ups, to sell
+-- Left and Right move along a row, Down and Up move between the rows.
+-- Start buys at once (Start is a deliberate press); selling asks for a
+-- second Start, because it can't be undone. Back asks first, then saves
+-- and quits; the shop stays open and reopens on Continue. When the timer
+-- runs out the shop closes and nothing is bought.
+--
+-- Break Time isn't offered yet: its break screen doesn't exist.
+--
+-- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+
+local ShopView = {}
+
+ShopView.Seconds = 45
+
+local DOT = "\194\183"
+local max, min = math.max, math.min
+
+local player_of = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
+
+local say = function(view, text, warn)
+	view.message, view.warn = text, warn or false
+end
+
+local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+
+-- -----------------------------------------------------------------------
+-- what's shown
+
+-- The row of items. Each item: { kind = "powerup" | "heal" | "curse" |
+-- "reroll" | "leave", group = "powerups" | "services" | "actions", name,
+-- price (nil for leave), and by kind: slot, id, short, rarity, sold,
+-- empty (powerup); curse (curse id); next (reroll: the price after) }
+ShopView.Items = function(run, pn)
+	local Shop, Powerups, RunState = Roguelike.Shop, Roguelike.Powerups, Roguelike.RunState
+	local player = player_of(run, pn)
+	local shop = player.shop
+	local items = {}
+	for slot = 1, Roguelike.Shop.Slots do
+		local offer = shop and shop.offers[slot]
+		if offer then
+			local p = Powerups.Get(offer.id)
+			items[#items + 1] = { kind = "powerup", group = "powerups", slot = slot, id = p.id,
+				name = p.name, short = p.short, rarity = p.rarity, price = offer.price, sold = offer.sold }
+		else
+			items[#items + 1] = { kind = "powerup", group = "powerups", slot = slot, empty = true, name = "Sold out" }
+		end
+	end
+	items[#items + 1] = { kind = "heal", group = "services",
+		name = "Heal " .. plural(RunState.HeartAmounts.shopHeal, "heart"),
+		price = Shop.Price(player, Shop.BasePrices.heal) }
+	for _, c in ipairs(player.curses) do
+		items[#items + 1] = { kind = "curse", group = "services", curse = c.id,
+			name = "Remove " .. Roguelike.Curses.Get(c.id).name,
+			price = Shop.Price(player, Shop.BasePrices.removeCurse) }
+	end
+	if shop then
+		local price = Shop.RerollPrice(shop)
+		shop.rerolls = shop.rerolls + 1
+		local next_price = Shop.RerollPrice(shop)
+		shop.rerolls = shop.rerolls - 1
+		items[#items + 1] = { kind = "reroll", group = "actions", name = "New power-ups",
+			price = price, next = next_price }
+	end
+	items[#items + 1] = { kind = "leave", group = "actions", name = "Leave shop" }
+	return items
+end
+
+-- The player's power-ups, to sell: list of { id, name, short, rarity, sell }.
+ShopView.Held = function(run, pn)
+	local Powerups, RunState = Roguelike.Powerups, Roguelike.RunState
+	local out = {}
+	for i, entry in ipairs(player_of(run, pn).powerups) do
+		local p = Powerups.Get(entry.id)
+		out[i] = { id = p.id, name = p.name, short = p.short, rarity = p.rarity,
+			sell = RunState.SellPrice(entry.paid) }
+	end
+	return out
+end
+
+-- The top bar: { hearts, maxHearts, coins, line = "Power-ups 3/5 ·
+-- prices +15%" }
+ShopView.TopBar = function(run, pn)
+	local RunState = Roguelike.RunState
+	local player = player_of(run, pn)
+	local line = ("Power-ups %d/%d"):format(#player.powerups, RunState.MaxPowerups)
+	if player.bossesBeaten > 0 then
+		local rise = math.floor((Roguelike.Shop.PriceRise ^ player.bossesBeaten - 1) * 100 + 0.5)
+		line = line .. " " .. DOT .. " prices +" .. rise .. "%"
+	end
+	return { hearts = RunState.Hearts(player), maxHearts = RunState.MaxHearts(player),
+		coins = player.coins, line = line }
+end
+
+-- The highlighted item or held power-up, or nil.
+ShopView.Selected = function(view, run, pn)
+	if view.row == "held" then return ShopView.Held(run, pn)[view.heldIndex] end
+	return ShopView.Items(run, pn)[view.index]
+end
+
+-- The details panel for the highlighted thing: {
+--   title, tag ("UNCOMMON · SCORING"), text, price (or nil), after
+--   ("33 left after buying"), afterWarn, button ("BUY", "SELL", ...),
+--   buttonOff (true when it can't be done now) }
+ShopView.Detail = function(view, run, pn)
+	local Powerups, RunState = Roguelike.Powerups, Roguelike.RunState
+	local player = player_of(run, pn)
+	local coins = player.coins
+	local it = ShopView.Selected(view, run, pn)
+	if not it then return nil end
+
+	local d = {}
+	local afford = function(price)
+		d.price = price
+		if coins >= price then
+			d.after = (coins - price) .. " left after buying"
+		else
+			d.after, d.afterWarn, d.buttonOff = "Need " .. (price - coins) .. " more coins", true, true
+		end
+	end
+
+	if view.row == "held" then
+		local p = Powerups.Get(it.id)
+		d.title, d.text = p.name, p.text
+		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. p.type:upper() .. " " .. DOT .. " YOURS"
+		d.price = it.sell
+		d.after = "Sells for " .. it.sell .. " coins"
+		d.button = view.confirmSell == it.id and "SELL AGAIN" or "SELL"
+		return d
+	end
+
+	if it.kind == "powerup" then
+		if it.empty then
+			d.title, d.text, d.buttonOff = "Sold out", "Nothing left to offer here. Reroll for new power-ups.", true
+			d.button = "BUY"
+			return d
+		end
+		local p = Powerups.Get(it.id)
+		d.title, d.text = p.name, p.text
+		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. p.type:upper()
+		d.button = "BUY"
+		if it.sold then
+			d.after, d.buttonOff, d.price = "You bought this", true, nil
+		else
+			afford(it.price)
+			if #player.powerups >= RunState.MaxPowerups then
+				d.after, d.afterWarn = "Your slots are full: sell one first", true
+			end
+		end
+	elseif it.kind == "heal" then
+		local hearts = RunState.HeartAmounts.shopHeal
+		d.title, d.tag = it.name, "SERVICE"
+		d.text = ("Heal %s, up to your max of %d."):format(plural(hearts, "heart"), RunState.MaxHearts(player))
+		d.button = "BUY"
+		afford(it.price)
+		if player.life >= player.maxLife then d.after, d.afterWarn, d.buttonOff = "Your hearts are full", true, true end
+	elseif it.kind == "curse" then
+		local c = Roguelike.Curses.Get(it.curse)
+		d.title, d.tag, d.text = it.name, "CURSED", "Lifts the " .. c.name .. " curse now."
+		d.button = "BUY"
+		afford(it.price)
+	elseif it.kind == "reroll" then
+		d.title, d.tag = "Reroll", "NEW POWER-UPS"
+		d.text = ("Replace both power-ups with new ones. The next reroll here costs %d."):format(it.next)
+		d.button = "REROLL"
+		afford(it.price)
+	elseif it.kind == "leave" then
+		d.title, d.text, d.button = "Leave shop", "Back to the map for the next song.", "LEAVE"
+	end
+	return d
+end
+
+-- -----------------------------------------------------------------------
+-- the view
+
+-- Opens the shop at the player's node (or keeps the open one) and returns
+-- the view.
+ShopView.New = function(run, pn)
+	local player = player_of(run, pn)
+	Roguelike.Shop.Open(run, pn, player.position)
+	return { row = "shop", index = 1, heldIndex = 1, confirm = nil, confirmSell = nil,
+		message = nil, warn = false, timer = ShopView.Seconds }
+end
+
+local clamp = function(view, run, pn)
+	local n_items, n_held = #ShopView.Items(run, pn), #ShopView.Held(run, pn)
+	view.index = max(1, min(view.index, n_items))
+	if n_held == 0 then view.row = "shop" end
+	view.heldIndex = max(1, min(view.heldIndex, max(1, n_held)))
+end
+
+local leave = function(view, run, pn)
+	Roguelike.Shop.Close(run, pn)
+	return { go = "leave" }
+end
+
+local reasons = {
+	coins = "Not enough coins.",
+	held = "You already have that power-up.",
+	sold = "You already bought that.",
+	empty = "Nothing to buy there.",
+	["full life"] = "Your hearts are already full.",
+	["no curse"] = "You don't have that curse.",
+}
+
+local buy = function(view, run, pn, it)
+	local Shop = Roguelike.Shop
+	local ok, reason
+	if it.kind == "powerup" then
+		if it.empty then ok, reason = false, "empty" else ok, reason = Shop.BuyPowerup(run, pn, it.slot) end
+		if not ok and reason == "full" then
+			view.row, view.heldIndex = "held", 1
+			say(view, "Your 5 power-up slots are full. Pick one to sell, then buy.", true)
+			return nil
+		end
+		if ok then say(view, "You bought " .. it.name .. ".") end
+	elseif it.kind == "heal" then
+		local before = player_of(run, pn).life
+		ok, reason = Shop.BuyHeal(run, pn)
+		if ok then
+			local per = Roguelike.RunState.Lifebars[run.lifebar].perHeart
+			say(view, "You heal " .. plural(math.floor((player_of(run, pn).life - before) / per), "heart") .. ".")
+		end
+	elseif it.kind == "curse" then
+		ok, reason = Shop.BuyRemoveCurse(run, pn, it.curse)
+		if ok then say(view, "The curse is lifted.") end
+	elseif it.kind == "reroll" then
+		ok, reason = Shop.Reroll(run, pn)
+		if ok then say(view, "New power-ups are in.") end
+	elseif it.kind == "leave" then
+		return leave(view, run, pn)
+	end
+	if not ok then
+		say(view, reasons[reason] or ("You can't buy that (" .. tostring(reason) .. ")."), true)
+		return nil
+	end
+	clamp(view, run, pn)
+	return { go = "save" }
+end
+
+local sell = function(view, run, pn)
+	local it = ShopView.Held(run, pn)[view.heldIndex]
+	if not it then return nil end
+	if view.confirmSell ~= it.id then
+		view.confirmSell = it.id
+		say(view, ("Press Start again to sell %s for %d coins."):format(it.name, it.sell))
+		return nil
+	end
+	view.confirmSell = nil
+	local refund = Roguelike.Powerups.Sell(player_of(run, pn), it.id)
+	say(view, ("You sold %s for %d coins."):format(it.name, refund or 0))
+	clamp(view, run, pn)
+	return { go = "save" }
+end
+
+-- button: "Up", "Down", "Left", "Right", "Start" or "Back"
+ShopView.Input = function(view, run, pn, button)
+	if button == "Back" then
+		view.confirmSell = nil
+		if view.confirm == "quit" then
+			view.confirm = nil
+			return { go = "quit" }
+		end
+		view.confirm = "quit"
+		say(view, "Press Back again to save and quit. The shop stays open.")
+		return nil
+	end
+	if view.confirm == "quit" then view.confirm = nil; say(view, nil) end
+
+	if button == "Left" or button == "Right" then
+		local d = button == "Left" and -1 or 1
+		if view.row == "held" then
+			view.heldIndex = view.heldIndex + d
+		else
+			view.index = view.index + d
+		end
+		view.confirmSell = nil
+		clamp(view, run, pn)
+		say(view, nil)
+	elseif button == "Down" then
+		if #ShopView.Held(run, pn) > 0 and view.row ~= "held" then
+			view.row = "held"
+			say(view, nil)
+		end
+	elseif button == "Up" then
+		if view.row == "held" then
+			view.row, view.confirmSell = "shop", nil
+			say(view, nil)
+		end
+	elseif button == "Start" then
+		if view.row == "held" then return sell(view, run, pn) end
+		local it = ShopView.Items(run, pn)[view.index]
+		if it then return buy(view, run, pn, it) end
+	end
+	return nil
+end
+
+-- Count the timer down. When it runs out the shop closes. Returns an
+-- action like Input.
+ShopView.Tick = function(view, run, pn, seconds)
+	view.timer = view.timer - seconds
+	if view.timer > 0 then return nil end
+	view.timer = 0
+	return leave(view, run, pn)
+end
+
+Roguelike.ShopView = ShopView
+return ShopView

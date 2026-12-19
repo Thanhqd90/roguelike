@@ -168,15 +168,19 @@ end
 --   multipliers  list for Payout.Calculate
 --   minBase      Grade Insurance's floor, or nil
 --   fired        list of { id, text } for the results screen
+--   multiplied   ids of the power-ups behind multipliers, in order
 --   usedUp       "once" power-ups that fired; Run removes them
 
 Powerups.ForPayout = function(player, song)
 	local RunState, Payout = Roguelike.RunState, Roguelike.Payout
 	local has = function(id) return RunState.HasPowerup(player, id) end
-	local out = { plate = song.plate, multipliers = {}, fired = {}, usedUp = {} }
+	local out = { plate = song.plate, multipliers = {}, multiplied = {}, fired = {}, usedUp = {} }
 	local fire = function(id, text, m)
 		out.fired[#out.fired + 1] = { id = id, text = text or Powerups.Get(id).name }
-		if m then out.multipliers[#out.multipliers + 1] = m end
+		if m then
+			out.multipliers[#out.multipliers + 1] = m
+			out.multiplied[#out.multiplied + 1] = id
+		end
 	end
 
 	if has("PlateUpgrade") then

@@ -27,9 +27,14 @@ local by_id = function(layout)
 	return t
 end
 
--- Take the highlighted path; play a clean song if it's one. Returns the action.
+-- Take the highlighted path; play a clean song if it's one, and leave a
+-- shop at once. Returns the action.
 local step = function(view, run, player)
 	local action = press(view, run, "Start")
+	if action and action.go == "shop" then
+		R.Shop.Close(run, "P1")
+		MapView.Refresh(view, run, "P1")
+	end
 	if action and action.go == "play" then
 		Run.SongFinished(run, "P1", clean(player))
 		MapView.Refresh(view, run, "P1")
@@ -170,7 +175,7 @@ test("Start does what Up does", function()
 	T.same(press(MapView.New(run, "P1"), run, "Start"), { go = "play" })
 end)
 
-test("after a song the shop is the only choice, and says it isn't built yet", function()
+test("after a song the shop is the only choice, and taking it opens the shop", function()
 	local run, player = new_run("standard", 7)
 	local view = MapView.New(run, "P1")
 	step(view, run, player)
@@ -178,9 +183,15 @@ test("after a song the shop is the only choice, and says it isn't built yet", fu
 	eq(#choices, 1)
 	eq(run.map.nodes[choices[1]].kind, "shop")
 	eq(MapView.Highlighted(view, run, "P1"), choices[1])
-	T.same(press(view, run, "Start"), { go = "save" })
-	ok(view.message:find("shop isn't built"))
+	T.same(press(view, run, "Start"), { go = "shop" })
 	eq(player.position, choices[1])
+	eq(player.shop.node, choices[1])
+	-- an open shop (say, after a save and quit) sends the map back to it
+	eq(MapView.Mode(run, "P1"), "shop")
+	T.same(press(view, run, "Left"), { go = "shop" })
+	eq(MapView.Tick(view, run, "P1", 100), nil)
+	R.Shop.Close(run, "P1")
+	eq(MapView.Mode(run, "P1"), "map")
 end)
 
 test("Back asks first, then saves and quits", function()
@@ -198,7 +209,7 @@ test("the timer takes the highlighted path", function()
 	local run, player = new_run("quick")
 	local view = MapView.New(run, "P1")
 	local id = MapView.Highlighted(view, run, "P1")
-	eq(MapView.Tick(view, run, "P1", 59), nil)
+	eq(MapView.Tick(view, run, "P1", MapView.Seconds - 1), nil)
 	T.same(MapView.Tick(view, run, "P1", 2), { go = "play" })
 	eq(player.position, id)
 	eq(view.timer, MapView.Seconds)
@@ -366,7 +377,7 @@ test("the dev shortcut can play a whole run to the end", function()
 		if mode == "reward" then
 			press(view, run, "Down", "Start")
 		elseif not MapView.DevFinish(view, run, "P1") then
-			press(view, run, "Start")  -- the shop
+			if press(view, run, "Start").go == "shop" then R.Shop.Close(run, "P1") end
 		end
 	end
 	eq(player.outcome, "won")

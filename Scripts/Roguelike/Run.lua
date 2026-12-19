@@ -194,6 +194,7 @@ end
 --
 -- Returns a report for the results screen:
 --   node, plate, cleared, payout (see Payout.Calculate, or nil),
+--   multiplied (ids of the power-ups behind payout multipliers),
 --   interest, lost and healed (life units), fired { id, text },
 --   levelUp, replay (Phoenix), outcome ("won", "lost" or nil)
 
@@ -251,6 +252,7 @@ Run.SongFinished = function(run, pn, result)
 		minBase = mods.minBase,
 		multipliers = mods.multipliers,
 	})
+	report.multiplied = mods.multiplied
 	for _, id in ipairs(mods.usedUp) do Powerups.UseUp(player, id) end
 	for _, f in ipairs(mods.fired) do report.fired[#report.fired + 1] = f end
 	RunState.AddCoins(player, report.payout.coins)
@@ -279,6 +281,7 @@ Run.SongFinished = function(run, pn, result)
 		player.spent = {}
 		player.bossesBeaten = player.bossesBeaten + 1
 		report.levelUp = RunState.LevelUp(player)
+		record.levelUp = report.levelUp or nil
 		if Map.IsFinalBoss(run.map, node) then
 			player.outcome = "won"
 			report.outcome = "won"

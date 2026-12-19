@@ -79,4 +79,43 @@ SaveFile.Clear = function(player)
 	write_text(path, "")
 end
 
+-- -----------------------------------------------------------------------
+-- run history: finished runs, newest first, in Roguelike/history.json
+
+local history_path = function(player)
+	local path = SaveFile.Path(player)
+	return path and path:gsub("run%.json$", "history.json") or nil
+end
+
+-- The player's finished runs, newest first; an empty list if there are none.
+SaveFile.History = function(player)
+	local path = history_path(player)
+	if not path or not FILEMAN:DoesFileExist(path) then return {} end
+	local text = read_text(path)
+	if not text or text == "" then return {} end
+	local list, reason = Roguelike.Save.Decode(text)
+	if type(list) ~= "table" then
+		Warn("Roguelike: couldn't read " .. path .. ": " .. tostring(reason))
+		return {}
+	end
+	return list
+end
+
+-- Add a finished run to the history, once: the run is marked so showing
+-- its summary again doesn't add it twice. Returns true if it's in the
+-- history (now or before), false for a guest or a failed write.
+SaveFile.AddToHistory = function(player, run, entry)
+	if run.inHistory then return true end
+	local path = history_path(player)
+	if not path then return false end
+	local list = Roguelike.SummaryView.AddToHistory(SaveFile.History(player), entry)
+	if not write_text(path, Roguelike.Save.Encode(list)) then
+		Warn("Roguelike: couldn't write " .. path)
+		return false
+	end
+	run.inHistory = true
+	SaveFile.Write(player, run)
+	return true
+end
+
 Roguelike.Game.SaveFile = SaveFile

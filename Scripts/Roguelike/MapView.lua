@@ -12,6 +12,7 @@
 --            Down moves to Skip and Up back to the cards; Start takes the
 --            card, or skips for coins
 --   over     the run is won or lost; Start or Back finishes
+--   shop     the shop at the player's node is open: the screen goes to it
 --
 -- Back asks first, then saves and quits. The timer takes the highlighted
 -- path when it runs out, or skips a waiting reward.
@@ -28,7 +29,7 @@ Roguelike = Roguelike or {}
 local MapView = {}
 
 MapView.Slots = 7
-MapView.Seconds = 60
+MapView.Seconds = 15
 
 -- mock-up pixels (1280x720) of the map area's slots and rows
 MapView.SlotX = function(slot) return 80 + (slot - 1) * 120 end
@@ -69,6 +70,7 @@ MapView.Mode = function(run, pn)
 	local player = player_of(run, pn)
 	if player.outcome then return "over" end
 	if Roguelike.Rewards.Current(player) then return "reward" end
+	if player.shop then return "shop" end
 	return "map"
 end
 
@@ -436,8 +438,10 @@ local choose = function(view, run, pn)
 	MapView.Refresh(view, run, pn)
 	if Map.IsSong(node) then return { go = "play" } end
 	if node.kind == "shop" then
-		say(view, "The shop isn't built yet. Pick your next path.")
-		return { go = "save" }
+		-- opened here, so a save-and-quit before the shop screen still
+		-- comes back to it
+		Roguelike.Shop.Open(run, pn, node.id)
+		return { go = "shop" }
 	end
 	return { go = "save" }
 end
@@ -494,6 +498,7 @@ MapView.Input = function(view, run, pn, button)
 		if button == "Start" or button == "Back" then return { go = "end" } end
 		return nil
 	end
+	if mode == "shop" then return { go = "shop" } end
 
 	if button == "Back" then
 		if view.confirm == "quit" then
@@ -565,7 +570,7 @@ end
 -- path and a waiting reward is skipped. Returns an action like Input.
 MapView.Tick = function(view, run, pn, seconds)
 	local mode = MapView.Mode(run, pn)
-	if mode == "over" then return nil end
+	if mode == "over" or mode == "shop" then return nil end
 	view.timer = view.timer - seconds
 	if view.timer > 0 then return nil end
 	view.timer = MapView.Seconds

@@ -1,6 +1,7 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: the run map. Choose the next node; songs go to gameplay, and
--- every song is followed by the shop. A waiting reward is picked here too.
+-- every song is followed by the shop (ScreenRoguelikeShop). A waiting
+-- reward is picked here too.
 -- The screen's logic is Scripts/Roguelike/MapView.lua; this file draws
 -- it, passes it button presses and the timer, and acts on what it asks.
 --
@@ -98,7 +99,15 @@ local act = function(action)
 		play_sound("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName(Branch.GameplayScreen()):StartTransitioningScreen("SM_GoToNextScreen")
-	elseif action.go == "quit" or action.go == "end" then
+	elseif action.go == "shop" then
+		save()
+		leaving = true
+		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeShop"):StartTransitioningScreen("SM_GoToNextScreen")
+	elseif action.go == "end" then
+		save()
+		leaving = true
+		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSummary"):StartTransitioningScreen("SM_GoToNextScreen")
+	elseif action.go == "quit" then
 		save()
 		leaving = true
 		SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToPrevScreen")
@@ -177,6 +186,9 @@ local t = Def.ActorFrame{
 		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, true) end
 		save()
 		refresh()
+		-- a shop left open (save and quit inside it) comes back first
+		if shown.mode == "shop" then act({ go = "shop" })
+		elseif shown.mode == "over" then act({ go = "end" }) end
 	end,
 	OffCommand = function(self)
 		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, false) end
@@ -485,7 +497,7 @@ t[#t + 1] = Def.ActorFrame{
 	UI.Text{ Name = "Title", font = "heading", size = 24, x = 450, y = 300, align = 0.5 },
 	UI.Text{ Name = "Line", font = "body", size = 18, x = 450, y = 344, align = 0.5, color = C.soft, maxwidth = 820 },
 	UI.Text{ font = "body", size = 17, x = 450, y = 380, align = 0.5, color = C.muted,
-		text = "Press Start to finish. The run summary comes later." },
+		text = "Press Start for the run summary." },
 }
 
 -- -----------------------------------------------------------------------
@@ -509,7 +521,7 @@ t[#t + 1] = prompt("reward", {
 	{ keys = { "BACK" }, label = "Save & quit" },
 })
 t[#t + 1] = prompt("over", {
-	{ keys = { "START" }, label = "Finish" },
+	{ keys = { "START" }, label = "Run summary" },
 })
 
 if DEV then

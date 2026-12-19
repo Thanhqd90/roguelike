@@ -19,8 +19,17 @@
 --   3. Gameplay.LifeChanged keeps track of the lives during the song.
 --   4. Gameplay.SongEnded, from the underlay's OffCommand (the song ended
 --      or was failed), reads the result and hands it to Run.SongFinished.
+--      A song given up by holding Start counts as quitting mid-song: it's
+--      left interrupted, like backing out, and session.gaveUp is set so
+--      the results screen sends the player to run setup instead.
 --   5. Gameplay.Settle, from whatever screen comes next: failing and then
 --      backing out skips OffCommand, so this finishes the song if needed.
+--
+-- The song speed: a run's songs play at 1x whatever the player's own rate
+-- mod is (power-ups and boss twists will set their own). Prepare puts 1x
+-- on every song options level; Settle, when the map or run setup loads,
+-- puts the player's own rate back, so the results screen still shows the
+-- speed the song was played at and nothing carries out of the run.
 --
 -- Battery only for now: Gauge runs need their own engine check first.
 --
@@ -34,6 +43,22 @@ Roguelike.Game = Roguelike.Game or {}
 local Gameplay = {}
 
 local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Current" }
+
+local SONG_LEVELS = { "ModsLevel_Preferred", "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Current" }
+
+local set_rate = function(rate)
+	for level in ivalues(SONG_LEVELS) do
+		GAMESTATE:GetSongOptionsObject(level):MusicRate(rate)
+	end
+	SL.Global.ActiveModifiers.MusicRate = rate
+end
+
+-- Put the player's own song speed back after a run's song.
+local restore_rate = function(session)
+	if session.ownRate == nil then return end
+	set_rate(session.ownRate)
+	session.ownRate = nil
+end
 
 local preferred_of = function(session)
 	return GAMESTATE:GetPlayerState(session.player):GetPlayerOptions("ModsLevel_Preferred")
@@ -75,6 +100,8 @@ Gameplay.Prepare = function(session)
 		started = false,
 		lives = nil,
 	}
+	if session.ownRate == nil then session.ownRate = SL.Global.ActiveModifiers.MusicRate or 1 end
+	set_rate(1)
 	po:LifeSetting("LifeType_Battery")
 	po:BatteryLives(p.maxLife)
 
@@ -122,6 +149,12 @@ Gameplay.SongEnded = function(session)
 	if not (playing and playing.started) then return nil end
 	session.playing = nil
 
+	local stage = STATSMAN:GetCurStageStats()
+	if stage:GaveUp() and not stage:GetPlayerStageStats(session.player):GetFailed() then
+		session.gaveUp = true
+		return nil
+	end
+
 	local pss = STATSMAN:GetCurStageStats():GetPlayerStageStats(session.player)
 	local counts = {}
 	for k in ivalues(Roguelike.SongResult.Judgments) do
@@ -151,6 +184,7 @@ end
 -- stays interrupted: RunState keeps it marked as started, so continuing
 -- restarts it at the usual cost. Returns the report if it finished one.
 Gameplay.Settle = function(session)
+	if session then restore_rate(session) end
 	local playing = session and session.playing
 	if not playing then return nil end
 	restore_preferred(session)

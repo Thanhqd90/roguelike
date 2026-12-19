@@ -1,0 +1,229 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: the run summary, shown once a run is won or lost. The
+-- outcome, the seed, four totals, the final build, the bosses beaten and
+-- a song-by-song table, from Scripts/Roguelike/SummaryView.lua. The run is
+-- added to the profile's run history when the screen opens.
+--
+-- Up/Down choose Retry Same Seed or New Run, Start starts it, Back goes
+-- to the title.
+--
+-- Layout follows docs/ui/mockups/Summary.dc.html, without the achievement
+-- popup (achievements aren't built yet).
+-- -----------------------------------------------------------------------
+
+local SummaryView, RunState = Roguelike.SummaryView, Roguelike.RunState
+local Game = Roguelike.Game
+local UI = Game.UI
+local C = UI.C
+
+local session = Game.Current
+
+-- No finished run (shouldn't happen): back to run setup.
+if not (session and session.run and RunState.GetPlayer(session.run, session.pn).outcome) then
+	return Def.ActorFrame{
+		OnCommand = function(self)
+			SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSetup"):StartTransitioningScreen("SM_GoToNextScreen")
+		end,
+	}
+end
+
+local run, pn, player = session.run, session.pn, session.player
+local v = SummaryView.Build(run, pn)
+local view = SummaryView.New()
+local leaving = false
+local message, warn
+
+local hex = function(h) return color(h) end
+
+-- the run history, once
+local date = ("%04d-%02d-%02d %02d:%02d"):format(Year(), MonthOfYear() + 1, DayOfMonth(), Hour(), Minute())
+local in_history = Game.SaveFile.AddToHistory(player, run, SummaryView.HistoryEntry(run, pn, date))
+
+-- -----------------------------------------------------------------------
+-- acting
+
+local play = function(name) SOUND:PlayOnce(THEME:GetPathS("Common", name)) end
+
+local act = function(action)
+	if not action then return end
+	if action.go == "title" then
+		play("start")
+		leaving = true
+		SCREENMAN:GetTopScreen():SetNextScreenName(Branch.TitleMenu()):StartTransitioningScreen("SM_GoToNextScreen")
+		return
+	end
+	local pool = Game.Songs.Pool(Roguelike.SongPool.CurrentList)
+	local started, reason = Game.Session.New(SummaryView.NextRun(run, action.go), pool)
+	if not started then
+		play("invalid")
+		message, warn = reason, true
+		MESSAGEMAN:Broadcast("RoguelikeSummaryRefresh")
+		return
+	end
+	play("start")
+	leaving = true
+	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeMap"):StartTransitioningScreen("SM_GoToNextScreen")
+end
+
+local BUTTONS = {
+	MenuUp = "Up", MenuDown = "Down", MenuLeft = "Left", MenuRight = "Right",
+	Start = "Start", Back = "Back",
+}
+
+local input = function(event)
+	if leaving or event.type == "InputEventType_Release" then return false end
+	if event.PlayerNumber ~= player then return false end
+	local button = BUTTONS[event.GameButton]
+	if not button then return false end
+	local before = view.index
+	local action = SummaryView.Input(view, button)
+	if view.index ~= before then
+		SOUND:PlayOnce(THEME:GetPathS("ScreenSelectMaster", "change"))
+		MESSAGEMAN:Broadcast("RoguelikeSummaryRefresh")
+	end
+	act(action)
+	return false
+end
+
+-- -----------------------------------------------------------------------
+-- actors
+
+local t = Def.ActorFrame{
+	OnCommand = function(self)
+		SCREENMAN:GetTopScreen():AddInputCallback(input)
+		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, true) end
+		MESSAGEMAN:Broadcast("RoguelikeSummaryRefresh")
+	end,
+	OffCommand = function(self)
+		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, false) end
+	end,
+	Def.Quad{ InitCommand = function(self) self:FullScreen():diffuse(C.bg) end },
+}
+
+-- heading: 32 px is 4 px per font pixel, so the 4 px shadow is one whole pixel
+local title_color = v.won and C.gold or C.redText
+local shadow_color = v.won and C.goldShadow or C.redDeep
+t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 40, y = 38, color = v.won and C.green or C.redText, text = v.kicker }
+t[#t + 1] = UI.Text{ font = "heading", size = 32, x = 44, y = 76, color = shadow_color, text = v.title }
+t[#t + 1] = UI.Text{ font = "heading", size = 32, x = 40, y = 72, color = title_color, text = v.title }
+t[#t + 1] = UI.Text{ font = "body", size = 18, x = 40, y = 108, color = C.soft, maxwidth = 820,
+	text = v.subtitle .. (v.endedBy and (" \194\183 " .. v.endedBy) or "") }
+t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 1240, y = 54, align = 1, color = C.muted, text = "SEED" }
+t[#t + 1] = UI.Text{ font = "heading", size = 16, x = 1240, y = 78, align = 1, text = v.seed }
+t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1240, y = 104, align = 1, color = C.muted, text = "Run code " .. v.runCode }
+
+-- the four tiles
+local TILE_COLORS = { gold = C.gold, red = C.redText, text = C.text }
+for i, tile in ipairs(v.tiles) do
+	local x = 44 + ((i - 1) % 2) * 189
+	local y = 140 + math.floor((i - 1) / 2) * 80
+	t[#t + 1] = UI.Panel{ x = x, y = y, w = 173, h = 60, fill = C.panel, border = C.border,
+		UI.Text{ font = "heading", size = 9, x = x + 14, y = y + 18, color = C.muted, text = tile.label },
+		UI.Text{ font = "heading", size = 18, x = x + 14, y = y + 42, color = TILE_COLORS[tile.color], text = tile.value },
+	}
+end
+
+-- the final build
+local RARITY = { common = { "Common", C.muted }, uncommon = { "Uncommon", C.cyan }, rare = { "Rare", C.gold } }
+local build_h = 40 + math.max(1, #v.build) * 26
+local build = UI.Panel{ x = 44, y = 304, w = 362, h = build_h, fill = C.panel, border = C.border,
+	UI.Text{ font = "heading", size = 9, x = 58, y = 322, color = C.muted, text = "FINAL BUILD" },
+}
+if #v.build == 0 then
+	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 58, y = 352, color = C.muted, text = "No power-ups" }
+end
+for i, p in ipairs(v.build) do
+	local y = 352 + (i - 1) * 26
+	local r = RARITY[p.rarity] or RARITY.common
+	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 58, y = y, maxwidth = 220, text = p.name }
+	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 392, y = y, align = 1, color = r[2], text = r[1] }
+end
+t[#t + 1] = build
+
+-- the bosses beaten
+local boss_y = 304 + build_h + 24
+t[#t + 1] = UI.Panel{ x = 44, y = boss_y, w = 362, h = 40, fill = hex("#3A1A26"), border = C.redDeep,
+	UI.Text{ font = "body", size = 17, x = 58, y = boss_y + 20, color = hex("#F2D4DC"), maxwidth = 334, text = v.bosses },
+}
+
+-- the song table
+local COLS = { n = 452, song = 498, score = 786, plate = 899, hearts = 1059, earned = 1227 }
+local TABLE_X, TABLE_W = 438, 802
+local row_h = #v.rows > 7 and 34 or 42
+t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.n, y = 150, color = C.muted, text = "#" }
+t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.song, y = 150, color = C.muted, text = "SONG" }
+t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.score, y = 150, color = C.muted, text = "SCORE" }
+t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.plate, y = 150, color = C.muted, text = "PLATE" }
+t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.hearts, y = 150, color = C.muted, text = "HEARTS" }
+t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.earned, y = 150, align = 1, color = C.muted, text = "EARNED" }
+t[#t + 1] = UI.Quad{ x = TABLE_X, y = 164, w = TABLE_W, h = 4, color = C.divider }
+
+local hearts_color = function(sign)
+	if sign < 0 then return C.redText elseif sign > 0 then return C.green end
+	return C.text
+end
+
+for i, r in ipairs(v.rows) do
+	local y = 168 + (i - 1) * row_h + row_h / 2
+	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.n, y = y, color = C.muted, text = r.n }
+
+	if r.prefix then
+		t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.song, y = y, color = C.redText, text = r.prefix,
+			OnCommand = function(self)
+				self:GetParent():GetChild("Song" .. i):x(self:GetX() + self:GetZoomedWidth())
+			end }
+	end
+	t[#t + 1] = UI.Text{ Name = "Song" .. i, font = "body", size = 17, x = COLS.song, y = y, maxwidth = r.prefix and 180 or 270, text = r.song }
+	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.score, y = y, color = r.best and C.cyan or C.text, text = r.score }
+	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.plate, y = y, maxwidth = 150,
+		color = r.failed and C.redText or (r.quad and C.cyan or C.text), text = r.plate }
+	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.hearts, y = y, maxwidth = 120, color = hearts_color(r.heartsSign), text = r.hearts }
+	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.earned, y = y, align = 1, text = r.earned }
+	-- the mock-up's dashed line between rows, as dashes
+	for d = 0, TABLE_W - 8, 12 do
+		t[#t + 1] = UI.Quad{ x = TABLE_X + d, y = 168 + i * row_h - 2, w = 6, h = 2, color = C.divider }
+	end
+end
+
+local total_y = 168 + #v.rows * row_h
+t[#t + 1] = UI.Quad{ x = TABLE_X, y = total_y, w = TABLE_W, h = 40, color = C.divider }
+t[#t + 1] = UI.Text{ font = "heading", size = 10, x = COLS.song, y = total_y + 20, text = "TOTAL" }
+t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.hearts, y = total_y + 20, color = hearts_color(v.total.heartsSign), text = v.total.hearts }
+t[#t + 1] = UI.Text{ font = "heading", size = 12, x = COLS.earned, y = total_y + 21, align = 1, color = C.gold, text = v.total.earned }
+
+-- the two choices
+local choices = Def.ActorFrame{}
+for i, id in ipairs(SummaryView.Choices) do
+	local x = 820 + (i - 1) * 216
+	choices[#choices + 1] = UI.Panel{ Name = "Choice" .. i, x = x, y = 586, w = 200, h = 44, fill = C.panel, border = C.border,
+		UI.Text{ Name = "Label", font = "heading", size = 10, x = x + 100, y = 608, align = 0.5, text = SummaryView.ChoiceNames[id] },
+		RoguelikeSummaryRefreshMessageCommand = function(self)
+			local on = view.index == i
+			UI.ColorPanel(self, on and C.goldFill or C.panel, on and C.gold or C.border)
+			self:GetChild("Label"):diffuse(on and C.gold or C.soft)
+		end,
+	}
+end
+t[#t + 1] = choices
+t[#t + 1] = UI.Text{ font = "body", size = 16, x = 1236, y = 562, align = 1, color = C.muted,
+	text = "Retry plays the same map, songs and shop rolls again.",
+	RoguelikeSummaryRefreshMessageCommand = function(self)
+		if message then
+			self:settext(message):diffuse(warn and C.redText or C.muted)
+		elseif view.index == 1 then
+			self:settext("Retry plays the same map, songs and shop rolls again."):diffuse(C.muted)
+		else
+			self:settext("A new run: same mode and difficulty, a fresh seed."):diffuse(C.muted)
+		end
+	end }
+
+-- prompt bar
+t[#t + 1] = UI.PromptBar({
+	{ keys = { "up", "down" }, label = "Choose" },
+	{ keys = { "START" }, label = "Start run" },
+	{ keys = { "BACK" }, label = "Title" },
+})
+t[#t + 1] = UI.Text{ font = "body", size = 17, x = 1248, y = 692, align = 1, color = C.muted,
+	text = in_history and "Saved to run history" or "Guest: not saved" }
+
+return t

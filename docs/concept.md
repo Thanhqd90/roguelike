@@ -287,7 +287,7 @@ A simulation of 3,000 Standard runs per player type, counting coins earned befor
 The shop shows little, so every reroll is a real decision, as in Balatro, where a shop offers about 2 joker slots and each reroll costs more than the last.
 
 - **2 power-up slots.** With 16 power-ups in version 1, showing 3 at a time would reveal most of the pool in a few visits and leave nothing to reroll for.
-- **Services:** Heal 2 hearts and Break Time are always there. Remove curse appears only while the player holds a curse.
+- **Services:** Heal 2 hearts and Break Time are always there. Remove curse appears only while the player holds a curse. Break Time stays hidden until its break screen is built.
 - **Reroll:** costs 10, then 15, then 20 within the same shop, and resets at the next shop. It replaces only the 2 power-ups, never shows an item already offered in that shop, and draws from the shop’s own random stream so seeds stay fair.
 - **Later:** an unlockable upgrade can add a third power-up slot, like Balatro’s Overstock voucher.
 - **Prices:** common 20, uncommon 45, rare 80, Heal 25, Break Time 15, all rising 15% after each boss.
@@ -483,12 +483,12 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 - **Free assists:** the assist tick, beat bars and other accessibility options stay free toggles in the options menu, never power-ups to buy.
 - **Clear numbers:** every power-up shows exact values and the next song’s adjusted rules before the song starts.
 - **Fast menus:** map, shop and reward screens work with the standard menu buttons, in a few presses.
-- **Run summary:** the run ends on a screen with the seed, mode, build, total currency and what ended it, plus a song-by-song list of score, plate, hearts lost and currency earned. It’s ready to screenshot and share, and it’s saved to run history.
+- **Run summary:** the run ends on a screen with the seed, mode, build, total currency and what ended it, plus a song-by-song list of score, plate, hearts lost and currency earned. It’s ready to screenshot and share, and it’s saved to run history (the last 100 runs, in the profile’s `Roguelike/history.json`; guests’ runs aren’t saved). The first version shows four totals (coins earned, hearts left, best score, stages cleared), names bosses in the song list, and has no achievement popup yet.
 - **Daily seed:** a shared map and song list each day from the default pool, so friends can compare runs or race with Sync Start.
 - **First run:** a fixed-seed tutorial run that introduces lives, the shop and one boss.
-- **Shop timer:** the shop closes after 60 seconds by default (30, 60, 90 seconds or off in options). A visible countdown keeps runs moving; when time runs out, the shop closes and nothing is bought automatically. Map and reward screens use the same timer; when the map’s runs out, it takes the highlighted path.
+- **Shop timer:** the shop closes after 45 seconds by default (30, 45, 60, 90 seconds or off in options). A visible countdown keeps runs moving; when time runs out, the shop closes and nothing is bought automatically. Map and reward screens have their own 15-second timer; when the map’s runs out, it takes the highlighted path.
 - **Break Time:** a shop item that buys a 60-second break before the next song, for 15 currency, up to 3 minutes at once. The break screen shows a countdown and the next song’s BPM and meter, and players can skip it at any time.
-- **Song results:** after every song, Simply Love’s usual evaluation screen (score, judgment counts, timing graph) adds a run panel: the currency earned (score payout × plate × bonuses, shown step by step), hearts lost and healed, power-ups that fired, and boss attacks blocked. Start continues to the map, and the screen moves on by itself after 15 seconds so it never stalls a run.
+- **Song results:** after every song, the run’s own pixel results screen replaces Simply Love’s evaluation screen: the score, plate, judgment counts and a timing histogram on the left, and a run panel on the right: the currency earned (score payout × plate × bonuses, shown step by step), hearts lost and healed, power-ups that fired, and boss attacks blocked. Start continues to the map, and the screen moves on by itself after 15 seconds so it never stalls a run. Run scores never go to GrooveStats, since the run’s power-ups can change charts.
 
 ### Menu controls
 
@@ -496,20 +496,21 @@ Every run screen uses the standard menu buttons, like Simply Love's own menus: t
 
 | Input                    | Shop                     | Map                        | Reward pick                                   |
 | ------------------------ | ------------------------ | -------------------------- | --------------------------------------------- |
-| Up / Down / Left / Right | Move between items       | Move between paths         | Move between choices; Down moves to Skip      |
-| Start                    | Buy the highlighted item | Choose path                | Take the choice, or skip it on Skip           |
+| Up / Down / Left / Right | Left/Right move along a row; Down moves to your power-ups, Up back to the shop | Move between paths | Move between choices; Down moves to Skip |
+| Start                    | Buy the highlighted item at once; on your own power-up, press twice to sell it | Choose path | Take the choice, or skip it on Skip |
 | Back                     | Save and quit, asks first | Save and quit, asks first | Save and quit, asks first                     |
 
 - **Input grace period:** each screen ignores input for its first second, so stepping off after a song doesn't trigger anything.
 - **One row:** the 2 power-ups, then the services, then Reroll with its current price, then Leave Shop, all in one row.
-- **Full slots:** buying a sixth power-up opens a replace screen with the same controls; Back cancels the purchase.
+- **Full slots:** buying a sixth power-up is refused, and the cursor moves down to your power-ups with a note to sell one first. There's no separate replace screen.
+- **Save and quit in the shop:** the shop stays open in the save, so Continue returns to the same shop with the same stock, timer reset.
 - **On-screen prompts:** keycaps in the bottom bar show what each button does on every screen.
 - **Build and stats:** the map's view of the run's build no longer opens with Down, which now moves; its button is chosen when the view is built.
 - **Pump layout (later):** on a 5-panel pad, down-left and down-right move, the center confirms, and up-left or up-right go back, matching Pump It Up's own menus.
 
 ### Mod menu before the run
 
-Before each run, players see one short options screen that starts from the settings saved in their profile. It shows only the essentials, in plain words.
+The run setup screen has an Options row that opens one short options screen, starting from the settings saved in the profile. It shows only the essentials, in plain words. There is no options screen during a run: mods stay as the player set them for the whole run.
 
 | Option           | Default                       | Why it’s here                                                                                             |
 | ---------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -526,7 +527,10 @@ Before each run, players see one short options screen that starts from the setti
 - **Quiet settings:** everything else (error bar, measure counter, 10 ms Fantastics, column flash, notefield position, combo font, clap on notes and what to hide) comes from the profile without being shown, so players set it once in Simply Love’s own options.
 - **Explanations:** the selected option shows a plain-language description and a tip next to a live preview of the arrows.
 - **Controls:** this screen alone uses Up and Down to move between options and Left and Right to change them. Jumping on Up and Down together starts the run, so no menu button is needed.
-- **Saved:** changes made here are saved back to the profile.
+- **Saved:** changes made here are saved back to the profile as soon as the player returns to run setup.
+- **Always visible:** run setup shows a YOUR MODS panel (speed, Mini, noteskin, judgment, scroll, perspective, filter, visual delay and any turn, hide or remove mods), so players can check them without opening the options.
+- **Run effects come off:** what curses, boss twists and power-ups change applies to one song and is taken off after it, and anything the run sets (song speed, lifebar, Way Offs) goes back to the player's own setting when the run's song is over, so nothing carries into normal play.
+- **First version:** the Options row opens Simply Love's own options screen, without its Song Speed and Stepchart rows; its "what comes next" row offers Back to Run Setup instead of Gameplay. Run songs play at 1x whatever rate the player had set.
 
 ## Seeds and saving
 
@@ -541,7 +545,7 @@ Every run has an 8-character seed, like Balatro’s, so friends can play the sam
 - **Settings travel with it:** the run summary shows the seed with its mode, heat and lifebar (“7F3K-92QD · Standard · Heat 1 · Battery”), and the shareable run code carries them (see Run codes).
 - **Missing songs:** a seed also records which song list it was made from. If a player lacks some songs, the mod swaps in a song at the same meter, chosen the same way for everyone, and the summary says how many were swapped.
 - **No farming:** seeded runs go into run history but don’t count toward unlocks, as in Balatro.
-- **Retry or start fresh:** when a run ends, win or lose, the run summary offers Retry Same Seed (Up), with the same mode, heat and lifebar, and New Run (Down), with a fresh seed. The Back button returns to the title. A retry counts as a seeded run.
+- **Retry or start fresh:** when a run ends, win or lose, the run summary offers Retry Same Seed, with the same mode, heat, lifebar and difficulty, and New Run, with a fresh seed: Up and Down choose, Start starts it. The Back button returns to the title. A retry counts as a seeded run.
 - **Run codes:** the seed itself stays pure randomness, 8 characters. What players share is a run code: the seed plus a short settings suffix, such as 7F3K-92QD-SB1 (S for Standard, B for Battery, 1 for version 1 of the starter song list). Mode letters are Q, S, L, E and P (Path); lifebar letters are B and G. Entering a full run code fills in the settings; entering just the 8-character seed uses whatever settings are already chosen. This format is fixed before anyone shares a seed.
 
 ### Quick save and continue

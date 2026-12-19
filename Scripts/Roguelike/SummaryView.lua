@@ -1,0 +1,200 @@
+-- -----------------------------------------------------------------------
+-- Roguelike run summary: the screen a run ends on, won or lost. It shows
+-- the outcome, the seed, the totals, the final build, the bosses beaten
+-- and a song-by-song table, and offers Retry Same Seed or New Run (same
+-- mode, lifebar and band, a fresh seed). Back goes to the title.
+--
+-- The run is also added to the profile's run history, once (see
+-- HistoryEntry and AddToHistory; the game layer reads and writes the file).
+--
+-- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+
+local SummaryView = {}
+
+-- runs kept in the history file
+SummaryView.HistoryMax = 100
+
+SummaryView.PlateShort = {
+	quad = "Quad",
+	fec = "Full Excellent Combo",
+	fc = "Full Combo",
+	fewbreaks = "1-2 breaks",
+	clear = "Clear",
+}
+
+SummaryView.ModeNames = { quick = "Quick", standard = "Standard", long = "Long", endless = "Endless", path = "Path" }
+SummaryView.LifebarNames = { battery = "Battery", gauge = "Gauge" }
+
+local floor = math.floor
+
+local pct = function(score)
+	if not score then return "-" end
+	return ("%.2f%%"):format(floor(score * 10000) / 100)
+end
+
+local signed = function(n)
+	if n > 0 then return "+" .. n end
+	return tostring(n)
+end
+
+local boss_name = function(id)
+	local b = Roguelike.Curses.BossById[id]
+	return b and b.name or tostring(id)
+end
+
+-- Everything the summary screen shows.
+SummaryView.Build = function(run, pn)
+	local RunState, Run, Seed = Roguelike.RunState, Roguelike.Run, Roguelike.Seed
+	local player = RunState.GetPlayer(run, pn)
+	local s = Run.Summary(run, pn)
+	local per = RunState.Lifebars[player.lifebar].perHeart
+	local stages = RunState.Modes[run.mode] and RunState.Modes[run.mode].stages or 0
+	local won = s.outcome == "won"
+
+	-- the song table
+	local rows, total_hearts, total_coins = {}, 0, 0
+	local ended_by
+	for i, h in ipairs(s.songs) do
+		local prefix
+		-- bosses by name (the bosses panel says which was the mini boss)
+		if h.kind == "boss" or h.kind == "miniboss" then prefix = boss_name(h.boss) .. ": "
+		elseif h.kind == "elite" then prefix = "Elite: " end
+		local hearts = floor(((h.healed or 0) - (h.lost or 0)) / per + 0.5)
+		local hearts_text = signed(hearts)
+		if h.levelUp then hearts_text = hearts_text .. ", level up" end
+		if h.replayed then hearts_text = hearts_text .. ", Phoenix" end
+		rows[i] = {
+			n = tostring(i),
+			prefix = prefix,
+			song = h.title or "?",
+			score = pct(h.score),
+			plate = h.cleared and (SummaryView.PlateShort[h.plate] or "?") or "Failed",
+			hearts = hearts_text,
+			heartsSign = hearts,
+			earned = tostring(h.coins or 0),
+			best = h.score ~= nil and h.score == s.bestScore,
+			quad = h.cleared and h.plate == "quad",
+			failed = not h.cleared,
+		}
+		total_hearts = total_hearts + hearts
+		total_coins = total_coins + (h.coins or 0)
+		if not h.cleared and not h.replayed then ended_by = h end
+	end
+
+	local bosses = {}
+	for _, b in ipairs(s.bossesBeaten) do
+		bosses[#bosses + 1] = boss_name(b.id) .. (b.mini and " (mini)" or "")
+	end
+
+	local build = {}
+	for i, id in ipairs(s.build) do
+		local p = Roguelike.Powerups.Get(id)
+		build[i] = { name = p.name, rarity = p.rarity }
+	end
+
+	local kicker
+	if won then kicker = "RUN COMPLETE"
+	elseif ended_by then kicker = ("RUN ENDED \194\183 STAGE %d"):format(ended_by.stage or 0)
+	else kicker = "RUN ENDED" end
+
+	return {
+		won = won,
+		kicker = kicker,
+		title = won and "RUN WON!" or "RUN OVER",
+		subtitle = ("%s \194\183 %s \194\183 %d stages"):format(SummaryView.ModeNames[run.mode] or run.mode,
+			SummaryView.LifebarNames[run.lifebar] or run.lifebar, stages),
+		seed = Seed.Format(Seed.Encode(run.seed)),
+		runCode = s.runCode,
+		tiles = {
+			{ label = "COINS EARNED", value = tostring(s.coinsEarned), color = "gold" },
+			{ label = "HEARTS LEFT", value = ("%d/%d"):format(floor(s.hearts), floor(s.maxHearts)), color = "red" },
+			{ label = "BEST SCORE", value = pct(s.bestScore), color = "text" },
+			{ label = "STAGES", value = ("%d of %d"):format(s.stagesCleared, stages), color = "text" },
+		},
+		build = build,
+		bosses = #bosses > 0 and ("Bosses beaten: " .. table.concat(bosses, " \194\183 ")) or "No bosses beaten",
+		endedBy = ended_by and ("Ended on " .. (ended_by.title or "a song")) or nil,
+		rows = rows,
+		total = { hearts = signed(total_hearts), heartsSign = total_hearts, earned = tostring(total_coins) },
+	}
+end
+
+-- -----------------------------------------------------------------------
+-- run history
+
+-- One run for the history file. date: a string from the engine, such as
+-- "2026-12-18 21:40".
+SummaryView.HistoryEntry = function(run, pn, date)
+	local s = Roguelike.Run.Summary(run, pn)
+	return {
+		date = date,
+		runCode = s.runCode,
+		mode = run.mode,
+		lifebar = run.lifebar,
+		band = { floor = run.band.floor, ceiling = run.band.ceiling },
+		outcome = s.outcome,
+		stagesCleared = s.stagesCleared,
+		coinsEarned = s.coinsEarned,
+		bestScore = s.bestScore,
+		build = s.build,
+	}
+end
+
+-- The history with entry added first, keeping at most HistoryMax runs.
+SummaryView.AddToHistory = function(history, entry)
+	local out = { entry }
+	for _, e in ipairs(history or {}) do
+		if #out >= SummaryView.HistoryMax then break end
+		out[#out + 1] = e
+	end
+	return out
+end
+
+-- -----------------------------------------------------------------------
+-- the screen's choices
+
+SummaryView.Choices = { "retry", "new" }
+SummaryView.ChoiceNames = { retry = "RETRY SAME SEED", new = "NEW RUN" }
+
+SummaryView.New = function()
+	return { index = 1 }
+end
+
+SummaryView.Selected = function(view)
+	return SummaryView.Choices[view.index]
+end
+
+-- button: "Up", "Down", "Left", "Right", "Start" or "Back". Returns
+-- { go = "retry" | "new" | "title" } or nil.
+SummaryView.Input = function(view, button)
+	local n = #SummaryView.Choices
+	if button == "Up" or button == "Left" then
+		view.index = (view.index - 2) % n + 1
+	elseif button == "Down" or button == "Right" then
+		view.index = view.index % n + 1
+	elseif button == "Start" then
+		return { go = SummaryView.Selected(view) }
+	elseif button == "Back" then
+		return { go = "title" }
+	end
+	return nil
+end
+
+-- What a retry or new run starts with: the same mode, lifebar and band,
+-- and the same seed only for a retry. For Session.New.
+SummaryView.NextRun = function(run, choice)
+	return {
+		go = "new",
+		mode = run.mode,
+		lifebar = run.lifebar,
+		bandFloor = run.band.floor,
+		bandCeiling = run.band.ceiling,
+		seed = choice == "retry" and Roguelike.Seed.Encode(run.seed) or nil,
+	}
+end
+
+Roguelike.SummaryView = SummaryView
+return SummaryView

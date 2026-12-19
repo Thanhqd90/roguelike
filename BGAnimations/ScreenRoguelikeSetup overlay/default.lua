@@ -5,7 +5,9 @@
 -- it and passes it the player's button presses.
 --
 -- Starting or continuing a run goes on to the map. Backing out of a run's
--- song comes back here, so this screen also settles that song first.
+-- song comes back here, so this screen also settles that song first. The
+-- Options row opens Simply Love's options screen, which comes back here
+-- (see Scripts/RoguelikeGame/Options.lua).
 -- -----------------------------------------------------------------------
 
 local Setup, Seed = Roguelike.Setup, Roguelike.Seed
@@ -32,6 +34,12 @@ if Game.Current then
 	Game.Current.inSong = nil
 end
 
+-- back from the options screen: put Simply Love's settings back, and keep
+-- the band, seed and row the player had
+if Game.Options.Close() then Game.Options.SaveToProfile(player) end
+local kept = Game.SetupKept
+Game.SetupKept = nil
+
 local state
 local make_state = function(saved, keep)
 	state = Setup.New({
@@ -48,9 +56,16 @@ local make_state = function(saved, keep)
 	end
 end
 -- a guest's run isn't saved, so theirs is the one in memory
-make_state(Game.SaveFile.Read(player) or (guest and Game.Current and Game.Current.run) or nil)
+make_state(Game.SaveFile.Read(player) or (guest and Game.Current and Game.Current.run) or nil, kept)
+if kept then state.index = math.min(kept.index, #Setup.Rows(state)) end
 
-local MAX_ROWS = 5
+-- a run's song given up by holding Start (see Gameplay.SongEnded)
+if Game.Current and Game.Current.gaveUp then
+	Game.Current.gaveUp = nil
+	state.message, state.warn = "You gave up the song. Continue restarts it for 2 hearts.", true
+end
+
+local MAX_ROWS = 6
 local ROW_TOP, ROW_H, ROW_GAP = 126, 48, 6
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
@@ -77,6 +92,8 @@ local row_text = function(id)
 	elseif id == "seed" then
 		local desc = state.editing and "Entering a seed" or (state.seed and "Same seed, same run" or "New one each run")
 		return "Seed", "", desc
+	elseif id == "options" then
+		return "Options", "Change your mods", "Kept for the whole run"
 	end
 end
 
@@ -102,6 +119,9 @@ local info_text = function(id)
 			return "SEED", "Left and Right pick a slot, Up and Down change it. A keyboard can type it straight in.", "Start keeps it. Back keeps the seed you had."
 		end
 		return "SEED", "The same seed gives the same map, shops and rewards, so friends can race the same run.", state.seed and "Press Start to change it, or Left or Right to go back to Random." or "Press Start to enter a seed."
+	elseif id == "options" then
+		return "OPTIONS", "Set your scroll speed, noteskin, Mini and the rest. They stay as you set them for the whole run; there's no options screen during a run.",
+			"Song speed is set by the run."
 	end
 end
 
@@ -126,6 +146,20 @@ local act = function(action)
 	if action.go == "back" then
 		leaving = true
 		SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToPrevScreen")
+		return
+	end
+
+	if action.go == "options" then
+		local done, why = Game.Options.Open(player, pool, state.floor)
+		if not done then
+			play("invalid")
+			state.message, state.warn = why, true
+			return
+		end
+		Game.SetupKept = { floor = state.floor, seed = state.seed, index = state.index }
+		play("start")
+		leaving = true
+		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenPlayerOptions"):StartTransitioningScreen("SM_GoToNextScreen")
 		return
 	end
 
@@ -331,6 +365,30 @@ t[#t + 1] = UI.Panel{
 			self:settext(tip or ""):diffuse(warn and C.redText or C.green)
 		end },
 }
+
+-- your mods, under the help panel, so they can be checked without
+-- opening the options
+local MOD_ROWS = 9
+local mods_panel = UI.Panel{
+	x = 828, y = 356, w = 408, h = 284, fill = C.bar, border = C.panel,
+	UI.Text{ font = "heading", size = 12, x = 846, y = 382, color = C.muted, text = "YOUR MODS" },
+	UI.Text{ font = "body", size = 15, x = 1218, y = 382, align = 1, color = C.muted, maxwidth = 220,
+		text = guest and "Guest: not saved" or "Saved to your profile" },
+}
+for i = 1, MOD_ROWS do
+	local y = 412 + (i - 1) * 24
+	mods_panel[#mods_panel + 1] = UI.Text{ Name = "ModLabel" .. i, font = "body", size = 17, x = 846, y = y, color = C.muted }
+	mods_panel[#mods_panel + 1] = UI.Text{ Name = "ModValue" .. i, font = "body", size = 17, x = 1218, y = y, align = 1, maxwidth = 250 }
+end
+mods_panel.OnCommand = function(self)
+	local lines = Game.Options.Lines(player)
+	for i = 1, MOD_ROWS do
+		local line = lines[i]
+		self:GetChild("ModLabel" .. i):settext(line and line[1] or "")
+		self:GetChild("ModValue" .. i):settext(line and line[2] or "")
+	end
+end
+t[#t + 1] = mods_panel
 
 -- prompt bars: one for the menu, one while entering a seed
 t[#t + 1] = Def.ActorFrame{

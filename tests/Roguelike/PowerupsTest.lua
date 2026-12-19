@@ -165,7 +165,7 @@ test("Grade Insurance fires only below the 95% tier, and is used up", function()
 	eq(high.minBase, nil)
 	eq(#high.usedUp, 0)
 	local low = Powerups.ForPayout(p, song({ score = 0.85 }))
-	eq(low.minBase, 24)
+	eq(low.minBase, 12)
 	T.same(low.usedUp, { "GradeInsurance" })
 end)
 

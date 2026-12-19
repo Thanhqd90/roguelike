@@ -284,13 +284,15 @@ Coins are worked out in a fixed order, and the results screen shows each step in
 
 | ITG score  | Base |
 | ---------- | ---- |
-| 99% and up | 36   |
-| 98–98.99%  | 32   |
-| 96–97.99%  | 28   |
-| 94–95.99%  | 24   |
-| 91–93.99%  | 20   |
-| 88–90.99%  | 15   |
-| Below 88%  | 10   |
+| 99% and up | 18   |
+| 98–98.99%  | 16   |
+| 96–97.99%  | 14   |
+| 94–95.99%  | 12   |
+| 91–93.99%  | 10   |
+| 88–90.99%  | 8    |
+| Below 88%  | 5    |
+
+These are half the first table (36 down to 10): in playtests coins came too easily, with a good player buying two or three things every shop. Prices and interest stayed the same.
 
 | Plate                       | Multiplier |
 | --------------------------- | ---------- |
@@ -302,9 +304,11 @@ Coins are worked out in a fixed order, and the results screen shows each step in
 
 **What breaks a plate:** plates follow ITG’s combo rules. A combo break is a Miss, a Decent or a hit mine; each one knocks the player out of Full Combo and counts toward the 1–2 combo breaks tier. Dropped holds and rolls don’t affect the plate, though on Battery they still cost a heart.
 
-Example: a 97% Full Excellent Combo on an Easy song on Battery pays 28 × 1.5 × 1.1 = 46; the same on a Hard song pays 28 × 1.5 × 1.4 = 58.
+Example: a 97% Full Excellent Combo on an Easy song on Battery pays 14 × 1.5 × 1.1 = 23; the same on a Hard song pays 14 × 1.5 × 1.4 = 29.
 
 ### Simulated runs
+
+Made with the first payout table, before it was halved; coins per song are now about half these.
 
 A simulation of 3,000 Standard runs per player type, counting coins earned before the final boss (5 songs plus interest):
 
@@ -498,8 +502,9 @@ Bosses fight back during the song, like Guitar Hero’s Battle Mode.
 
 - **Attacks:** short modifier bursts lasting 6 to 8 seconds whatever the BPM, starting on a measure line, in the spirit of ITG’s old marathon courses: Hidden or Sudden, the player's own scroll speed up or down 10% (an M650 reads at 715 or 585), a scroll flip to the opposite of the player’s chosen direction, or a perspective shift such as Hallway, Distant or Incoming. Attacks come throughout the song, about one every 24 seconds from a mini boss (at least 3) and every 16 seconds from a boss (at least 4), with at least a measure between them for the warning.
 - **Warning:** an icon shows each attack one measure before it lands, and no more than 3 visual effects (curses, twists and attacks together) are active at once; an attack that would make a fourth waits its turn.
-- **Counter meter:** a meter fills as you hit Fantastic streaks. When full, it blocks the next attack automatically.
-- **First version:** the plan comes from the run's seed and the boss node, so a seed always throws the same attacks at the same beats, spread across the song with none in the first 4 or last 2 measures. Each Fantastic adds 2% to the counter meter (50 in a row fill it) and a Great or worse takes 10% off. The speed burst is 1.5 times the player's own scroll speed, whatever kind of speed mod they use. An attack that never finds room before the end is dropped. The boss card from the Boss mock-up sits on the side away from the player's notefield, with the warning above it and the counter meter below; Simply Love keeps its own score, lifebar and song progress, so the mock-up's left panel isn't drawn. Each boss has a pixel portrait and a taunt.
+- **Counter meter:** a meter fills as you hit Fantastic streaks, and is spent on each attack as it lands: a full meter blocks it, a part-full one cuts its length by that share (half full, half as long), and the meter goes back to 0 either way.
+- **Hard songs and elites:** regular songs throw attacks too, fewer and milder: a Hard song 1 and an elite 2, from Hidden, Sudden, Drunk, the 10% speed change and Wave. Easy and Normal songs stay clean, so the extra coins of Hard come with extra risk. The song details on the map say "Throws 1 attack", and the song gets a short card (label, attacks left, chips) with the counter meter. Not in Songs only.
+- **First version:** the plan comes from the run's seed and the boss node, so a seed always throws the same attacks at the same beats, spread across the song with none in the first 4 or last 2 measures. Each Fantastic adds 2% to the counter meter (50 in a row fill it) and a Great or worse takes 10% off. The speed change works on whatever kind of speed mod the player uses. An attack that never finds room before the end is dropped. The boss card from the Boss mock-up sits on the side away from the player's notefield, with the warning above it and the counter meter below; Simply Love keeps its own score, lifebar and song progress, so the mock-up's left panel isn't drawn. Each boss has a pixel portrait and a taunt.
 - **How it’s built:** attacks are timed modifiers, the same technique ITG’s Marathon mode used for its scripted distortions.
 
 ### Tug-of-war bar

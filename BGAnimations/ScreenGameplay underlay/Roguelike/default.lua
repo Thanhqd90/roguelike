@@ -26,8 +26,9 @@ local t = Def.ActorFrame{
 -- They're loaded from PerPlayer/LifeMeter/default.lua, after Simply
 -- Love's header, so the header doesn't draw over them.
 
--- boss songs: the boss card, attack warning and counter meter
-if session.playing.bossNode then
+-- the attack card, warning and counter meter: boss songs, and Hard songs
+-- and elites with their few attacks
+if session.playing.attackNode then
 	t[#t + 1] = LoadActor("BossCard.lua", session)
 end
 

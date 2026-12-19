@@ -24,14 +24,16 @@ Roguelike = Roguelike or {}
 local Payout = {}
 
 -- Minimum score in hundredths of a percent (9900 = 99.00%), and its base.
+-- About half what they first were: coins came too easily, with a good
+-- player buying two or three things every shop.
 Payout.ScoreTiers = {
-	{ min = 9900, base = 36 },
-	{ min = 9800, base = 32 },
-	{ min = 9600, base = 28 },
-	{ min = 9400, base = 24 },
-	{ min = 9100, base = 20 },
-	{ min = 8800, base = 15 },
-	{ min = 0,    base = 10 },
+	{ min = 9900, base = 18 },
+	{ min = 9800, base = 16 },
+	{ min = 9600, base = 14 },
+	{ min = 9400, base = 12 },
+	{ min = 9100, base = 10 },
+	{ min = 8800, base = 8 },
+	{ min = 0,    base = 5 },
 }
 
 -- Plates from best to worst, with multipliers in hundredths.

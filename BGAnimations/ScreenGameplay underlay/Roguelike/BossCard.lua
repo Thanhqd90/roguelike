@@ -1,6 +1,8 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: the boss card during a boss song (docs/ui/mockups/Boss.png).
--- Loaded from default.lua for boss songs only. A column on the side away
+-- Loaded from default.lua for boss songs, and for Hard songs and elites,
+-- which throw a few attacks: those get a short card with no portrait,
+-- taunt or twist. A column on the side away
 -- from the player's notefield: the attack warning, the boss card
 -- (portrait, taunt, twist, attacks left, effects on, attack chips) and
 -- the counter meter. Simply Love's own score, lifebar and song progress
@@ -12,12 +14,12 @@
 
 local session = ...
 local playing = session.playing
-local node = playing.bossNode
+local node = playing.attackNode
 local UI = Roguelike.Game.UI
 local C = UI.C
 local BossFight, Curses = Roguelike.BossFight, Roguelike.Curses
-local boss = Curses.BossById[node.boss]
-local twist = Curses.TwistFor(node.boss)
+local boss = node.boss and Curses.BossById[node.boss]
+local twist = node.boss and Curses.TwistFor(node.boss)
 
 -- the column's left edge, in mock-up px: right side unless the notefield
 -- is on the right
@@ -30,6 +32,8 @@ local TAUNT_TEXT = color("#F2D4DC")
 local LINE_TEXT = color("#E4EAF0")
 
 local kind_label = node.kind == "miniboss" and "MINI BOSS"
+	or node.kind == "elite" and "ELITE"
+	or not boss and "HARD SONG"
 	or (Roguelike.Map.IsFinalBoss(session.run.map, node) and "FINAL BOSS" or "BOSS")
 
 local twist_text = function()
@@ -94,7 +98,10 @@ t[#t + 1] = UI.Panel{
 		local kicker, line = "INCOMING", name .. " \194\183 next measure"
 		if params.event == "warn" and params.ready then line = name .. " \194\183 will be blocked" end
 		if params.event == "wait" then kicker, line = "WAITING", name .. " \194\183 3 effects on" end
-		if params.event == "start" then kicker, line = "ATTACK", name end
+		if params.event == "start" then
+			kicker, line = "ATTACK", name
+			if (params.cut or 0) > 0 then line = name .. " \194\183 " .. params.cut .. "% shorter" end
+		end
 		if params.event == "block" then kicker, line = "BLOCKED", "Counter stopped " .. name end
 		UI.ColorPanel(self, look[1], look[2])
 		self:GetChild("Kicker"):settext(kicker):diffuse(look[3])
@@ -106,19 +113,26 @@ t[#t + 1] = UI.Panel{
 	UI.Text{ Name = "Line", font = "body", size = 18, x = X + 112, y = 110, color = C.goldText, maxwidth = W - 124 },
 }
 
--- the boss card
-local card = UI.Panel{ Name = "Card", x = X, y = 156, w = W, h = 352, fill = CARD_FILL, border = C.redDeep }
-card[#card + 1] = UI.Panel{ x = X + 20, y = 176, w = 100, h = 100, fill = C.bg, border = color("#5D275D") }
-card[#card + 1] = UI.Icon{ name = UI.Grids[boss.id] and boss.id or "skull", x = X + 70, y = 226, size = 7 }
-card[#card + 1] = UI.Text{ font = "heading", size = 9, x = X + 138, y = 212, color = C.redText, text = kind_label }
-card[#card + 1] = UI.Text{ font = "heading", size = 15, x = X + 138, y = 238, maxwidth = W - 150, text = boss.name }
-card[#card + 1] = UI.Quad{ x = X + 20, y = 296, w = W - 40, h = 96, color = C.bg }
-card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 34, y = 306, color = TAUNT_TEXT,
-	text = "\226\128\156" .. (boss.taunt or "") .. "\226\128\157",
-	InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(W - 68) / UI.Zoom("body", 18)) end }
-card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 20, y = 420, color = LINE_TEXT, text = "Twist:" }
-card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 76, y = 420, color = C.redText, maxwidth = W - 96, text = twist_text() }
-card[#card + 1] = UI.Text{ Name = "Attacks", font = "body", size = 18, x = X + 20, y = 448, color = LINE_TEXT, maxwidth = W - 40 }
+-- the card: a boss's in full; a Hard song's or elite's short, with just
+-- its label, attacks left and chips. dy moves everything below the
+-- boss-only part up.
+local dy = boss and 0 or -240
+local card = UI.Panel{ Name = "Card", x = X, y = 156, w = W, h = 352 + dy, fill = boss and CARD_FILL or C.panel, border = boss and C.redDeep or C.divider }
+if boss then
+	card[#card + 1] = UI.Panel{ x = X + 20, y = 176, w = 100, h = 100, fill = C.bg, border = color("#5D275D") }
+	card[#card + 1] = UI.Icon{ name = UI.Grids[boss.id] and boss.id or "skull", x = X + 70, y = 226, size = 7 }
+	card[#card + 1] = UI.Text{ font = "heading", size = 9, x = X + 138, y = 212, color = C.redText, text = kind_label }
+	card[#card + 1] = UI.Text{ font = "heading", size = 15, x = X + 138, y = 238, maxwidth = W - 150, text = boss.name }
+	card[#card + 1] = UI.Quad{ x = X + 20, y = 296, w = W - 40, h = 96, color = C.bg }
+	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 34, y = 306, color = TAUNT_TEXT,
+		text = "\226\128\156" .. (boss.taunt or "") .. "\226\128\157",
+		InitCommand = function(self) self:valign(0):wrapwidthpixels(UI.P(W - 68) / UI.Zoom("body", 18)) end }
+	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 20, y = 420, color = LINE_TEXT, text = "Twist:" }
+	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 76, y = 420, color = C.redText, maxwidth = W - 96, text = twist_text() }
+else
+	card[#card + 1] = UI.Text{ font = "heading", size = 9, x = X + 20, y = 180, color = node.kind == "elite" and C.purple or C.redText, text = kind_label }
+end
+card[#card + 1] = UI.Text{ Name = "Attacks", font = "body", size = 18, x = X + 20, y = 448 + dy, color = LINE_TEXT, maxwidth = W - 40 }
 
 -- one chip per attack kind in the plan, left to right
 local chips = BossFight.Status(playing.fight, 0).chips
@@ -127,8 +141,8 @@ for _, chip in ipairs(chips) do
 	local w = 16 + 8 * #chip
 	if cx + w > X + W - 20 then break end
 	local look = CHIP[chip] or { C.panel, C.text }
-	card[#card + 1] = UI.Quad{ x = cx, y = 468, w = w, h = 22, color = look[1] }
-	card[#card + 1] = UI.Text{ font = "heading", size = 8, x = cx + 8, y = 479, color = look[2], text = chip }
+	card[#card + 1] = UI.Quad{ x = cx, y = 468 + dy, w = w, h = 22, color = look[1] }
+	card[#card + 1] = UI.Text{ font = "heading", size = 8, x = cx + 8, y = 479 + dy, color = look[2], text = chip }
 	cx = cx + w + 8
 end
 t[#t + 1] = card
@@ -136,14 +150,15 @@ t[#t + 1] = card
 -- the counter meter
 local SEG, GAP = 10, 3
 local seg_w = (W - GAP * (SEG - 1)) / SEG
+local IDLE_NOTE = "Fantastics fill it; it cuts the next attack short"
 local meter = Def.ActorFrame{ Name = "Meter" }
-meter[#meter + 1] = UI.Text{ font = "heading", size = 9, x = X, y = 540, color = C.muted, text = "COUNTER" }
-meter[#meter + 1] = UI.Text{ Name = "Percent", font = "heading", size = 9, x = X + W, y = 540, align = 1, color = C.soft, text = "0%" }
+meter[#meter + 1] = UI.Text{ font = "heading", size = 9, x = X, y = 540 + dy, color = C.muted, text = "COUNTER" }
+meter[#meter + 1] = UI.Text{ Name = "Percent", font = "heading", size = 9, x = X + W, y = 540 + dy, align = 1, color = C.soft, text = "0%" }
 for i = 1, SEG do
-	meter[#meter + 1] = UI.Quad{ Name = "Seg" .. i, x = X + (i - 1) * (seg_w + GAP), y = 554, w = seg_w, h = 16, color = C.divider }
+	meter[#meter + 1] = UI.Quad{ Name = "Seg" .. i, x = X + (i - 1) * (seg_w + GAP), y = 554 + dy, w = seg_w, h = 16, color = C.divider }
 end
-meter[#meter + 1] = UI.Text{ Name = "Note", font = "body", size = 17, x = X, y = 588, color = C.muted,
-	text = "Full meter blocks the next attack" }
+meter[#meter + 1] = UI.Text{ Name = "Note", font = "body", size = 17, x = X, y = 588 + dy, color = C.muted, maxwidth = W,
+	text = IDLE_NOTE }
 t[#t + 1] = meter
 
 -- numbers, every frame
@@ -165,8 +180,10 @@ t.InitCommand = function(self)
 			for i = 1, SEG do
 				m:GetChild("Seg" .. i):diffuse(s.meter >= i * (100 / SEG) and C.green or C.divider)
 			end
-			m:GetChild("Note"):settext(s.meter >= 100 and "Ready: blocks the next attack" or "Full meter blocks the next attack")
-				:diffuse(s.meter >= 100 and C.green or C.muted)
+			local note = s.meter >= 100 and "Ready: blocks the next attack"
+				or s.meter > 0 and ("Cuts the next attack " .. s.meter .. "% shorter")
+				or IDLE_NOTE
+			m:GetChild("Note"):settext(note):diffuse(s.meter >= 100 and C.green or C.muted)
 		end
 		if banner_clock then
 			banner_clock = banner_clock - dt

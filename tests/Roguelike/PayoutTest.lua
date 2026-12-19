@@ -14,10 +14,10 @@ end
 
 test("base tiers, right at each boundary", function()
 	local cases = {
-		{ 1.00, 36 }, { 0.99, 36 }, { 0.9899, 32 }, { 0.98, 32 },
-		{ 0.9799, 28 }, { 0.96, 28 }, { 0.9599, 24 }, { 0.94, 24 },
-		{ 0.9399, 20 }, { 0.91, 20 }, { 0.9099, 15 }, { 0.88, 15 },
-		{ 0.8799, 10 }, { 0.50, 10 }, { 0, 10 },
+		{ 1.00, 18 }, { 0.99, 18 }, { 0.9899, 16 }, { 0.98, 16 },
+		{ 0.9799, 14 }, { 0.96, 14 }, { 0.9599, 12 }, { 0.94, 12 },
+		{ 0.9399, 10 }, { 0.91, 10 }, { 0.9099, 8 }, { 0.88, 8 },
+		{ 0.8799, 5 }, { 0.50, 5 }, { 0, 5 },
 	}
 	for _, c in ipairs(cases) do
 		eq(Payout.BaseFromScore(c[1]), c[2], "score " .. c[1])
@@ -25,7 +25,7 @@ test("base tiers, right at each boundary", function()
 end)
 
 test("scores are cut off at two decimals, as Simply Love shows them", function()
-	eq(Payout.BaseFromScore(0.989999), 32, "98.99% on screen")
+	eq(Payout.BaseFromScore(0.989999), 16, "98.99% on screen")
 	eq(Payout.ScoreToHundredths(0.97535), 9753)
 end)
 
@@ -59,28 +59,28 @@ end)
 -- -----------------------------------------------------------------------
 -- the whole calculation
 
-test("the design doc's example: 97% FEC on an Easy song on Battery pays 46", function()
+test("the design doc's example: 97% FEC on an Easy song on Battery pays 23", function()
 	local r = pay({ score = 0.97, plate = "fec", lifebar = "battery" })
-	eq(r.base, 28)
+	eq(r.base, 14)
 	eq(r.plateMultiplier, 1.5)
 	eq(r.bonusPercent, 10)
-	T.near(r.uncapped, 46.2, 1e-9)
-	eq(r.coins, 46)
+	T.near(r.uncapped, 23.1, 1e-9)
+	eq(r.coins, 23)
 end)
 
 test("each plate's multiplier", function()
-	eq(pay({ score = 0.97, plate = "quad" }).coins, 56)
-	eq(pay({ score = 0.97, plate = "fec" }).coins, 42)
-	eq(pay({ score = 0.97, plate = "fc" }).coins, 35)
-	eq(pay({ score = 0.97, plate = "fewbreaks" }).coins, 30)  -- 30.8
-	eq(pay({ score = 0.97, plate = "clear" }).coins, 28)
+	eq(pay({ score = 0.97, plate = "quad" }).coins, 28)
+	eq(pay({ score = 0.97, plate = "fec" }).coins, 21)
+	eq(pay({ score = 0.97, plate = "fc" }).coins, 17)  -- 17.5
+	eq(pay({ score = 0.97, plate = "fewbreaks" }).coins, 15)  -- 15.4
+	eq(pay({ score = 0.97, plate = "clear" }).coins, 14)
 end)
 
 test("percentage bonuses add together, not multiply", function()
 	-- Normal on Battery: +15% +10% = +25%, not 1.15 x 1.1
 	local r = pay({ score = 0.97, tier = "normal", lifebar = "battery" })
 	eq(r.bonusPercent, 25)
-	eq(r.coins, 35)  -- 28 x 1.25
+	eq(r.coins, 17)  -- 14 x 1.25 = 17.5
 end)
 
 test("each difficulty label's bonus", function()
@@ -91,41 +91,41 @@ test("each difficulty label's bonus", function()
 end)
 
 test("whole-number math: a payout of exactly 63 isn't rounded down to 62", function()
-	-- 36 x 1.25 x 1.4 is 62.999999999999993 in floating point
-	eq(pay({ score = 0.99, plate = "fc", tier = "hard", lifebar = "battery" }).coins, 63)
-	-- 36 x 1.25 x 1.4 x 2 is 125.99999999999999 in floating point
-	eq(pay({ score = 0.99, plate = "fc", tier = "hard", lifebar = "battery", multipliers = { 2 } }).coins, 126)
+	-- 18 x 1.25 x 1.4 = 31.5, rounded down
+	eq(pay({ score = 0.99, plate = "fc", tier = "hard", lifebar = "battery" }).coins, 31)
+	-- 18 x 1.25 x 1.4 x 2 is 62.999999999999993 in floating point
+	eq(pay({ score = 0.99, plate = "fc", tier = "hard", lifebar = "battery", multipliers = { 2 } }).coins, 63)
 end)
 
 test("power-up multipliers multiply, capped at x2", function()
 	local r = pay({ score = 0.97, multipliers = { 1.5 } })
 	eq(r.powerupMultiplier, 1.5)
 	eq(r.powerupCapped, false)
-	eq(r.coins, 42)
+	eq(r.coins, 21)
 
 	r = pay({ score = 0.97, multipliers = { 1.5, 1.75 } })  -- 2.625
 	eq(r.powerupMultiplier, 2)
 	eq(r.powerupCapped, true)
-	eq(r.coins, 56)
+	eq(r.coins, 28)
 
 	eq(pay({ score = 0.97, multipliers = { 2 } }).powerupCapped, false, "exactly x2 isn't over the cap")
 end)
 
 test("a song pays at most 4x its base", function()
-	-- 36 x 2 x 1.4 x 2 = 201.6, capped at 144
+	-- 18 x 2 x 1.4 x 2 = 100.8, capped at 72
 	local r = pay({ score = 0.995, plate = "quad", tier = "hard", lifebar = "battery", multipliers = { 1.5, 1.5 } })
-	eq(r.cap, 144)
+	eq(r.cap, 72)
 	eq(r.capped, true)
-	eq(r.coins, 144)
-	T.near(r.uncapped, 201.6, 1e-9)
+	eq(r.coins, 72)
+	T.near(r.uncapped, 100.8, 1e-9)
 end)
 
 test("Grade Insurance raises the base, and the cap with it", function()
-	local r = pay({ score = 0.80, minBase = 24 })
-	eq(r.base, 24)
-	eq(r.cap, 96)
-	eq(r.coins, 24)
-	eq(pay({ score = 0.99, minBase = 24 }).base, 36, "a higher score keeps its own base")
+	local r = pay({ score = 0.80, minBase = 12 })
+	eq(r.base, 12)
+	eq(r.cap, 48)
+	eq(r.coins, 12)
+	eq(pay({ score = 0.99, minBase = 12 }).base, 18, "a higher score keeps its own base")
 end)
 
 test("other percentage bonuses join the sum", function()

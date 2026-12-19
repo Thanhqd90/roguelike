@@ -177,8 +177,9 @@ Powerups.ForPayout = function(player, song)
 			fire("PlateUpgrade")
 		end
 	end
-	if has("GradeInsurance") and Payout.BaseFromScore(song.score) < 24 then
-		out.minBase = 24
+	local insured = Payout.BaseFromScore(0.94)  -- the 94-95.99% tier
+	if has("GradeInsurance") and Payout.BaseFromScore(song.score) < insured then
+		out.minBase = insured
 		fire("GradeInsurance")
 		out.usedUp[#out.usedUp + 1] = "GradeInsurance"
 	end

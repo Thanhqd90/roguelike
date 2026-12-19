@@ -207,3 +207,50 @@ test("a Speed attack is a 10% speed up or slow down, both turning up", function(
 	ok(seen.SlowDown, "slow down")
 	ok(not seen.Speed, "always one or the other")
 end)
+
+test("Hard songs throw 1 mild attack, elites 2, Easy and Normal none", function()
+	local song = function(kind, tier) return { id = "s3-1", kind = kind, tier = tier } end
+	local mild = {}
+	for _, k in ipairs(BossFight.SongAttacks) do mild[k] = true end
+	mild.SpeedUp, mild.SlowDown = true, true
+	for seed = 1, 30 do
+		local hard = BossFight.Plan(seed, song("song", "hard"), 300)
+		eq(#hard.attacks, 1)
+		local elite = BossFight.Plan(seed, song("elite", "elite"), 300)
+		eq(#elite.attacks, 2)
+		for _, a in ipairs(elite.attacks) do ok(mild[a.kind], a.kind) end
+		eq(#BossFight.Plan(seed, song("song", "normal"), 300).attacks, 0)
+		eq(#BossFight.Plan(seed, song("song", "easy"), 300).attacks, 0)
+	end
+	eq(BossFight.SongCount({ kind = "boss", boss = "Ghost" }), nil)
+end)
+
+test("the meter is spent on each attack: it cuts the length by its share, then empties", function()
+	local fight_with = function(meter)
+		local f = BossFight.New({ attacks = { { kind = "Hidden", start = 20, stop = 36 } }, limit = 300 })
+		f.meter = meter
+		return f
+	end
+	local start_of = function(events)
+		for _, e in ipairs(events) do if e.type == "start" or e.type == "block" then return e end end
+	end
+	-- half full: 16 beats become 8
+	local f = fight_with(50)
+	local e = start_of(BossFight.Update(f, 20))
+	eq(e.type, "start")
+	eq(e.attack.stop - e.attack.start, 8)
+	eq(e.attack.cut, 50)
+	eq(f.meter, 0)
+	-- empty: the whole length
+	f = fight_with(0)
+	e = start_of(BossFight.Update(f, 20))
+	eq(e.attack.stop - e.attack.start, 16)
+	-- full: blocked
+	f = fight_with(100)
+	eq(start_of(BossFight.Update(f, 20)).type, "block")
+	eq(f.meter, 0)
+	eq(f.blocked, 1)
+	-- under a beat left counts as blocked
+	f = fight_with(96)
+	eq(start_of(BossFight.Update(f, 20)).type, "block")
+end)

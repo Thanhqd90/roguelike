@@ -298,6 +298,13 @@ MapView.Info = function(run, pn, id)
 		if twist then info.foot = twist.name .. ": " .. twist.text end
 		if boss then info.subtitle = boss.name .. (info.subtitle and (" " .. DOT .. " " .. info.subtitle) or "") end
 	end
+	-- Hard songs and elites throw a few mild attacks
+	local attacks = not Roguelike.RunState.SongsOnly(run) and Roguelike.BossFight.SongCount(node) or 0
+	if attacks > 0 then
+		info.attacks = attacks
+		local line = attacks == 1 and "Throws 1 attack" or ("Throws " .. attacks .. " attacks")
+		info.foot = info.foot and (info.foot .. " " .. line .. ".") or (line .. ".")
+	end
 	-- the chance a clear curses the player (Hard songs and elites)
 	local chance = not Roguelike.RunState.SongsOnly(run) and Roguelike.Curses.ChanceFor(node) or 0
 	if chance > 0 then

@@ -269,6 +269,9 @@ Gameplay.Prepare = function(session)
 		-- songs-only bosses have no character, so no card or attacks
 		bossNode = node and Roguelike.Map.IsBoss(node) and node.boss and node or nil,
 	}
+	-- Hard songs and elites throw a few mild attacks too (not in songs only)
+	local throws = node and not RunState.SongsOnly(session.run) and (Roguelike.BossFight.SongCount(node) or 0) > 0
+	session.playing.attackNode = session.playing.bossNode or (throws and node or nil)
 	if session.ownRate == nil then session.ownRate = SL.Global.ActiveModifiers.MusicRate or 1 end
 	set_rate(mods.rate or 1)
 	if session.run.lifebar == "gauge" then
@@ -308,7 +311,7 @@ Gameplay.Prepare = function(session)
 	end
 	-- the boss's attacks, planned from the seed and the song's length;
 	-- the boss card reads the plan as the gameplay screen loads
-	if session.playing.bossNode then
+	if session.playing.attackNode then
 		local BossFight = Roguelike.BossFight
 		-- attack lengths are in real seconds: the song's timing turns them
 		-- into beats, and the song rate makes the music run faster
@@ -321,7 +324,7 @@ Gameplay.Prepare = function(session)
 				toBeat = function(seconds) return td:GetBeatFromElapsedTime(seconds * rate) end,
 			}
 		end
-		local plan = BossFight.Plan(session.run.seed, session.playing.bossNode, song:GetLastBeat(), timing)
+		local plan = BossFight.Plan(session.run.seed, session.playing.attackNode, song:GetLastBeat(), timing)
 		session.playing.fight = BossFight.New(plan)
 		local list = {}
 		for a in ivalues(plan.attacks) do list[#list + 1] = ("%s %d-%d"):format(a.kind, a.start, a.stop) end
@@ -465,9 +468,10 @@ Gameplay.Update = function(session)
 			if first ~= "speed" then playing.check = { at = position:GetMusicSeconds() + 1, option = first } end
 		elseif e.type == "end" then end_attack(po, e.attack) end
 		if e.type ~= "warn" then
-			Trace(("[Roguelike] boss attack %s: %s at beat %.1f"):format(e.type, e.attack.kind, beat))
+			Trace(("[Roguelike] boss attack %s: %s at beat %.1f%s"):format(e.type, e.attack.kind, beat,
+				(e.attack.cut or 0) > 0 and (", the meter cut " .. e.attack.cut .. "%") or ""))
 		end
-		MESSAGEMAN:Broadcast("RoguelikeBoss", { event = e.type, kind = e.attack.kind, ready = e.ready })
+		MESSAGEMAN:Broadcast("RoguelikeBoss", { event = e.type, kind = e.attack.kind, ready = e.ready, cut = e.attack.cut })
 	end
 end
 

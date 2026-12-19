@@ -61,10 +61,26 @@ BossFight.Perspectives = { "Hallway", "Distant", "Incoming" }
 BossFight.Speeds = { "SpeedUp", "SlowDown" }
 BossFight.SpeedChange = 0.10
 
+-- Hard and elite songs (not bosses) throw a few mild attacks too: a Hard
+-- song 1, an elite 2, from this gentler list. Easy and Normal stay clean.
+BossFight.SongAttacks = { "Hidden", "Sudden", "Drunk", "Speed", "Wave" }
+BossFight.SongAttackCount = { hard = 1, elite = 2 }
+
+-- How many attacks a map node's song throws: bosses by length (see Plan),
+-- other songs by their label. nil for a boss.
+BossFight.SongCount = function(node)
+	if not node or node.boss then return nil end
+	if node.kind == "elite" then return BossFight.SongAttackCount.elite end
+	return BossFight.SongAttackCount[node.tier] or 0
+end
+
 BossFight.MaxEffects = 3
 
 -- The counter meter, 0 to 100: what each judgment adds. 50 Fantastics in
--- a row fill it; a Great or worse knocks a chunk off.
+-- a row fill it; a Great or worse knocks a chunk off. When an attack
+-- arrives the meter is spent on it: a full meter blocks it, a part-full one
+-- cuts its length by that share (half full, half as long), and the meter
+-- goes back to 0 either way.
 BossFight.Meter = { W1 = 2, W2 = 0, W3 = -10, W4 = -10, W5 = -10, Miss = -10 }
 
 -- attacks start this many measures in, and end this many before the end
@@ -83,8 +99,8 @@ local STEADY = {
 	toBeat = function(seconds) return seconds * 2 end,
 }
 
--- The attacks for a boss song.
---   seed: the run's seed; node: the boss node { id, kind, boss };
+-- The attacks for a boss song, or a Hard or elite song.
+--   seed: the run's seed; node: the map node { id, kind, tier, boss };
 --   lastBeat: the song's last beat
 --   timing: { toSeconds(beat), toBeat(seconds) } from the song's timing
 --           data; default a steady 120 BPM
@@ -92,8 +108,9 @@ local STEADY = {
 --           limit = the beat no attack may run past }
 BossFight.Plan = function(seed, node, lastBeat, timing)
 	local Random = Roguelike.Random
-	local boss = Roguelike.Curses.BossById[node.boss]
-	assert(boss, "BossFight.Plan: unknown boss '" .. tostring(node.boss) .. "'")
+	local boss = node.boss and Roguelike.Curses.BossById[node.boss]
+	assert(boss or not node.boss, "BossFight.Plan: unknown boss '" .. tostring(node.boss) .. "'")
+	local list = boss and boss.attacks or BossFight.SongAttacks
 	local rng = Random.Wrap(Random.NewState(seed, "events/attacks/" .. tostring(node.id)))
 	timing = timing or STEADY
 	local kind_of = node.kind == "miniboss" and "miniboss" or "boss"
@@ -107,7 +124,8 @@ BossFight.Plan = function(seed, node, lastBeat, timing)
 
 	-- a slot holds a measure of warning, the longest attack and a breath
 	local longest = BossFight.AttackSeconds[2]
-	local count = max(BossFight.MinAttacks[kind_of], floor(duration / BossFight.Spacing[kind_of]))
+	local count = BossFight.SongCount(node)
+		or max(BossFight.MinAttacks[kind_of], floor(duration / BossFight.Spacing[kind_of]))
 	local need = function(n)
 		local d = duration / n
 		local warn = timing.toSeconds(first + 4) - t0
@@ -130,7 +148,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing)
 		local start = rng:Int(a, b) * 4
 		local stop = floor(timing.toBeat(timing.toSeconds(start) + seconds) + 0.5)
 		stop = min(stop, slot_end, last)
-		local kind = rng:Pick(boss.attacks)
+		local kind = rng:Pick(list)
 		if kind == "Perspective" then kind = rng:Pick(BossFight.Perspectives) end
 		if kind == "Speed" then kind = rng:Pick(BossFight.Speeds) end
 		if stop > start then
@@ -150,7 +168,7 @@ end
 -- attacks are on now (curses, the twist). Returns a list of events:
 --   { type = "warn",  attack, ready = true if the meter will block it }
 --   { type = "wait",  attack }  (3 effects are on; it starts when there's room)
---   { type = "start", attack }
+--   { type = "start", attack }  (attack.cut: the meter it spent, in percent)
 --   { type = "end",   attack }
 --   { type = "block", attack }
 --   { type = "drop",  attack }  (it never found room before the end)
@@ -179,7 +197,11 @@ BossFight.Update = function(fight, beat, others)
 		if beat < planned.start then break end
 
 		local length = planned.stop - planned.start
-		if fight.meter >= 100 then
+		-- the meter's share of the attack is cut off; under a beat left
+		-- counts as blocked
+		local cut = fight.meter
+		local left = length * (100 - cut) / 100
+		if cut >= 100 or left < 1 then
 			fight.meter = 0
 			fight.blocked = fight.blocked + 1
 			fight.next = fight.next + 1
@@ -195,7 +217,8 @@ BossFight.Update = function(fight, beat, others)
 				break
 			end
 		else
-			local a = { kind = planned.kind, start = beat, stop = max(planned.stop, beat + length) }
+			local a = { kind = planned.kind, start = beat, stop = beat + left, cut = cut }
+			fight.meter = 0
 			fight.active[#fight.active + 1] = a
 			fight.landed = fight.landed + 1
 			fight.next = fight.next + 1

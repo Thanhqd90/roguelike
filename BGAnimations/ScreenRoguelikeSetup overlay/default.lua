@@ -48,6 +48,7 @@ local make_state = function(saved, keep)
 		counts = Roguelike.SongPool.CountByMeter(pool),
 		-- the band of the last run, unless the player just changed it
 		floor = (keep and keep.floor) or (saved and saved.band.floor),
+		ceiling = (keep and keep.ceiling) or (saved and saved.band.ceiling),
 		blocked = blocked,
 		-- the loadouts this profile has unlocked; the last one used first
 		loadouts = Roguelike.Loadouts.Available(Game.SaveFile.Progress(player)),
@@ -72,6 +73,8 @@ local MAX_ROWS = 8
 local ROW_TOP, ROW_H, ROW_GAP = 126, 48, 6
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
+-- the band's low and high meters sit this far either side of VALUE_X
+local BAND_GAP = 44
 
 local row_y = function(i) return ROW_TOP + (i - 1) * (ROW_H + ROW_GAP) end
 
@@ -129,7 +132,8 @@ local info_text = function(id)
 		local n = Setup.BandCount(state)
 		local tip = n >= Setup.MinCharts and (plural(n, "chart") .. " in this band.")
 			or ("Only " .. plural(n, "chart") .. ": a run needs " .. Setup.MinCharts .. ".")
-		return "DIFFICULTY", ("Songs come from meters %d to %d. The band rises by 1 after each boss."):format(lo, hi),
+		local which = state.bandEnd == "low" and "lowest" or "highest"
+		return "DIFFICULTY", ("Songs come from meters %d to %d, 2 to 5 meters wide. The band rises by 1 after each boss. Left and Right change the %s meter; Start switches ends."):format(lo, hi, which),
 			tip, n < Setup.MinCharts
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
@@ -175,7 +179,7 @@ local act = function(action)
 	end
 
 	if action.go == "achievements" then
-		Game.SetupKept = { floor = state.floor, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeAchievements"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -189,7 +193,7 @@ local act = function(action)
 			state.message, state.warn = why, true
 			return
 		end
-		Game.SetupKept = { floor = state.floor, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenPlayerOptions"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -198,7 +202,7 @@ local act = function(action)
 
 	local session, reason
 	if action.go == "continue" then
-		session, reason = Game.Session.Continue(state.saved)
+		session, reason = Game.Session.Continue(state.saved, pool)
 	else
 		session, reason = Game.Session.New(action, pool)
 	end
@@ -311,13 +315,26 @@ for i = 1, MAX_ROWS do
 
 			local show_seed = id == "seed" and (state.editing or state.seed)
 			local v = self:GetChild("Value")
-			v:settext(show_seed and "" or (id == "seed" and "Random" or value))
+			v:settext((show_seed or id == "band") and "" or (id == "seed" and "Random" or value))
 			v:diffuse(selected and C.gold or C.text)
 
-			-- band arrows
+			-- the band's two ends; the arrows go around the end being changed
+			local band = self:GetChild("Band")
+			band:visible(id == "band")
+			local arrow_x = VALUE_X
+			if id == "band" then
+				local lo, hi = Setup.Band(state)
+				local low_on = selected and state.bandEnd == "low"
+				local high_on = selected and state.bandEnd == "high"
+				band:GetChild("Low"):settext(tostring(lo)):diffuse(low_on and C.gold or (selected and C.goldText or C.text))
+				band:GetChild("High"):settext(tostring(hi)):diffuse(high_on and C.gold or (selected and C.goldText or C.text))
+				band:GetChild("Dash"):diffuse(selected and C.goldText or C.muted)
+				arrow_x = VALUE_X + (state.bandEnd == "low" and -BAND_GAP or BAND_GAP)
+			end
+			local spread = id == "band" and 28 or 62
 			local arrows = selected and (id == "band" or (id == "loadout" and #state.loadouts > 1))
-			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold)
-			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold)
+			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x - spread))
+			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x + spread))
 
 			-- seed characters, and the slot being edited
 			local seed_frame = self:GetChild("Seed")
@@ -345,6 +362,13 @@ for i = 1, MAX_ROWS do
 		UI.Text{ Name = "Desc", font = "body", size = 16, x = 770, y = cy, align = 1, maxwidth = 210, color = C.muted },
 		UI.Icon{ Name = "ArrowL", name = "arrow", x = VALUE_X - 62, y = cy, size = 2, rot = 270 },
 		UI.Icon{ Name = "ArrowR", name = "arrow", x = VALUE_X + 62, y = cy, size = 2, rot = 90 },
+	}
+
+	row[#row + 1] = Def.ActorFrame{
+		Name = "Band",
+		UI.Text{ Name = "Low", font = "heading", size = 16, x = VALUE_X - BAND_GAP, y = cy + 1, align = 0.5 },
+		UI.Text{ Name = "Dash", font = "heading", size = 16, x = VALUE_X, y = cy + 1, align = 0.5, text = "-" },
+		UI.Text{ Name = "High", font = "heading", size = 16, x = VALUE_X + BAND_GAP, y = cy + 1, align = 0.5 },
 	}
 
 	local seed = Def.ActorFrame{ Name = "Seed" }

@@ -6,7 +6,8 @@
 --   continue   only when the profile has a saved run that isn't over
 --   quick      start a new Quick run
 --   standard   start a new Standard run
---   band       the difficulty band; Left and Right change it
+--   band       the difficulty band, its lowest and highest meter; Left
+--              and Right change one end, Start switches between them
 --   loadout    the starting loadout; Left and Right pick among the
 --              unlocked ones (see Loadouts.lua)
 --   seed       Random, or a seed the player entered; Start edits it
@@ -36,11 +37,13 @@ Roguelike = Roguelike or {}
 
 local Setup = {}
 
--- A band covers this many meters: floor, floor + 1, floor + 2.
-Setup.BandWidth = 3
+-- A band covers 2 to 5 meters, 3 to start with (9 to 11).
+Setup.BandMinWidth = 2
+Setup.BandMaxWidth = 5
+Setup.DefaultFloor = 9
+Setup.DefaultWidth = 3
 -- A run needs this many charts in its band.
 Setup.MinCharts = 30
-Setup.DefaultFloor = 9
 
 Setup.ModeNames = { quick = "Quick", standard = "Standard" }
 
@@ -50,6 +53,7 @@ Setup.ModeNames = { quick = "Quick", standard = "Standard" }
 -- options.pn       the run's player key, such as "P1"
 -- options.counts   charts in the pool per meter, see SongPool.CountByMeter
 -- options.floor    the band floor to start on; default 9
+-- options.ceiling  the band ceiling to start on; default 2 above the floor
 -- options.blocked  a reason no run can start (such as two players), or nil
 -- options.loadouts the loadout ids the profile can pick; default Standard
 -- options.loadout  the loadout to start on, if it's one of them
@@ -64,6 +68,8 @@ Setup.New = function(options)
 		pn = options.pn,
 		counts = options.counts or {},
 		floor = options.floor or Setup.DefaultFloor,
+		ceiling = nil,
+		bandEnd = "low", -- the end of the band Left and Right change
 		blocked = options.blocked,
 		loadouts = options.loadouts or { "Standard" },
 		loadout = 1,
@@ -74,7 +80,8 @@ Setup.New = function(options)
 		warn = false,    -- true when message is a refusal or a warning
 		index = 1,
 	}
-	state.floor = math.max(1, math.min(state.floor, Setup.MaxFloor(state)))
+	state.ceiling = options.ceiling or (state.floor + Setup.DefaultWidth - 1)
+	Setup.FitBand(state)
 	for i, id in ipairs(state.loadouts) do
 		if id == options.loadout then state.loadout = i end
 	end
@@ -110,19 +117,40 @@ Setup.MaxMeter = function(state)
 	return top
 end
 
--- The highest floor that still has a whole band of meters under the top.
-Setup.MaxFloor = function(state)
-	return math.max(1, Setup.MaxMeter(state) - (Setup.BandWidth - 1))
+local clamp = function(x, lo, hi) return math.max(lo, math.min(x, hi)) end
+
+-- Moves a band from a saved run or the last setup inside the meters there
+-- are, keeping its width (2 to 5) where it can.
+Setup.FitBand = function(state)
+	local width = clamp(state.ceiling - state.floor + 1, Setup.BandMinWidth, Setup.BandMaxWidth)
+	local top = math.max(Setup.MaxMeter(state), width)
+	local f = clamp(state.floor, 1, top - width + 1)
+	state.floor, state.ceiling = f, f + width - 1
+end
+
+-- Moves one end of the band ("low" or "high") by delta. The other end
+-- follows when it has to, so the band stays 2 to 5 meters wide and inside
+-- the meters there are.
+Setup.MoveBand = function(state, which, delta)
+	local top = math.max(Setup.MaxMeter(state), Setup.BandMinWidth)
+	local lo, hi = state.floor, state.ceiling
+	if which == "high" then
+		hi = clamp(hi + delta, Setup.BandMinWidth, top)
+		lo = clamp(lo, math.max(1, hi - Setup.BandMaxWidth + 1), hi - Setup.BandMinWidth + 1)
+	else
+		lo = clamp(lo + delta, 1, top - Setup.BandMinWidth + 1)
+		hi = clamp(hi, lo + Setup.BandMinWidth - 1, math.min(top, lo + Setup.BandMaxWidth - 1))
+	end
+	state.floor, state.ceiling = lo, hi
 end
 
 Setup.Band = function(state)
-	return state.floor, state.floor + Setup.BandWidth - 1
+	return state.floor, state.ceiling
 end
 
-Setup.BandCount = function(state, f)
-	f = f or state.floor
+Setup.BandCount = function(state)
 	local n = 0
-	for meter = f, f + Setup.BandWidth - 1 do
+	for meter = state.floor, state.ceiling do
 		n = n + (state.counts[meter] or 0)
 	end
 	return n
@@ -295,8 +323,7 @@ Setup.Input = function(state, button)
 		state.message = nil
 	elseif button == "Left" or button == "Right" then
 		if row == "band" then
-			local delta = button == "Left" and -1 or 1
-			state.floor = math.max(1, math.min(state.floor + delta, Setup.MaxFloor(state)))
+			Setup.MoveBand(state, state.bandEnd, button == "Left" and -1 or 1)
 			state.confirm = nil
 			state.message = nil
 		elseif row == "loadout" and #state.loadouts > 1 then
@@ -313,6 +340,9 @@ Setup.Input = function(state, button)
 			return { go = "continue" }
 		elseif row == "quick" or row == "standard" then
 			return start_new(state, row)
+		elseif row == "band" then
+			state.bandEnd = state.bandEnd == "low" and "high" or "low"
+			state.confirm, state.message = nil, nil
 		elseif row == "seed" then
 			start_editing(state)
 		elseif row == "options" then

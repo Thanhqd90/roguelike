@@ -93,19 +93,59 @@ test("Start on a mode starts a Battery run in the band, with a random seed", fun
 	eq(a.mode, "standard")
 end)
 
-test("Left and Right change the band, within the meters there are", function()
+test("Left and Right move the band's low end; Start switches to the high end", function()
 	local s = new()
 	press(s, "Down", "Down")
 	eq(Setup.BandLabel(s), "9\226\128\14711")
 	eq(Setup.BandCount(s), 18 + 14 + 17)
-	press(s, "Right", "Right", "Right", "Right", "Right", "Right")
-	-- the top meter is 14, so the highest band is 12-14
-	T.same({ Setup.Band(s) }, { 12, 14 })
+	eq(s.bandEnd, "low")
+	press(s, "Right")
+	T.same({ Setup.Band(s) }, { 10, 11 })
+	-- the low end pushes the high end to keep 2 meters
+	press(s, "Right")
+	T.same({ Setup.Band(s) }, { 11, 12 })
+	-- Start switches ends, and starts nothing
+	eq(press(s, "Start"), nil)
+	eq(s.bandEnd, "high")
+	press(s, "Right", "Right")
+	T.same({ Setup.Band(s) }, { 11, 14 })
+	-- the top meter is 14
+	press(s, "Right")
+	T.same({ Setup.Band(s) }, { 11, 14 })
+	press(s, "Start")
+	eq(s.bandEnd, "low")
+	press(s, "Left")
+	T.same({ Setup.Band(s) }, { 10, 14 })
+	-- 5 meters at most: the high end follows down
+	press(s, "Left")
+	T.same({ Setup.Band(s) }, { 9, 13 })
 	for _ = 1, 20 do press(s, "Left") end
-	T.same({ Setup.Band(s) }, { 1, 3 })
+	T.same({ Setup.Band(s) }, { 1, 5 })
 	-- Left and Right do nothing on other rows
 	press(s, "Up", "Right")
-	T.same({ Setup.Band(s) }, { 1, 3 })
+	T.same({ Setup.Band(s) }, { 1, 5 })
+end)
+
+test("the high end can't pass below the low end, and the band stays inside the meters", function()
+	local s = new({ floor = 1, ceiling = 2 })
+	press(s, "Down", "Down", "Start")
+	eq(s.bandEnd, "high")
+	press(s, "Left")
+	T.same({ Setup.Band(s) }, { 1, 2 })
+	-- high end up to 6 drags the low end to keep at most 5 meters
+	press(s, "Right", "Right", "Right", "Right")
+	T.same({ Setup.Band(s) }, { 2, 6 })
+	local t = new({ floor = 13, ceiling = 14 })
+	press(t, "Down", "Down", "Right")
+	T.same({ Setup.Band(t) }, { 13, 14 })
+end)
+
+test("a new run gets the band's low and high ends", function()
+	local s = new()
+	press(s, "Down", "Down", "Start", "Right", "Up", "Up")
+	local a = press(s, "Start")
+	eq(a.bandFloor, 9)
+	eq(a.bandCeiling, 12)
 end)
 
 test("a band with too few charts can't start, and says why", function()
@@ -118,10 +158,15 @@ test("a band with too few charts can't start, and says why", function()
 	eq(s.message, nil)
 end)
 
-test("the starting floor is kept inside the meters there are", function()
+test("the starting band is kept inside the meters there are, at its width", function()
 	T.same({ Setup.Band(new({ floor = 40 })) }, { 12, 14 })
 	T.same({ Setup.Band(new({ floor = 0 })) }, { 1, 3 })
 	T.same({ Setup.Band(new({ counts = {} })) }, { 1, 3 })
+	T.same({ Setup.Band(new({ floor = 8, ceiling = 12 })) }, { 8, 12 })
+	T.same({ Setup.Band(new({ floor = 12, ceiling = 13 })) }, { 12, 13 })
+	-- too wide or too narrow becomes 5 or 2
+	T.same({ Setup.Band(new({ floor = 2, ceiling = 12 })) }, { 2, 6 })
+	T.same({ Setup.Band(new({ floor = 7, ceiling = 7 })) }, { 7, 8 })
 end)
 
 test("starting a new run over a saved one needs a second Start", function()

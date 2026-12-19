@@ -76,6 +76,21 @@ test("ParseRunCode reads a full run code", function()
 		{ code = "7F3K92QD", mode = "path", lifebar = "battery", songListVersion = 3 })
 end)
 
+test("run codes carry the band in 4 digits after the song list number", function()
+	eq(Seed.FormatRunCode("7F3K92QD", "standard", "battery", 2, { floor = 9, ceiling = 13 }), "7F3K-92QD-SB2-0913")
+	eq(Seed.FormatRunCode("7F3K92QD", "quick", "battery", 123, { floor = 12, ceiling = 14 }), "7F3K-92QD-QB123-1214")
+	T.same(Seed.ParseRunCode("7F3K-92QD-SB2-0913"),
+		{ code = "7F3K92QD", mode = "standard", lifebar = "battery", songListVersion = 2, band = { floor = 9, ceiling = 13 } })
+	-- typed without dashes, and with a 3-digit song list number
+	T.same(Seed.ParseRunCode("7f3k92qdqb1231214"),
+		{ code = "7F3K92QD", mode = "quick", lifebar = "battery", songListVersion = 123, band = { floor = 12, ceiling = 14 } })
+	-- a band upside down, or a meter 0
+	eq(Seed.ParseRunCode("7F3K-92QD-SB2-1309"), nil)
+	eq(Seed.ParseRunCode("7F3K-92QD-SB2-0009"), nil)
+	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "battery", 2, { floor = 9, ceiling = 100 }) end)
+	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "battery", 2, { floor = 11, ceiling = 9 }) end)
+end)
+
 test("ParseRunCode reads a bare seed with no settings", function()
 	T.same(Seed.ParseRunCode("7F3K-92QD"), { code = "7F3K92QD" })
 end)

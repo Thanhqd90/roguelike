@@ -128,9 +128,11 @@ local mode_of_letter, lifebar_of_letter = {}, {}
 for name, letter in pairs(Seed.ModeLetters) do mode_of_letter[letter] = name end
 for name, letter in pairs(Seed.LifebarLetters) do lifebar_of_letter[letter] = name end
 
--- Build a run code from an 8-character seed code and the settings.
+-- Build a run code from an 8-character seed code and the settings. With a
+-- band ({ floor, ceiling }, meters 1 to 99), it ends with 4 digits for it:
+-- 7F3K-92QD-SB2-0913 is meters 9 to 13.
 
-Seed.FormatRunCode = function(code, mode, lifebar, songListVersion)
+Seed.FormatRunCode = function(code, mode, lifebar, songListVersion, band)
 	local m, l = Seed.ModeLetters[mode], Seed.LifebarLetters[lifebar]
 	assert(Seed.Parse(code) == code, "Seed.FormatRunCode: not an 8-character seed code")
 	assert(m, "Seed.FormatRunCode: unknown mode '" .. tostring(mode) .. "'")
@@ -138,13 +140,23 @@ Seed.FormatRunCode = function(code, mode, lifebar, songListVersion)
 	assert(type(songListVersion) == "number" and songListVersion == floor(songListVersion)
 		and songListVersion >= 1 and songListVersion <= Seed.MaxSongListVersion,
 		"Seed.FormatRunCode: song list version must be a whole number from 1 to 999")
-	return Seed.Format(code) .. "-" .. m .. l .. songListVersion
+	local text = Seed.Format(code) .. "-" .. m .. l .. songListVersion
+	if band then
+		local f, c = band.floor, band.ceiling
+		assert(f == floor(f) and c == floor(c) and f >= 1 and f <= c and c <= 99,
+			"Seed.FormatRunCode: the band must be whole meters from 1 to 99, floor first")
+		text = text .. "-" .. ("%02d%02d"):format(f, c)
+	end
+	return text
 end
 
 -- Read a typed run code or bare seed. Ignores case, dashes and spaces.
 -- Returns a table, or nil and a reason:
---   { code = "7F3K92QD", mode = "standard", lifebar = "battery", songListVersion = 1 }
--- For a bare seed, mode, lifebar and songListVersion are nil.
+--   { code = "7F3K92QD", mode = "standard", lifebar = "battery", songListVersion = 1,
+--     band = { floor = 9, ceiling = 13 } }
+-- For a bare seed, mode, lifebar and songListVersion are nil; band is nil
+-- for codes made before it was added. The song list number is 1 to 3
+-- digits and the band always 4, so they can't be confused.
 
 Seed.ParseRunCode = function(text)
 	if type(text) ~= "string" then return nil, "not text" end
@@ -163,6 +175,15 @@ Seed.ParseRunCode = function(text)
 	if not mode_of_letter[m] then return nil, "'" .. m .. "' isn't a mode (Q, S, L, E or P)" end
 	if not lifebar_of_letter[l] then return nil, "'" .. l .. "' isn't a lifebar (B or G)" end
 
+	local band
+	if #digits >= 5 then
+		local f, c = tonumber(digits:sub(-4, -3)), tonumber(digits:sub(-2))
+		digits = digits:sub(1, -5)
+		if f < 1 or c < f then
+			return nil, "the band's 4 digits are its lowest and highest meter, like 0913"
+		end
+		band = { floor = f, ceiling = c }
+	end
 	local version = tonumber(digits)
 	if #digits > 3 or version < 1 then
 		return nil, "the song list number must be from 1 to 999"
@@ -173,6 +194,7 @@ Seed.ParseRunCode = function(text)
 		mode = mode_of_letter[m],
 		lifebar = lifebar_of_letter[l],
 		songListVersion = version,
+		band = band,
 	}
 end
 

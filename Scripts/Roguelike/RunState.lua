@@ -186,7 +186,7 @@ end
 -- The code players share, e.g. "7F3K-92QD-SB1" (see Seed.lua).
 RunState.RunCode = function(run)
 	local Seed = Roguelike.Seed
-	return Seed.FormatRunCode(Seed.Encode(run.seed), run.mode, run.lifebar, run.songListVersion)
+	return Seed.FormatRunCode(Seed.Encode(run.seed), run.mode, run.lifebar, run.songListVersion, run.band)
 end
 
 -- -----------------------------------------------------------------------

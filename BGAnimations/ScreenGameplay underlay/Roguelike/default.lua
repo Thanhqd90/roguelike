@@ -27,4 +27,9 @@ if session.playing.bossNode then
 	t[#t + 1] = LoadActor("BossCard.lua", session)
 end
 
+-- quitting now would end the run: warn while Back or Start is held
+if Roguelike.RunState.InterruptWouldEnd(Roguelike.RunState.GetPlayer(session.run, session.pn)) then
+	t[#t + 1] = LoadActor("PauseWarning.lua", session)
+end
+
 return t

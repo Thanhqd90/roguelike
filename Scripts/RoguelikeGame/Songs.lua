@@ -36,6 +36,9 @@ Songs.Pool = function(version)
 	for group in ivalues(SONGMAN:GetSongGroupNames()) do installed[group] = true end
 
 	local charts, missing = {}, {}
+	-- notes per measure come from the engine's cached chart data, cheap
+	-- enough to read for every chart (Simply Love reads it on every wheel move)
+	local pn = GAMESTATE:GetMasterPlayerNumber() or PLAYER_1
 	for pack in ivalues(SongPool.Packs(version)) do
 		if not installed[pack] then
 			missing[#missing + 1] = pack
@@ -52,12 +55,13 @@ Songs.Pool = function(version)
 						artist = song:GetDisplayArtist(),
 						bpms = { bpms[1], bpms[2] },
 						length = song:MusicLengthSeconds(),
+						notesPerMeasure = steps.GetNotesPerMeasure and steps:GetNotesPerMeasure(pn) or nil,
 					}
 				end
 			end
 		end
 	end
-	return SongPool.FromCharts(charts), missing
+	return SongPool.FromCharts(charts, version), missing
 end
 
 -- The engine's Song and Steps for a pool record's id, or nil and a reason.

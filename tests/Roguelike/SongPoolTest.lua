@@ -14,8 +14,28 @@ end
 
 test("the first song list is the two Club Fantastic packs", function()
 	T.same(SongPool.Packs(1), { "Club Fantastic Season 1", "Club Fantastic Season 2" })
-	eq(SongPool.CurrentList, 1)
+	T.same(SongPool.Packs(2), SongPool.Packs(1))
+	eq(SongPool.CurrentList, 2)
 	T.raises(function() SongPool.Packs(99) end)
+end)
+
+test("song list 2 leaves out songs longer than 2:20; list 1 keeps them", function()
+	local charts = {
+		chart({ folder = "Short", length = 139.6 }),
+		chart({ folder = "Edge", length = 140 }),
+		chart({ folder = "Long", length = 140.4 }),
+		chart({ folder = "Unknown" }),
+	}
+	-- a song whose length the engine didn't give
+	charts[4].length = nil
+	local folders = function(pool)
+		local out = {}
+		for _, r in ipairs(pool) do out[#out + 1] = r.folder end
+		return table.concat(out, ",")
+	end
+	eq(folders(SongPool.FromCharts(charts, 2)), "Edge,Short,Unknown")
+	eq(folders(SongPool.FromCharts(charts, 1)), "Edge,Long,Short,Unknown")
+	eq(folders(SongPool.FromCharts(charts)), "Edge,Long,Short,Unknown")
 end)
 
 test("a chart becomes a pool record", function()
@@ -86,4 +106,35 @@ test("a pool from charts makes a playable map", function()
 	for _, node in pairs(map.nodes) do
 		if R.Map.IsSong(node) then ok(node.song, "every song node gets a song") end
 	end
+end)
+
+test("stream: measures with 16 or more notes", function()
+	local SongPool = R.SongPool
+	eq(SongPool.StreamMeasures(nil), nil)
+	eq(SongPool.StreamMeasures({}), 0)
+	eq(SongPool.StreamMeasures({ 4, 16, 24, 15, 32, 8 }), 3)
+	local pool = SongPool.FromCharts({
+		{ pack = "P", folder = "A", difficulty = "Hard", meter = 9, notesPerMeasure = { 16, 16, 8 } },
+		{ pack = "P", folder = "B", difficulty = "Hard", meter = 9 },
+	})
+	eq(pool[1].stream, 2)
+	eq(pool[2].stream, nil)
+end)
+
+test("stream: a saved run's songs get missing counts from the pool", function()
+	local SongPool = R.SongPool
+	local pool = SongPool.FromCharts({
+		{ pack = "P", folder = "A", difficulty = "Hard", meter = 9, notesPerMeasure = { 16, 16, 8 } },
+		{ pack = "P", folder = "B", difficulty = "Hard", meter = 9, notesPerMeasure = { 20 } },
+	})
+	local a, b = pool[1].id, pool[2].id
+	local run = {
+		map = { nodes = { n1 = { song = { id = a } }, n2 = { song = { id = b, stream = 7 } }, n3 = {} } },
+		players = { P1 = { songOverrides = { n1 = { id = b } }, dialSong = { node = "n1", song = { id = "gone" } } } },
+	}
+	eq(SongPool.FillStream(run, pool), 2)
+	eq(run.map.nodes.n1.song.stream, 2)
+	eq(run.map.nodes.n2.song.stream, 7)
+	eq(run.players.P1.songOverrides.n1.stream, 1)
+	eq(run.players.P1.dialSong.song.stream, nil)
 end)

@@ -65,18 +65,21 @@ end)
 test("a run's shareable run code", function()
 	local Seed = R.Seed
 	local run = new_run({ seed = Seed.Decode("7F3K92QD"), mode = "standard", lifebar = "battery" })
-	eq(RunState.RunCode(run), "7F3K-92QD-SB1")
-	run = new_run({ seed = Seed.Decode("7F3K92QD"), mode = "quick", lifebar = "gauge", songListVersion = 12 })
-	eq(RunState.RunCode(run), "7F3K-92QD-QG12")
+	eq(RunState.RunCode(run), "7F3K-92QD-SB1-0911")
+	run = new_run({ seed = Seed.Decode("7F3K92QD"), mode = "quick", lifebar = "gauge", songListVersion = 12,
+		bandFloor = 3, bandCeiling = 7 })
+	eq(RunState.RunCode(run), "7F3K-92QD-QG12-0307")
 end)
 
 test("a run code gives back the same run", function()
 	local Seed = R.Seed
-	local run = new_run({ seed = 987654321, mode = "quick", lifebar = "gauge", songListVersion = 4 })
+	local run = new_run({ seed = 987654321, mode = "quick", lifebar = "gauge", songListVersion = 4,
+		bandFloor = 10, bandCeiling = 13 })
 	local parsed = Seed.ParseRunCode(RunState.RunCode(run))
 	local again = new_run({
 		seed = Seed.Decode(parsed.code), mode = parsed.mode,
 		lifebar = parsed.lifebar, songListVersion = parsed.songListVersion,
+		bandFloor = parsed.band.floor, bandCeiling = parsed.band.ceiling,
 	})
 	T.same(again, run)
 end)

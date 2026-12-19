@@ -82,8 +82,9 @@ end
 -- Continue the master player's saved run. An interrupted song costs its
 -- hearts here, and the run is saved again.
 -- Returns the session, or nil and a reason.
-Session.Continue = function(run)
+Session.Continue = function(run, pool)
 	local player = Session.Player()
+	if pool then Roguelike.SongPool.FillStream(run, pool) end
 	local session = begin(player, run)
 	Roguelike.Run.Resume(run, session.pn)
 	Roguelike.Game.SaveFile.Write(player, run)

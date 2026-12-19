@@ -50,7 +50,7 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 | ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Run modes        | Quick, Standard                                                  | Long, Endless                                                     |
 | Lifebar          | Battery and Gauge, with Gauge pressure                           | —                                                                 |
-| Songs            | Full songs up to 2 minutes from the starter list                 | Song cuts, medley bosses, folder picker, ratings from chart stats |
+| Songs            | Full songs up to 2:20 from the starter list                      | Song cuts, medley bosses, folder picker, ratings from chart stats |
 | Map              | Song, elite, shop, boss                                          | Mystery events, themed stretches                                  |
 | Power-ups        | 16 that change hearts, payouts, song choice or existing mods     | The rest of the list, combat power-ups                            |
 | Bosses           | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters                                   |
@@ -139,7 +139,7 @@ What that means here:
 
 ### Before the run
 
-- **Difficulty band:** the player picks a range, such as meter 9 to 11. Songs come from that band, and it rises by 1 after each boss.
+- **Difficulty band:** the player picks a range by its lowest and highest meter, 2 to 5 meters wide, such as 9 to 11 (the default) or 10 to 13. On run setup, Left and Right change one end and Start switches ends; the other end follows when it has to. Songs come from that band, and it rises by 1 after each boss.
 - **Starting loadout:** chosen from the loadouts unlocked so far.
 - **Song pool:** a default pool, or packs the player picks. Charts are filtered by step type, meter and length (under 3 minutes by default), and no song repeats within a run.
 - **Song length:** Cuts (default) plays 45–60 seconds from each chart’s densest section; Full songs plays whole charts. The play times in the Run modes table assume full songs; cuts roughly halve them.
@@ -160,7 +160,7 @@ Each stage has a level that rises through the band, and its 2 or 3 songs are lab
 
 The shop comes after every song, so healing is always on offer and a bad map alone can’t end a run.
 
-**What the map shows:** paths, node types, meters, and each boss with its twist are always shown for the whole stretch, so players can plan a route, as in Slay the Spire. Song details (title, BPM, stream measures and length) show for the next 2 columns, enough to pick a speed mod for the songs on offer; Scout extends that to 4 columns and reveals elite modifiers. Nodes already passed keep their details.
+**What the map shows:** paths, node types, meters, and each boss with its twist are always shown for the whole stretch, so players can plan a route, as in Slay the Spire. Song details (title, BPM, stream measures and length) show for the next 2 columns, enough to pick a speed mod for the songs on offer; Scout extends that to 4 columns and reveals elite modifiers. Nodes already passed keep their details. Stream measures count measures with 16 or more notes, the same rule as Simply Love's stream breakdown.
 
 **Second Wind:** when a player reaches the last stretch before a boss at 2 hearts or fewer (or under 20% on Gauge), the next node offers Second Wind: heal 4 hearts, or skip it for 50 coins. Desperate players get a lifeline, and confident ones get paid for refusing it.
 
@@ -553,7 +553,7 @@ Every run has an 8-character seed, like Balatro’s, so friends can play the sam
 - **Missing songs:** a seed also records which song list it was made from. If a player lacks some songs, the mod swaps in a song at the same meter, chosen the same way for everyone, and the summary says how many were swapped.
 - **No farming:** seeded runs go into run history but don’t count toward unlocks, as in Balatro.
 - **Retry or start fresh:** when a run ends, win or lose, the run summary offers Retry Same Seed, with the same mode, heat, lifebar and difficulty, and New Run, with a fresh seed: Up and Down choose, Start starts it. The Back button returns to the title. A retry counts as a seeded run.
-- **Run codes:** the seed itself stays pure randomness, 8 characters. What players share is a run code: the seed plus a short settings suffix, such as 7F3K-92QD-SB1 (S for Standard, B for Battery, 1 for version 1 of the starter song list). Mode letters are Q, S, L, E and P (Path); lifebar letters are B and G. Entering a full run code fills in the settings; entering just the 8-character seed uses whatever settings are already chosen. This format is fixed before anyone shares a seed.
+- **Run codes:** the seed itself stays pure randomness, 8 characters. What players share is a run code: the seed plus a short settings suffix, such as 7F3K-92QD-SB2-0913 (S for Standard, B for Battery, 2 for version 2 of the starter song list, and 0913 for a difficulty band of meters 9 to 13). The band is always 4 digits, so it can't be confused with the song list number; codes made before the band was added end after the song list number and use the band already chosen. Mode letters are Q, S, L, E and P (Path); lifebar letters are B and G. Entering a full run code fills in the settings; entering just the 8-character seed uses whatever settings are already chosen. This format is fixed before anyone shares a seed.
 
 ### Quick save and continue
 
@@ -564,7 +564,7 @@ Every run has an 8-character seed, like Balatro’s, so friends can play the sam
 - **One run per profile:** starting a new run while one is saved asks the player to abandon the saved one first.
 - **Guests:** players without a profile see a warning before the run starts: they can play, but nothing is saved and nothing counts toward achievements or unlocks.
 - **Missing files:** if a saved run’s song files are gone when the player continues, the run ends. Deleting packs mid-run isn’t a case to design around.
-- **Interrupted at 2 hearts:** the 2-heart cost of an interrupted song ends the run if the player had 2 hearts or fewer left (on Gauge, if the gauge was at 10% or less). The pause warning says so when it applies: “Pausing now will end your run.”
+- **Interrupted at 2 hearts:** the 2-heart cost of an interrupted song ends the run if the player had 2 hearts or fewer left (on Gauge, if the gauge was at 10% or less). The quit warning says so when it applies: while Back or Start is held during the song, a red panel over the notefield reads “Quitting now ends your run” and gives the reason (for example, “A restart costs 2 hearts, and you have 2.”). After a fail it stays hidden, since quitting then counts as the fail.
 
 ## Balance risks and safeguards
 
@@ -616,7 +616,7 @@ The smallest version that proves the loop is fun, with nothing that needs engine
 
 - **Quick mode only:** 3 songs and a boss, on a straight path with one shop before the boss.
 - **Battery lifebar only:** hearts carry over by setting the battery’s lives before each song and reading what’s left after it. Gauge follows straight after, once carrying life between songs is proven.
-- **Full songs:** under 2 minutes, from the Club Fantastic packs, so every tester has them. Cuts and medleys come later.
+- **Full songs:** up to 2:20, from the Club Fantastic packs, so every tester has them. Only 5 of the 32 songs are under 2 minutes; the 2:20 cap keeps 28. The cap is part of starter list version 2, so runs and run codes from version 1 keep their songs. Cuts and medleys come later.
 - **8 power-ups** that only change lives or payouts: Extra Life, Full Combo Heal, Vampire, Mine Sweeper, Interest, Clutch Bonus, Glass Cannon and Reroll.
 - **One boss:** the hardest song in the band with one twist (Hidden). No attacks or tug-of-war yet.
 - **Screens:** the pixel map, shop, song results run panel and run summary. Simply Love’s own options screen stands in for the mod menu.

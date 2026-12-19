@@ -4,9 +4,11 @@ One session before the friends' beta. It checks what was built or fixed since th
 
 Before you start: restart ITGmania (it doesn't reload scripts while running). F9 skips a song in this dev copy: hold it during a song to clear it with a good score.
 
-## Run 1: Standard, Battery, Full run (about 30 minutes)
+## Run 1: Standard, Battery, Roguelike (about 30 minutes)
 
-On run setup: Lifebar **Battery**, Rules **Full run**, your usual Difficulty band, **New Standard run**.
+- [ ] Picking Roguelike in Select Mode opens the style screen: Continue (if you have a saved run, naming its style), Roguelike and Song Path. Back once asks, twice goes back to Select Mode.
+
+Pick **Roguelike**. On run setup (titled ROGUELIKE, no Rules row): Lifebar **Battery**, your usual Difficulty band, **New Standard run**. Back on run setup goes straight back to the style screen.
 
 **Song 1, play it for real**
 - [ ] Simply Love's score, header and song bar are all there.
@@ -39,7 +41,7 @@ On run setup: Lifebar **Battery**, Rules **Full run**, your usual Difficulty ban
 - [ ] Soft Step doesn't free Decents on boss songs (and The Perfectionist's Greats still cost).
 - [ ] The gold INCOMING banner shows before each attack. If you can't see it, press Print Screen while an attack is on.
 - [ ] Twists: Mirror Twins' chart is mirrored; Captain Swell's arrows sway all song; The Jester's chart is turned; The Perfectionist makes Greats cost a heart.
-- [ ] After a boss song, back out to run setup (Back twice on the map) and open Options: none of the attacks or twists stuck (Hidden, Mirror and so on are off, your speed is your own).
+- [ ] After a boss song, back out (Back twice on the map, which lands on the style screen with Continue), pick Roguelike, and open Options on run setup: none of the attacks or twists stuck (Hidden, Mirror and so on are off, your speed is your own).
 
 **End**
 - [ ] Fail a song on purpose at some point (or run out of hearts): the run ends and the summary says RUN OVER.
@@ -52,11 +54,16 @@ On run setup: Lifebar **Battery**, Rules **Full run**, your usual Difficulty ban
 - [ ] A Decent takes a little off the bar; the bar refills slowly.
 - [ ] Play the boss for real: attacks work the same as on Battery.
 
-## Run 3: Quick, Battery, Songs only (10 minutes, F9 is fine)
+## Run 3: Quick, Battery, Song Path (10 minutes, F9 is fine)
+
+Pick **Song Path** on the style screen: run setup says SONG PATH and has no Loadout row.
 
 - [ ] No shops, coins or power-ups; songs link straight to songs.
 - [ ] Each clear heals 2 hearts; the mini boss adds 1 max heart.
 - [ ] Bosses have no card and no attacks.
+- [ ] Every stage offers at least 3 songs (4 with All folders and enough songs), with room for each song's label.
+- [ ] Past the last song choice there's a REROLL SONGS · 1 left card. Start asks, a second Start swaps every song offered for others at the same meter. The card is gone afterwards, and the timer running out on the card plays a song rather than rerolling.
+- [ ] Before this run, on run setup's Songs row, set **Charts** to Expert only: the song count drops, and every song the map offers is an Expert chart (the song details show the slot). Set it back to All charts afterwards.
 
 ## Afterwards
 

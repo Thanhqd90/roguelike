@@ -116,7 +116,7 @@ SummaryView.Build = function(run, pn)
 		subtitle = ("%s \194\183 %s \194\183 %d stages"):format(SummaryView.ModeNames[run.mode] or run.mode,
 			SummaryView.LifebarNames[run.lifebar] or run.lifebar, stages)
 			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or "")
-			.. (songs_only and " \194\183 Songs only" or ""),
+			.. (songs_only and " \194\183 Song Path" or ""),
 		songsOnly = songs_only or nil,
 		seed = Seed.Format(Seed.Encode(run.seed)),
 		runCode = s.runCode,

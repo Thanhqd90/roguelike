@@ -1,13 +1,14 @@
 -- -----------------------------------------------------------------------
--- Roguelike: the run setup screen. Continue a saved run, or start a new
+-- Roguelike: the run setup screen, opened from the style screen once the
+-- player has picked Roguelike or Song Path (Game.SetupStyle). Start a new
 -- Quick or Standard run in a difficulty band, with a random or entered
 -- seed. The menu's logic is Scripts/Roguelike/Setup.lua; this file draws
 -- it and passes it the player's button presses.
 --
--- Starting or continuing a run goes on to the map. Backing out of a run's
--- song comes back here, so this screen also settles that song first. The
--- Options row opens Simply Love's options screen, which comes back here
--- (see Scripts/RoguelikeGame/Options.lua).
+-- Starting a run goes on to the map; Back goes back to the style screen,
+-- where saved runs are continued. The Options row opens Simply Love's
+-- options screen, which comes back here (see
+-- Scripts/RoguelikeGame/Options.lua).
 -- -----------------------------------------------------------------------
 
 local Setup, Seed = Roguelike.Setup, Roguelike.Seed
@@ -40,13 +41,6 @@ if #pool == 0 then
 		or "No songs in the chosen folders: pick others on the Songs row."
 end
 
--- a run's song left by backing out: finish it if it was failed, otherwise
--- leave it interrupted (Continue restarts it for 2 hearts)
-if Game.Current then
-	Game.Gameplay.Settle(Game.Current)
-	Game.Current.inSong = nil
-end
-
 -- back from the options screen: put Simply Love's settings back, and keep
 -- the band, seed and row the player had
 if Game.Options.Close() then Game.Options.SaveToProfile(player) end
@@ -68,8 +62,8 @@ local make_state = function(saved, keep)
 		loadout = (keep and keep.loadout) or (saved and saved.loadout),
 		-- the lifebar of the last run, unless the player just changed it
 		lifebar = (keep and keep.lifebar) or (saved and saved.lifebar),
-		-- the rules of the last run, unless the player just changed them
-		rules = (keep and keep.rules) or (saved and saved.rules),
+		-- the style picked on the style screen
+		rules = Game.SetupStyle or (keep and keep.rules) or (saved and saved.rules),
 	})
 	if keep then
 		state.seed = keep.seed
@@ -79,12 +73,6 @@ end
 -- a guest's run isn't saved, so theirs is the one in memory
 make_state(Game.SaveFile.Read(player) or (guest and Game.Current and Game.Current.run) or nil, kept)
 if kept then state.index = math.min(kept.index, #Setup.Rows(state)) end
-
--- a run's song given up by holding Start (see Gameplay.SongEnded)
-if Game.Current and Game.Current.gaveUp then
-	Game.Current.gaveUp = nil
-	state.message, state.warn = "You gave up the song. Continue restarts it for 2 hearts.", true
-end
 
 local MAX_ROWS = 11
 local ROW_TOP, ROW_H, ROW_GAP = 122, 36, 4
@@ -115,26 +103,19 @@ local LOADOUT_SHORT = {
 }
 
 local row_text = function(id)
-	if id == "continue" then
-		local s = Setup.SavedSummary(state)
-		return "Continue",
-			("%s \194\183 Stage %d of %d"):format(s.mode, math.min(s.stage + 1, s.stages), s.stages),
-			s.songsOnly and (s.life .. " \194\183 Songs only") or (s.life .. " \194\183 " .. plural(s.coins, "coin"))
-	elseif id == "quick" then
+	if id == "quick" then
 		return "New Quick run", "5 songs \194\183 2 bosses", "About 17 minutes"
 	elseif id == "standard" then
 		return "New Standard run", "10 songs \194\183 3 bosses", "About 35 minutes"
 	elseif id == "lifebar" then
 		return "Lifebar", Setup.LifebarNames[state.lifebar],
 			state.lifebar == "battery" and "4 hearts, 1 per mistake" or "The ITG lifebar, carried over"
-	elseif id == "rules" then
-		return "Rules", Setup.RulesNames[state.rules],
-			state.rules == "songs" and "No shops or effects" or "Shops, power-ups, bosses"
 	elseif id == "band" then
 		return "Difficulty", Setup.BandLabel(state), plural(Setup.BandCount(state), "chart")
 	elseif id == "songs" then
 		return "Songs", Folders.Summary(folders, installed),
 			plural(song_count, "song") .. " \194\183 up to " .. Folders.LengthLabel(spec.maxLength)
+				.. (spec.charts and (" \194\183 " .. Folders.ChartsLabel(spec.charts)) or "")
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
 		return "Loadout", l.name, #state.loadouts > 1 and LOADOUT_SHORT[state.lifebar][l.id] or "Unlock more with achievements"
@@ -151,12 +132,7 @@ local row_text = function(id)
 end
 
 local info_text = function(id)
-	if id == "continue" then
-		local s = Setup.SavedSummary(state)
-		local tip = s.interrupted and "Your last song was cut short: continuing costs 2 hearts."
-			or ("Run code " .. s.runCode)
-		return "CONTINUE", "Pick up your saved run where you left it, with your hearts, coins and power-ups.", tip, s.interrupted
-	elseif id == "quick" then
+	if id == "quick" then
 		if state.rules == "songs" then
 			return "QUICK RUN", "Five songs: a mini boss on the third and a boss on the fifth, from the top of the band.", "A good first run."
 		end
@@ -166,15 +142,6 @@ local info_text = function(id)
 			return "STANDARD RUN", "Ten songs: mini bosses on the fourth and seventh, and a boss on the tenth, from the top of the band.", "The full run."
 		end
 		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with no coins.", "The full run."
-	elseif id == "rules" then
-		if state.rules == "songs" then
-			local heal = state.lifebar == "gauge" and "10%" or "2 hearts"
-			local grow = state.lifebar == "gauge" and "5% more max gauge" or "1 more max heart"
-			return "RULES \194\183 SONGS ONLY", "Just the branching map and the songs: no shops, power-ups, curses, levels or boss effects. Bosses are the hardest songs in the band. Each cleared song heals "
-				.. heal .. ", and each boss gives " .. grow .. ".", "Achievements are for full runs."
-		end
-		return "RULES \194\183 FULL RUN", "Shops after every song, power-ups, deals and curses, levelling up, and bosses that attack mid-song.",
-			"Left, Right or Start switch to Songs only."
 	elseif id == "lifebar" then
 		if state.lifebar == "battery" then
 			return "LIFEBAR \194\183 BATTERY", "4 hearts to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
@@ -194,7 +161,9 @@ local info_text = function(id)
 		local tip = spec.version > 0 and "The starter list: run codes name it, so anyone can play your seed."
 			or "Your own folders: the run summary names them, since run codes can't."
 		return "SONGS", "Runs draw from the starter list, all your folders, or the ones you pick, with songs up to "
-			.. Folders.LengthLabel(spec.maxLength) .. (spec.maxLength and "" or " length") .. ". Start to choose.", tip
+			.. Folders.LengthLabel(spec.maxLength) .. (spec.maxLength and "" or " length")
+			.. (spec.charts and (", " .. Folders.ChartsLabel(spec.charts)) or ", any chart but Edit")
+			.. ". Start to choose.", tip
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
 		local tip = #state.loadouts > 1 and "Left and Right choose. Retry keeps it."
@@ -269,12 +238,7 @@ local act = function(action)
 		return
 	end
 
-	local session, reason
-	if action.go == "continue" then
-		session, reason = Game.Session.Continue(state.saved, (Game.Songs.Cached(Folders.RunSpec(state.saved))))
-	else
-		session, reason = Game.Session.New(action, pool)
-	end
+	local session, reason = Game.Session.New(action, pool)
 	if not session then
 		play("invalid")
 		state.message, state.warn = reason, true
@@ -358,13 +322,13 @@ local t = Def.ActorFrame{
 -- top bar
 local profile_name = guest and "guest" or PROFILEMAN:GetPlayerName(player)
 t[#t + 1] = UI.TopBar({
-	title = "ROGUELIKE",
+	title = state.rules == "songs" and "SONG PATH" or "ROGUELIKE",
 	subtitleX = 236,
 	subtitle = (player == PLAYER_1 and "Player 1" or "Player 2") .. " \194\183 " .. profile_name,
 	tag = plural(#pool, "chart"),
 })
 
-t[#t + 1] = UI.Text{ font = "heading", size = 12, x = 36, y = 107, color = C.muted, text = "YOUR RUN" }
+t[#t + 1] = UI.Text{ font = "heading", size = 12, x = 36, y = 107, color = C.muted, text = "NEW RUN" }
 
 -- the rows
 for i = 1, MAX_ROWS do
@@ -403,7 +367,7 @@ for i = 1, MAX_ROWS do
 				arrow_x = VALUE_X + (state.bandEnd == "low" and -BAND_GAP or BAND_GAP)
 			end
 			local spread = id == "band" and 28 or 62
-			local arrows = selected and (id == "band" or id == "lifebar" or id == "rules" or (id == "loadout" and #state.loadouts > 1))
+			local arrows = selected and (id == "band" or id == "lifebar" or (id == "loadout" and #state.loadouts > 1))
 			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x - spread))
 			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x + spread))
 

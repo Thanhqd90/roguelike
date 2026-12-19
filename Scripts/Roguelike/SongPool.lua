@@ -46,6 +46,33 @@ SongPool.MaxLength = {
 -- be several per song.
 SongPool.SkipDifficulties = { Edit = true }
 
+-- Which chart slots the pool uses. Some packs rate a song's Hard and
+-- Expert charts close together, so a band can catch both; a chart set
+-- keeps only the slots the player wants. "all" uses every slot but Edit.
+-- The engine calls Expert "Challenge".
+SongPool.ChartSets = {
+	{ id = "all", name = "All charts" },
+	{ id = "expert", name = "Expert only", list = { "Challenge" } },
+	{ id = "hardexpert", name = "Hard + Expert", list = { "Hard", "Challenge" } },
+	{ id = "hard", name = "Hard only", list = { "Hard" } },
+	{ id = "medium", name = "Medium and up", list = { "Medium", "Hard", "Challenge" } },
+}
+SongPool.ChartSetById = {}
+for _, set in ipairs(SongPool.ChartSets) do
+	if set.list then
+		set.allows = {}
+		for _, d in ipairs(set.list) do set.allows[d] = true end
+	end
+	SongPool.ChartSetById[set.id] = set
+end
+
+-- True if a chart set (an id; nil is "all") lets in a difficulty slot.
+SongPool.ChartAllowed = function(chartSet, difficulty)
+	if SongPool.SkipDifficulties[difficulty] then return false end
+	local set = SongPool.ChartSetById[chartSet or "all"]
+	return not (set and set.allows) or set.allows[difficulty] == true
+end
+
 local floor = math.floor
 
 -- Rating scales a folder can use. Runs work in ITG numbers, so charts from
@@ -106,15 +133,16 @@ end
 -- skipped difficulty, no meter or a meter below 1 are left out, and so is
 -- a second chart with the same id. With maxLength (seconds), longer songs
 -- are left out too. scales: { [pack] = "ddr10" or "ddr19" } for packs not
--- on the ITG scale. Returns the pool, sorted by id.
-SongPool.FromCharts = function(charts, maxLength, scales)
+-- on the ITG scale. chartSet: a SongPool.ChartSets id; nil for every slot.
+-- Returns the pool, sorted by id.
+SongPool.FromCharts = function(charts, maxLength, scales, chartSet)
 	local pool, seen = {}, {}
 	scales = scales or {}
 	local max_length = maxLength
 	for _, c in ipairs(charts) do
 		local meter = tonumber(c.meter)
 		if c.pack and c.folder and c.difficulty
-		and not SongPool.SkipDifficulties[c.difficulty]
+		and SongPool.ChartAllowed(chartSet, c.difficulty)
 		and not (max_length and (c.length or 0) > max_length)
 		and meter and meter >= 1 and meter == floor(meter) then
 			local id = SongPool.MakeId(c.pack, c.folder, c.difficulty)

@@ -28,15 +28,20 @@ Songs.Installed = function()
 	return names
 end
 
--- For the folder screen: { [folder] = { length in seconds, ... } } for the
--- songs with singles charts. Cheap: no chart data is read.
+-- For the folder screen: { [folder] = { { length = seconds, slots =
+-- { [difficulty] = true } }, ... } } for the songs with singles charts, so
+-- it can count songs by length and chart set (Folders.CountWithin).
+-- Cheap: no chart data is read.
 Songs.FolderLengths = function(installed)
 	local out = {}
 	for _, group in ipairs(installed) do
 		local lengths = {}
 		for song in ivalues(SONGMAN:GetSongsInGroup(group)) do
-			if #song:GetStepsByStepsType(STEPS_TYPE) > 0 then
-				lengths[#lengths + 1] = math.floor(song:MusicLengthSeconds() + 0.5)
+			local steps = song:GetStepsByStepsType(STEPS_TYPE)
+			if #steps > 0 then
+				local slots = {}
+				for s in ivalues(steps) do slots[ToEnumShortString(s:GetDifficulty())] = true end
+				lengths[#lengths + 1] = { length = math.floor(song:MusicLengthSeconds() + 0.5), slots = slots }
 			end
 		end
 		out[group] = lengths
@@ -86,7 +91,7 @@ Songs.Pool = function(spec)
 			end
 		end
 	end
-	return SongPool.FromCharts(charts, spec.maxLength, spec.scales), missing
+	return SongPool.FromCharts(charts, spec.maxLength, spec.scales, spec.charts), missing
 end
 
 -- The engine's Song and Steps for a pool record's id, or nil and a reason.

@@ -174,7 +174,7 @@ Seed.ParseRunCode = function(text)
 	if not m then
 		return nil, "after the seed comes a mode letter, a lifebar letter and a number, like SB1"
 	end
-	if o ~= "" and o ~= "O" then return nil, "'" .. o .. "' isn't a rules letter (O for songs only)" end
+	if o ~= "" and o ~= "O" then return nil, "'" .. o .. "' isn't a rules letter (O for Song Path)" end
 	if not mode_of_letter[m] then return nil, "'" .. m .. "' isn't a mode (Q, S, L, E or P)" end
 	if not lifebar_of_letter[l] then return nil, "'" .. l .. "' isn't a lifebar (B or G)" end
 

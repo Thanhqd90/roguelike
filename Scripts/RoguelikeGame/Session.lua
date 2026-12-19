@@ -67,6 +67,24 @@ Session.SetFolders = function(choice)
 	Roguelike.Game.SaveFile.WriteFolders(player, choice)
 end
 
+-- The style the master player picked last: the profile's, or for a guest
+-- the one picked since the game started.
+local guest_style = nil
+Session.Style = function()
+	local player = Session.Player()
+	if not PROFILEMAN:IsPersistentProfile(player) then return guest_style or "full" end
+	return Roguelike.Game.SaveFile.Style(player)
+end
+
+Session.SetStyle = function(style)
+	local player = Session.Player()
+	if not PROFILEMAN:IsPersistentProfile(player) then
+		guest_style = style
+		return
+	end
+	Roguelike.Game.SaveFile.WriteStyle(player, style)
+end
+
 -- The pool spec for the master player's folder choice.
 Session.Spec = function()
 	return Roguelike.Folders.Spec(Session.Folders(), Roguelike.Game.Songs.Installed())
@@ -88,6 +106,7 @@ Session.New = function(options, pool)
 		folders = spec.packs,
 		maxLength = spec.maxLength,
 		scales = spec.scales,
+		charts = spec.charts,
 		bandFloor = options.bandFloor,
 		bandCeiling = options.bandCeiling,
 		loadout = options.loadout,

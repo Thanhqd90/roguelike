@@ -364,6 +364,13 @@ test("the song panel shows details in range and hides them beyond", function()
 	eq(info.title, run.map.nodes[near].song.title)
 	eq(info.stats[2][2], tostring(run.map.nodes[near].song.meter))
 	eq(info.stats[4][2], "1:50")
+	-- the subtitle ends with the chart's slot, Expert for the engine's Challenge
+	run.map.nodes[near].song.difficulty = "Challenge"
+	local sub = MapView.Info(run, "P1", near).subtitle
+	ok(sub:find("Expert$"), sub)
+	run.map.nodes[near].song.difficulty = "Hard"
+	sub = MapView.Info(run, "P1", near).subtitle
+	ok(sub:find("Hard$"), sub)
 	local far = run.map.stretches[1].boss
 	local finfo = MapView.Info(run, "P1", far)
 	eq(finfo.title, "Unknown song")

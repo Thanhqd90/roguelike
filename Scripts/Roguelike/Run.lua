@@ -10,6 +10,7 @@
 --   Run.Song         the song to play at the current node
 --   Run.SongMods     what the engine changes for that song
 --   Run.UseReroll    Reroll: swap that song for another at the same meter
+--   Run.RerollChoices  Songs only: swap every song offered, once per run
 --   Run.SongFinished apply a finished song: life, payout, heals, bosses,
 --                    rewards, curses, history
 --   Run.Resume       continue a saved run (an interrupted song costs 2 hearts)
@@ -304,6 +305,61 @@ Run.UseReroll = function(run, pn, pool, id)
 	player.songOverrides[node.id] = song
 	Roguelike.Powerups.UseUp(player, "Reroll")
 	return song
+end
+
+-- Songs only gets one free reroll per run: every song offered next is
+-- swapped for another at the same meter (bosses too, since songs-only
+-- bosses are just the band's hardest songs). Full runs have the Reroll
+-- power-up instead.
+Run.FreeRerolls = 1
+
+-- Free rerolls left for the player: Run.FreeRerolls in songs only, else 0.
+Run.RerollsLeft = function(run, pn)
+	if run.rules ~= "songs" then return 0 end
+	return math.max(0, Run.FreeRerolls - (get(run, pn).rerollsUsed or 0))
+end
+
+-- Uses a free reroll on the songs offered now: each one gets a song at the
+-- same meter that isn't anywhere on the map, picked the same way every time
+-- for a seed. A song with no other song at its meter stays. Returns a list
+-- of { node = id, song = the new song or nil }, or nil and a reason:
+-- "none left", "no choices", "no song" (nothing could change; the reroll
+-- isn't used up).
+Run.RerollChoices = function(run, pn, pool)
+	local RunState, Map = Roguelike.RunState, Roguelike.Map
+	local player = get(run, pn)
+	if Run.RerollsLeft(run, pn) < 1 then return nil, "none left" end
+	if player.outcome or #player.rewards > 0 then return nil, "no choices" end
+	local ids = {}
+	for _, id in ipairs(Run.Choices(run, pn)) do
+		local node = Map.Node(run.map, id)
+		if node and Map.IsSong(node) then ids[#ids + 1] = id end
+	end
+	if #ids == 0 then return nil, "no choices" end
+	table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
+
+	local used = used_songs(run, player)
+	local out, changed = {}, 0
+	for _, id in ipairs(ids) do
+		local current = Run.Song(run, pn, id)
+		local meter = current and current.meter or Map.Node(run.map, id).meter
+		local exact = {}
+		for _, song in ipairs(pool or {}) do
+			if song.meter == meter then exact[#exact + 1] = song end
+		end
+		table.sort(exact, function(a, b) return tostring(a.id) < tostring(b.id) end)
+		local stream = RunState.Stream(run, pn, "map", "rerollall/" .. id)
+		local song = Map.PickSong(stream, exact, meter, used)
+		if song and song.meter ~= meter then song = nil end
+		out[#out + 1] = { node = id, song = song }
+		if song then changed = changed + 1 end
+	end
+	if changed == 0 then return nil, "no song" end
+	for _, r in ipairs(out) do
+		if r.song then player.songOverrides[r.node] = r.song end
+	end
+	player.rerollsUsed = (player.rerollsUsed or 0) + 1
+	return out
 end
 
 -- -----------------------------------------------------------------------

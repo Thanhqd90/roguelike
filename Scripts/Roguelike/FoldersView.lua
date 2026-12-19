@@ -3,6 +3,9 @@
 --
 -- Rows, top to bottom:
 --   length     Max length: 2:20, 3:00 or Any; Left, Right or Start change it
+--   charts     which chart slots runs use: All charts, Expert only, Hard +
+--              Expert, Hard only, Medium and up; Left, Right or Start
+--              change it
 --   starter    the starter song list
 --   all        every installed folder; uncheck folders below to leave
 --              them out (folders installed later join automatically).
@@ -27,7 +30,8 @@ local FoldersView = {}
 FoldersView.Visible = 10
 
 local copy = function(choice)
-	local out = { mode = choice.mode, include = {}, exclude = {}, maxLength = choice.maxLength, scales = {} }
+	local out = { mode = choice.mode, include = {}, exclude = {}, maxLength = choice.maxLength, scales = {},
+		charts = choice.charts or "all" }
 	for k in pairs(choice.include) do out.include[k] = true end
 	for k in pairs(choice.exclude) do out.exclude[k] = true end
 	for k, v in pairs(choice.scales or {}) do out.scales[k] = v end
@@ -35,14 +39,14 @@ local copy = function(choice)
 end
 
 -- choice: from Folders.Normalize. installed: the installed folder names,
--- sorted. lengths: { [folder] = { song length in seconds, ... } }, songs
--- with singles charts only.
+-- sorted. lengths: { [folder] = { song, ... } }, songs with singles charts
+-- only, each a length in seconds or { length, slots } (see CountWithin).
 FoldersView.New = function(choice, installed, lengths)
 	return { choice = copy(choice), installed = installed, lengths = lengths or {}, index = 1, top = 1 }
 end
 
 FoldersView.Rows = function(view)
-	local rows = { "length", "starter", "all" }
+	local rows = { "length", "charts", "starter", "all" }
 	for _, name in ipairs(view.installed) do rows[#rows + 1] = "folder:" .. name end
 	return rows
 end
@@ -53,7 +57,7 @@ local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s
 
 -- Songs within the length limit in one folder.
 FoldersView.Songs = function(view, name)
-	return Roguelike.Folders.CountWithin(view.lengths[name], view.choice.maxLength)
+	return Roguelike.Folders.CountWithin(view.lengths[name], view.choice.maxLength, view.choice.charts)
 end
 
 -- Songs within the length limit in every folder the choice uses.
@@ -66,7 +70,7 @@ FoldersView.Total = function(view)
 end
 
 -- What row i shows: { kind, label, value, desc, on, selected, scale }
---   kind:  "length", "mode" (starter, all) or "folder"
+--   kind:  "length", "charts", "mode" (starter, all) or "folder"
 --   on:    the mode is chosen, or the folder is in
 --   scale: folders only, the rating scale's name, e.g. "DDR 1-10"
 FoldersView.Row = function(view, i)
@@ -79,6 +83,10 @@ FoldersView.Row = function(view, i)
 		out.kind, out.label = "length", "Max length"
 		out.value = Folders.LengthLabel(choice.maxLength)
 		out.desc = "Longer songs make longer runs"
+	elseif row == "charts" then
+		out.kind, out.label = "charts", "Charts"
+		out.value = Folders.ChartsLabel(choice.charts)
+		out.desc = choice.charts == "all" and "Every slot but Edit" or "Other slots are left out"
 	elseif row == "starter" then
 		out.kind, out.label = "mode", "Starter list"
 		out.on = choice.mode == "starter"
@@ -95,7 +103,8 @@ FoldersView.Row = function(view, i)
 		out.scale = Roguelike.SongPool.ScaleNames[Folders.Scale(choice, name)]
 		local n = FoldersView.Songs(view, name)
 		out.desc = n > 0 and plural(n, "song")
-			or ("No songs up to " .. Folders.LengthLabel(choice.maxLength))
+			or (choice.charts ~= "all" and ("No " .. Folders.ChartsLabel(choice.charts) .. " songs")
+				or ("No songs up to " .. Folders.LengthLabel(choice.maxLength)))
 	end
 	return out
 end
@@ -106,6 +115,7 @@ FoldersView.Status = function(view)
 	local total = FoldersView.Total(view)
 	local text = Folders.Summary(view.choice, view.installed) .. ": " .. plural(total, "song")
 		.. " up to " .. Folders.LengthLabel(view.choice.maxLength)
+		.. (view.choice.charts ~= "all" and (", " .. Folders.ChartsLabel(view.choice.charts)) or "")
 	if total == 0 then return text .. ". Pick folders with songs.", true end
 	return text .. ".", false
 end
@@ -127,6 +137,8 @@ FoldersView.Input = function(view, button)
 		keep_visible(view)
 	elseif row == "length" and (button == "Left" or button == "Right" or button == "Start") then
 		Folders.CycleLength(view.choice, button == "Left" and -1 or 1)
+	elseif row == "charts" and (button == "Left" or button == "Right" or button == "Start") then
+		Folders.CycleCharts(view.choice, button == "Left" and -1 or 1)
 	elseif folder_of(row) and (button == "Left" or button == "Right") then
 		Folders.CycleScale(view.choice, folder_of(row), button == "Left" and -1 or 1)
 	elseif button == "Start" then

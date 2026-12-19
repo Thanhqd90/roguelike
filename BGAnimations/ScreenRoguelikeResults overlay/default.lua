@@ -29,11 +29,11 @@ if session.playing then Game.Gameplay.SongEnded(session) end
 Game.Gameplay.RestoreGauge()
 
 -- Given up by holding Start: the song is left interrupted, so there are no
--- results; run setup says so, and Continue restarts it for 2 hearts.
+-- results; the style screen says so, and Continue restarts it for 2 hearts.
 if session.gaveUp then
 	return Def.ActorFrame{
 		OnCommand = function(self)
-			SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSetup"):StartTransitioningScreen("SM_GoToNextScreen")
+			SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeStyle"):StartTransitioningScreen("SM_GoToNextScreen")
 		end,
 	}
 end

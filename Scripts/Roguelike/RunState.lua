@@ -130,6 +130,8 @@ for _, name in ipairs(RunState.StreamNames) do is_stream_name[name] = true end
 --                     draws from, 1 to 999; 0 for the player's own folders
 --   options.folders   with version 0: the folder names the run draws from
 --   options.maxLength with version 0: the longest song in seconds, or nil
+--   options.charts    with version 0: a SongPool.ChartSets id, or nil for
+--                     every chart
 --   options.scales    with version 0: { [folder] = scale } for folders
 --                     rated on a DDR scale
 --   options.bandFloor, options.bandCeiling
@@ -167,6 +169,7 @@ RunState.New = function(options)
 		folders = slv == 0 and options.folders or nil,
 		maxLength = slv == 0 and options.maxLength or nil,
 		scales = slv == 0 and options.scales and next(options.scales) and options.scales or nil,
+		charts = slv == 0 and options.charts ~= "all" and options.charts or nil,
 		loadout = options.rules == "songs" and "Standard" or options.loadout or "Standard",
 		-- nil for the full rules, "songs" for songs only
 		rules = options.rules == "songs" and "songs" or nil,

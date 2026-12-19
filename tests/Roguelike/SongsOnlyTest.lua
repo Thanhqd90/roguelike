@@ -158,11 +158,199 @@ test("the results and summary show healing, not coins", function()
 	play_through(run, function(player) return result(player) end)
 	local s = R.SummaryView.Build(run, "P1")
 	ok(s.songsOnly)
-	ok(s.subtitle:find("Songs only", 1, true), s.subtitle)
+	ok(s.subtitle:find("Song Path", 1, true), s.subtitle)
 	eq(s.tiles[1].label, "HEARTS HEALED")
 	ok(s.bosses:find("Mini boss", 1, true), s.bosses)
 	eq(R.SummaryView.NextRun(run, "retry").rules, "songs")
 	local bar = R.MapView.TopBar(run, "P1")
 	ok(bar.songsOnly)
-	ok(bar.subtitle:find("Songs only", 1, true), bar.subtitle)
+	ok(bar.subtitle:find("Song Path", 1, true), bar.subtitle)
+end)
+
+-- -----------------------------------------------------------------------
+-- the free reroll
+
+local MapView = R.MapView
+
+local offered = function(run)
+	local out = {}
+	for _, id in ipairs(Run.Choices(run, "P1")) do out[id] = Run.Song(run, "P1", id) end
+	return out
+end
+
+test("one free reroll swaps every song offered for others at the same meters", function()
+	local run, p = new_run(7, "standard")
+	eq(Run.RerollsLeft(run, "P1"), 1)
+	local before = offered(run)
+	local out = assert(Run.RerollChoices(run, "P1", POOL))
+	eq(#out, #Run.Choices(run, "P1"))
+	local on_map = {}
+	for _, n in pairs(run.map.nodes) do if n.song then on_map[Map.SongKey(n.song)] = true end end
+	local seen = {}
+	for id, old in pairs(before) do
+		local new = Run.Song(run, "P1", id)
+		eq(new.meter, old.meter, "same meter")
+		ok(Map.SongKey(new) ~= Map.SongKey(old), "a different song")
+		ok(not on_map[Map.SongKey(new)], "not a song already on the map")
+		ok(not seen[Map.SongKey(new)], "no two choices get the same song")
+		seen[Map.SongKey(new)] = true
+	end
+	eq(Run.RerollsLeft(run, "P1"), 0)
+	eq(p.rerollsUsed, 1)
+	local again, why = Run.RerollChoices(run, "P1", POOL)
+	eq(again, nil)
+	eq(why, "none left")
+end)
+
+test("the reroll is the same for a seed, and reaches boss songs", function()
+	local a = new_run(11, "quick")
+	local b = new_run(11, "quick")
+	-- walk both to the stage before the first boss
+	for _ = 1, 2 do
+		for _, run in ipairs({ a, b }) do
+			local player = RunState.GetPlayer(run, "P1")
+			assert(Run.Go(run, "P1", Run.Choices(run, "P1")[1]))
+			Run.SongFinished(run, "P1", result(player))
+		end
+	end
+	local boss = Map.Node(a.map, Run.Choices(a, "P1")[1])
+	eq(boss.kind, "miniboss")
+	local old = Run.Song(a, "P1", boss.id)
+	assert(Run.RerollChoices(a, "P1", POOL))
+	assert(Run.RerollChoices(b, "P1", POOL))
+	local new = Run.Song(a, "P1", boss.id)
+	ok(Map.SongKey(new) ~= Map.SongKey(old), "the boss song changed")
+	eq(new.meter, old.meter)
+	eq(Map.SongKey(Run.Song(b, "P1", boss.id)), Map.SongKey(new))
+end)
+
+test("a reroll with nothing to swap to isn't used up; full runs get none", function()
+	-- a pool with exactly the map's songs: nothing else at any meter
+	local run = new_run(5, "quick")
+	local only = {}
+	for _, n in pairs(run.map.nodes) do if n.song then only[#only + 1] = n.song end end
+	local out, why = Run.RerollChoices(run, "P1", only)
+	eq(out, nil)
+	eq(why, "no song")
+	eq(Run.RerollsLeft(run, "P1"), 1)
+	local full = Run.New({ seed = 5, mode = "quick", lifebar = "battery", songListVersion = 1,
+		bandFloor = 9, bandCeiling = 11, songs = POOL })
+	eq(Run.RerollsLeft(full, "P1"), 0)
+	eq(select(2, Run.RerollChoices(full, "P1", POOL)), "none left")
+end)
+
+test("the map's reroll card sits after the choices and needs Start twice", function()
+	local run, p = new_run(3, "standard")
+	local view = MapView.New(run, "P1", POOL)
+	local n = #MapView.Choices(run, "P1")
+	eq(MapView.RerollCard(view, run, "P1").selected, false)
+	for _ = 1, n + 2 do MapView.Input(view, run, "P1", "Down") end
+	eq(view.index, n + 1, "Down stops on the card")
+	eq(MapView.Highlighted(view, run, "P1"), nil)
+	local card = MapView.RerollCard(view, run, "P1")
+	eq(card.selected, true)
+	eq(card.title, "REROLL SONGS \194\183 1 left")
+	eq(MapView.RerollInfo(run, "P1").heading, "REROLL")
+	local before = offered(run)
+	eq(MapView.Input(view, run, "P1", "Start"), nil)
+	eq(MapView.RerollCard(view, run, "P1").confirm, true)
+	eq(p.rerollsUsed, nil, "the first Start only asks")
+	local act = MapView.Input(view, run, "P1", "Start")
+	eq(act.go, "save")
+	eq(p.rerollsUsed, 1)
+	ok(view.message:find("Rerolled"), view.message)
+	local changed = 0
+	for id, old in pairs(before) do
+		if Map.SongKey(Run.Song(run, "P1", id)) ~= Map.SongKey(old) then changed = changed + 1 end
+	end
+	eq(changed, n)
+	-- the card is gone, the highlight is back on a song, and Start plays it
+	eq(MapView.RerollCard(view, run, "P1"), nil)
+	ok(view.index <= n)
+	for _ = 1, n + 2 do MapView.Input(view, run, "P1", "Down") end
+	eq(view.index, n)
+	eq(MapView.Input(view, run, "P1", "Start").go, "play")
+end)
+
+test("moving off the card cancels the ask, and the timer plays a song instead", function()
+	local run, p = new_run(3, "quick")
+	local view = MapView.New(run, "P1", POOL)
+	local n = #MapView.Choices(run, "P1")
+	for _ = 1, n do MapView.Input(view, run, "P1", "Down") end
+	MapView.Input(view, run, "P1", "Start")
+	MapView.Input(view, run, "P1", "Up")
+	MapView.Input(view, run, "P1", "Down")
+	eq(MapView.Input(view, run, "P1", "Start"), nil, "asks again")
+	eq(p.rerollsUsed, nil)
+	local act = MapView.Tick(view, run, "P1", MapView.Seconds + 1)
+	eq(act.go, "play")
+	eq(p.rerollsUsed, nil)
+end)
+
+-- -----------------------------------------------------------------------
+-- 3 or 4 songs a stage
+
+local small_pool = function(per_meter)
+	local pool = {}
+	for _, song in ipairs(POOL) do
+		local i = tonumber(song.id:match("%-(%d+)/Hard$"))
+		if i <= per_meter then pool[#pool + 1] = song end
+	end
+	return pool
+end
+
+-- Walks the map taking choice k (cycling); returns the fewest songs
+-- offered at once, leaving out the boss (the only way on before it).
+local walk_offers = function(run, pick)
+	local player = RunState.GetPlayer(run, "P1")
+	local fewest, step = 99, 0
+	while not player.outcome do
+		local choices = Run.Choices(run, "P1")
+		-- the stage before a boss leads only to the boss
+		local boss = #choices == 1 and Map.IsBoss(Map.Node(run.map, choices[1]))
+		if not boss and #choices < fewest then fewest = #choices end
+		step = step + 1
+		assert(Run.Go(run, "P1", choices[(pick + step) % #choices + 1]))
+		Run.SongFinished(run, "P1", result(player))
+	end
+	return fewest
+end
+
+test("songs only always offers at least 3 songs, and 4 with a big pool", function()
+	for seed = 1, 20 do
+		for _, mode in ipairs({ "quick", "standard" }) do
+			local run = new_run(seed, mode)
+			eq(run.map.offer, 4, "the test pool has plenty of songs")
+			eq(walk_offers(run, seed), 4)
+			for c, ids in ipairs(run.map.columns) do
+				local first = Map.Node(run.map, ids[1])
+				if not Map.IsBoss(first) then
+					eq(#ids, 4)
+					-- top to bottom: Hard, Normal, Normal, Easy before any relabel
+					local meters = {}
+					for i, id in ipairs(ids) do meters[i] = Map.Node(run.map, id).meter end
+					ok(meters[1] >= meters[2] and meters[2] >= meters[4], table.concat(meters, ","))
+					-- every song leads to every song (or the boss) of the next column
+					local nxt = run.map.columns[c + 1]
+					for _, id in ipairs(ids) do eq(#Map.Node(run.map, id).next, #nxt) end
+				end
+			end
+		end
+	end
+end)
+
+test("with fewer songs, songs only offers 3; full runs keep their own layout", function()
+	local pool = small_pool(4)  -- 4 songs a meter: 28 near a Standard band, short of 47
+	for seed = 1, 20 do
+		local run = new_run(seed, "standard", { songs = pool })
+		eq(run.map.offer, 3)
+		eq(walk_offers(run, seed), 3)
+	end
+	local quick = new_run(1, "quick", { songs = pool })
+	eq(quick.map.offer, 4, "a Quick run needs 21: 24 near its band is enough")
+	local full = Run.New({ seed = 1, mode = "standard", lifebar = "battery", songListVersion = 1,
+		bandFloor = 9, bandCeiling = 11, songs = POOL })
+	eq(full.map.offer, nil)
+	eq(Map.SongsNeeded("standard", 4), 31)
+	eq(Map.SongsNeeded("quick", 4), 14)
 end)

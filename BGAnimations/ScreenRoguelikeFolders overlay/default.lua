@@ -1,6 +1,6 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: the song folders screen, reached from run setup's Songs row.
--- Max length, the starter list, all folders, and every installed folder
+-- Max length, which charts, the starter list, all folders, and every installed folder
 -- with a checkbox, its rating scale and its song count. Back goes back to run setup and
 -- saves the choice to the profile (a guest's lasts until the game closes).
 --
@@ -96,13 +96,14 @@ for i = 1, View.Visible do
 			UI.ColorPanel(self:GetChild("Panel"), sel and C.goldFill or C.panel, sel and C.gold or nil)
 
 			local box = self:GetChild("Box")
-			box:visible(r.kind ~= "length")
-			if r.kind ~= "length" then
+			local setting = r.kind == "length" or r.kind == "charts"
+			box:visible(not setting)
+			if not setting then
 				UI.ColorPanel(box, r.on and (sel and C.gold or C.cyan) or C.bg, sel and C.gold or C.border)
 			end
 
 			self:GetChild("Label"):settext(r.label):diffuse(sel and C.gold or (r.on == false and C.muted or C.text))
-				:x(UI.X(r.kind == "length" and 60 or 96))
+				:x(UI.X(setting and 60 or 96))
 			self:GetChild("Value"):settext(r.value or ""):diffuse(sel and C.gold or C.text)
 			self:GetChild("Desc"):settext(r.desc or ""):diffuse(sel and C.goldText or C.muted)
 			local chip = self:GetChild("Chip")
@@ -113,7 +114,7 @@ for i = 1, View.Visible do
 				self:GetChild("ChipText"):settext(r.scale):diffuse(sel and C.gold or (ddr and C.purple or C.muted))
 			end
 			self:GetChild("ChipText"):visible(r.scale ~= nil)
-			local arrows = sel and (r.kind == "length" or r.kind == "folder")
+			local arrows = sel and (setting or r.kind == "folder")
 			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold)
 			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold)
 		end,
@@ -149,6 +150,7 @@ t[#t + 1] = UI.Text{ Name = "Status", font = "body", size = 18, x = LIST_X, y = 
 local HELP_X, HELP_W = 860, 380
 local help = {
 	length = { "MAX LENGTH", "Songs longer than this are left out. 2:20 keeps runs quick; 3:00 or Any let in longer songs, so runs take longer." },
+	charts = { "CHARTS", "Which charts runs use. Some packs rate Hard and Expert close together, so a band can catch both: Expert only or Hard only keeps one per song. Edits are never used." },
 	starter = { "STARTER LIST", "The Club Fantastic packs that come with ITGmania. Run codes name the starter list, so anyone can play your seed." },
 	all = { "ALL FOLDERS", "Every installed folder, and any you install later. Uncheck folders below to leave them out. Start here turns every folder back on." },
 	folder = { "FOLDER", "Start checks or unchecks this folder. Left and Right set how its charts are rated:" },

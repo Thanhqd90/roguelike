@@ -119,18 +119,19 @@ local press = function(view, ...)
 	return out
 end
 
-test("the screen lists length, starter, all, then every folder", function()
+test("the screen lists length, charts, starter, all, then every folder", function()
 	local v = FoldersView.New(Folders.Default(), INSTALLED, LENGTHS)
-	T.same(FoldersView.Rows(v), { "length", "starter", "all",
+	T.same(FoldersView.Rows(v), { "length", "charts", "starter", "all",
 		"folder:" .. CF1, "folder:" .. CF2, "folder:" .. ITL, "folder:" .. OTHER })
 	local r = FoldersView.Row(v, 1)
 	eq(r.value, "2:20")
-	eq(FoldersView.Row(v, 2).on, true)
-	eq(FoldersView.Row(v, 4).on, true)
-	eq(FoldersView.Row(v, 4).desc, "2 songs")
-	eq(FoldersView.Row(v, 6).on, false)
-	eq(FoldersView.Row(v, 6).desc, "1 song")
-	eq(FoldersView.Row(v, 7).desc, "No songs up to 2:20")
+	eq(FoldersView.Row(v, 2).value, "All charts")
+	eq(FoldersView.Row(v, 3).on, true)
+	eq(FoldersView.Row(v, 5).on, true)
+	eq(FoldersView.Row(v, 5).desc, "2 songs")
+	eq(FoldersView.Row(v, 7).on, false)
+	eq(FoldersView.Row(v, 7).desc, "1 song")
+	eq(FoldersView.Row(v, 8).desc, "No songs up to 2:20")
 	eq(FoldersView.Total(v), 3)
 	local text, warn = FoldersView.Status(v)
 	eq(text, "Starter list: 3 songs up to 2:20.")
@@ -152,7 +153,7 @@ end)
 test("picking one folder, then all but one, then back to the starter list", function()
 	local v = FoldersView.New(Folders.Default(), INSTALLED, LENGTHS)
 	-- check ITL: a pick of the starter folders and ITL
-	press(v, "Down", "Down", "Down", "Down", "Down", "Start")
+	press(v, "Down", "Down", "Down", "Down", "Down", "Down", "Start")
 	eq(v.choice.mode, "pick")
 	eq(FoldersView.Total(v), 4)
 	-- uncheck both Club Fantastic packs: ITL only
@@ -163,8 +164,8 @@ test("picking one folder, then all but one, then back to the starter list", func
 	eq(v.choice.mode, "all")
 	press(v, "Down", "Down", "Down", "Down", "Start")  -- Zed Pack, the last row
 	eq(Folders.Summary(v.choice, INSTALLED), "All but 1 folder")
-	-- starter list again: Down wraps to the length row, then one more
-	press(v, "Down", "Down", "Start")
+	-- starter list again: Down wraps to the length row, then charts, then starter
+	press(v, "Down", "Down", "Down", "Start")
 	eq(v.choice.mode, "starter")
 	-- Back leaves with the choice
 	local a = press(v, "Back")
@@ -194,8 +195,8 @@ test("the list scrolls to keep the highlight in view", function()
 	eq(v.index, 4)
 	eq(v.top, 4)
 	press(v, "Up", "Up", "Up", "Up")  -- wraps to the bottom
-	eq(v.index, 33)
-	eq(v.top, 33 - FoldersView.Visible + 1)
+	eq(v.index, 34)
+	eq(v.top, 34 - FoldersView.Visible + 1)
 end)
 
 test("rating scales convert to ITG numbers", function()
@@ -268,19 +269,96 @@ end)
 test("Left and Right on a folder row change its scale", function()
 	local installed = { CF1, CF2, ITL }
 	local view = R.FoldersView.New(Folders.Default(), installed, {})
-	-- rows: length, starter, all, CF1, CF2, ITL
-	for _ = 1, 5 do R.FoldersView.Input(view, "Down") end
-	eq(R.FoldersView.Row(view, 6).label, ITL)
-	eq(R.FoldersView.Row(view, 6).scale, "ITG")
+	-- rows: length, charts, starter, all, CF1, CF2, ITL
+	for _ = 1, 6 do R.FoldersView.Input(view, "Down") end
+	eq(R.FoldersView.Row(view, 7).label, ITL)
+	eq(R.FoldersView.Row(view, 7).scale, "ITG")
 	R.FoldersView.Input(view, "Right")
-	eq(R.FoldersView.Row(view, 6).scale, "DDR 1-10")
+	eq(R.FoldersView.Row(view, 7).scale, "DDR 1-10")
 	R.FoldersView.Input(view, "Left")
 	R.FoldersView.Input(view, "Left")
-	eq(R.FoldersView.Row(view, 6).scale, "DDR 1-19")
+	eq(R.FoldersView.Row(view, 7).scale, "DDR 1-19")
 	-- the choice it leaves with carries the scale; checking is unchanged
 	eq(view.choice.mode, "starter")
 	local out = R.FoldersView.Input(view, "Back")
 	eq(out.choice.scales[ITL], "ddr19")
 	-- the mode rows have no scale
-	eq(R.FoldersView.Row(view, 2).scale, nil)
+	eq(R.FoldersView.Row(view, 3).scale, nil)
+end)
+
+-- -----------------------------------------------------------------------
+-- chart sets
+
+local chart = function(folder, difficulty, meter)
+	return { pack = ITL, folder = folder, difficulty = difficulty, meter = meter, length = 120 }
+end
+
+test("a chart set keeps only its slots in the pool", function()
+	local charts = {
+		chart("Song A", "Hard", 10), chart("Song A", "Challenge", 11),
+		chart("Song B", "Medium", 8), chart("Song B", "Hard", 10),
+		chart("Song C", "Challenge", 12), chart("Song C", "Edit", 11),
+	}
+	local diffs = function(pool)
+		local out = {}
+		for i, s in ipairs(pool) do out[i] = s.folder .. " " .. s.difficulty end
+		return out
+	end
+	T.same(diffs(R.SongPool.FromCharts(charts)),
+		{ "Song A Challenge", "Song A Hard", "Song B Hard", "Song B Medium", "Song C Challenge" })
+	T.same(diffs(R.SongPool.FromCharts(charts, nil, nil, "expert")), { "Song A Challenge", "Song C Challenge" })
+	T.same(diffs(R.SongPool.FromCharts(charts, nil, nil, "hardexpert")),
+		{ "Song A Challenge", "Song A Hard", "Song B Hard", "Song C Challenge" })
+	T.same(diffs(R.SongPool.FromCharts(charts, nil, nil, "hard")), { "Song A Hard", "Song B Hard" })
+	T.same(diffs(R.SongPool.FromCharts(charts, nil, nil, "medium")),
+		{ "Song A Challenge", "Song A Hard", "Song B Hard", "Song B Medium", "Song C Challenge" })
+	-- Edit stays out whatever the set
+	eq(R.SongPool.ChartAllowed("all", "Edit"), false)
+end)
+
+test("the chart set is kept, cycled, and goes into the spec and the run", function()
+	local c = Folders.Default()
+	eq(c.charts, "all")
+	eq(Folders.Spec(c, INSTALLED).version, 2)
+	eq(Folders.Spec(c, INSTALLED).charts, nil)
+	Folders.CycleCharts(c, 1)
+	eq(c.charts, "expert")
+	-- the starter list with fewer charts is the player's own (version 0)
+	local spec = Folders.Spec(c, INSTALLED)
+	eq(spec.version, 0)
+	eq(spec.charts, "expert")
+	ok(Folders.Key(spec) ~= Folders.Key(Folders.Spec(Folders.Default(), INSTALLED)))
+	Folders.CycleCharts(c, -2)
+	eq(c.charts, "medium")
+	-- a saved choice with an unknown set falls back to all
+	eq(Folders.Normalize({ charts = "nonsense" }).charts, "all")
+	eq(Folders.Normalize({ charts = "hard" }).charts, "hard")
+	-- the run keeps it, and its spec and label come back with it
+	local run = R.RunState.New({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 0,
+		folders = { ITL }, maxLength = 180, charts = "expert" })
+	eq(run.charts, "expert")
+	eq(Folders.RunSpec(run).charts, "expert")
+	eq(Folders.RunLabel(run), ITL .. " \194\183 up to 3:00 \194\183 Expert only")
+	local plain = R.RunState.New({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 0,
+		folders = { ITL }, maxLength = 180, charts = "all" })
+	eq(plain.charts, nil)
+end)
+
+test("the Charts row cycles and counts songs with an allowed chart", function()
+	local lengths = {
+		[CF1] = { { length = 100, slots = { Hard = true, Challenge = true } }, { length = 110, slots = { Hard = true } } },
+		[CF2] = { { length = 120, slots = { Medium = true } } },
+	}
+	local v = FoldersView.New(Folders.Default(), INSTALLED, lengths)
+	eq(FoldersView.Total(v), 3)
+	press(v, "Down", "Right")
+	eq(FoldersView.Row(v, 2).value, "Expert only")
+	eq(FoldersView.Total(v), 1)
+	eq(FoldersView.Row(v, 6).desc, "No Expert only songs")
+	local text = FoldersView.Status(v)
+	ok(text:find("Expert only"), text)
+	press(v, "Start")
+	eq(v.choice.charts, "hardexpert")
+	eq(FoldersView.Total(v), 2)
+	eq(press(v, "Back").choice.charts, "hardexpert")
 end)

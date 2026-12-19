@@ -77,6 +77,7 @@ local refresh = function()
 	MapView.Refresh(view, run, pn)
 	shown.layout = MapView.Layout(run, pn)
 	shown.highlighted = MapView.Highlighted(view, run, pn)
+	shown.reroll = MapView.RerollCard(view, run, pn)
 	shown.mode = MapView.Mode(run, pn)
 	-- the before-the-song panel is part of the map, drawn as its own mode
 	if shown.mode == "map" and view.prep then shown.mode = "prep" end
@@ -393,10 +394,11 @@ t[#t + 1] = UI.Panel{
 	UI.Text{ Name = "Foot", font = "body", size = 16, x = 924, y = 358, color = C.green,
 		InitCommand = function(self) self:wrapwidthpixels(UI.P(300) / UI.Zoom("body", 16)) end },
 	RoguelikeMapRefreshMessageCommand = function(self)
+		local on_card = shown.reroll and shown.reroll.selected
 		local id = shown.highlighted or run.players[pn].position
-		self:visible(id ~= nil)
-		if not id then return end
-		local info = MapView.Info(run, pn, id)
+		self:visible(id ~= nil or on_card)
+		if not (id or on_card) then return end
+		local info = on_card and MapView.RerollInfo(run, pn) or MapView.Info(run, pn, id)
 		self:GetChild("Heading"):settext(info.heading):diffuse(PANEL_COLORS[info.color] or C.cyan)
 		self:GetChild("Title"):settext(info.title or "")
 		self:GetChild("Subtitle"):settext(info.subtitle or "")
@@ -429,6 +431,23 @@ t[#t + 1] = UI.Panel{
 		self:GetChild("Heading"):settext(card.heading)
 		self:GetChild("Name"):settext(card.name)
 		self:GetChild("Line"):settext(card.line)
+	end,
+}
+
+-- songs only: the reroll card, reached past the last song choice. Songs
+-- only has no curses, so it takes the curse line's place.
+t[#t + 1] = UI.Panel{
+	Name = "Reroll", x = INFO_X, y = 530, w = INFO_W, h = 64, fill = C.panel, border = C.border,
+	UI.Text{ Name = "Title", font = "heading", size = 11, x = 924, y = 552 },
+	UI.Text{ Name = "Line", font = "body", size = 16, x = 924, y = 576, maxwidth = 300 },
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local card = shown.reroll
+		self:visible(card ~= nil and shown.mode == "map")
+		if not card then return end
+		local sel = card.selected
+		UI.ColorPanel(self, sel and C.goldFill or C.panel, sel and C.gold or C.border)
+		self:GetChild("Title"):settext(card.title):diffuse(sel and C.gold or C.cyan)
+		self:GetChild("Line"):settext(card.line):diffuse(card.confirm and C.gold or (sel and C.goldText or C.muted))
 	end,
 }
 

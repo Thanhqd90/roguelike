@@ -50,7 +50,7 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 | ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Run modes        | Quick, Standard                                                  | Long, Endless                                                     |
 | Lifebar          | Battery and Gauge, with Gauge pressure                           | —                                                                 |
-| Songs            | Full songs from the starter list or the player's folders, up to 2:20, 3:00 or any length; ITG or DDR rating scales per folder | Song cuts, medley bosses, custom difficulty pools, ratings from chart stats |
+| Songs            | Full songs from the starter list or the player's folders, up to 2:20, 3:00 or any length; which chart slots (all, Expert only, Hard + Expert, Hard only, Medium and up); ITG or DDR rating scales per folder | Song cuts, medley bosses, custom difficulty pools, ratings from chart stats |
 | Map              | Song, elite, shop, boss                                          | Mystery events, themed stretches                                  |
 | Power-ups        | 16 that change hearts, payouts, song choice or existing mods     | The rest of the list, combat power-ups                            |
 | Bosses           | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters                                   |
@@ -115,11 +115,13 @@ A run is a chain of stages broken up by bosses. Stages count songs only; the sho
 - Each mode has its own heat levels and best-run record.
 - **Themed stretches:** in Long and Endless, each stretch between bosses has a theme, such as a genre, an era or a pack, and a boss character that fits it.
 
-### Songs only
+### Song Path
 
-A second set of rules, picked on run setup's Rules row, for players who want the branching song choices and nothing else. It works with Quick and Standard and with either lifebar.
+A second style of run, for players who want the branching song choices and nothing else. Picking Roguelike in Select Mode opens a style screen first: Continue (when there's a saved run, naming its style), **Roguelike** (everything in this document) and **Song Path**. Each opens run setup for that style; Back on run setup goes back to the style screen, and the style picked last is remembered per profile. Internally Song Path is rules "songs", which saves and run codes (the O letter) keep. It works with Quick and Standard and with either lifebar.
 
 - **What's left:** the branching map (songs link straight to songs), the difficulty band and its rise after each boss, Easy/Normal/Hard choices, and mini bosses and bosses as the hardest songs of their band.
+- **Choices:** every stage offers 3 songs (Hard, Normal, Easy), or 4 (Hard, two Normals, Easy) when the run's folders have at least 1.5 times the different songs a 4-song map needs near the band (47 for Standard, 21 for Quick). Every song leads to every song of the next stage, so each choice offers all of them; only the stage before a boss leads to the boss alone.
+- **Reroll:** once per run, a REROLL SONGS card after the choices (Start twice) swaps every song offered, bosses included, for other songs at the same meters, from the run's folders and Charts setting. It's seeded, so a shared seed rerolled at the same stage gets the same songs. Full runs have the Reroll power-up instead.
 - **What's gone:** shops, coins, power-ups, deals and curses, elites, levels and XP, loadouts (always Standard), and boss characters, twists and attacks.
 - **Healing:** each cleared song heals 2 hearts (10% on Gauge), up to max. Each mini boss beaten adds 1 max heart, filled (5% on Gauge). Hearts and the cap are as in a full run: 4 to start, 8 at most.
 - **Everything else as normal:** every Miss, Decent, hit mine and dropped hold costs a heart, Way Offs are off, Gauge pressure still rises after each boss, and quitting mid-song costs 1 heart on continue.
@@ -151,7 +153,7 @@ What that means here:
 
 - **Difficulty band:** the player picks a range by its lowest and highest meter, 2 to 5 meters wide, such as 9 to 11 (the default) or 10 to 13. On run setup, Left and Right change one end and Start switches ends; the other end follows when it has to. Songs come from that band, and it rises by 1 after each boss, but never past the highest meter in the chosen songs, so a band at the top of a folder doesn't run out of charts.
 - **Starting loadout:** chosen from the loadouts unlocked so far.
-- **Song pool:** the starter list, or folders the player picks. Charts are filtered by step type, meter and length (2:20 by default; 3:00 or any length on the Songs screen), and no song repeats within a run.
+- **Song pool:** the starter list, or folders the player picks. Charts are filtered by step type, meter, length (2:20 by default; 3:00 or any length on the Songs screen) and chart slot (every slot but Edit by default; the Charts setting can keep only Expert, Hard and Expert, Hard, or Medium and up, for packs that rate Hard and Expert close together), and no song repeats within a run.
 - **Song length:** Cuts (default) plays 45–60 seconds from each chart’s densest section; Full songs plays whole charts. The play times in the Run modes table assume full songs; cuts roughly halve them.
 
 ### The map
@@ -248,7 +250,7 @@ The mod ships no songs. It ships a starter list of ITG-rated packs and songs, an
 
 ### Phase 2: folder picker
 
-- Players choose one or more song folders to build runs from. Built: run setup's Songs row opens a folder screen with Max length (2:20, 3:00, Any), Starter list, All folders, and every installed folder with a checkbox and its song count.
+- Players choose one or more song folders to build runs from. Built: run setup's Songs row opens a folder screen with Max length (2:20, 3:00, Any), Charts (All charts, Expert only, Hard + Expert, Hard only, Medium and up), Starter list, All folders, and every installed folder with a checkbox and its song count.
   - **All folders** uses every installed folder, including ones installed later; unchecking a folder leaves it out. Start on All folders turns every folder back on.
   - **A pick** uses only the checked folders. Checking a folder while on the starter list keeps the starter packs and adds it.
   - The choice is saved per profile (settings.json); a guest's lasts until the game closes.

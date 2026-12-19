@@ -20,11 +20,11 @@ local session = Game.Current
 -- Simply Love's own lifebar values, after a Gauge song
 Game.Gameplay.RestoreGauge()
 
--- No finished run (shouldn't happen): back to run setup.
+-- No finished run (shouldn't happen): back to the style screen.
 if not (session and session.run and RunState.GetPlayer(session.run, session.pn).outcome) then
 	return Def.ActorFrame{
 		OnCommand = function(self)
-			SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSetup"):StartTransitioningScreen("SM_GoToNextScreen")
+			SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeStyle"):StartTransitioningScreen("SM_GoToNextScreen")
 		end,
 	}
 end
@@ -137,7 +137,7 @@ local build = UI.Panel{ x = 44, y = 304, w = 362, h = build_h, fill = C.panel, b
 	UI.Text{ font = "heading", size = 9, x = 58, y = 322, color = C.muted, text = "FINAL BUILD" },
 }
 if #v.build == 0 then
-	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 58, y = 352, color = C.muted, text = v.songsOnly and "Songs only: no power-ups" or "No power-ups" }
+	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 58, y = 352, color = C.muted, text = v.songsOnly and "Song Path: no power-ups" or "No power-ups" }
 end
 for i, p in ipairs(v.build) do
 	local y = 352 + (i - 1) * 26

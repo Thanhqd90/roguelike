@@ -20,6 +20,12 @@
 -- node links to the nodes beside it in the next column, so every song
 -- leads to the shop, and the shop to every song after it.
 --
+-- Songs only has no shops, so songs link straight to songs. There every
+-- song column holds 3 songs (Hard, Normal, Easy), or 4 (Hard, Normal,
+-- Normal, Easy, on rows 6 to 9, spaced for four) when the pool has
+-- plenty of songs (Map.FourSongs), and every song links to every song of
+-- the next column: each choice offers all of them.
+--
 -- Each stage has a level, rising through the band, and its songs are
 -- labeled by difficulty around it, harder ones higher up:
 --   3 songs: Hard (level + 1), Normal (level), Easy (level - 1)
@@ -41,7 +47,7 @@ Map.CrossChance = 0.3   -- chance of an extra diagonal link
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
-local ROWS = { [1] = { 3 }, [2] = { 2, 4 }, [3] = { 1, 3, 5 } }
+local ROWS = { [1] = { 3 }, [2] = { 2, 4 }, [3] = { 1, 3, 5 }, [4] = { 6, 7, 8, 9 } }
 
 -- Difficulty labels, and how far each sits from the stage's level.
 Map.TierOffsets = { easy = -1, normal = 0, hard = 1, elite = 2 }
@@ -87,13 +93,15 @@ end
 -- -----------------------------------------------------------------------
 -- layout of one stretch
 
-local make_columns = function(stream, stretch, elites, first_of_run, no_shops)
+-- offer: songs only, the songs per column (3 or 4); nil for a full run
+local make_columns = function(stream, stretch, elites, first_of_run, no_shops, offer)
 	local cols = {}
 	for j = 1, stretch.songs do
-		local n = stream:Int(2, 3)
+		local n = offer or stream:Int(2, 3)
 		local col = { kind = "song", nodes = {} }
 		local tiers
-		if n == 3 then tiers = { "hard", "normal", "easy" }
+		if n == 4 then tiers = { "hard", "normal", "normal", "easy" }
+		elseif n == 3 then tiers = { "hard", "normal", "easy" }
 		elseif stream:Chance(0.5) then tiers = { "hard", "normal" }
 		else tiers = { "normal", "easy" } end
 		-- an elite takes the top place
@@ -153,8 +161,44 @@ local link = function(stream, a, b)
 	return out
 end
 
+-- Songs only: every node links to every node of the next column.
+local link_all = function(a, b)
+	local out = {}
+	for i = 1, #a.nodes do
+		out[i] = {}
+		for k = 1, #b.nodes do out[i][k] = k end
+	end
+	return out
+end
+
 -- -----------------------------------------------------------------------
 -- songs
+
+-- Songs only offers 4 songs a stage when the pool holds at least this many
+-- times the different songs a 4-song map uses (Map.SongsNeeded), so each
+-- stage can still find songs near its level; otherwise 3.
+Map.FourSongsMargin = 1.5
+
+-- Different songs a songs-only map uses with offer songs a stage.
+Map.SongsNeeded = function(mode, offer)
+	local n = 0
+	for _, st in ipairs(Map.Stretches(mode)) do n = n + st.songs * offer + 1 end
+	return n
+end
+
+-- True if a songs-only run can offer 4 songs a stage: the pool's different
+-- songs with a chart from one below the band to its top (top: the band's
+-- ceiling after it has risen) cover Map.SongsNeeded with room to spare.
+Map.FourSongs = function(pool, mode, floor_, top)
+	local seen, n = {}, 0
+	for _, song in ipairs(pool) do
+		if song.meter >= floor_ - 1 and song.meter <= top + 1 then
+			local key = Map.SongKey(song)
+			if not seen[key] then seen[key] = true; n = n + 1 end
+		end
+	end
+	return n >= Map.SongsNeeded(mode, 4) * Map.FourSongsMargin
+end
 
 -- Sort the pool so the draw doesn't depend on the order it was found in.
 local sorted_pool = function(pool)
@@ -272,11 +316,20 @@ Map.Generate = function(options)
 	local max_rise = top - options.band.ceiling
 	local total_stages = Roguelike.RunState.Modes[options.mode].stages
 	local prev_last = nil  -- ids of the previous column, to link from
+	-- songs only: 3 songs a stage, or 4 with plenty of songs
+	local offer = nil
+	if options.noShops then
+		local rises = math.min(#Map.Stretches(options.mode) - 1, max_rise)
+		offer = Map.FourSongs(pool, options.mode, options.band.floor, options.band.ceiling + rises) and 4 or 3
+	end
+	map.offer = offer
 
 	for s, stretch in ipairs(Map.Stretches(options.mode)) do
-		local cols = make_columns(stream, stretch, options.elites, s == 1, options.noShops)
+		local cols = make_columns(stream, stretch, options.elites, s == 1, options.noShops, offer)
 		local links = {}
-		for c = 1, #cols - 1 do links[c] = link(stream, cols[c], cols[c + 1]) end
+		for c = 1, #cols - 1 do
+			links[c] = offer and link_all(cols[c], cols[c + 1]) or link(stream, cols[c], cols[c + 1])
+		end
 
 		-- band for this stretch: up 1 per boss before it, until the top
 		local rise = math.min(s - 1, max_rise)

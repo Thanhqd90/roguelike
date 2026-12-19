@@ -8,7 +8,7 @@ Build {{VERSION_NUMBER}} · {{COMMIT}} · {{DATE}}
 
 - ITGmania 1.3 or newer. This build was tested on Windows.
 - A local profile. Runs, unlocks and history are saved to it; a guest can play, but nothing is kept.
-- Songs: the starter list uses Club Fantastic Seasons 1 and 2, which come with ITGmania. You can also pick your own song folders.
+- Songs: the starter list uses Club Fantastic Seasons 1 and 2, which come with ITGmania. You can also pick your own song folders, and on the same screen limit runs to Expert charts only (or Hard and Expert, and so on).
 
 ## Install
 
@@ -21,8 +21,9 @@ Your normal Simply Love isn't changed. To go back, pick **Simply Love** in the s
 
 1. Join with your profile and choose **1 Player**.
 2. Pick **ITG** if it asks, then **Roguelike** (the third choice, after Regular and Marathon).
-3. On run setup, check **Lifebar** (Battery or Gauge, see below), **Rules** (Full run, or Songs only), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run.
-4. Pick **New Quick run** (5 songs and 2 bosses, about 17 minutes) or **New Standard run** (10 songs and 3 bosses, about 35 minutes).
+3. Pick a style: **Roguelike** (shops, power-ups, curses, levels and bosses that attack mid-song) or **Song Path** (just the songs). A saved run shows as **Continue** at the top.
+4. On run setup, check **Lifebar** (Battery or Gauge, see below), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run. Back goes back to change the style.
+5. Pick **New Quick run** (5 songs and 2 bosses, about 17 minutes) or **New Standard run** (10 songs and 3 bosses, about 35 minutes).
 
 Menus use the normal menu buttons: arrows to move, Start to choose, Back to go back.
 
@@ -38,7 +39,7 @@ Menus use the normal menu buttons: arrows to move, Start to choose, Back to go b
 - **Bosses:** seven bosses, each with its own attacks and a twist that lasts the whole song, like a mirrored chart or Greats costing hearts. During its song a boss throws an attack about every 12 seconds (15 for a mini boss), each lasting 6 to 10 seconds: fading arrows, wobble, your scroll speed 10% faster or slower, a tilted view and more. A gold warning shows each one a measure ahead. Fantastics fill the counter meter, and each attack spends it: a full meter cuts the attack by 30%, a half-full one by 15%.
 - **Achievements:** on run setup's Achievements row. Earning them unlocks more power-ups for the shop, and two loadouts (Tank and Precision) to start a run with.
 - **Quitting:** Back twice on the map saves and quits. Leaving during a song, or holding Start to give up, also saves the run, but continuing restarts that song and costs 1 heart. If that would end your run, a red warning says so first.
-- **Songs only:** pick it on the Rules row for just the branching song choices: no shops, power-ups, curses, levels or boss attacks. Bosses are the hardest songs of the band. Each cleared song heals 2 hearts, and each mini boss adds a max heart. These runs don't count toward achievements.
+- **Song Path:** pick it on the style screen for just the branching song choices: no shops, power-ups, curses, levels or boss attacks. Bosses are the hardest songs of the band. Every stage offers 3 or 4 songs, and once per run the REROLL SONGS card (after the choices) swaps them all for others at the same levels. Each cleared song heals 2 hearts, and each mini boss adds a max heart. These runs don't count toward achievements.
 - **Seeds:** the summary at the end shows the run's seed. A friend can type its 8 characters on run setup's Seed row and play the same map, as long as they pick the same run length, difficulty and songs.
 
 ## Not in this build yet

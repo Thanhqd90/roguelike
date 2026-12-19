@@ -11,13 +11,17 @@
 --   maxLength  the longest song in seconds: 140, 180, or false for any
 --   scales     { [folder] = "ddr10" or "ddr19" } for folders rated on a
 --              DDR scale; every other folder is ITG (SongPool.Scales)
+--   charts     which chart slots runs use, a SongPool.ChartSets id:
+--              "all" (default), "expert", "hardexpert", "hard", "medium"
 --
 -- From a choice and the installed folders comes a pool spec, what the
 -- engine layer reads songs from and what a run keeps:
 --   { version, packs = { folder, ... }, maxLength = seconds or nil,
---     scales = { [folder] = scale } for its packs not on the ITG scale }
+--     scales = { [folder] = scale } for its packs not on the ITG scale,
+--     charts = a chart set id, or nil for every chart }
 -- version is the starter list's version when the choice is exactly the
--- starter list at its own length limit, so run codes can name it; any
+-- starter list at its own length limit with every chart, so run codes
+-- can name it; any
 -- other choice is version 0, "your own folders", and the run keeps the
 -- folder names (the run summary shows them).
 --
@@ -37,7 +41,7 @@ Folders.LengthLabel = function(seconds)
 end
 
 Folders.Default = function()
-	return { mode = "starter", include = {}, exclude = {}, maxLength = 140, scales = {} }
+	return { mode = "starter", include = {}, exclude = {}, maxLength = 140, scales = {}, charts = "all" }
 end
 
 local MODES = { starter = true, all = true, pick = true }
@@ -57,6 +61,7 @@ Folders.Normalize = function(choice)
 	for _, len in ipairs(Folders.Lengths) do
 		if choice.maxLength == len then out.maxLength = len end
 	end
+	if Roguelike.SongPool.ChartSetById[choice.charts] then out.charts = choice.charts end
 	if type(choice.scales) == "table" then
 		local tables = Roguelike.SongPool.ScaleTables
 		for name, scale in pairs(choice.scales) do
@@ -122,10 +127,12 @@ Folders.Spec = function(choice, installed)
 	local v = SongPool.CurrentList
 	local packs = Folders.Packs(choice, installed)
 	local scales = scales_for(choice.scales, packs)
-	if choice.mode == "starter" and (choice.maxLength or nil) == SongPool.MaxLength[v] and next(scales) == nil then
+	local charts = choice.charts ~= "all" and SongPool.ChartSetById[choice.charts] and choice.charts or nil
+	if choice.mode == "starter" and (choice.maxLength or nil) == SongPool.MaxLength[v] and next(scales) == nil
+	and not charts then
 		return { version = v, packs = packs, maxLength = SongPool.MaxLength[v], scales = {} }
 	end
-	return { version = 0, packs = packs, maxLength = choice.maxLength or nil, scales = scales }
+	return { version = 0, packs = packs, maxLength = choice.maxLength or nil, scales = scales, charts = charts }
 end
 
 -- The pool spec a run was made with.
@@ -136,7 +143,8 @@ Folders.RunSpec = function(run)
 		return { version = v, packs = SongPool.Packs(v), maxLength = SongPool.MaxLength[v], scales = {} }
 	end
 	local packs = run.folders or {}
-	return { version = 0, packs = packs, maxLength = run.maxLength, scales = scales_for(run.scales, packs) }
+	return { version = 0, packs = packs, maxLength = run.maxLength, scales = scales_for(run.scales, packs),
+		charts = run.charts }
 end
 
 -- A string that names a spec, for caching pools.
@@ -147,7 +155,12 @@ Folders.Key = function(spec)
 		if scale and scale ~= "itg" then scaled[#scaled + 1] = name .. "=" .. scale end
 	end
 	return spec.version .. ":" .. table.concat(spec.packs, "|") .. ":" .. tostring(spec.maxLength or "any")
-		.. ":" .. table.concat(scaled, "|")
+		.. ":" .. table.concat(scaled, "|") .. ":" .. (spec.charts or "all")
+end
+
+-- A chart set's name, such as "Expert only"; nil is "All charts".
+Folders.ChartsLabel = function(charts)
+	return Roguelike.SongPool.ChartSetById[charts or "all"].name
 end
 
 -- A short name for a choice, such as "Starter list", "All folders",
@@ -171,7 +184,8 @@ end
 -- starter list, or the folder names.
 Folders.RunLabel = function(run)
 	local spec = Folders.RunSpec(run)
-	local len = spec.maxLength and (" \194\183 up to " .. Folders.LengthLabel(spec.maxLength)) or " \194\183 any length"
+	local len = (spec.maxLength and (" \194\183 up to " .. Folders.LengthLabel(spec.maxLength)) or " \194\183 any length")
+		.. (spec.charts and (" \194\183 " .. Folders.ChartsLabel(spec.charts)) or "")
 	if spec.version > 0 then return "Starter list" .. len end
 	local names = {}
 	for i, name in ipairs(spec.packs) do
@@ -228,12 +242,33 @@ Folders.CycleLength = function(choice, delta)
 	choice.maxLength = Folders.Lengths[(at - 1 + delta) % n + 1]
 end
 
--- How many songs a folder has within a length limit. lengths: a list of
--- song lengths in seconds.
-Folders.CountWithin = function(lengths, maxLength)
+-- Steps the chart set through SongPool.ChartSets.
+Folders.CycleCharts = function(choice, delta)
+	local list = Roguelike.SongPool.ChartSets
+	local at = 1
+	for i, set in ipairs(list) do
+		if set.id == (choice.charts or "all") then at = i end
+	end
+	choice.charts = list[(at - 1 + delta) % #list + 1].id
+end
+
+-- How many songs a folder has within a length limit, and with a chart the
+-- chart set allows. songs: a list of song lengths in seconds, or of
+-- { length = seconds, slots = { [difficulty] = true } }; a plain length
+-- counts whatever the chart set.
+Folders.CountWithin = function(songs, maxLength, charts)
+	local SongPool = Roguelike.SongPool
 	local n = 0
-	for _, len in ipairs(lengths or {}) do
-		if not maxLength or len <= maxLength then n = n + 1 end
+	for _, song in ipairs(songs or {}) do
+		local len = type(song) == "table" and song.length or song
+		local fits = not maxLength or len <= maxLength
+		if fits and type(song) == "table" and song.slots then
+			fits = false
+			for d in pairs(song.slots) do
+				if SongPool.ChartAllowed(charts, d) then fits = true end
+			end
+		end
+		if fits then n = n + 1 end
 	end
 	return n
 end

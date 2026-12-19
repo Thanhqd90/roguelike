@@ -33,7 +33,9 @@ MapView.Seconds = 15
 
 -- mock-up pixels (1280x720) of the map area's slots and rows
 MapView.SlotX = function(slot) return 80 + (slot - 1) * 120 end
-MapView.RowY = { [1] = 232, [2] = 292, [3] = 372, [4] = 452, [5] = 512 }
+-- rows 6 to 9 are songs only's four songs a stage, spaced so labels fit
+MapView.RowY = { [1] = 232, [2] = 292, [3] = 372, [4] = 452, [5] = 512,
+	[6] = 212, [7] = 312, [8] = 412, [9] = 512 }
 
 local floor, max, min = math.floor, math.max, math.min
 local DOT = "\194\183"
@@ -273,6 +275,8 @@ MapView.Info = function(run, pn, id)
 		local sub = {}
 		if song.artist and song.artist ~= "" then sub[#sub + 1] = song.artist end
 		if song.pack then sub[#sub + 1] = song.pack end
+		-- the chart's slot, as players know it (the engine calls Expert Challenge)
+		if song.difficulty then sub[#sub + 1] = song.difficulty == "Challenge" and "Expert" or song.difficulty end
 		info.subtitle = table.concat(sub, " " .. DOT .. " ")
 		info.stats = {
 			{ "BPM", bpm_text(song) },
@@ -378,7 +382,7 @@ MapView.TopBar = function(run, pn)
 	local bar_name = run.lifebar == "battery" and "Battery"
 		or ("Gauge " .. DOT .. " Pressure " .. RunState.PressureName(RunState.GaugePressure(player).level))
 	-- songs only: no levels, so the rules instead
-	local last = songs_only and "Songs only"
+	local last = songs_only and "Song Path"
 		or ("Level %d (%d/%d XP)"):format(Roguelike.Levels.Level(player), player.xp or 0,
 			Roguelike.Levels.Needed(Roguelike.Levels.Level(player)))
 	return {
@@ -466,7 +470,8 @@ MapView.Refresh = function(view, run, pn)
 		view.index = max(1, floor((#choices + 1) / 2))
 		view.timer = MapView.Seconds
 	end
-	view.index = max(1, min(view.index, #choices))
+	-- past the last choice sits the reroll card, when there is one
+	view.index = max(1, min(view.index, #choices + (MapView.CanReroll(view, run, pn) and 1 or 0)))
 	-- a new mode, or the next of several waiting rewards, starts fresh
 	local mode = MapView.Mode(run, pn)
 	local mode_key = mode
@@ -485,6 +490,46 @@ end
 
 MapView.Highlighted = function(view, run, pn)
 	return MapView.Choices(run, pn)[view.index]
+end
+
+-- -----------------------------------------------------------------------
+-- songs only: the reroll card, after the song choices. Start twice swaps
+-- every song offered for another at the same meter, once per run (see
+-- Run.RerollChoices).
+
+-- True while the map offers the reroll card.
+MapView.CanReroll = function(view, run, pn)
+	if MapView.Mode(run, pn) ~= "map" or view.prep or MapView.PendingReplay(run, pn) then return false end
+	return Roguelike.Run.RerollsLeft(run, pn) > 0 and #MapView.Choices(run, pn) > 0
+end
+
+-- What the card shows, or nil when there's none:
+--   { left, selected, confirm, title, line }
+MapView.RerollCard = function(view, run, pn)
+	if not MapView.CanReroll(view, run, pn) then return nil end
+	local n = #MapView.Choices(run, pn)
+	local selected = view.index == n + 1
+	local confirm = selected and view.confirm == "reroll"
+	local left = Roguelike.Run.RerollsLeft(run, pn)
+	return {
+		left = left, selected = selected, confirm = confirm,
+		title = "REROLL SONGS \194\183 " .. left .. " left",
+		line = confirm and "Press Start again to reroll"
+			or (n == 1 and "A new song at the same meter" or "New songs at the same meters"),
+	}
+end
+
+-- What the song panel shows while the card is highlighted.
+MapView.RerollInfo = function(run, pn)
+	local n = #MapView.Choices(run, pn)
+	return {
+		heading = "REROLL", color = "gold",
+		title = "Reroll songs",
+		subtitle = "Once per run",
+		foot = ("Swaps the %s offered for %s at the same %s and Easy, Normal or Hard, from your folders. "
+			.. "The stages and their levels stay; only the songs change."):format(
+			n == 1 and "song" or (n .. " songs"), n == 1 and "another" or "others", n == 1 and "meter" or "meters"),
+	}
 end
 
 local say = function(view, text, warn)
@@ -665,6 +710,30 @@ local choose = function(view, run, pn, quick)
 	return { go = "save" }
 end
 
+-- Start on the reroll card: the first asks, the second rerolls.
+local reroll = function(view, run, pn)
+	if view.confirm ~= "reroll" then
+		view.confirm = "reroll"
+		say(view, "Press Start again to reroll every song offered. You get one per run.")
+		return nil
+	end
+	view.confirm = nil
+	local out, reason = Roguelike.Run.RerollChoices(run, pn, view.pool)
+	if not out then
+		say(view, reason == "no song" and "There are no other songs at these meters to reroll to."
+			or "You can't reroll now.", true)
+		return nil
+	end
+	local changed = 0
+	for _, r in ipairs(out) do if r.song then changed = changed + 1 end end
+	local choices = MapView.Choices(run, pn)
+	view.index = max(1, floor((#choices + 1) / 2))
+	say(view, changed == #out and ("Rerolled: " .. changed .. (changed == 1 and " new song." or " new songs."))
+		or ("Rerolled " .. changed .. " of " .. #out .. " songs; the rest have no other song at their meter."))
+	MapView.Refresh(view, run, pn)
+	return { go = "save" }
+end
+
 local skip_reward = function(view, run, pn)
 	view.swap = nil
 	Roguelike.Rewards.Skip(run, pn)
@@ -779,10 +848,14 @@ MapView.Input = function(view, run, pn, button)
 	if mode == "reward" then return reward_input(view, run, pn, button) end
 
 	local choices = MapView.Choices(run, pn)
+	local card = MapView.CanReroll(view, run, pn)
 	if button == "Left" or button == "Right" or button == "Up" or button == "Down" then
 		local d = (button == "Left" or button == "Up") and -1 or 1
-		view.index = max(1, min(#choices, view.index + d))
+		view.index = max(1, min(#choices + (card and 1 or 0), view.index + d))
+		if view.confirm == "reroll" then view.confirm = nil end
 		say(view, nil)
+	elseif button == "Start" and card and view.index == #choices + 1 then
+		return reroll(view, run, pn)
 	elseif button == "Start" then
 		return choose(view, run, pn)
 	end
@@ -852,6 +925,9 @@ MapView.Tick = function(view, run, pn, seconds)
 	end
 	-- out of time before a song: play it with whatever is armed
 	if view.prep then return prep_play(view, run, pn) end
+	-- out of time on the reroll card: play the middle song, not reroll
+	local n = #MapView.Choices(run, pn)
+	if view.index > n then view.index = max(1, floor((n + 1) / 2)) end
 	return choose(view, run, pn, true)
 end
 

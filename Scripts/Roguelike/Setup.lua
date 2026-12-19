@@ -1,21 +1,20 @@
 -- -----------------------------------------------------------------------
--- Roguelike run setup: the menu that opens when the player picks
--- Roguelike, before the map.
+-- Roguelike run setup: the menu for a new run, opened from the style
+-- screen (StyleView.lua) once the player has picked Roguelike or Song
+-- Path. The style is fixed here; Back goes back to change it. Continuing
+-- a saved run happens on the style screen.
 --
 -- Rows, top to bottom:
---   continue   only when the profile has a saved run that isn't over
 --   quick      start a new Quick run
 --   standard   start a new Standard run
 --   lifebar    Battery (hearts) or Gauge (the ITG lifebar); Left, Right or
 --              Start switch it
---   rules      Full (shops, power-ups, boss effects) or Songs only; Left,
---              Right or Start switch it
 --   band       the difficulty band, its lowest and highest meter; Left
 --              and Right change one end, Start switches between them
 --   songs      which song folders runs use and the longest song; Start
 --              opens the folder screen (see FoldersView.lua)
 --   loadout    the starting loadout; Left and Right pick among the
---              unlocked ones (see Loadouts.lua); not shown for Songs only
+--              unlocked ones (see Loadouts.lua); not shown for Song Path
 --   seed       Random, or a seed the player entered; Start edits it
 --   options    Simply Love's options screen (speed mod, noteskin and the
 --              rest), which comes back here; there's none during a run
@@ -27,8 +26,8 @@
 -- Seed row goes back to a random seed. Starting a new run while one is
 -- saved asks first, since there's one run per profile.
 --
--- Back on the list asks first; a second Back leaves for the screen
--- before, Select Mode.
+-- Back on the list goes back to the style screen (a new run waiting for
+-- its second Start is cancelled first).
 --
 -- The screen passes each button press to Setup.Input and draws the state;
 -- Input returns what to do when the screen has to act (continue, start a
@@ -52,11 +51,14 @@ Setup.MinCharts = 30
 Setup.ModeNames = { quick = "Quick", standard = "Standard" }
 Setup.Lifebars = { "battery", "gauge" }
 Setup.LifebarNames = { battery = "Battery", gauge = "Gauge" }
-Setup.RulesNames = { full = "Full run", songs = "Songs only" }
+-- The two styles: the full roguelike, and just the songs (internally
+-- rules "songs", which run codes and saves keep).
+Setup.RulesNames = { full = "Roguelike", songs = "Song Path" }
 
 
 -- -----------------------------------------------------------------------
--- options.saved    the profile's saved run, or nil
+-- options.saved    the profile's saved run, or nil; starting a new run
+--                  asks first, since there's one run per profile
 -- options.pn       the run's player key, such as "P1"
 -- options.counts   charts in the pool per meter, see SongPool.CountByMeter
 -- options.floor    the band floor to start on; default 9
@@ -65,7 +67,8 @@ Setup.RulesNames = { full = "Full run", songs = "Songs only" }
 -- options.loadouts the loadout ids the profile can pick; default Standard
 -- options.loadout  the loadout to start on, if it's one of them
 -- options.lifebar  "battery" or "gauge" to start on; default Battery
--- options.rules    "full" or "songs" to start on; default full
+-- options.rules    the style, "full" (Roguelike) or "songs" (Song Path);
+--                  default full
 
 Setup.New = function(options)
 	local saved = options.saved
@@ -96,17 +99,14 @@ Setup.New = function(options)
 	for i, id in ipairs(state.loadouts) do
 		if id == options.loadout then state.loadout = i end
 	end
-	-- row 1 is Continue when there is a saved run, else Quick
 	return state
 end
 
 Setup.Rows = function(state)
 	local rows = {}
-	if state.saved then rows[#rows + 1] = "continue" end
 	rows[#rows + 1] = "quick"
 	rows[#rows + 1] = "standard"
 	rows[#rows + 1] = "lifebar"
-	rows[#rows + 1] = "rules"
 	rows[#rows + 1] = "band"
 	rows[#rows + 1] = "songs"
 	if state.rules ~= "songs" then rows[#rows + 1] = "loadout" end
@@ -241,13 +241,8 @@ end
 
 -- Switch between the full rules and songs only. The cursor stays on the
 -- Rules row, which doesn't move (the Loadout row comes and goes below it).
-Setup.SwitchRules = function(state)
-	state.rules = state.rules == "songs" and "full" or "songs"
-	state.confirm, state.message = nil, nil
-end
-
 -- -----------------------------------------------------------------------
--- the saved run, for the Continue row
+-- the saved run, for the style screen's Continue row
 
 -- { mode = "Quick", stage = 2, stages = 4, hearts = 7, maxHearts = 10,
 --   coins = 40, runCode = "7F3K-92QD-QB1", lifebar = "battery", life =
@@ -337,20 +332,13 @@ Setup.Input = function(state, button)
 	local row = rows[state.index]
 
 	if button == "Back" then
-		if state.confirm == "back" then
-			state.confirm = nil
-			return { go = "back" }
-		elseif state.confirm then
-			-- Back cancels a new run waiting for its second Start
+		-- Back cancels a new run waiting for its second Start first
+		if state.confirm then
 			state.confirm, state.message = nil, nil
-		else
-			state.confirm = "back"
-			state.message, state.warn = "Press Back again to go back to Select Mode.", false
+			return nil
 		end
-		return nil
+		return { go = "back" }
 	end
-	-- any other button cancels a Back waiting for its second press
-	if state.confirm == "back" then state.confirm, state.message = nil, nil end
 
 	if button == "Up" or button == "Down" then
 		local delta = button == "Up" and -1 or 1
@@ -373,19 +361,13 @@ Setup.Input = function(state, button)
 		elseif row == "lifebar" then
 			state.lifebar = state.lifebar == "battery" and "gauge" or "battery"
 			state.confirm, state.message = nil, nil
-		elseif row == "rules" then
-			Setup.SwitchRules(state)
 		end
 	elseif button == "Start" then
-		if row == "continue" then
-			return { go = "continue" }
-		elseif row == "quick" or row == "standard" then
+		if row == "quick" or row == "standard" then
 			return start_new(state, row)
 		elseif row == "lifebar" then
 			state.lifebar = state.lifebar == "battery" and "gauge" or "battery"
 			state.confirm, state.message = nil, nil
-		elseif row == "rules" then
-			Setup.SwitchRules(state)
 		elseif row == "band" then
 			state.bandEnd = state.bandEnd == "low" and "high" or "low"
 			state.confirm, state.message = nil, nil

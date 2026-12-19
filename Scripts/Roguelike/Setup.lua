@@ -7,6 +7,8 @@
 --   quick      start a new Quick run
 --   standard   start a new Standard run
 --   band       the difficulty band; Left and Right change it
+--   loadout    the starting loadout; Left and Right pick among the
+--              unlocked ones (see Loadouts.lua)
 --   seed       Random, or a seed the player entered; Start edits it
 --   options    Simply Love's options screen (speed mod, noteskin and the
 --              rest), which comes back here; there's none during a run
@@ -49,6 +51,8 @@ Setup.ModeNames = { quick = "Quick", standard = "Standard" }
 -- options.counts   charts in the pool per meter, see SongPool.CountByMeter
 -- options.floor    the band floor to start on; default 9
 -- options.blocked  a reason no run can start (such as two players), or nil
+-- options.loadouts the loadout ids the profile can pick; default Standard
+-- options.loadout  the loadout to start on, if it's one of them
 
 Setup.New = function(options)
 	local saved = options.saved
@@ -61,6 +65,8 @@ Setup.New = function(options)
 		counts = options.counts or {},
 		floor = options.floor or Setup.DefaultFloor,
 		blocked = options.blocked,
+		loadouts = options.loadouts or { "Standard" },
+		loadout = 1,
 		seed = nil,      -- an 8-character seed code, or nil for random
 		editing = nil,   -- { slot = 1..8, chars = { "2", ... } } while entering a seed
 		confirm = nil,   -- the row waiting for a second Start
@@ -69,6 +75,9 @@ Setup.New = function(options)
 		index = 1,
 	}
 	state.floor = math.max(1, math.min(state.floor, Setup.MaxFloor(state)))
+	for i, id in ipairs(state.loadouts) do
+		if id == options.loadout then state.loadout = i end
+	end
 	-- row 1 is Continue when there is a saved run, else Quick
 	return state
 end
@@ -79,6 +88,7 @@ Setup.Rows = function(state)
 	rows[#rows + 1] = "quick"
 	rows[#rows + 1] = "standard"
 	rows[#rows + 1] = "band"
+	rows[#rows + 1] = "loadout"
 	rows[#rows + 1] = "seed"
 	rows[#rows + 1] = "options"
 	rows[#rows + 1] = "achievements"
@@ -121,6 +131,13 @@ end
 Setup.BandLabel = function(state)
 	local lo, hi = Setup.Band(state)
 	return lo .. "\226\128\147" .. hi  -- an en dash
+end
+
+-- -----------------------------------------------------------------------
+-- the loadout
+
+Setup.Loadout = function(state)
+	return state.loadouts[state.loadout]
 end
 
 -- -----------------------------------------------------------------------
@@ -225,7 +242,8 @@ local start_new = function(state, mode)
 	end
 	local lo, hi = Setup.Band(state)
 	state.confirm = nil
-	return { go = "new", mode = mode, lifebar = "battery", bandFloor = lo, bandCeiling = hi, seed = state.seed }
+	return { go = "new", mode = mode, lifebar = "battery", bandFloor = lo, bandCeiling = hi, seed = state.seed,
+		loadout = Setup.Loadout(state) }
 end
 
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back"
@@ -279,6 +297,11 @@ Setup.Input = function(state, button)
 		if row == "band" then
 			local delta = button == "Left" and -1 or 1
 			state.floor = math.max(1, math.min(state.floor + delta, Setup.MaxFloor(state)))
+			state.confirm = nil
+			state.message = nil
+		elseif row == "loadout" and #state.loadouts > 1 then
+			local delta = button == "Left" and -1 or 1
+			state.loadout = (state.loadout - 1 + delta) % #state.loadouts + 1
 			state.confirm = nil
 			state.message = nil
 		elseif row == "seed" and state.seed then

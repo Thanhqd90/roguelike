@@ -46,8 +46,9 @@ local floor = math.floor
 -- -----------------------------------------------------------------------
 -- Prices
 
+-- The base price, raised after each boss and by the loadout (Tank: +20%).
 Shop.Price = function(player, base)
-	return floor(base * Shop.PriceRise ^ player.bossesBeaten + 0.5)
+	return floor(base * Shop.PriceRise ^ player.bossesBeaten * (100 + (player.priceUp or 0)) / 100 + 0.5)
 end
 
 Shop.PowerupPrice = function(player, id)

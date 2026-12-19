@@ -12,7 +12,7 @@
 --
 -- Unlocks: power-ups. A new profile's runs draw from Achievements.BasePool
 -- (10 power-ups); First Steps, Mini Menace, Clutch and Hoarder add the
--- other 6 (see PowerupPool). Loadouts, modes and titles are named but not
+-- other 6 (see PowerupPool). Boss Hunter and Precision Run unlock loadouts (Loadouts.lua); modes and titles are named but not
 -- built yet. Seeded runs use all 16, so a shared seed plays the same for
 -- everyone.
 --
@@ -59,7 +59,7 @@ Achievements.List = {
 			return false
 		end },
 	{ id = "PrecisionRun", name = "Precision Run", goal = "Win with every song at Full Excellent Combo or better.",
-		unlocks = "Precision loadout",
+		unlocks = "Precision loadout", loadout = "Precision",
 		check = function(run, player, s)
 			if s.outcome ~= "won" then return false end
 			for _, h in ipairs(player.history) do
@@ -67,7 +67,7 @@ Achievements.List = {
 			end
 			return #player.history > 0
 		end },
-	{ id = "QuadSquad", name = "Quad Squad", goal = "Quad 3 songs in one run.", unlocks = "Precision Lens",
+	{ id = "QuadSquad", name = "Quad Squad", goal = "Quad 3 songs in one run.", unlocks = "Profile title",
 		check = function(run, player)
 			local n = 0
 			for _, h in ipairs(player.history) do
@@ -85,7 +85,7 @@ Achievements.List = {
 			if (progress.wins.gauge or 0) > 0 then n = n + 1 end
 			return n, 2
 		end },
-	{ id = "BossHunter", name = "Boss Hunter", goal = "Beat all 3 bosses at least once.", unlocks = "Tank loadout",
+	{ id = "BossHunter", name = "Boss Hunter", goal = "Beat all 3 bosses at least once.", unlocks = "Tank loadout", loadout = "Tank",
 		progress = function(progress)
 			local n = 0
 			for _, id in ipairs(Roguelike.Curses.BossIds) do

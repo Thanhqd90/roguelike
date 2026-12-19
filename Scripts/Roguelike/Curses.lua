@@ -48,8 +48,7 @@ local tighten = function(player)
 end
 
 local loosen = function(player)
-	local cap = Roguelike.RunState.Lifebars[player.lifebar].cap
-	player.maxLife = min(cap, player.maxLife + player.tightBeltUnits)
+	player.maxLife = min(Roguelike.RunState.Cap(player), player.maxLife + player.tightBeltUnits)
 	player.tightBeltUnits = 0
 end
 

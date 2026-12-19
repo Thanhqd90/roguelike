@@ -105,7 +105,8 @@ SummaryView.Build = function(run, pn)
 		kicker = kicker,
 		title = won and "RUN WON!" or "RUN OVER",
 		subtitle = ("%s \194\183 %s \194\183 %d stages"):format(SummaryView.ModeNames[run.mode] or run.mode,
-			SummaryView.LifebarNames[run.lifebar] or run.lifebar, stages),
+			SummaryView.LifebarNames[run.lifebar] or run.lifebar, stages)
+			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or ""),
 		seed = Seed.Format(Seed.Encode(run.seed)),
 		runCode = s.runCode,
 		tiles = {
@@ -193,6 +194,7 @@ SummaryView.NextRun = function(run, choice)
 		bandFloor = run.band.floor,
 		bandCeiling = run.band.ceiling,
 		seed = choice == "retry" and Roguelike.Seed.Encode(run.seed) or nil,
+		loadout = run.loadout,
 	}
 end
 

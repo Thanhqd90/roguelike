@@ -34,6 +34,7 @@ local get = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
 --   options.songs         the song pool, one record per chart: { id, group,
 --                         meter, title, artist, pack, bpm, stream, length }
 --                         (charts of one song share group; see Map.SongKey)
+--   options.loadout       a Loadouts id (see Loadouts.lua), default Standard
 --   options.powerupPool   ids of the power-ups this run can offer;
 --                         default all of version 1
 --   options.elites        true once elites are unlocked
@@ -64,6 +65,10 @@ Run.New = function(options)
 		elites = options.elites,
 		bosses = options.bosses or Roguelike.Curses.BossIds,
 	})
+
+	-- the loadout: hearts, prices and any starting power-up
+	assert(Roguelike.Loadouts.ById[run.loadout], "Run.New: unknown loadout '" .. tostring(run.loadout) .. "'")
+	for _, player in pairs(run.players) do Roguelike.Loadouts.Apply(player, run.loadout) end
 
 	-- Quick starts with one common power-up, so a build still forms
 	if run.mode == "quick" then

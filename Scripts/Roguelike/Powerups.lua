@@ -83,8 +83,7 @@ end
 local undo = function(player, id)
 	if id == "GlassCannon" then
 		-- the lost max life comes back, empty
-		local cap = Roguelike.RunState.Lifebars[player.lifebar].cap
-		player.maxLife = min(cap, player.maxLife + player.glassCannonUnits)
+		player.maxLife = min(Roguelike.RunState.Cap(player), player.maxLife + player.glassCannonUnits)
 		player.glassCannonUnits = 0
 	end
 	player.armed[id] = nil

@@ -88,6 +88,7 @@ for _, name in ipairs(RunState.StreamNames) do is_stream_name[name] = true end
 --                     the difficulty band the player picked, e.g. 9 and 11;
 --                     default 9 to 11
 --   options.players   list of player keys, default { "P1" }
+--   options.loadout   a Loadouts id, default "Standard"; Run.New applies it
 
 RunState.New = function(options)
 	local mode = RunState.Modes[options.mode]
@@ -111,6 +112,7 @@ RunState.New = function(options)
 		lifebar = options.lifebar,
 		stepType = stepType,
 		songListVersion = slv,
+		loadout = options.loadout or "Standard",
 		-- the band at the start; it rises by 1 after each boss, see Band()
 		band = { floor = bf, ceiling = bc },
 		players = {},
@@ -203,6 +205,12 @@ RunState.MaxHearts = function(player)
 	return player.maxLife / bar_of(player).perHeart
 end
 
+-- The most max life can grow to, in life units: the lifebar's cap, moved
+-- by the loadout (Tank raises it, Precision lowers it).
+RunState.Cap = function(player)
+	return bar_of(player).cap + (player.capBonus or 0)
+end
+
 -- Heal up to max life. Returns the units actually healed.
 RunState.Heal = function(player, hearts)
 	local before = player.life
@@ -228,7 +236,7 @@ end
 RunState.GrowMaxLife = function(player, hearts)
 	local bar = bar_of(player)
 	hearts = hearts or RunState.HeartAmounts.levelUp
-	local grown = min(bar.cap, player.maxLife + hearts * bar.perHeart) - player.maxLife
+	local grown = min(RunState.Cap(player), player.maxLife + hearts * bar.perHeart) - player.maxLife
 	if grown <= 0 then return false end
 	player.maxLife = player.maxLife + grown
 	player.life = player.life + grown

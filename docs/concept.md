@@ -443,6 +443,7 @@ Unlocks add options, not raw power, as in Slay the Spire and Balatro. Permanent 
 
 - **Gradual pool:** a new profile's runs draw from 10 power-ups: Extra Life, Full Combo Heal, Mine Sweeper, Reroll, Vampire, Grade Insurance, Streak Fever, Scout, Plate Upgrade and Glass Cannon. Achievements add the other 6 (see the table below). Seeded runs and retries use all 16, so a shared seed plays the same for everyone; guests get the starting 10.
 - **Loadouts:** Tank (14 lives, prices +20%), Precision (starts with Precision Lens, 8 lives), Gambler (starts with All In and 30 currency).
+- **Version 1 loadouts:** Standard (10 hearts, normal prices), Tank (unlocked by Boss Hunter: 4 more hearts and a heart cap 4 higher, shop prices +20%) and Precision (unlocked by Precision Run: 2 fewer hearts and a cap 2 lower, starts with a free Plate Upgrade, since Precision Lens comes later). Run setup has a Loadout row; Left and Right pick among the unlocked ones, and Retry and New Run on the summary keep it. Loadouts aren't part of the run code, like the difficulty band.
 - **Heat levels:** each win unlocks a harder tier that adds one rule, such as fewer starting lives, pricier shops or nastier boss twists, like Ascension in Slay the Spire.
 - **Run history:** past runs, best currency and furthest stage per mode and profile.
 
@@ -460,7 +461,7 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 | Untouchable      | Win a run without losing a heart                      | Profile title                  |
 | Clutch           | Beat a boss at 2 hearts or fewer                                | Clutch Bonus                   |
 | Precision Run    | Win with every song at Full Excellent Combo or better | Precision loadout              |
-| Quad Squad       | Quad 3 songs in one run                               | Precision Lens                 |
+| Quad Squad       | Quad 3 songs in one run                               | Precision Lens (a profile title in version 1, until Precision Lens arrives) |
 | Hoarder          | End a run with 300+ currency                          | Interest                       |
 | Minimalist       | Win holding 1 power-up or fewer                       | Profile title                  |
 | Cursed and Proud | Win while holding 3 curses                            | Curse-themed transition sounds |

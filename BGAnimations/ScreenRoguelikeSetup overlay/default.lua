@@ -49,6 +49,9 @@ local make_state = function(saved, keep)
 		-- the band of the last run, unless the player just changed it
 		floor = (keep and keep.floor) or (saved and saved.band.floor),
 		blocked = blocked,
+		-- the loadouts this profile has unlocked; the last one used first
+		loadouts = Roguelike.Loadouts.Available(Game.SaveFile.Progress(player)),
+		loadout = (keep and keep.loadout) or (saved and saved.loadout),
 	})
 	if keep then
 		state.seed = keep.seed
@@ -65,7 +68,7 @@ if Game.Current and Game.Current.gaveUp then
 	state.message, state.warn = "You gave up the song. Continue restarts it for 2 hearts.", true
 end
 
-local MAX_ROWS = 7
+local MAX_ROWS = 8
 local ROW_TOP, ROW_H, ROW_GAP = 126, 48, 6
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
@@ -76,6 +79,13 @@ local row_y = function(i) return ROW_TOP + (i - 1) * (ROW_H + ROW_GAP) end
 -- what each row says
 
 local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+
+-- the loadout row's right-hand text
+local LOADOUT_SHORT = {
+	Standard = "10 hearts, normal prices",
+	Tank = "14 hearts, prices +20%",
+	Precision = "8 hearts, Plate Upgrade",
+}
 
 local row_text = function(id)
 	if id == "continue" then
@@ -89,6 +99,9 @@ local row_text = function(id)
 		return "New Standard run", "6 songs \194\183 2 bosses", "About 20 minutes"
 	elseif id == "band" then
 		return "Difficulty", Setup.BandLabel(state), plural(Setup.BandCount(state), "chart")
+	elseif id == "loadout" then
+		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
+		return "Loadout", l.name, #state.loadouts > 1 and LOADOUT_SHORT[l.id] or "Unlock more with achievements"
 	elseif id == "seed" then
 		local desc = state.editing and "Entering a seed" or (state.seed and "Same seed, same run" or "New one each run")
 		return "Seed", "", desc
@@ -118,6 +131,11 @@ local info_text = function(id)
 			or ("Only " .. plural(n, "chart") .. ": a run needs " .. Setup.MinCharts .. ".")
 		return "DIFFICULTY", ("Songs come from meters %d to %d. The band rises by 1 after each boss."):format(lo, hi),
 			tip, n < Setup.MinCharts
+	elseif id == "loadout" then
+		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
+		local tip = #state.loadouts > 1 and "Left and Right choose. Retry keeps it."
+			or "Boss Hunter unlocks Tank; Precision Run unlocks Precision."
+		return "LOADOUT \194\183 " .. l.name:upper(), l.text, tip
 	elseif id == "seed" then
 		if state.editing then
 			return "SEED", "Left and Right pick a slot, Up and Down change it. A keyboard can type it straight in.", "Start keeps it. Back keeps the seed you had."
@@ -157,7 +175,7 @@ local act = function(action)
 	end
 
 	if action.go == "achievements" then
-		Game.SetupKept = { floor = state.floor, seed = state.seed, index = state.index }
+		Game.SetupKept = { floor = state.floor, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeAchievements"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -171,7 +189,7 @@ local act = function(action)
 			state.message, state.warn = why, true
 			return
 		end
-		Game.SetupKept = { floor = state.floor, seed = state.seed, index = state.index }
+		Game.SetupKept = { floor = state.floor, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenPlayerOptions"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -297,7 +315,7 @@ for i = 1, MAX_ROWS do
 			v:diffuse(selected and C.gold or C.text)
 
 			-- band arrows
-			local arrows = selected and id == "band"
+			local arrows = selected and (id == "band" or (id == "loadout" and #state.loadouts > 1))
 			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold)
 			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold)
 

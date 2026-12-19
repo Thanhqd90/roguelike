@@ -162,7 +162,7 @@ The shop comes after every song, so healing is always on offer and a bad map alo
 
 **What the map shows:** paths, node types, meters, and each boss with its twist are always shown for the whole stretch, so players can plan a route, as in Slay the Spire. Song details (title, BPM, stream measures and length) show for the next 2 columns, enough to pick a speed mod for the songs on offer; Scout extends that to 4 columns and reveals elite modifiers. Nodes already passed keep their details. Stream measures count measures with 16 or more notes, the same rule as Simply Love's stream breakdown.
 
-**Second Wind:** when a player reaches the last stretch before a boss at 2 hearts or fewer (or under 20% on Gauge), the next node offers Second Wind: heal 4 hearts, or skip it for 50 coins. Desperate players get a lifeline, and confident ones get paid for refusing it.
+**Second Wind:** a shop follows every song, so Second Wind happens in the shop right before a boss. If the player arrives there at 2 hearts or fewer (or under 20% on Gauge), a panel opens before the shop: heal 4 hearts (20% on Gauge) for free, or turn it down for 50 coins. It is offered once per shop, and the shop timer waits until it is answered. Desperate players get a lifeline, and confident ones get paid for refusing it.
 
 ### Lifebar types
 
@@ -194,6 +194,7 @@ On Gauge, each boss you pass makes misses drain more and good hits refill less, 
 - **Between songs** the run screens show the gauge as a bar as wide as the max, filled to the current life, with the percentage (73%).
 - **Healing keeps its value:** hearts from the shop and power-ups restore the same amount at every stage, so late heals matter more.
 - **Battery is unchanged:** a Miss, Decent, hit mine or dropped hold always costs one heart.
+- **In the song, Battery shows hearts:** Simply Love's lifebar is replaced by a row of pixel hearts in the same spot, one per heart of max life (rows of 8), filled for the hearts left, with a count such as "7/12". A heart that empties flashes; at 2 hearts or fewer the hearts pulse red. Gauge keeps Simply Love's bar.
 
 #### Level ups
 

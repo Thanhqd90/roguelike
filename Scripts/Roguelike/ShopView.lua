@@ -198,8 +198,36 @@ end
 ShopView.New = function(run, pn)
 	local player = player_of(run, pn)
 	Roguelike.Shop.Open(run, pn, player.position)
-	return { row = "shop", index = 1, heldIndex = 1, confirm = nil, confirmSell = nil,
+	local view = { row = "shop", index = 1, heldIndex = 1, confirm = nil, confirmSell = nil,
 		message = nil, warn = false, timer = ShopView.Seconds }
+	-- Second Wind comes first, when it's offered: 1 = heal, 2 = coins
+	if Roguelike.Shop.SecondWindOffered(run, pn) then view.wind = 1 end
+	return view
+end
+
+-- What the Second Wind panel shows, or nil when it's not up:
+-- { title, text, choices = { { label, detail, selected }, ... } }
+ShopView.SecondWind = function(view, run, pn)
+	if not view.wind then return nil end
+	local RunState = Roguelike.RunState
+	local player = player_of(run, pn)
+	local hearts = RunState.HeartAmounts.secondWind
+	local low, heal_detail
+	if player.lifebar == "gauge" then
+		low = ("Your gauge is at %d%%"):format((RunState.GaugePercent(player)))
+		heal_detail = ("+%d%% of the gauge"):format(hearts * RunState.Lifebars.gauge.perHeart / 10)
+	else
+		low = "You're down to " .. plural(math.floor(RunState.Hearts(player)), "heart")
+		heal_detail = "up to your max of " .. RunState.MaxHearts(player)
+	end
+	return {
+		title = "SECOND WIND",
+		text = low .. ", and a boss is next. Take a free heal, or turn it down and get paid.",
+		choices = {
+			{ label = "Heal " .. plural(hearts, "heart"), detail = heal_detail, selected = view.wind == 1 },
+			{ label = "Take " .. Roguelike.Shop.SecondWindCoins .. " coins", detail = "and face the boss as you are", selected = view.wind == 2 },
+		},
+	}
 end
 
 local clamp = function(view, run, pn)
@@ -287,6 +315,23 @@ ShopView.Input = function(view, run, pn, button)
 	end
 	if view.confirm == "quit" then view.confirm = nil; say(view, nil) end
 
+	-- the Second Wind panel takes the buttons until it's answered
+	if view.wind then
+		if button == "Left" or button == "Right" or button == "Up" or button == "Down" then
+			view.wind = view.wind == 1 and 2 or 1
+		elseif button == "Start" then
+			local choice = view.wind == 1 and "heal" or "coins"
+			local ok = Roguelike.Shop.TakeSecondWind(run, pn, choice)
+			view.wind = nil
+			if ok then
+				say(view, choice == "heal" and "Second Wind: you catch your breath."
+					or ("Second Wind turned down: +" .. Roguelike.Shop.SecondWindCoins .. " coins."))
+				return { go = "save" }
+			end
+		end
+		return nil
+	end
+
 	if button == "Left" or button == "Right" then
 		local d = button == "Left" and -1 or 1
 		if view.row == "held" then
@@ -318,6 +363,8 @@ end
 -- Count the timer down. When it runs out the shop closes. Returns an
 -- action like Input.
 ShopView.Tick = function(view, run, pn, seconds)
+	-- the shop's time doesn't run while Second Wind waits for an answer
+	if view.wind then return nil end
 	view.timer = view.timer - seconds
 	if view.timer > 0 then return nil end
 	view.timer = 0

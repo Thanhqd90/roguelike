@@ -57,6 +57,7 @@ RunState.HeartAmounts = {
 	extraLife     = 2,  -- Extra Life: max hearts gained, and healed
 	shopHeal      = 2,
 	fullComboHeal = 2,
+	secondWind    = 4,  -- Second Wind: healed, or...
 	vampirePer100 = 2,  -- Vampire: per 100 max combo...
 	vampireMax    = 4,  -- ...up to this
 	phoenix       = 4,  -- Phoenix replays the song at this many hearts
@@ -233,6 +234,13 @@ RunState.Damage = function(player, hearts)
 	local before = player.life
 	player.life = max(0, player.life - floor(hearts * bar_of(player).perHeart + 0.5))
 	return before - player.life
+end
+
+-- Low enough for Second Wind: 2 hearts or fewer on Battery, under 20% of
+-- the starting bar on Gauge.
+RunState.SecondWindLow = function(player)
+	if player.lifebar == "gauge" then return player.life < RunState.Lifebars.gauge.start * 0.2 end
+	return player.life <= 2 * bar_of(player).perHeart
 end
 
 RunState.IsDead = function(player)

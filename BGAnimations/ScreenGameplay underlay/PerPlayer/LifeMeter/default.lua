@@ -1,5 +1,7 @@
 local player = ...
 if SL[ToEnumShortString(player)].ActiveModifiers.HideLifebar then return end
+-- Roguelike: a Battery run song shows hearts instead (../../Roguelike/Hearts.lua)
+if Roguelike and Roguelike.Game and Roguelike.Game.Gameplay.ShowsHearts(player) then return end
 
 local lifemeter_actor
 

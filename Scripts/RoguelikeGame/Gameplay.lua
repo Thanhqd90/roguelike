@@ -254,6 +254,16 @@ Gameplay.Prepare = function(session)
 	return true
 end
 
+-- During a Battery run song, the hearts meter (Roguelike/Hearts.lua)
+-- replaces Simply Love's lifebar for this player. Not on Gauge, and not
+-- when the player hides the lifebar.
+Gameplay.ShowsHearts = function(player)
+	local session = Roguelike.Game.Current
+	if not (session and session.playing and session.player == player) then return false end
+	if session.run.lifebar == "gauge" then return false end
+	return not SL[ToEnumShortString(player)].ActiveModifiers.HideLifebar
+end
+
 -- Step 2.
 Gameplay.SongStarted = function(session)
 	local playing = session.playing

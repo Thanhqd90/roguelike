@@ -141,6 +141,45 @@ Shop.Close = function(run, pn)
 end
 
 -- -----------------------------------------------------------------------
+-- Second Wind: the shop just before a boss, to a player who's low (see
+-- RunState.SecondWindLow), first offers a free choice: heal 4 hearts, or
+-- take 50 coins. Desperate players get a lifeline; confident ones get paid
+-- for refusing it. Once per shop, kept in player.secondWind[shop node].
+
+Shop.SecondWindCoins = 50
+
+Shop.SecondWindOffered = function(run, pn)
+	local RunState, Map = Roguelike.RunState, Roguelike.Map
+	local player = RunState.GetPlayer(run, pn)
+	local shop = player.shop
+	if not shop or not run.map then return false end
+	if player.secondWind and player.secondWind[shop.node] then return false end
+	local node = Map.Node(run.map, shop.node)
+	if not node then return false end
+	local before_boss = false
+	for _, id in ipairs(node.next or {}) do
+		local n = Map.Node(run.map, id)
+		if n and Map.IsBoss(n) then before_boss = true end
+	end
+	return before_boss and RunState.SecondWindLow(player)
+end
+
+-- choice: "heal" or "coins". Returns true, or false and "not offered".
+Shop.TakeSecondWind = function(run, pn, choice)
+	local RunState = Roguelike.RunState
+	if not Shop.SecondWindOffered(run, pn) then return false, "not offered" end
+	local player = RunState.GetPlayer(run, pn)
+	if choice == "heal" then
+		RunState.Heal(player, RunState.HeartAmounts.secondWind)
+	else
+		player.coins = player.coins + Shop.SecondWindCoins
+	end
+	player.secondWind = player.secondWind or {}
+	player.secondWind[player.shop.node] = choice == "heal" and "heal" or "coins"
+	return true
+end
+
+-- -----------------------------------------------------------------------
 -- Buying. Each returns true, or false and a reason:
 --   "coins" not enough coins, "held" or "full" (power-up slots),
 --   "sold" already bought, "empty" nothing in that slot,

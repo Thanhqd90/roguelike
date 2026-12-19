@@ -52,6 +52,7 @@ local refresh = function()
 	shown.held = ShopView.Held(run, pn)
 	shown.detail = ShopView.Detail(view, run, pn)
 	shown.bar = ShopView.TopBar(run, pn)
+	shown.wind = ShopView.SecondWind(view, run, pn)
 	MESSAGEMAN:Broadcast("RoguelikeShopRefresh")
 end
 
@@ -403,5 +404,51 @@ t[#t + 1] = UI.PromptBar({
 	{ keys = { "START" }, label = "Buy or sell" },
 	{ keys = { "BACK" }, label = "Save & quit" },
 })
+
+-- -----------------------------------------------------------------------
+-- Second Wind: a panel over the shop, before the boss, when the player is
+-- low. The shop's timer waits for it.
+
+local WIND_X, WIND_Y, WIND_W, WIND_H = 300, 200, 680, 290
+local wind = Def.ActorFrame{
+	Name = "SecondWind",
+	RoguelikeShopRefreshMessageCommand = function(self)
+		local w = shown.wind
+		self:visible(w ~= nil)
+		if not w then return end
+		self:GetChild("Text"):settext(w.text)
+		for i = 1, 2 do
+			local c, box = w.choices[i], self:GetChild("Choice" .. i)
+			UI.ColorPanel(box:GetChild("Panel"), c.selected and C.goldFill or C.bar, c.selected and C.gold or C.border)
+			box:GetChild("Label"):settext(c.label):diffuse(c.selected and C.gold or C.text)
+			box:GetChild("Detail"):settext(c.detail):diffuse(c.selected and C.goldText or C.muted)
+		end
+	end,
+	Def.Quad{ InitCommand = function(self) self:FullScreen():diffuse(C.bg):diffusealpha(0.85) end },
+	UI.Panel{ x = WIND_X, y = WIND_Y, w = WIND_W, h = WIND_H, fill = C.panel, border = C.gold },
+	UI.Text{ font = "heading", size = 20, x = WIND_X + WIND_W / 2, y = WIND_Y + 40, align = 0.5, color = C.gold, text = "SECOND WIND" },
+	Def.BitmapText{
+		Name = "Text",
+		Font = UI.Fonts.body.path,
+		InitCommand = function(self)
+			local zoom = UI.Zoom("body", 18)
+			self:zoom(zoom):halign(0.5):valign(0):xy(UI.X(WIND_X + WIND_W / 2), UI.Y(WIND_Y + 70))
+				:wrapwidthpixels(UI.P(WIND_W - 80) / zoom):diffuse(C.soft)
+		end,
+	},
+	UI.Text{ font = "body", size = 16, x = WIND_X + WIND_W / 2, y = WIND_Y + WIND_H - 22, align = 0.5, color = C.muted,
+		text = "Left and Right choose \194\183 Start takes it \194\183 The shop waits" },
+}
+for i = 1, 2 do
+	local x = WIND_X + 40 + (i - 1) * 310
+	local y = WIND_Y + 140
+	wind[#wind + 1] = Def.ActorFrame{
+		Name = "Choice" .. i,
+		UI.Panel{ Name = "Panel", x = x, y = y, w = 290, h = 90, fill = C.bar, border = C.border },
+		UI.Text{ Name = "Label", font = "heading", size = 13, x = x + 145, y = y + 34, align = 0.5, maxwidth = 270 },
+		UI.Text{ Name = "Detail", font = "body", size = 16, x = x + 145, y = y + 64, align = 0.5, maxwidth = 270 },
+	}
+end
+t[#t + 1] = wind
 
 return t

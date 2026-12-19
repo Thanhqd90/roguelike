@@ -22,6 +22,11 @@ local t = Def.ActorFrame{
 	OffCommand=function(self) Gameplay.SongEnded(session) end,
 }
 
+-- Battery: hearts in place of Simply Love's lifebar (unless it's hidden)
+if Gameplay.ShowsHearts(session.player) then
+	t[#t + 1] = LoadActor("Hearts.lua", session)
+end
+
 -- boss songs: the boss card, attack warning and counter meter
 if session.playing.bossNode then
 	t[#t + 1] = LoadActor("BossCard.lua", session)

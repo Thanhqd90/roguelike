@@ -186,3 +186,83 @@ test("the top bar shows the price rise after a boss", function()
 	player.bossesBeaten = 1
 	eq(ShopView.TopBar(run, "P1").line, "Power-ups 0/5 \194\183 prices +15%")
 end)
+
+-- -----------------------------------------------------------------------
+-- Second Wind
+
+-- A Standard run walked to the shop before the mini boss (after song 2),
+-- with life set before the shop opens.
+local before_boss = function(lifebar, life)
+	local run = Run.New({ seed = 21, mode = "standard", lifebar = lifebar or "battery",
+		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
+	local player = RunState.GetPlayer(run, "P1")
+	Run.Go(run, "P1", run.map.start[1])
+	for _ = 1, 2 do
+		Run.SongFinished(run, "P1", { score = 0.97, counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = player.life })
+		assert(Run.Go(run, "P1", Run.Choices(run, "P1")[1]))
+		if _ == 1 then
+			Shop.Open(run, "P1", player.position)
+			Shop.Close(run, "P1")
+			assert(Run.Go(run, "P1", Run.Choices(run, "P1")[1]))
+		end
+	end
+	player.life = life
+	return run, player
+end
+
+test("the shop before a boss offers Second Wind when you're low", function()
+	local run, player = before_boss("battery", 2)
+	local coins = player.coins
+	local view = ShopView.New(run, "P1")
+	eq(view.wind, 1)
+	local panel = ShopView.SecondWind(view, run, "P1")
+	eq(panel.title, "SECOND WIND")
+	ok(panel.text:find("2 hearts", 1, true), panel.text)
+	eq(panel.choices[1].label, "Heal 4 hearts")
+	eq(panel.choices[2].label, "Take 50 coins")
+	-- the shop's time stands still until it's answered
+	eq(ShopView.Tick(view, run, "P1", 100), nil)
+	eq(view.timer, ShopView.Seconds)
+	-- the shop's buttons don't reach the shop meanwhile
+	press(view, run, "Right")
+	eq(view.wind, 2)
+	press(view, run, "Left")
+	T.same(press(view, run, "Start"), { go = "save" })
+	eq(player.life, 6)
+	eq(player.coins, coins)
+	eq(view.wind, nil)
+	-- once per shop, even reopened
+	eq(Shop.SecondWindOffered(run, "P1"), false)
+	eq(ShopView.New(run, "P1").wind, nil)
+end)
+
+test("turning Second Wind down pays 50 coins", function()
+	local run, player = before_boss("battery", 1)
+	local coins = player.coins
+	local view = ShopView.New(run, "P1")
+	press(view, run, "Right", "Start")
+	eq(player.life, 1)
+	eq(player.coins, coins + 50)
+	eq(player.secondWind[player.shop.node], "coins")
+end)
+
+test("no Second Wind above 2 hearts, or in a shop that isn't before a boss", function()
+	local run = before_boss("battery", 3)
+	eq(ShopView.New(run, "P1").wind, nil)
+	local run2, player2 = at_shop(50)
+	player2.life = 1
+	eq(Shop.SecondWindOffered(run2, "P1"), false)
+	eq(Shop.TakeSecondWind(run2, "P1", "heal"), false)
+end)
+
+test("on Gauge, Second Wind comes under 20% and heals 20%", function()
+	local run = before_boss("gauge", 200)
+	eq(Shop.SecondWindOffered(run, "P1"), false)
+	local run2, player2 = before_boss("gauge", 190)
+	local view = ShopView.New(run2, "P1")
+	local panel = ShopView.SecondWind(view, run2, "P1")
+	ok(panel.text:find("19%", 1, true), panel.text)
+	eq(panel.choices[1].detail, "+20% of the gauge")
+	press(view, run2, "Start")
+	eq(player2.life, 390)
+end)

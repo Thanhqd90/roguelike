@@ -32,7 +32,7 @@ Menus use the normal menu buttons: arrows to move, Start to choose, Back to go b
 - **Gauge:** the normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes losses drain more. The gentler choice. Shop heals count in hearts: 1 heart is 5% of the gauge.
 - **Way Offs** are turned off in every run.
 - **The map:** after each song you choose your next one. Hard songs pay more coins than Normal or Easy ones.
-- **The shop:** after every song. Buy power-ups (5 slots, one of each), heal, or save your coins. Selling gives back half the price.
+- **The shop:** after every song. Buy power-ups (5 slots, one of each), heal, or save your coins. Selling gives back half the price. If you reach the shop before a boss at 2 hearts or fewer (under 20% on Gauge), you get Second Wind first: a free heal of 4 hearts, or 50 coins to turn it down.
 - **Bosses:** a boss throws attacks at you during its song (fading arrows, wobble, speed changes). A gold warning shows each one a measure ahead. A long run of Fantastics fills the counter meter, which blocks the next attack.
 - **Quitting:** Back twice on the map saves and quits. Leaving during a song, or holding Start to give up, also saves the run, but continuing restarts that song and costs 2 hearts. If that would end your run, a red warning says so first.
 - **Seeds:** the summary at the end shows the run's seed. A friend can type its 8 characters on run setup's Seed row and play the same map, as long as they pick the same run length, difficulty and songs.

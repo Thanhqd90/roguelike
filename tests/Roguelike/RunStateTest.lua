@@ -349,3 +349,57 @@ end)
 test("on Gauge a Decent takes 2% of the bar", function()
 	eq(RunState.SongLifeRules.gauge.W4, -0.02)
 end)
+
+-- -----------------------------------------------------------------------
+-- a Gauge song's lifebar
+
+local ITG = { W1 = 0.008, W2 = 0.008, W3 = 0.004, W4 = 0, W5 = -0.05, Miss = -0.1, HitMine = -0.05, Held = 0.008, LetGo = -0.08 }
+local near = function(a, b, what) ok(math.abs(a - b) < 1e-9, (what or "") .. ": " .. tostring(a) .. " vs " .. tostring(b)) end
+
+test("a Gauge song starts the bar at the run's life, refilling at 25%", function()
+	local _, p = gauge()
+	local song = RunState.GaugeSong(p, ITG)
+	near(song.start, 1, "full bar")
+	near(song.values.Miss, -0.1, "Miss")
+	near(song.values.W4, -0.02, "Decent takes 2%")
+	near(song.values.W1, 0.002, "Fantastic refills at a quarter")
+	near(song.values.Held, 0.002, "held holds too")
+	eq(song.pressure.level, 1)
+	p.life = 730
+	near(RunState.GaugeSong(p, ITG).start, 0.73, "73%")
+end)
+
+test("after bosses, losses drain more and refill drops", function()
+	local _, p = gauge()
+	p.bossesBeaten = 1
+	local song = RunState.GaugeSong(p, ITG)
+	near(song.values.Miss, -0.125, "Miss x1.25")
+	near(song.values.W1, 0.0012, "refill 15%")
+	p.bossesBeaten = 2
+	song = RunState.GaugeSong(p, ITG)
+	near(song.values.Miss, -0.15, "Miss x1.5")
+	near(song.values.LetGo, -0.12, "dropped hold x1.5")
+	near(song.values.W1, 0.0008, "refill 10%")
+	eq(RunState.PressureName(song.pressure.level), "III")
+end)
+
+test("a bigger max life makes each loss a smaller slice of the bar", function()
+	local _, p = gauge()
+	p.maxLife, p.life = 1200, 900
+	local song = RunState.GaugeSong(p, ITG)
+	near(song.start, 0.75, "900 of 1200")
+	-- a Miss still costs 10% of the starting bar: 100 of 1200 units
+	near(song.values.Miss * p.maxLife, -100, "Miss in units")
+	near(song.values.W4 * p.maxLife, -20, "Decent in units")
+	local life, max_life = RunState.GaugePercent(p)
+	eq(life, 90)
+	eq(max_life, 120)
+end)
+
+test("Drain stops all refill during a Gauge song", function()
+	local _, p = gauge()
+	local song = RunState.GaugeSong(p, ITG, { noRefill = true })
+	near(song.values.W1, 0, "no refill")
+	near(song.values.Held, 0, "no refill")
+	near(song.values.Miss, -0.1, "losses as usual")
+end)

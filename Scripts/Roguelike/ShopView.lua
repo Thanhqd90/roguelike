@@ -91,7 +91,7 @@ ShopView.Held = function(run, pn)
 end
 
 -- The top bar: { hearts, maxHearts, coins, line = "Power-ups 3/5 ·
--- prices +15%" }
+-- prices +15%", gauge = { life, max } on Gauge runs (see MapView.Gauge) }
 ShopView.TopBar = function(run, pn)
 	local RunState = Roguelike.RunState
 	local player = player_of(run, pn)
@@ -101,7 +101,7 @@ ShopView.TopBar = function(run, pn)
 		line = line .. " " .. DOT .. " prices +" .. rise .. "%"
 	end
 	return { hearts = RunState.Hearts(player), maxHearts = RunState.MaxHearts(player),
-		coins = player.coins, line = line }
+		coins = player.coins, line = line, gauge = Roguelike.MapView.Gauge(player) }
 end
 
 -- The highlighted item or held power-up, or nil.
@@ -162,10 +162,18 @@ ShopView.Detail = function(view, run, pn)
 	elseif it.kind == "heal" then
 		local hearts = RunState.HeartAmounts.shopHeal
 		d.title, d.tag = it.name, "SERVICE"
-		d.text = ("Heal %s, up to your max of %d."):format(plural(hearts, "heart"), RunState.MaxHearts(player))
+		if player.lifebar == "gauge" then
+			local _, max_life = RunState.GaugePercent(player)
+			d.text = ("Heal %s (%d%% of the gauge), up to your max of %d%%."):format(plural(hearts, "heart"),
+				hearts * RunState.Lifebars.gauge.perHeart / 10, max_life)
+		else
+			d.text = ("Heal %s, up to your max of %d."):format(plural(hearts, "heart"), RunState.MaxHearts(player))
+		end
 		d.button = "BUY"
 		afford(it.price)
-		if player.life >= player.maxLife then d.after, d.afterWarn, d.buttonOff = "Your hearts are full", true, true end
+		if player.life >= player.maxLife then
+			d.after, d.afterWarn, d.buttonOff = player.lifebar == "gauge" and "Your gauge is full" or "Your hearts are full", true, true
+		end
 	elseif it.kind == "curse" then
 		local c = Roguelike.Curses.Get(it.curse)
 		d.title, d.tag, d.text = it.name, "CURSED", "Lifts the " .. c.name .. " curse now."

@@ -352,6 +352,32 @@ end
 
 -- The top bar: a title in gold, an optional line after it, and an
 -- optional tag on the right. Named children: Title, Subtitle, Tag.
+-- A Gauge run's life in a top bar, in place of the hearts: a bar as wide
+-- as the player's max life (UI.GaugeWidth for the starting bar), filled
+-- to their life, with the percentage after it. t: { Name, x (left edge),
+-- y (middle) } in mock-up px. Fill it in with UI.SetGauge.
+UI.GaugeWidth = 140
+UI.GaugeBar = function(t)
+	return Def.ActorFrame{
+		Name = t.Name or "Gauge",
+		InitCommand = function(self) self:xy(UI.X(t.x), UI.Y(t.y)) end,
+		Def.Quad{ Name = "Back", InitCommand = function(self) self:halign(0):valign(0.5):diffuse(color("#3B2A3E")) end },
+		Def.Quad{ Name = "Fill", InitCommand = function(self) self:halign(0):valign(0.5):diffuse(UI.C.red) end },
+		UI.Text{ Name = "Text", raw = true, font = "heading", size = 14, x = 0, y = 1, color = UI.C.redText },
+	}
+end
+
+-- gauge: { life = 73, max = 110 }, in percent of the starting bar.
+-- Returns the width the bar and its text take, in mock-up px.
+UI.SetGauge = function(frame, gauge)
+	local w = UI.GaugeWidth * gauge.max / 100
+	frame:GetChild("Back"):zoomto(UI.P(w), UI.P(16))
+	frame:GetChild("Fill"):zoomto(UI.P(UI.GaugeWidth * math.max(0, math.min(gauge.life, gauge.max)) / 100), UI.P(16))
+	local text = frame:GetChild("Text")
+	text:settext(gauge.life .. "%"):x(UI.P(w + 10))
+	return w + 10 + text:GetZoomedWidth() / UI.S
+end
+
 UI.TopBar = function(t)
 	return Def.ActorFrame{
 		Def.Quad{ InitCommand = function(self) self:halign(0):valign(0):zoomto(_screen.w, UI.Y(72)):diffuse(UI.C.bar) end },

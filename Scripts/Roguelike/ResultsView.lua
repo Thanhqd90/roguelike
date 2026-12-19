@@ -95,6 +95,20 @@ ResultsView.PayoutRows = function(run, pn, report)
 	return rows
 end
 
+-- The life box: "+2 = 9/12", or on Gauge "+10% = 73%/110%".
+ResultsView.LifeText = function(player, report)
+	local RunState = Roguelike.RunState
+	if player.lifebar == "gauge" then
+		local life, max_life = RunState.GaugePercent(player)
+		local healed = floor((report.healed or 0) / 10 + 0.5)
+		return (healed > 0 and ("+%d%% = "):format(healed) or "") .. ("%d%%/%d%%"):format(life, max_life)
+	end
+	local per = RunState.Lifebars[player.lifebar].perHeart
+	local healed = floor((report.healed or 0) / per + 0.5)
+	return (healed > 0 and ("+%d = "):format(healed) or "")
+		.. ("%d/%d"):format(RunState.Hearts(player), RunState.MaxHearts(player))
+end
+
 -- Everything else the run panel and the screen's heading show.
 ResultsView.Summary = function(run, pn, report)
 	local RunState, Map = Roguelike.RunState, Roguelike.Map
@@ -124,8 +138,17 @@ ResultsView.Summary = function(run, pn, report)
 		local kind = ResultsView.Heals[f.id] and "heal" or (pays[f.id] and "pay" or "other")
 		fired[#fired + 1] = { text = f.text, kind = kind }
 	end
+	local gauge = player.lifebar == "gauge"
 	if report.levelUp then
-		fired[#fired + 1] = { text = "Level up: +" .. RunState.HeartAmounts.levelUp .. " max hearts", kind = "level" }
+		local text = gauge and ("Level up: +" .. RunState.HeartAmounts.levelUp * per / 10 .. "% max gauge")
+			or ("Level up: +" .. RunState.HeartAmounts.levelUp .. " max hearts")
+		fired[#fired + 1] = { text = text, kind = "level" }
+		if gauge then
+			-- the boss just beaten raised the pressure
+			local pr = RunState.GaugePressure(player)
+			fired[#fired + 1] = { text = ("Pressure %s: losses x%s, refill %d%%"):format(
+				RunState.PressureName(pr.level), tostring(pr.drain), pr.refill), kind = "other" }
+		end
 	end
 
 	local next_line
@@ -143,6 +166,12 @@ ResultsView.Summary = function(run, pn, report)
 		healed = hearts(report.healed or 0),
 		hearts = RunState.Hearts(player),
 		maxHearts = RunState.MaxHearts(player),
+		-- the two life boxes, ready to show: "HEARTS LOST" "2", "HEARTS"
+		-- "+2 = 9/12"; on Gauge "GAUGE LOST" "-12%", "GAUGE" "+10% = 73%/110%"
+		lostLabel = gauge and "GAUGE LOST" or "HEARTS LOST",
+		lostText = gauge and (("-%d%%"):format(floor((report.lost or 0) / 10 + 0.5))) or tostring(hearts(report.lost or 0)),
+		lifeLabel = gauge and "GAUGE" or "HEARTS",
+		lifeText = ResultsView.LifeText(player, report),
 		fired = fired,
 		outcome = report.outcome,
 		next = next_line,

@@ -25,6 +25,8 @@ end
 
 -- the song's end normally reported it already; this covers the rest
 if session.playing then Game.Gameplay.SongEnded(session) end
+-- Simply Love's own lifebar values, after a Gauge song
+Game.Gameplay.RestoreGauge()
 
 -- Given up by holding Start: the song is left interrupted, so there are no
 -- results; run setup says so, and Continue restarts it for 2 hearts.
@@ -206,13 +208,12 @@ if summary then
 	local hy = earned_y + 59
 	t[#t + 1] = UI.Quad{ x = 834, y = hy, w = 184, h = 53, color = C.bar }
 	t[#t + 1] = UI.Quad{ x = 1031, y = hy, w = 185, h = 53, color = C.bar }
-	t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 848, y = hy + 14, color = C.muted, text = "HEARTS LOST" }
+	t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 848, y = hy + 14, color = C.muted, text = summary.lostLabel }
 	t[#t + 1] = UI.Text{ font = "heading", size = 15, x = 848, y = hy + 34, color = summary.lost > 0 and C.redText or C.text,
-		text = tostring(summary.lost) }
-	t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 1045, y = hy + 14, color = C.muted, text = "HEARTS" }
+		maxwidth = 160, text = summary.lostText }
+	t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 1045, y = hy + 14, color = C.muted, text = summary.lifeLabel }
 	t[#t + 1] = UI.Icon{ name = "heart", x = 1054, y = hy + 34, size = 2 }
-	local heart_text = (summary.healed > 0 and ("+%d = "):format(summary.healed) or "") .. ("%d/%d"):format(summary.hearts, summary.maxHearts)
-	t[#t + 1] = UI.Text{ font = "heading", size = 15, x = 1070, y = hy + 34, color = C.redText, text = heart_text }
+	t[#t + 1] = UI.Text{ font = "heading", size = 15, x = 1070, y = hy + 34, color = C.redText, maxwidth = 140, text = summary.lifeText }
 
 	-- power-ups that fired
 	local fy = hy + 71

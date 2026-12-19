@@ -17,6 +17,8 @@ local UI = Game.UI
 local C = UI.C
 
 local session = Game.Current
+-- Simply Love's own lifebar values, after a Gauge song
+Game.Gameplay.RestoreGauge()
 
 -- No finished run (shouldn't happen): back to run setup.
 if not (session and session.run and RunState.GetPlayer(session.run, session.pn).outcome) then
@@ -159,7 +161,7 @@ t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.n, y = 150, color = C.
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.song, y = 150, color = C.muted, text = "SONG" }
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.score, y = 150, color = C.muted, text = "SCORE" }
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.plate, y = 150, color = C.muted, text = "PLATE" }
-t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.hearts, y = 150, color = C.muted, text = "HEARTS" }
+t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.hearts, y = 150, color = C.muted, text = v.heartsLabel }
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.earned, y = 150, align = 1, color = C.muted, text = "EARNED" }
 t[#t + 1] = UI.Quad{ x = TABLE_X, y = 164, w = TABLE_W, h = 4, color = C.divider }
 

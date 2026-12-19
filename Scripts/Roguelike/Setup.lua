@@ -6,6 +6,8 @@
 --   continue   only when the profile has a saved run that isn't over
 --   quick      start a new Quick run
 --   standard   start a new Standard run
+--   lifebar    Battery (hearts) or Gauge (the ITG lifebar); Left, Right or
+--              Start switch it
 --   band       the difficulty band, its lowest and highest meter; Left
 --              and Right change one end, Start switches between them
 --   songs      which song folders runs use and the longest song; Start
@@ -30,8 +32,6 @@
 -- Input returns what to do when the screen has to act (continue, start a
 -- run, leave), otherwise nil.
 --
--- Battery only for now: Gauge runs wait for their engine check.
---
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
 
@@ -48,6 +48,8 @@ Setup.DefaultWidth = 3
 Setup.MinCharts = 30
 
 Setup.ModeNames = { quick = "Quick", standard = "Standard" }
+Setup.Lifebars = { "battery", "gauge" }
+Setup.LifebarNames = { battery = "Battery", gauge = "Gauge" }
 
 
 -- -----------------------------------------------------------------------
@@ -59,6 +61,7 @@ Setup.ModeNames = { quick = "Quick", standard = "Standard" }
 -- options.blocked  a reason no run can start (such as two players), or nil
 -- options.loadouts the loadout ids the profile can pick; default Standard
 -- options.loadout  the loadout to start on, if it's one of them
+-- options.lifebar  "battery" or "gauge" to start on; default Battery
 
 Setup.New = function(options)
 	local saved = options.saved
@@ -75,6 +78,7 @@ Setup.New = function(options)
 		blocked = options.blocked,
 		loadouts = options.loadouts or { "Standard" },
 		loadout = 1,
+		lifebar = options.lifebar == "gauge" and "gauge" or "battery",
 		seed = nil,      -- an 8-character seed code, or nil for random
 		editing = nil,   -- { slot = 1..8, chars = { "2", ... } } while entering a seed
 		confirm = nil,   -- the row waiting for a second Start
@@ -96,6 +100,7 @@ Setup.Rows = function(state)
 	if state.saved then rows[#rows + 1] = "continue" end
 	rows[#rows + 1] = "quick"
 	rows[#rows + 1] = "standard"
+	rows[#rows + 1] = "lifebar"
 	rows[#rows + 1] = "band"
 	rows[#rows + 1] = "songs"
 	rows[#rows + 1] = "loadout"
@@ -232,7 +237,8 @@ end
 -- the saved run, for the Continue row
 
 -- { mode = "Quick", stage = 2, stages = 4, hearts = 7, maxHearts = 10,
---   coins = 40, runCode = "7F3K-92QD-QB1" }
+--   coins = 40, runCode = "7F3K-92QD-QB1", lifebar = "battery", life =
+--   "7 hearts" or "73% gauge" }
 Setup.SavedSummary = function(state)
 	local run = state.saved
 	if not run then return nil end
@@ -245,9 +251,21 @@ Setup.SavedSummary = function(state)
 		hearts = RunState.Hearts(player),
 		maxHearts = RunState.MaxHearts(player),
 		coins = player.coins,
+		lifebar = run.lifebar,
+		life = Setup.LifeText(player),
 		runCode = RunState.RunCode(run),
 		interrupted = player.songInProgress,
 	}
+end
+
+-- A player's life in a few words: "7 hearts", "1 heart" or "73% gauge".
+Setup.LifeText = function(player)
+	local RunState = Roguelike.RunState
+	if player.lifebar == "gauge" then
+		return RunState.GaugePercent(player) .. "% gauge"
+	end
+	local n = math.floor(RunState.Hearts(player))
+	return n .. (n == 1 and " heart" or " hearts")
 end
 
 -- -----------------------------------------------------------------------
@@ -273,7 +291,7 @@ local start_new = function(state, mode)
 	end
 	local lo, hi = Setup.Band(state)
 	state.confirm = nil
-	return { go = "new", mode = mode, lifebar = "battery", bandFloor = lo, bandCeiling = hi, seed = state.seed,
+	return { go = "new", mode = mode, lifebar = state.lifebar, bandFloor = lo, bandCeiling = hi, seed = state.seed,
 		loadout = Setup.Loadout(state) }
 end
 
@@ -337,12 +355,18 @@ Setup.Input = function(state, button)
 		elseif row == "seed" and state.seed then
 			state.seed = nil
 			state.message, state.warn = "Runs will use a random seed.", false
+		elseif row == "lifebar" then
+			state.lifebar = state.lifebar == "battery" and "gauge" or "battery"
+			state.confirm, state.message = nil, nil
 		end
 	elseif button == "Start" then
 		if row == "continue" then
 			return { go = "continue" }
 		elseif row == "quick" or row == "standard" then
 			return start_new(state, row)
+		elseif row == "lifebar" then
+			state.lifebar = state.lifebar == "battery" and "gauge" or "battery"
+			state.confirm, state.message = nil, nil
 		elseif row == "band" then
 			state.bandEnd = state.bandEnd == "low" and "high" or "low"
 			state.confirm, state.message = nil, nil

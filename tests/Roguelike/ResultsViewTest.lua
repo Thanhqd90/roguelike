@@ -150,3 +150,24 @@ test("beating a boss shows a level-up chip", function()
 	end
 	eq(found, "Level up: +2 max hearts")
 end)
+
+test("a Gauge run shows life in percent, and the map and shop do too", function()
+	local run = Run.New({ seed = 21, mode = "standard", lifebar = "gauge",
+		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
+	local player = RunState.GetPlayer(run, "P1")
+	Run.Go(run, "P1", run.map.start[1])
+	local report = Run.SongFinished(run, "P1", { score = 0.9, counts = { W1 = 300, Miss = 2 },
+		maxCombo = 150, endCombo = 100, life = 880 })
+	local s = ResultsView.Summary(run, "P1", report)
+	eq(s.lostLabel, "GAUGE LOST")
+	eq(s.lostText, "-12%")
+	eq(s.lifeLabel, "GAUGE")
+	eq(s.lifeText, "88%/100%")
+	local top = R.MapView.TopBar(run, "P1")
+	T.same(top.gauge, { life = 88, max = 100 })
+	ok(top.subtitle:find("Pressure I", 1, true), top.subtitle)
+	T.same(R.ShopView.TopBar(run, "P1").gauge, { life = 88, max = 100 })
+	-- Battery runs have no gauge
+	local b = on_song()
+	eq(R.MapView.TopBar(b, "P1").gauge, nil)
+end)

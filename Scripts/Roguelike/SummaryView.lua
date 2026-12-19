@@ -53,6 +53,8 @@ SummaryView.Build = function(run, pn)
 	local per = RunState.Lifebars[player.lifebar].perHeart
 	local stages = RunState.Modes[run.mode] and RunState.Modes[run.mode].stages or 0
 	local won = s.outcome == "won"
+	-- Gauge runs show life in percent of the starting bar
+	local gauge = player.lifebar == "gauge"
 
 	-- the song table
 	local rows, total_hearts, total_coins = {}, 0, 0
@@ -62,8 +64,8 @@ SummaryView.Build = function(run, pn)
 		-- bosses by name (the bosses panel says which was the mini boss)
 		if h.kind == "boss" or h.kind == "miniboss" then prefix = boss_name(h.boss) .. ": "
 		elseif h.kind == "elite" then prefix = "Elite: " end
-		local hearts = floor(((h.healed or 0) - (h.lost or 0)) / per + 0.5)
-		local hearts_text = signed(hearts)
+		local hearts = floor(((h.healed or 0) - (h.lost or 0)) / (gauge and 10 or per) + 0.5)
+		local hearts_text = signed(hearts) .. (gauge and "%" or "")
 		if h.levelUp then hearts_text = hearts_text .. ", level up" end
 		if h.replayed then hearts_text = hearts_text .. ", Phoenix" end
 		rows[i] = {
@@ -113,7 +115,8 @@ SummaryView.Build = function(run, pn)
 		folders = Roguelike.Folders.RunLabel(run),
 		tiles = {
 			{ label = "COINS EARNED", value = tostring(s.coinsEarned), color = "gold" },
-			{ label = "HEARTS LEFT", value = ("%d/%d"):format(floor(s.hearts), floor(s.maxHearts)), color = "red" },
+			gauge and { label = "GAUGE LEFT", value = ("%d%%/%d%%"):format(RunState.GaugePercent(player)), color = "red" }
+				or { label = "HEARTS LEFT", value = ("%d/%d"):format(floor(s.hearts), floor(s.maxHearts)), color = "red" },
 			{ label = "BEST SCORE", value = pct(s.bestScore), color = "text" },
 			{ label = "STAGES", value = ("%d of %d"):format(s.stagesCleared, stages), color = "text" },
 		},
@@ -121,7 +124,8 @@ SummaryView.Build = function(run, pn)
 		bosses = #bosses > 0 and ("Bosses beaten: " .. table.concat(bosses, " \194\183 ")) or "No bosses beaten",
 		endedBy = ended_by and ("Ended on " .. (ended_by.title or "a song")) or nil,
 		rows = rows,
-		total = { hearts = signed(total_hearts), heartsSign = total_hearts, earned = tostring(total_coins) },
+		total = { hearts = signed(total_hearts) .. (gauge and "%" or ""), heartsSign = total_hearts, earned = tostring(total_coins) },
+		heartsLabel = gauge and "GAUGE" or "HEARTS",
 	}
 end
 

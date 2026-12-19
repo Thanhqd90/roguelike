@@ -336,9 +336,18 @@ MapView.CurseLine = function(run, pn)
 	return "Curse: " .. table.concat(parts, ", ")
 end
 
+-- A Gauge player's life for a top bar: { life = 73, max = 110 }, in
+-- percent of the starting bar; nil on Battery.
+MapView.Gauge = function(player)
+	if player.lifebar ~= "gauge" then return nil end
+	local life, max_life = Roguelike.RunState.GaugePercent(player)
+	return { life = life, max = max_life }
+end
+
 -- The top bar: { title = "QUICK RUN", subtitle = "Stage 1 of 4 cleared ·
 -- Battery · Level 1", hearts, maxHearts, coins, powerups = list of
--- { id, short, rarity }, slots }
+-- { id, short, rarity }, slots, gauge = { life = 73, max = 110 } on Gauge
+-- runs (percentages of the starting bar) }
 MapView.TopBar = function(run, pn)
 	local RunState = Roguelike.RunState
 	local player = player_of(run, pn)
@@ -353,7 +362,10 @@ MapView.TopBar = function(run, pn)
 	return {
 		title = ((Roguelike.Setup and Roguelike.Setup.ModeNames[run.mode]) or run.mode):upper() .. " RUN",
 		subtitle = ("Stage %d of %d cleared %s %s %s Level %d"):format(cleared, stages, DOT,
-			run.lifebar == "battery" and "Battery" or "Gauge", DOT, player.levelUps + 1),
+			run.lifebar == "battery" and "Battery"
+				or ("Gauge " .. DOT .. " Pressure " .. RunState.PressureName(RunState.GaugePressure(player).level)),
+			DOT, player.levelUps + 1),
+		gauge = MapView.Gauge(player),
 		hearts = RunState.Hearts(player),
 		maxHearts = RunState.MaxHearts(player),
 		coins = player.coins,

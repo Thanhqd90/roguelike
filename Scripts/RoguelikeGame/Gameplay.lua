@@ -45,7 +45,17 @@
 -- on the Song level; Judgment feeds the counter meter.
 -- Not yet confirmed in the game: see docs/engine-notes.md.
 --
--- Battery only for now: Gauge runs need their own engine check first.
+-- Gauge runs (not yet confirmed in the game): the life type goes on
+-- Preferred as LifeType_Bar. The bar's drain and refill come from Simply
+-- Love's LifePercentChange metrics, which metrics.ini reads from
+-- SL.Metrics[game mode]: Prepare puts the run's values there
+-- (RunState.GaugeSong: Decents 2%, pressure, a full bar standing for the
+-- player's max life) and reloads the metrics before the gameplay screen
+-- builds its life meter. SongStarted sets the bar to the run's life with
+-- Player:SetLife. SongEnded reads the bar's level. Simply Love's own
+-- values go back (RestoreGauge) when the next run screen loads, so normal
+-- play is never affected. Every step is written to the log as
+-- "[Roguelike] gauge" lines.
 --
 -- Engine layer: calls GAMESTATE, SCREENMAN and STATSMAN, so it isn't
 -- loaded by the tests.
@@ -55,6 +65,48 @@ Roguelike = Roguelike or {}
 Roguelike.Game = Roguelike.Game or {}
 
 local Gameplay = {}
+
+-- -----------------------------------------------------------------------
+-- Gauge: the lifebar's values per judgment
+
+local GAUGE_KEYS = { "W1", "W2", "W3", "W4", "W5", "Miss", "HitMine", "Held", "LetGo" }
+-- Simply Love's own values while a Gauge song's are in: { mode, values }
+local gauge_saved = nil
+
+-- Simply Love's values for the game mode, before any Gauge song changed
+-- them.
+local gauge_base = function()
+	local metrics = SL.Metrics[SL.Global.GameMode]
+	local out = {}
+	for k in ivalues(GAUGE_KEYS) do
+		local v = gauge_saved and gauge_saved.values[k]
+		if v == nil then v = metrics["LifePercentChange" .. k] end
+		if v ~= nil then out[k] = v end
+	end
+	return out
+end
+
+local gauge_apply = function(values)
+	local mode = SL.Global.GameMode
+	local metrics = SL.Metrics[mode]
+	if not gauge_saved then
+		gauge_saved = { mode = mode, values = {} }
+		for k in ivalues(GAUGE_KEYS) do gauge_saved.values[k] = metrics["LifePercentChange" .. k] end
+	end
+	for k, v in pairs(values) do metrics["LifePercentChange" .. k] = v end
+	THEME:ReloadMetrics()
+end
+
+-- Put Simply Love's own lifebar values back. Safe to call any time; does
+-- nothing unless a Gauge song changed them.
+Gameplay.RestoreGauge = function()
+	if not gauge_saved then return end
+	local metrics = SL.Metrics[gauge_saved.mode]
+	for k, v in pairs(gauge_saved.values) do metrics["LifePercentChange" .. k] = v end
+	gauge_saved = nil
+	THEME:ReloadMetrics()
+	Trace("[Roguelike] gauge: Simply Love's lifebar values are back")
+end
 
 local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Current" }
 
@@ -121,6 +173,7 @@ local restore_preferred = function(session)
 	local po = preferred_of(session)
 	po:LifeSetting(saved.life)
 	po:BatteryLives(saved.lives)
+	if saved.drain then po:DrainSetting(saved.drain) end
 	for option, value in pairs(saved.mods or {}) do po[option](po, value) end
 	SL[ToEnumShortString(session.player)].PlayerOptionsString =
 		GAMESTATE:GetPlayerState(session.player):GetPlayerOptionsString("ModsLevel_Preferred")
@@ -130,7 +183,6 @@ end
 -- Step 1. Returns true, or false and a reason.
 Gameplay.Prepare = function(session)
 	local Run, RunState = Roguelike.Run, Roguelike.RunState
-	if session.run.lifebar ~= "battery" then return false, "only Battery runs can be played so far" end
 
 	local record = Run.Song(session.run, session.pn)
 	if not record then return false, "not on a song" end
@@ -147,7 +199,7 @@ Gameplay.Prepare = function(session)
 	session.playing = {
 		startLives = p.life,
 		meter = steps:GetMeter(),
-		preferred = { life = po:LifeSetting(), lives = po:BatteryLives(), mods = {} },
+		preferred = { life = po:LifeSetting(), lives = po:BatteryLives(), drain = po:DrainSetting(), mods = {} },
 		started = false,
 		lives = nil,
 		rate = mods.rate or 1,
@@ -157,8 +209,20 @@ Gameplay.Prepare = function(session)
 	}
 	if session.ownRate == nil then session.ownRate = SL.Global.ActiveModifiers.MusicRate or 1 end
 	set_rate(mods.rate or 1)
-	po:LifeSetting("LifeType_Battery")
-	po:BatteryLives(p.maxLife)
+	if session.run.lifebar == "gauge" then
+		local g = RunState.GaugeSong(p, gauge_base(), { noRefill = mods.noRefill })
+		gauge_apply(g.values)
+		po:LifeSetting("LifeType_Bar")
+		po:DrainSetting("DrainType_Normal")
+		session.playing.gauge = { start = g.start, level = g.start, maxLife = p.maxLife }
+		local v = g.values
+		Trace(("[Roguelike] gauge song: start %.3f of a max of %d%%, pressure %s; Miss %.4f, Decent %.4f, mine %.4f, dropped hold %.4f, Fantastic %+.4f, held %+.4f"):format(
+			g.start, select(2, RunState.GaugePercent(p)), RunState.PressureName(g.pressure.level),
+			v.Miss or 0, v.W4 or 0, v.HitMine or 0, v.LetGo or 0, v.W1 or 0, v.Held or 0))
+	else
+		po:LifeSetting("LifeType_Battery")
+		po:BatteryLives(p.maxLife)
+	end
 	local applied = {}
 	for m in ivalues(RUN_MODS) do
 		if mods[m.mod] then
@@ -208,8 +272,22 @@ Gameplay.SongStarted = function(session)
 		playing.blackoutAt = song:GetLastSecond() - playing.hiddenFinalSeconds * playing.rate
 	end
 
-	local meter = SCREENMAN:GetTopScreen():GetLifeMeter(session.player)
-	if meter and meter.GetLivesLeft then
+	local screen = SCREENMAN:GetTopScreen()
+	local meter = screen:GetLifeMeter(session.player)
+	if playing.gauge then
+		local g = playing.gauge
+		local actor = screen:GetChild("Player" .. ToEnumShortString(session.player))
+		local before = meter and meter.GetLife and meter:GetLife()
+		if actor and actor.SetLife then actor:SetLife(g.start) else Warn("Roguelike: no player to set the gauge on") end
+		local after = meter and meter.GetLife and meter:GetLife()
+		g.level = after or g.start
+		Trace(("[Roguelike] gauge song started: bar %s, after SetLife(%.3f) %s; the engine reads Miss %s, Decent %s, Fantastic %s"):format(
+			tostring(before), g.start, tostring(after),
+			tostring(THEME:GetMetric("LifeMeterBar", "LifePercentChangeMiss")),
+			tostring(THEME:GetMetric("LifeMeterBar", "LifePercentChangeW4")),
+			tostring(THEME:GetMetric("LifeMeterBar", "LifePercentChangeW1"))))
+		if meter and meter.GetLivesLeft then Warn("Roguelike: a Gauge song got a battery") end
+	elseif meter and meter.GetLivesLeft then
 		meter:ChangeLives(playing.startLives - meter:GetLivesLeft())
 		playing.lives = meter:GetLivesLeft()
 	else
@@ -291,7 +369,11 @@ Gameplay.LifeChanged = function(session, params)
 	local playing = session.playing
 	if not (playing and playing.started and params.Player == session.player) then return end
 	local meter = params.LifeMeter
-	if meter and meter.GetLivesLeft then playing.lives = meter:GetLivesLeft() end
+	if playing.gauge then
+		if meter and meter.GetLife then playing.gauge.level = meter:GetLife() end
+	elseif meter and meter.GetLivesLeft then
+		playing.lives = meter:GetLivesLeft()
+	end
 end
 
 -- Step 4. Returns Run.SongFinished's report, or nil if no song was being
@@ -323,7 +405,12 @@ Gameplay.SongEnded = function(session)
 		lives = playing.lives,
 		startLives = playing.startLives,
 		meter = playing.meter,
+		gauge = playing.gauge and { level = pss:GetCurrentLife() or playing.gauge.level, maxLife = playing.gauge.maxLife } or nil,
 	})
+	if playing.gauge then
+		Trace(("[Roguelike] gauge song ended: the bar reads %s (last seen %.3f), failed %s: %d of %d units"):format(
+			tostring(pss:GetCurrentLife()), playing.gauge.level, tostring(pss:GetFailed()), result.life, playing.gauge.maxLife))
+	end
 	if note then Warn("Roguelike: " .. note) end
 
 	local report = Roguelike.Run.SongFinished(session.run, session.pn, result)
@@ -337,6 +424,7 @@ end
 -- stays interrupted: RunState keeps it marked as started, so continuing
 -- restarts it at the usual cost. Returns the report if it finished one.
 Gameplay.Settle = function(session)
+	Gameplay.RestoreGauge()
 	if session then restore_rate(session) end
 	local playing = session and session.playing
 	if not playing then return nil end

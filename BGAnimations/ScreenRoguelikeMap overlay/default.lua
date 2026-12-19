@@ -327,9 +327,12 @@ local top = Def.ActorFrame{
 		self:GetChild("Subtitle"):settext(bar.subtitle)
 		for i = 1, MAX_HEARTS do
 			local h = self:GetChild("Heart" .. i)
-			h:visible(i <= bar.maxHearts):diffuse(i <= bar.hearts and C.red or hex("#3B2A3E"))
+			h:visible(not bar.gauge and i <= bar.maxHearts):diffuse(i <= bar.hearts and C.red or hex("#3B2A3E"))
 		end
 		local coin_x = 384 + math.min(bar.maxHearts, MAX_HEARTS) * 22 + 20
+		local gauge = self:GetChild("Gauge")
+		gauge:visible(bar.gauge ~= nil)
+		if bar.gauge then coin_x = 384 + UI.SetGauge(gauge, bar.gauge) + 20 end
 		self:GetChild("Coin"):x(UI.X(coin_x + 12))
 		self:GetChild("Coins"):x(UI.X(coin_x + 34)):settext(tostring(bar.coins))
 		self:GetChild("SlotsLabel"):settext(("POWER-UPS %d/%d"):format(#bar.powerups, bar.slots))
@@ -343,6 +346,7 @@ local top = Def.ActorFrame{
 		end
 	end,
 }
+top[#top + 1] = UI.GaugeBar{ x = 384, y = 38 }
 for i = 1, MAX_HEARTS do
 	-- white grid, tinted full or empty
 	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 384 + (i - 1) * 22 + 9, y = 38, size = 2,

@@ -386,6 +386,50 @@ RunState.GaugePressure = function(player)
 	return { level = n + 1, drain = 1.5 + 0.25 * (n - 2), refill = max(0, 10 - 5 * (n - 2)) }
 end
 
+-- Gauge pressure as a Roman numeral, for the screens.
+RunState.PressureName = function(level)
+	local names = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
+	return names[level] or tostring(level)
+end
+
+-- Gauge: life and max life as percentages of the starting bar, for the
+-- screens (e.g. 73 and 110).
+RunState.GaugePercent = function(player)
+	local start = RunState.Lifebars.gauge.start
+	return floor(player.life * 100 / start + 0.5), floor(player.maxLife * 100 / start + 0.5)
+end
+
+-- The lifebar a Gauge song plays with.
+--   base: Simply Love's LifePercentChange values for the game mode, keyed
+--         W1, W2, W3, W4, W5, Miss, HitMine, Held, LetGo (fractions of
+--         the bar; losses are negative)
+-- The engine's bar runs from 0 to 1, and 1 stands for the player's max
+-- life (a full bar is your max), so every change is scaled by
+-- start / maxLife: at 150% max, a Miss takes a smaller slice of the bar
+-- and the same share of the starting bar. Decents take 2%
+-- (SongLifeRules.gauge). Pressure multiplies every loss by its drain and
+-- every gain by its refill percentage. options.noRefill (Tornado's Drain
+-- twist) stops every gain.
+-- Returns { start = the bar's starting level (0 to 1), values = { W1 = ...,
+-- ... }, pressure = RunState.GaugePressure(player) }.
+RunState.GaugeSong = function(player, base, options)
+	options = options or {}
+	local bar = RunState.Lifebars.gauge
+	local pressure = RunState.GaugePressure(player)
+	local scale = bar.start / player.maxLife
+	local values = {}
+	for k, v in pairs(base) do
+		v = RunState.SongLifeRules.gauge[k] or v
+		if v < 0 then
+			v = v * pressure.drain * scale
+		elseif v > 0 then
+			v = options.noRefill and 0 or v * pressure.refill / 100 * scale
+		end
+		values[k] = v
+	end
+	return { start = min(1, max(0, player.life / player.maxLife)), values = values, pressure = pressure }
+end
+
 -- -----------------------------------------------------------------------
 -- Curses. Each lasts a number of songs or until the next boss, and can be
 -- removed at a shop.

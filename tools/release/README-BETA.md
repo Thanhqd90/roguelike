@@ -21,14 +21,16 @@ Your normal Simply Love isn't changed. To go back, pick **Simply Love** in the s
 
 1. Join with your profile and choose **1 Player**.
 2. Pick **ITG** if it asks, then **Roguelike** (the third choice, after Regular and Marathon).
-3. On run setup, check **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run.
+3. On run setup, check **Lifebar** (Battery or Gauge, see below), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run.
 4. Pick **New Quick run** (4 songs, about 12 minutes) or **New Standard run** (6 songs, about 20 minutes).
 
 Menus use the normal menu buttons: arrows to move, Start to choose, Back to go back.
 
 ## How a run works
 
-- **Hearts:** every Miss, Decent, hit mine and dropped hold costs a heart. Run out and the run ends. Way Offs are turned off.
+- **Battery (hearts):** 10 hearts for the run. Every Miss, Decent, hit mine and dropped hold costs a heart. Run out and the run ends. Pays 10% more coins.
+- **Gauge:** the normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes losses drain more. The gentler choice. Shop heals count in hearts: 1 heart is 5% of the gauge.
+- **Way Offs** are turned off in every run.
 - **The map:** after each song you choose your next one. Hard songs pay more coins than Normal or Easy ones.
 - **The shop:** after every song. Buy power-ups (5 slots, one of each), heal, or save your coins. Selling gives back half the price.
 - **Bosses:** a boss throws attacks at you during its song (fading arrows, wobble, speed changes). A gold warning shows each one a measure ahead. A long run of Fantastics fills the counter meter, which blocks the next attack.
@@ -37,7 +39,7 @@ Menus use the normal menu buttons: arrows to move, Start to choose, Back to go b
 
 ## Not in this build yet
 
-- Only the Battery lifebar (hearts). Gauge runs come later.
+- Gauge runs are new in this build and the least tested. If the bar doesn't start where the map said, or doesn't carry over, please send your log.
 - Only Quick and Standard runs. Long, Endless and Path come later.
 - Prices, payouts and difficulty steps are first guesses, and so is the DDR rating conversion on the Songs screen. Tell us what feels off.
 - A run saved in one beta build may not continue properly in the next. If Continue acts strangely after an update, start a new run.

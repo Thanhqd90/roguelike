@@ -40,6 +40,9 @@ end
 --   lives       Battery lives the life meter showed at the end, or nil if
 --               it couldn't be read
 --   startLives  Battery lives the song started with
+--   gauge       Gauge runs only: { level = the bar at the end (0 to 1, as
+--               the engine reads it), maxLife = the player's max life in
+--               units }. The bar's 1 is the player's max life.
 --   meter       the meter of the chart played
 -- Returns the result for Run.SongFinished, plus a note when the engine's
 -- lives and the judgments disagree (the result trusts the engine).
@@ -49,12 +52,23 @@ SongResult.FromStats = function(stats)
 		counts[k] = max(0, floor(tonumber(stats.counts and stats.counts[k]) or 0))
 	end
 
-	local expected = SongResult.ExpectedLives(stats.startLives or 0, counts, stats.letGo)
-	local lives, note = stats.lives, nil
-	if type(lives) ~= "number" then
-		lives = expected
-	elseif lives ~= expected and not stats.failed then
-		note = ("the life meter ended at %d lives, the judgments say %d"):format(lives, expected)
+	local lives, note
+	if stats.gauge then
+		local level = tonumber(stats.gauge.level)
+		if not level then
+			note = "the gauge couldn't be read at the end; keeping the life the song started with"
+			lives = stats.startLives or 0
+		else
+			lives = floor(min(1, max(0, level)) * stats.gauge.maxLife + 0.5)
+		end
+	else
+		local expected = SongResult.ExpectedLives(stats.startLives or 0, counts, stats.letGo)
+		lives = stats.lives
+		if type(lives) ~= "number" then
+			lives = expected
+		elseif lives ~= expected and not stats.failed then
+			note = ("the life meter ended at %d lives, the judgments say %d"):format(lives, expected)
+		end
 	end
 	if stats.failed then lives = 0 end
 

@@ -138,15 +138,19 @@ local top = Def.ActorFrame{
 	RoguelikeShopRefreshMessageCommand = function(self)
 		local bar = shown.bar
 		for i = 1, MAX_HEARTS do
-			self:GetChild("Heart" .. i):visible(i <= bar.maxHearts):diffuse(i <= bar.hearts and C.red or hex("#3B2A3E"))
+			self:GetChild("Heart" .. i):visible(not bar.gauge and i <= bar.maxHearts):diffuse(i <= bar.hearts and C.red or hex("#3B2A3E"))
 		end
 		local x = 150 + math.min(bar.maxHearts, MAX_HEARTS) * 22 + 16
+		local gauge = self:GetChild("Gauge")
+		gauge:visible(bar.gauge ~= nil)
+		if bar.gauge then x = 150 + UI.SetGauge(gauge, bar.gauge) + 16 end
 		self:GetChild("Coin"):x(UI.X(x + 12))
 		local coins = self:GetChild("Coins")
 		coins:x(UI.X(x + 32)):settext(tostring(bar.coins))
 		self:GetChild("Line"):x(UI.X(x + 32) + coins:GetZoomedWidth() + UI.P(18)):settext(bar.line)
 	end,
 }
+top[#top + 1] = UI.GaugeBar{ x = 150, y = 38 }
 for i = 1, MAX_HEARTS do
 	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 150 + (i - 1) * 22 + 9, y = 38, size = 2,
 		colors = { ["#"] = { 1, 1, 1, 1 } } }

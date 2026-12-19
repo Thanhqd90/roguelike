@@ -181,14 +181,17 @@ Players choose a lifebar before the run, and it shapes how the run feels. Either
 
 On Gauge, each boss you pass makes misses drain more and good hits refill less, so the end of a run is the tightest part.
 
-| Point in the run              | Drain on misses | In-song refill            |
+| Point in the run              | Drain on losses | In-song refill            |
 | ----------------------------- | --------------- | ------------------------- |
 | Start to first boss           | Normal          | 25% of normal             |
 | After the first boss          | 1.25×           | 15%                       |
 | After the second boss         | 1.5×            | 10%                       |
 | Endless, each boss after that | +0.25× more     | 5 points less, down to 0% |
 
-- **Shown on screen:** the lifebar carries a small pressure level (I, II, III), and the map announces the step up after each boss, so the change is never a surprise.
+- **Losses** are Misses, Decents, hit mines and dropped holds; all of them drain more. Tornado's Drain twist stops refill entirely for its song.
+- **Shown on screen:** the map's top bar shows the pressure level (Gauge · Pressure II), and the results after a boss show the step up as a chip ("Pressure II: losses x1.25, refill 15%"), so the change is never a surprise. A label on the in-song lifebar comes later.
+- **A full bar is your max:** in the song, the bar's full mark stands for the player's max life. At 120% max, each loss is scaled down so it still costs the same share of the starting bar: a bigger max feels like a bigger health pool, like Battery's extra hearts.
+- **Between songs** the run screens show the gauge as a bar as wide as the max, filled to the current life, with the percentage (73%).
 - **Healing keeps its value:** hearts from the shop and power-ups restore the same amount at every stage, so late heals matter more.
 - **Battery is unchanged:** a Miss, Decent, hit mine or dropped hold always costs one heart.
 
@@ -631,7 +634,7 @@ These are the ways the design could break, and the rule above that prevents each
 The smallest version that proves the loop is fun, with nothing that needs engine changes or chart generation.
 
 - **Quick mode only:** 3 songs and a boss, on a straight path with one shop before the boss.
-- **Battery lifebar only:** hearts carry over by setting the battery’s lives before each song and reading what’s left after it. Gauge follows straight after, once carrying life between songs is proven.
+- **Both lifebars:** run setup's Lifebar row picks Battery or Gauge. Battery hearts carry over by setting the battery's lives before each song and reading what's left after it. Gauge sets the bar's values and level before each song and reads the level after it (see docs/engine-notes.md; not yet confirmed in the game).
 - **Full songs:** up to 2:20, from the Club Fantastic packs, so every tester has them. Only 5 of the 32 songs are under 2 minutes; the 2:20 cap keeps 28. The cap is part of starter list version 2, so runs and run codes from version 1 keep their songs. Cuts and medleys come later.
 - **8 power-ups** that only change lives or payouts: Extra Life, Full Combo Heal, Vampire, Mine Sweeper, Interest, Clutch Bonus, Glass Cannon and Reroll.
 - **One boss:** the hardest song in the band with one twist (Hidden). No attacks or tug-of-war yet.

@@ -66,6 +66,8 @@ local make_state = function(saved, keep)
 		-- the loadouts this profile has unlocked; the last one used first
 		loadouts = Roguelike.Loadouts.Available(Game.SaveFile.Progress(player)),
 		loadout = (keep and keep.loadout) or (saved and saved.loadout),
+		-- the lifebar of the last run, unless the player just changed it
+		lifebar = (keep and keep.lifebar) or (saved and saved.lifebar),
 	})
 	if keep then
 		state.seed = keep.seed
@@ -82,8 +84,8 @@ if Game.Current and Game.Current.gaveUp then
 	state.message, state.warn = "You gave up the song. Continue restarts it for 2 hearts.", true
 end
 
-local MAX_ROWS = 9
-local ROW_TOP, ROW_H, ROW_GAP = 122, 44, 5
+local MAX_ROWS = 10
+local ROW_TOP, ROW_H, ROW_GAP = 122, 40, 5
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
 -- the band's low and high meters sit this far either side of VALUE_X
@@ -96,11 +98,18 @@ local row_y = function(i) return ROW_TOP + (i - 1) * (ROW_H + ROW_GAP) end
 
 local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
 
--- the loadout row's right-hand text
+-- the loadout row's right-hand text, by lifebar
 local LOADOUT_SHORT = {
-	Standard = "10 hearts, normal prices",
-	Tank = "14 hearts, prices +20%",
-	Precision = "8 hearts, Plate Upgrade",
+	battery = {
+		Standard = "10 hearts, normal prices",
+		Tank = "14 hearts, prices +20%",
+		Precision = "8 hearts, Plate Upgrade",
+	},
+	gauge = {
+		Standard = "100% gauge, normal prices",
+		Tank = "120% gauge, prices +20%",
+		Precision = "90% gauge, Plate Upgrade",
+	},
 }
 
 local row_text = function(id)
@@ -108,11 +117,14 @@ local row_text = function(id)
 		local s = Setup.SavedSummary(state)
 		return "Continue",
 			("%s \194\183 Stage %d of %d"):format(s.mode, math.min(s.stage + 1, s.stages), s.stages),
-			plural(s.hearts, "heart") .. " \194\183 " .. plural(s.coins, "coin")
+			s.life .. " \194\183 " .. plural(s.coins, "coin")
 	elseif id == "quick" then
 		return "New Quick run", "4 songs \194\183 1 boss", "About 12 minutes"
 	elseif id == "standard" then
 		return "New Standard run", "6 songs \194\183 2 bosses", "About 20 minutes"
+	elseif id == "lifebar" then
+		return "Lifebar", Setup.LifebarNames[state.lifebar],
+			state.lifebar == "battery" and "10 hearts, 1 per mistake" or "The ITG lifebar, carried over"
 	elseif id == "band" then
 		return "Difficulty", Setup.BandLabel(state), plural(Setup.BandCount(state), "chart")
 	elseif id == "songs" then
@@ -120,7 +132,7 @@ local row_text = function(id)
 			plural(song_count, "song") .. " \194\183 up to " .. Folders.LengthLabel(spec.maxLength)
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
-		return "Loadout", l.name, #state.loadouts > 1 and LOADOUT_SHORT[l.id] or "Unlock more with achievements"
+		return "Loadout", l.name, #state.loadouts > 1 and LOADOUT_SHORT[state.lifebar][l.id] or "Unlock more with achievements"
 	elseif id == "seed" then
 		local desc = state.editing and "Entering a seed" or (state.seed and "Same seed, same run" or "New one each run")
 		return "Seed", "", desc
@@ -143,6 +155,13 @@ local info_text = function(id)
 		return "QUICK RUN", "Four songs and a boss. You start with 30 coins and a free power-up.", "A good first run."
 	elseif id == "standard" then
 		return "STANDARD RUN", "Six songs, with a mini boss after the third and a boss at the end. You start with no coins.", "The full run."
+	elseif id == "lifebar" then
+		if state.lifebar == "battery" then
+			return "LIFEBAR \194\183 BATTERY", "10 hearts for the whole run. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
+				"Left, Right or Start switch to Gauge."
+		end
+		return "LIFEBAR \194\183 GAUGE", "The normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes misses drain more. The gentler choice.",
+			"1 heart from the shop or a power-up = 5% of the gauge."
 	elseif id == "band" then
 		local lo, hi = Setup.Band(state)
 		local n = Setup.BandCount(state)
@@ -178,7 +197,8 @@ end
 local default_message = function()
 	if guest then return "Playing as a guest: this run can't be saved.", true end
 	if #missing > 0 then return table.concat(missing, ", ") .. " isn't installed; runs use the rest.", false end
-	return "Lifebar: Battery, 10 hearts. Gauge runs are coming.", false
+	if state.lifebar == "gauge" then return "Lifebar: Gauge. New runs start with a full bar.", false end
+	return "Lifebar: Battery, 10 hearts.", false
 end
 
 -- -----------------------------------------------------------------------
@@ -200,7 +220,7 @@ local act = function(action)
 	end
 
 	if action.go == "achievements" then
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeAchievements"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -208,7 +228,7 @@ local act = function(action)
 	end
 
 	if action.go == "folders" then
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeFolders"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -222,7 +242,7 @@ local act = function(action)
 			state.message, state.warn = why, true
 			return
 		end
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenPlayerOptions"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -321,7 +341,7 @@ t[#t + 1] = UI.TopBar({
 	title = "ROGUELIKE",
 	subtitleX = 236,
 	subtitle = (player == PLAYER_1 and "Player 1" or "Player 2") .. " \194\183 " .. profile_name,
-	tag = "Battery \194\183 " .. plural(#pool, "chart"),
+	tag = plural(#pool, "chart"),
 })
 
 t[#t + 1] = UI.Text{ font = "heading", size = 12, x = 36, y = 107, color = C.muted, text = "YOUR RUN" }
@@ -363,7 +383,7 @@ for i = 1, MAX_ROWS do
 				arrow_x = VALUE_X + (state.bandEnd == "low" and -BAND_GAP or BAND_GAP)
 			end
 			local spread = id == "band" and 28 or 62
-			local arrows = selected and (id == "band" or (id == "loadout" and #state.loadouts > 1))
+			local arrows = selected and (id == "band" or id == "lifebar" or (id == "loadout" and #state.loadouts > 1))
 			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x - spread))
 			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x + spread))
 

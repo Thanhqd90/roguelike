@@ -22,7 +22,7 @@ The run's rule: every Miss, Decent, hit mine and dropped hold or roll costs 1 li
 ## What a Decent costs on Gauge
 
 - The run's rule: a Decent takes 2% of the bar (`LifePercentChangeW4=-0.02`). Simply Love's ITG mode uses 0.
-- **Not yet confirmed:** whether `[LifeMeterBar]` reads `LifePercentChangeW4` each time a bar is built, like the battery's metrics, so a Lua call can return -0.02 only during a run. Test this before building on it.
+- **Built, not yet confirmed:** Gauge runs change Simply Love's `SL.Metrics[game mode]` LifePercentChange values (which metrics.ini reads) and call `THEME:ReloadMetrics()` just before the gameplay screen, then put Simply Love's values back and reload again when the next run screen loads (`Gameplay.RestoreGauge`). The first Gauge run's log shows whether the bar picked them up: `[Roguelike] gauge song started: ... the engine reads Miss ..., Decent ...`.
 
 ## Way Offs
 

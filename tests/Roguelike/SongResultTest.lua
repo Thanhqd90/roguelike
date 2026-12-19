@@ -69,3 +69,23 @@ test("a result plays through Run.SongFinished", function()
 	eq(p.life, 8)
 	ok(report.payout.coins > 0)
 end)
+
+test("a Gauge song ends on the bar's level, read against the player's max", function()
+	local base = { percent = 0.9, counts = { W1 = 100, Miss = 3 }, letGo = 0, maxCombo = 50, endCombo = 10, meter = 10 }
+	local stats = {}
+	for k, v in pairs(base) do stats[k] = v end
+	stats.gauge = { level = 0.625, maxLife = 1200 }
+	stats.startLives = 1000
+	local result, note = SongResult.FromStats(stats)
+	eq(result.life, 750)
+	eq(note, nil)
+	-- no life count check on Gauge: Misses don't map to whole units
+	stats.gauge = { level = 1.2, maxLife = 1000 }
+	eq(SongResult.FromStats(stats).life, 1000, "never above the max")
+	stats.failed = true
+	eq(SongResult.FromStats(stats).life, 0, "failed is empty")
+	stats.failed, stats.gauge = false, { maxLife = 1000 }
+	result, note = SongResult.FromStats(stats)
+	eq(result.life, 1000, "unreadable: keeps the start")
+	ok(note ~= nil)
+end)

@@ -24,15 +24,15 @@ local press = function(state, ...)
 	return action
 end
 
-test("without a saved run the rows are the modes, band, loadout and seed", function()
+test("without a saved run the rows are the modes, band, songs, loadout and seed", function()
 	local s = new()
-	T.same(Setup.Rows(s), { "quick", "standard", "band", "loadout", "seed", "options", "achievements" })
+	T.same(Setup.Rows(s), { "quick", "standard", "band", "songs", "loadout", "seed", "options", "achievements" })
 	eq(Setup.Row(s), "quick")
 end)
 
 test("a saved run puts Continue first, and Start continues it", function()
 	local s = new({ saved = saved_run() })
-	T.same(Setup.Rows(s), { "continue", "quick", "standard", "band", "loadout", "seed", "options", "achievements" })
+	T.same(Setup.Rows(s), { "continue", "quick", "standard", "band", "songs", "loadout", "seed", "options", "achievements" })
 	T.same(press(s, "Start"), { go = "continue" })
 end)
 
@@ -61,6 +61,10 @@ test("Up and Down move through the rows and wrap", function()
 	local s = new()
 	press(s, "Down", "Down")
 	eq(Setup.Row(s), "band")
+	press(s, "Down")
+	eq(Setup.Row(s), "songs")
+	-- Start on Songs opens the folder screen
+	T.same(press(s, "Start"), { go = "folders" })
 	press(s, "Down")
 	eq(Setup.Row(s), "loadout")
 	press(s, "Down", "Down")
@@ -351,7 +355,7 @@ end)
 
 test("Left and Right pick among the unlocked loadouts, and a new run takes it", function()
 	local s = new({ loadouts = { "Standard", "Tank", "Precision" } })
-	press(s, "Down", "Down", "Down")
+	press(s, "Down", "Down", "Down", "Down")
 	eq(Setup.Row(s), "loadout")
 	eq(Setup.Loadout(s), "Standard")
 	press(s, "Right")

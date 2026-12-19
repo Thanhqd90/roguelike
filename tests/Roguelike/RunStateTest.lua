@@ -54,12 +54,18 @@ test("unknown settings are refused", function()
 	T.raises(function() RunState.GetPlayer(new_run({ seed = 1, mode = "quick", lifebar = "battery" }), "P2") end)
 end)
 
-test("a run needs a song list version from 1 to 999", function()
+test("a run needs a song list version from 0 to 999, and 0 needs its folders", function()
 	T.raises(function() RunState.New({ seed = 1, mode = "quick", lifebar = "battery" }) end)
 	T.raises(function() new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 0 }) end)
 	T.raises(function() new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 1000 }) end)
 	T.raises(function() new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 1.5 }) end)
 	eq(new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 3 }).songListVersion, 3)
+	local own = new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 0,
+		folders = { "ITL Online 2026" }, maxLength = 180 })
+	T.same(own.folders, { "ITL Online 2026" })
+	eq(own.maxLength, 180)
+	-- a starter list run doesn't keep folders
+	eq(new_run({ seed = 1, mode = "quick", lifebar = "battery", songListVersion = 2, folders = { "X" } }).folders, nil)
 end)
 
 test("a run's shareable run code", function()

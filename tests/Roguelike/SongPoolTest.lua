@@ -33,8 +33,8 @@ test("song list 2 leaves out songs longer than 2:20; list 1 keeps them", functio
 		for _, r in ipairs(pool) do out[#out + 1] = r.folder end
 		return table.concat(out, ",")
 	end
-	eq(folders(SongPool.FromCharts(charts, 2)), "Edge,Short,Unknown")
-	eq(folders(SongPool.FromCharts(charts, 1)), "Edge,Long,Short,Unknown")
+	eq(folders(SongPool.FromCharts(charts, SongPool.MaxLength[2])), "Edge,Short,Unknown")
+	eq(folders(SongPool.FromCharts(charts, SongPool.MaxLength[1])), "Edge,Long,Short,Unknown")
 	eq(folders(SongPool.FromCharts(charts)), "Edge,Long,Short,Unknown")
 end)
 

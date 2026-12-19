@@ -31,7 +31,7 @@ Game.Gameplay.Settle(session)
 session.inSong = nil
 
 local run, pn, player = session.run, session.pn, session.player
-local view = MapView.New(run, pn, (Game.Songs.Cached(run.songListVersion)))
+local view = MapView.New(run, pn, (Game.Songs.Cached(Roguelike.Folders.RunSpec(run))))
 local leaving = false
 
 -- Dev shortcut: in a dev copy (one with Save/Roguelike-dev.txt), holding

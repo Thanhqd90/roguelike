@@ -87,6 +87,33 @@ local progress_path = function(player)
 	return path and path:gsub("run%.json$", "progress.json") or nil
 end
 
+local settings_path = function(player)
+	local path = SaveFile.Path(player)
+	return path and path:gsub("run%.json$", "settings.json") or nil
+end
+
+-- The player's song folder choice (see Folders.lua); the default for a
+-- new profile or a guest.
+SaveFile.Folders = function(player)
+	local path = settings_path(player)
+	if not path or not FILEMAN:DoesFileExist(path) then return Roguelike.Folders.Default() end
+	local text = read_text(path)
+	local settings = text and text ~= "" and Roguelike.Save.Decode(text) or nil
+	return Roguelike.Folders.Normalize(settings and settings.folders)
+end
+
+-- Returns true, or false for a guest or a failed write. A guest's choice
+-- lasts while the game runs (see Session.Folders).
+SaveFile.WriteFolders = function(player, choice)
+	local path = settings_path(player)
+	if not path then return false end
+	if not write_text(path, Roguelike.Save.Encode({ folders = choice })) then
+		Warn("Roguelike: couldn't write " .. path)
+		return false
+	end
+	return true
+end
+
 -- The player's achievement progress (see Achievements.lua); an empty
 -- record for a new profile or a guest.
 SaveFile.Progress = function(player)

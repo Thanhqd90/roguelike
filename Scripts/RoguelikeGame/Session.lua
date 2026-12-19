@@ -47,17 +47,47 @@ local begin = function(player, run)
 	return session
 end
 
+-- The master player's folder choice: the profile's, or for a guest the
+-- one picked since the game started.
+local guest_folders = nil
+Session.Folders = function()
+	local player = Session.Player()
+	if not PROFILEMAN:IsPersistentProfile(player) then
+		return guest_folders or Roguelike.Folders.Default()
+	end
+	return Roguelike.Game.SaveFile.Folders(player)
+end
+
+Session.SetFolders = function(choice)
+	local player = Session.Player()
+	if not PROFILEMAN:IsPersistentProfile(player) then
+		guest_folders = choice
+		return
+	end
+	Roguelike.Game.SaveFile.WriteFolders(player, choice)
+end
+
+-- The pool spec for the master player's folder choice.
+Session.Spec = function()
+	return Roguelike.Folders.Spec(Session.Folders(), Roguelike.Game.Songs.Installed())
+end
+
 -- Start a new run for the master player and save it.
---   options: { mode, lifebar, bandFloor, bandCeiling, seed = code or nil }
+--   options: { mode, lifebar, bandFloor, bandCeiling, seed = code or nil,
+--              spec = pool spec (see Folders.lua) }
 -- Returns the session, or nil and a reason.
 Session.New = function(options, pool)
+	local spec = options.spec or Session.Spec()
 	local player = Session.Player()
 	local seed = options.seed and Roguelike.Seed.Decode(options.seed) or Session.NewSeed()
 	local run = Roguelike.Run.New({
 		seed = seed,
 		mode = options.mode,
 		lifebar = options.lifebar,
-		songListVersion = Roguelike.SongPool.CurrentList,
+		songListVersion = spec.version,
+		folders = spec.packs,
+		maxLength = spec.maxLength,
+		scales = spec.scales,
 		bandFloor = options.bandFloor,
 		bandCeiling = options.bandCeiling,
 		loadout = options.loadout,

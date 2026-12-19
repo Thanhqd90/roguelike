@@ -17,6 +17,9 @@
 --   length   seconds
 --   stream   measures of 16th-note stream (16 or more notes), or nil if
 --            the engine didn't give notes per measure
+--   meter is in ITG numbers. A chart from a folder rated on another scale
+--   (see Scales) also keeps its own number:
+--   rawMeter, scale   e.g. 9 and "ddr10" for a classic DDR 9 (meter 10)
 --
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
@@ -44,6 +47,28 @@ SongPool.MaxLength = {
 SongPool.SkipDifficulties = { Edit = true }
 
 local floor = math.floor
+
+-- Rating scales a folder can use. Runs work in ITG numbers, so charts from
+-- other scales are converted when the pool is built. The DDR tables are
+-- rough, to be tuned in playtests.
+--   itg     old ITG (1 to 13), ITL and today's packs: unchanged
+--   ddr10   classic DDR feet, 1 to 10: the top is compressed
+--   ddr19   DDR X to World, 1 to 19 (20): about 0.6 of the number
+SongPool.Scales = { "itg", "ddr10", "ddr19" }
+SongPool.ScaleNames = { itg = "ITG", ddr10 = "DDR 1-10", ddr19 = "DDR 1-19" }
+SongPool.ScaleTables = {
+	ddr10 = { 1, 2, 3, 4, 5, 6, 8, 9, 10, 12 },
+	ddr19 = { 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 8, 9, 10, 11, 12, 13, 14, 15 },
+}
+
+-- A meter on a scale, in ITG numbers. Past a table's end, each step up
+-- adds 1.
+SongPool.ToITG = function(scale, meter)
+	local t = SongPool.ScaleTables[scale]
+	if not t then return meter end
+	if meter <= #t then return t[meter] end
+	return t[#t] + (meter - #t)
+end
 
 SongPool.Packs = function(version)
 	local packs = SongPool.Lists[version]
@@ -79,11 +104,13 @@ end
 --     notesPerMeasure = { n, n, ... } or nil }
 -- difficulty is the short name ("Hard", "Challenge", ...). Charts with a
 -- skipped difficulty, no meter or a meter below 1 are left out, and so is
--- a second chart with the same id. With a song list version, songs longer
--- than its MaxLength are left out too. Returns the pool, sorted by id.
-SongPool.FromCharts = function(charts, version)
+-- a second chart with the same id. With maxLength (seconds), longer songs
+-- are left out too. scales: { [pack] = "ddr10" or "ddr19" } for packs not
+-- on the ITG scale. Returns the pool, sorted by id.
+SongPool.FromCharts = function(charts, maxLength, scales)
 	local pool, seen = {}, {}
-	local max_length = version and SongPool.MaxLength[version]
+	scales = scales or {}
+	local max_length = maxLength
 	for _, c in ipairs(charts) do
 		local meter = tonumber(c.meter)
 		if c.pack and c.folder and c.difficulty
@@ -105,7 +132,7 @@ SongPool.FromCharts = function(charts, version)
 					pack = c.pack,
 					folder = c.folder,
 					difficulty = c.difficulty,
-					meter = meter,
+					meter = SongPool.ToITG(scales[c.pack], meter),
 					title = c.title or c.folder,
 					artist = c.artist or "",
 					bpm = floor(hi + 0.5),
@@ -113,6 +140,9 @@ SongPool.FromCharts = function(charts, version)
 					stream = SongPool.StreamMeasures(c.notesPerMeasure),
 				}
 				if floor(lo + 0.5) ~= record.bpm then record.bpmMin = floor(lo + 0.5) end
+				if SongPool.ScaleTables[scales[c.pack]] then
+					record.rawMeter, record.scale = meter, scales[c.pack]
+				end
 				pool[#pool + 1] = record
 			end
 		end

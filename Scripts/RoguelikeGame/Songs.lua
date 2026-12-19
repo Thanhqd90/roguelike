@@ -20,17 +20,42 @@ local folder_of = function(song)
 	return song:GetSongDir():match("([^/]+)/?$")
 end
 
--- The pool for a song list version. Returns the pool and a list of the
--- list's packs that aren't installed.
--- Songs.Pool's result, read once per version while the game runs (the
--- song list doesn't change without a restart).
-local cache = {}
-Songs.Cached = function(version)
-	if not cache[version] then cache[version] = { Songs.Pool(version) } end
-	return cache[version][1], cache[version][2]
+-- The installed song folders, sorted by name (ignoring case).
+Songs.Installed = function()
+	local names = {}
+	for group in ivalues(SONGMAN:GetSongGroupNames()) do names[#names + 1] = group end
+	table.sort(names, function(a, b) return a:lower() < b:lower() end)
+	return names
 end
 
-Songs.Pool = function(version)
+-- For the folder screen: { [folder] = { length in seconds, ... } } for the
+-- songs with singles charts. Cheap: no chart data is read.
+Songs.FolderLengths = function(installed)
+	local out = {}
+	for _, group in ipairs(installed) do
+		local lengths = {}
+		for song in ivalues(SONGMAN:GetSongsInGroup(group)) do
+			if #song:GetStepsByStepsType(STEPS_TYPE) > 0 then
+				lengths[#lengths + 1] = math.floor(song:MusicLengthSeconds() + 0.5)
+			end
+		end
+		out[group] = lengths
+	end
+	return out
+end
+
+-- The pool for a pool spec (see Folders.lua: { version, packs, maxLength }).
+-- Returns the pool and a list of the spec's packs that aren't installed.
+-- Songs.Pool's result, read once per spec while the game runs (songs
+-- don't change without a restart).
+local cache = {}
+Songs.Cached = function(spec)
+	local key = Roguelike.Folders.Key(spec)
+	if not cache[key] then cache[key] = { Songs.Pool(spec) } end
+	return cache[key][1], cache[key][2]
+end
+
+Songs.Pool = function(spec)
 	local SongPool = Roguelike.SongPool
 	local installed = {}
 	for group in ivalues(SONGMAN:GetSongGroupNames()) do installed[group] = true end
@@ -39,7 +64,7 @@ Songs.Pool = function(version)
 	-- notes per measure come from the engine's cached chart data, cheap
 	-- enough to read for every chart (Simply Love reads it on every wheel move)
 	local pn = GAMESTATE:GetMasterPlayerNumber() or PLAYER_1
-	for pack in ivalues(SongPool.Packs(version)) do
+	for pack in ivalues(spec.packs) do
 		if not installed[pack] then
 			missing[#missing + 1] = pack
 		else
@@ -61,7 +86,7 @@ Songs.Pool = function(version)
 			end
 		end
 	end
-	return SongPool.FromCharts(charts, version), missing
+	return SongPool.FromCharts(charts, spec.maxLength, spec.scales), missing
 end
 
 -- The engine's Song and Steps for a pool record's id, or nil and a reason.

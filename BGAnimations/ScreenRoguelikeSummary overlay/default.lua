@@ -54,8 +54,9 @@ local act = function(action)
 		SCREENMAN:GetTopScreen():SetNextScreenName(Branch.TitleMenu()):StartTransitioningScreen("SM_GoToNextScreen")
 		return
 	end
-	local pool = Game.Songs.Pool(Roguelike.SongPool.CurrentList)
-	local started, reason = Game.Session.New(SummaryView.NextRun(run, action.go), pool)
+	local options = SummaryView.NextRun(run, action.go)
+	local pool = Game.Songs.Cached(options.spec)
+	local started, reason = Game.Session.New(options, pool)
 	if not started then
 		play("invalid")
 		message, warn = reason, true
@@ -113,6 +114,8 @@ t[#t + 1] = UI.Text{ font = "body", size = 18, x = 40, y = 108, color = C.soft, 
 t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 1240, y = 54, align = 1, color = C.muted, text = "SEED" }
 t[#t + 1] = UI.Text{ font = "heading", size = 16, x = 1240, y = 78, align = 1, text = v.seed }
 t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1240, y = 104, align = 1, color = C.muted, text = "Run code " .. v.runCode }
+t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1240, y = 124, align = 1, color = C.muted, maxwidth = 420,
+	text = "Songs: " .. v.folders }
 
 -- the four tiles
 local TILE_COLORS = { gold = C.gold, red = C.redText, text = C.text }

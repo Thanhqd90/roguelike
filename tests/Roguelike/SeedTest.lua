@@ -63,7 +63,7 @@ test("FormatRunCode refuses bad settings", function()
 	T.raises(function() Seed.FormatRunCode("7F3K-92QD", "standard", "battery", 1) end)
 	T.raises(function() Seed.FormatRunCode("7F3K92QD", "daily", "battery", 1) end)
 	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "hearts", 1) end)
-	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "battery", 0) end)
+	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "battery", -1) end)
 	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "battery", 1000) end)
 end)
 
@@ -91,6 +91,13 @@ test("run codes carry the band in 4 digits after the song list number", function
 	T.raises(function() Seed.FormatRunCode("7F3K92QD", "standard", "battery", 2, { floor = 11, ceiling = 9 }) end)
 end)
 
+test("song list 0 is the player's own folders", function()
+	eq(Seed.FormatRunCode("7F3K92QD", "standard", "battery", 0, { floor = 9, ceiling = 11 }), "7F3K-92QD-SB0-0911")
+	T.same(Seed.ParseRunCode("7F3K-92QD-SB0-0911"),
+		{ code = "7F3K92QD", mode = "standard", lifebar = "battery", songListVersion = 0, band = { floor = 9, ceiling = 11 } })
+	eq(Seed.ParseRunCode("7F3K-92QD-SB0").songListVersion, 0)
+end)
+
 test("ParseRunCode reads a bare seed with no settings", function()
 	T.same(Seed.ParseRunCode("7F3K-92QD"), { code = "7F3K92QD" })
 end)
@@ -111,7 +118,6 @@ test("ParseRunCode refuses bad run codes, with a reason", function()
 		"7F3K-92QD-XB1",    -- no mode X
 		"7F3K-92QD-SX1",    -- no lifebar X
 		"7F3K-92QD-SB",     -- no song list number
-		"7F3K-92QD-SB0",    -- song lists start at 1
 		"7F3K-92QD-SB1000", -- more than 3 digits
 		"7F3K-92QD-S",
 		"7F3K-92QD-SB1X",

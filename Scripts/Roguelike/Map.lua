@@ -146,9 +146,6 @@ Map.SongKey = function(song)
 	return song.group or song.id
 end
 
--- A song at this meter not in used (keyed by Map.SongKey), or the nearest
--- meter that has one (lower first). Returns a copy of the pool record, or
--- nil.
 -- The label a song's meter earns at a stage's level.
 Map.TierOf = function(meter, level)
 	if meter < level then return "easy" end
@@ -156,20 +153,57 @@ Map.TierOf = function(meter, level)
 	return "normal"
 end
 
-Map.PickSong = function(stream, pool, meter, used)
-	for d = 0, 3 do
-		for _, m in ipairs(d == 0 and { meter } or { meter - d, meter + d }) do
-			local list = {}
-			for _, song in ipairs(pool) do
-				if song.meter == m and not used[Map.SongKey(song)] then list[#list + 1] = song end
-			end
-			if #list > 0 then
-				local song = stream:Pick(list)
-				used[Map.SongKey(song)] = true
-				local copy = {}
-				for k, v in pairs(song) do copy[k] = v end
-				return copy
-			end
+-- The meters to try for a song, best first: the meter, then 1 below,
+-- 1 above, 2 below, and so on to 3 away.
+Map.NearOrder = function(meter)
+	local order = { meter }
+	for d = 1, 3 do
+		order[#order + 1] = meter - d
+		order[#order + 1] = meter + d
+	end
+	return order
+end
+
+-- The meters to try for a boss: the top of its band and down through
+-- the band, then above it. A folder with a single chart at the top (an
+-- old DDR pack's one 10) gives it to one boss, and the next boss gets
+-- the meter below, not a song from outside the band.
+Map.BossOrder = function(floor_, ceiling)
+	local order = {}
+	for m = ceiling, floor_, -1 do order[#order + 1] = m end
+	for d = 1, 3 do order[#order + 1] = ceiling + d end
+	return order
+end
+
+-- A mini boss's meter, then the rest of its band nearest first, then
+-- outside it.
+Map.BandOrder = function(meter, floor_, ceiling)
+	local order, seen = {}, {}
+	local add = function(m) if not seen[m] then seen[m] = true order[#order + 1] = m end end
+	add(meter)
+	for d = 1, ceiling - floor_ do
+		if meter - d >= floor_ then add(meter - d) end
+		if meter + d <= ceiling then add(meter + d) end
+	end
+	for d = 1, 3 do add(floor_ - d) add(ceiling + d) end
+	return order
+end
+
+-- A song not in used (keyed by Map.SongKey) at the first meter of order
+-- that has one; order is the meters to try, best first (NearOrder when
+-- nil). Returns a copy of the pool record, or nil.
+Map.PickSong = function(stream, pool, meter, used, order)
+	for _, m in ipairs(order or Map.NearOrder(meter)) do
+		local list = {}
+		for _, song in ipairs(pool) do
+			if song.meter == m and not used[Map.SongKey(song)] then list[#list + 1] = song end
+		end
+		if #list > 0 then
+			local song = stream:Pick(list)
+			used[Map.SongKey(song)] = true
+			local copy = {}
+			for k, v in pairs(song) do copy[k] = v end
+			return copy
 		end
 	end
 	return nil
@@ -233,6 +267,7 @@ Map.Generate = function(options)
 					node.tier = node.kind
 					node.stage = stretch.bossStage
 					node.meter = node.kind == "boss" and bc or stream:Int(bf, bc)
+					node.band = { bf, bc }
 					if boss_order then
 						node.boss = boss_order[((#map.stretches) % #boss_order) + 1]
 					end
@@ -272,12 +307,30 @@ Map.Generate = function(options)
 		}
 	end
 
-	-- songs, column by column, so earlier columns get first pick
-	for _, ids in ipairs(map.columns) do
-		for _, id in ipairs(ids) do
+	-- songs: bosses first, so a folder's few hardest charts go to them and
+	-- not to the Hard songs before them; then column by column, so
+	-- earlier columns get first pick
+	local order_ids = {}
+	for pass = 1, 2 do
+		for _, ids in ipairs(map.columns) do
+			for _, id in ipairs(ids) do
+				local boss = Map.IsBoss(map.nodes[id])
+				if (pass == 1) == boss then order_ids[#order_ids + 1] = id end
+			end
+		end
+	end
+	do
+		for _, id in ipairs(order_ids) do
 			local node = map.nodes[id]
 			if node.meter then
-				node.song = Map.PickSong(stream, pool, node.meter, used)
+				local order = nil
+				if node.kind == "boss" then
+					order = Map.BossOrder(node.band[1], node.band[2])
+				elseif node.kind == "miniboss" then
+					order = Map.BandOrder(node.meter, node.band[1], node.band[2])
+				end
+				node.band = nil
+				node.song = Map.PickSong(stream, pool, node.meter, used, order)
 				if node.song then
 					node.meter = node.song.meter
 					if node.kind == "song" then node.tier = Map.TierOf(node.meter, node.level) end

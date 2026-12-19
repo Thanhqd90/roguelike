@@ -8,6 +8,8 @@
 --   standard   start a new Standard run
 --   band       the difficulty band, its lowest and highest meter; Left
 --              and Right change one end, Start switches between them
+--   songs      which song folders runs use and the longest song; Start
+--              opens the folder screen (see FoldersView.lua)
 --   loadout    the starting loadout; Left and Right pick among the
 --              unlocked ones (see Loadouts.lua)
 --   seed       Random, or a seed the player entered; Start edits it
@@ -95,6 +97,7 @@ Setup.Rows = function(state)
 	rows[#rows + 1] = "quick"
 	rows[#rows + 1] = "standard"
 	rows[#rows + 1] = "band"
+	rows[#rows + 1] = "songs"
 	rows[#rows + 1] = "loadout"
 	rows[#rows + 1] = "seed"
 	rows[#rows + 1] = "options"
@@ -345,6 +348,8 @@ Setup.Input = function(state, button)
 			state.confirm, state.message = nil, nil
 		elseif row == "seed" then
 			start_editing(state)
+		elseif row == "songs" then
+			return { go = "folders" }
 		elseif row == "options" then
 			return { go = "options" }
 		elseif row == "achievements" then

@@ -50,7 +50,7 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 | ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Run modes        | Quick, Standard                                                  | Long, Endless                                                     |
 | Lifebar          | Battery and Gauge, with Gauge pressure                           | —                                                                 |
-| Songs            | Full songs up to 2:20 from the starter list                      | Song cuts, medley bosses, folder picker, ratings from chart stats |
+| Songs            | Full songs from the starter list or the player's folders, up to 2:20, 3:00 or any length; ITG or DDR rating scales per folder | Song cuts, medley bosses, custom difficulty pools, ratings from chart stats |
 | Map              | Song, elite, shop, boss                                          | Mystery events, themed stretches                                  |
 | Power-ups        | 16 that change hearts, payouts, song choice or existing mods     | The rest of the list, combat power-ups                            |
 | Bosses           | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters                                   |
@@ -141,7 +141,7 @@ What that means here:
 
 - **Difficulty band:** the player picks a range by its lowest and highest meter, 2 to 5 meters wide, such as 9 to 11 (the default) or 10 to 13. On run setup, Left and Right change one end and Start switches ends; the other end follows when it has to. Songs come from that band, and it rises by 1 after each boss.
 - **Starting loadout:** chosen from the loadouts unlocked so far.
-- **Song pool:** a default pool, or packs the player picks. Charts are filtered by step type, meter and length (under 3 minutes by default), and no song repeats within a run.
+- **Song pool:** the starter list, or folders the player picks. Charts are filtered by step type, meter and length (2:20 by default; 3:00 or any length on the Songs screen), and no song repeats within a run.
 - **Song length:** Cuts (default) plays 45–60 seconds from each chart’s densest section; Full songs plays whole charts. The play times in the Run modes table assume full songs; cuts roughly halve them.
 
 ### The map
@@ -220,8 +220,24 @@ The mod ships no songs. It ships a starter list of ITG-rated packs and songs, an
 
 ### Phase 2: folder picker
 
-- Players choose one or more song folders to build runs from.
-- Each folder is tagged ITG-rated or DDR-rated. DDR-rated folders get a rating offset so their meters line up with ITG, and players can adjust it.
+- Players choose one or more song folders to build runs from. Built: run setup's Songs row opens a folder screen with Max length (2:20, 3:00, Any), Starter list, All folders, and every installed folder with a checkbox and its song count.
+  - **All folders** uses every installed folder, including ones installed later; unchecking a folder leaves it out. Start on All folders turns every folder back on.
+  - **A pick** uses only the checked folders. Checking a folder while on the starter list keeps the starter packs and adds it.
+  - The choice is saved per profile (settings.json); a guest's lasts until the game closes.
+  - **Run codes:** a run on the starter list at its own length limit names the list version (7F3K-92QD-SB2-0913). Any other choice is list 0, "your own folders" (7F3K-92QD-SB0-0913): the code can't hold folder names, so the run summary shows them. Retry and New run from the summary keep the run's folders.
+  - Runs on the player's own folders count toward achievements.
+- **Rating scales:** each folder has a scale, set with Left and Right on its row. Runs work in ITG numbers, so folders on different scales can share a run. The DDR tables are first guesses, to tune in playtests.
+
+  | Scale    | For                                       | Converted to ITG                                                     |
+  | -------- | ----------------------------------------- | -------------------------------------------------------------------- |
+  | ITG      | Old ITG (1–13), ITL and most packs today  | Unchanged                                                            |
+  | DDR 1-10 | Classic DDR feet                          | 1–6 unchanged, 7→8, 8→9, 9→10, 10→12                                 |
+  | DDR 1-19 | DDR X to World                            | Low numbers roughly halve; 10→6, 12→8, 14→9, 15→10, 17→12, 19→14     |
+
+  - The map shows a converted chart's own number too, such as "10 (DDR 9)".
+  - Setting a starter pack to a DDR scale makes the run list 0, like any other custom choice.
+- **Sparse tops:** many folders have only a few charts at their highest meters (an old DDR pack's single 10; ITL Online 2026 has five 14s and one 15). Bosses pick their songs first, from the top of their band down through it, and only then go above it. So the hardest chart goes to a boss, not to the Hard song before it, and the next boss takes the meter below.
+- Later, if the above isn't enough: custom difficulty pools (Easy, Normal, Hard and Boss ranges set by hand) as an advanced option.
 
 ### Phase 3: rating from the chart
 
@@ -369,7 +385,7 @@ A typical deal: “Take Hidden for the next 3 songs and gain 4 hearts.”
 Bosses come in two sizes. Their twists are shown at the start of the stretch leading to them, like Balatro’s boss blinds, so players can build toward them.
 
 - **Mini boss:** a chart from the band with one twist. Beating it levels the player up and grants an uncommon power-up.
-- **Boss:** a chart at the top of the band with one twist; in Endless, from the 3rd boss on, two twists. Beating it levels the player up (see Level ups) and grants a rare power-up. It doesn’t heal, so missing life still needs the shop.
+- **Boss:** a chart at the top of the band (or the highest meter below it that has one left) with one twist; in Endless, from the 3rd boss on, two twists. Beating it levels the player up (see Level ups) and grants a rare power-up. It doesn’t heal, so missing life still needs the shop.
 - **Final boss:** the last boss of a Quick, Standard or Long run. Beating it wins the run.
 
 **Version 1 bosses:** Ghost, Tornado and DJ Rewind. Each can appear as a mini boss or a final boss, and each has one twist: Ghost brings Blackout, Tornado brings Drain and DJ Rewind brings Tempo, which stacks with Speed Demon. Their attacks use only Hidden and Sudden, Drunk and Tornado, scroll speed changes, Reverse and perspective shifts, the kinds of mid-song effects ITG’s marathon courses already used. The Perfectionist and Mirror Twins wait for later, because changing judgment rules or turn mods in the middle of a song may need engine work, and The Wall waits because it has few attacks to show off the system.
@@ -631,7 +647,7 @@ If testers want one more run after playing this, build cuts, bosses with attacks
 
 ## Open questions
 
-- When does the folder picker replace the starter list as the default?
+- When does All folders replace the starter list as the default? (The starter list stays the default for now, so a fresh install's runs share codes.)
 - Starting lives, gauge refill rate and heal amounts all need playtesting.
 - Is Battery’s 10% payout bonus enough to make it worth choosing?
 - Single player first; versus on the same seed later?

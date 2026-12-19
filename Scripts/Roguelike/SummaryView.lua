@@ -109,6 +109,8 @@ SummaryView.Build = function(run, pn)
 			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or ""),
 		seed = Seed.Format(Seed.Encode(run.seed)),
 		runCode = s.runCode,
+		-- the run code can't hold folder names, so the summary shows them
+		folders = Roguelike.Folders.RunLabel(run),
 		tiles = {
 			{ label = "COINS EARNED", value = tostring(s.coinsEarned), color = "gold" },
 			{ label = "HEARTS LEFT", value = ("%d/%d"):format(floor(s.hearts), floor(s.maxHearts)), color = "red" },
@@ -195,6 +197,8 @@ SummaryView.NextRun = function(run, choice)
 		bandCeiling = run.band.ceiling,
 		seed = choice == "retry" and Roguelike.Seed.Encode(run.seed) or nil,
 		loadout = run.loadout,
+		-- the same folders and length limit as this run
+		spec = Roguelike.Folders.RunSpec(run),
 	}
 end
 

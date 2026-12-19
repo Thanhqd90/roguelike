@@ -319,3 +319,46 @@ test("Next starts at the first column and follows links", function()
 	-- the mini boss leads into the whole first column of stretch 2
 	T.same(Map.Next(map, map.stretches[1].boss), map.columns[map.stretches[2].firstColumn])
 end)
+
+test("bosses draw from the top of their band, highest first, before other songs", function()
+	-- an old DDR style folder: plenty at 8 and 9, a single 10
+	local sparse = {}
+	for _, m in ipairs({ 7, 8, 9 }) do
+		for i = 1, 14 do sparse[#sparse + 1] = { id = ("p/%d-%d/Hard"):format(m, i), meter = m } end
+	end
+	sparse[#sparse + 1] = { id = "p/top/Hard", meter = 10 }
+	for seed = 1, 20 do
+		-- Quick: one boss, band 8-10. The one 10 goes to it, not to the
+		-- Hard song on stage 3 before it.
+		local map = generate(seed, "quick", { songs = sparse, band = { floor = 8, ceiling = 10 }, elites = false })
+		local boss = map.nodes[map.stretches[1].boss]
+		eq(boss.song.id, "p/top/Hard")
+
+		-- Standard: the mini boss (band 8-10) and the boss (band 9-11, one
+		-- higher after the mini boss) both stay in their bands, and the 10
+		-- goes to one of them
+		map = generate(seed, "standard", { songs = sparse, band = { floor = 8, ceiling = 10 }, elites = false })
+		local mini = map.nodes[map.stretches[1].boss]
+		local final = map.nodes[map.stretches[2].boss]
+		ok(mini.meter >= 8 and mini.meter <= 10, "mini boss meter " .. mini.meter)
+		ok(final.meter >= 9 and final.meter <= 11, "boss meter " .. final.meter)
+		ok(mini.song.id == "p/top/Hard" or final.song.id == "p/top/Hard", "seed " .. seed)
+	end
+end)
+
+test("with the top used up, a boss takes the next meter down inside its band", function()
+	eq(table.concat(Map.BossOrder(8, 10), ","), "10,9,8,11,12,13")
+	eq(table.concat(Map.BandOrder(9, 8, 11), ","), "9,8,10,11,7,12,6,13,5,14")
+	eq(table.concat(Map.NearOrder(9), ","), "9,8,10,7,11,6,12")
+	local pool = {
+		{ id = "a", meter = 10 }, { id = "b", meter = 9 }, { id = "c", meter = 11 }, { id = "d", meter = 8 },
+	}
+	local used = {}
+	local stream = R.Random.Wrap(R.Random.NewState(1, "map"))
+	local order = Map.BossOrder(8, 10)
+	eq(Map.PickSong(stream, pool, 10, used, order).id, "a")
+	eq(Map.PickSong(stream, pool, 10, used, order).id, "b")
+	-- 8 is in the band, so it comes before 11 above it
+	eq(Map.PickSong(stream, pool, 10, used, order).id, "d")
+	eq(Map.PickSong(stream, pool, 10, used, order).id, "c")
+end)

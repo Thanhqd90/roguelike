@@ -276,7 +276,8 @@ MapView.Info = function(run, pn, id)
 		info.subtitle = table.concat(sub, " " .. DOT .. " ")
 		info.stats = {
 			{ "BPM", bpm_text(song) },
-			{ "METER", tostring(song.meter or node.meter) },
+			{ "METER", song.rawMeter and (song.meter .. " (" .. "DDR " .. song.rawMeter .. ")")
+				or tostring(song.meter or node.meter) },
 			{ "STREAM", song.stream and tostring(song.stream) or "?" },
 			{ "LENGTH", length_text(song.length) },
 		}

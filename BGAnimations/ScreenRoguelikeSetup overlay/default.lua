@@ -19,12 +19,25 @@ local player = Game.Session.Player()
 local pn = Game.Session.Key(player)
 local guest = not PROFILEMAN:IsPersistentProfile(player)
 
--- the song pool, read once when the screen loads
-local pool, missing = Game.Songs.Pool(Roguelike.SongPool.CurrentList)
+-- the song pool for the player's folder choice, read once per choice
+local Folders = Roguelike.Folders
+local installed = Game.Songs.Installed()
+local folders = Game.Session.Folders()
+local spec = Folders.Spec(folders, installed)
+local pool, missing = Game.Songs.Cached(spec)
+local song_count = 0
+do
+	local groups = {}
+	for _, record in ipairs(pool) do
+		if not groups[record.group] then groups[record.group] = true; song_count = song_count + 1 end
+	end
+end
 
 local blocked = Game.Session.Blocked()
 if #pool == 0 then
-	blocked = "No songs for runs: install the Club Fantastic Season 1 and 2 packs."
+	blocked = folders.mode == "starter" and spec.version > 0
+		and "No songs for runs: install the Club Fantastic Season 1 and 2 packs, or pick folders on the Songs row."
+		or "No songs in the chosen folders: pick others on the Songs row."
 end
 
 -- a run's song left by backing out: finish it if it was failed, otherwise
@@ -69,8 +82,8 @@ if Game.Current and Game.Current.gaveUp then
 	state.message, state.warn = "You gave up the song. Continue restarts it for 2 hearts.", true
 end
 
-local MAX_ROWS = 8
-local ROW_TOP, ROW_H, ROW_GAP = 126, 48, 6
+local MAX_ROWS = 9
+local ROW_TOP, ROW_H, ROW_GAP = 122, 44, 5
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
 -- the band's low and high meters sit this far either side of VALUE_X
@@ -102,6 +115,9 @@ local row_text = function(id)
 		return "New Standard run", "6 songs \194\183 2 bosses", "About 20 minutes"
 	elseif id == "band" then
 		return "Difficulty", Setup.BandLabel(state), plural(Setup.BandCount(state), "chart")
+	elseif id == "songs" then
+		return "Songs", Folders.Summary(folders, installed),
+			plural(song_count, "song") .. " \194\183 up to " .. Folders.LengthLabel(spec.maxLength)
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
 		return "Loadout", l.name, #state.loadouts > 1 and LOADOUT_SHORT[l.id] or "Unlock more with achievements"
@@ -135,6 +151,11 @@ local info_text = function(id)
 		local which = state.bandEnd == "low" and "lowest" or "highest"
 		return "DIFFICULTY", ("Songs come from meters %d to %d, 2 to 5 meters wide. The band rises by 1 after each boss. Left and Right change the %s meter; Start switches ends."):format(lo, hi, which),
 			tip, n < Setup.MinCharts
+	elseif id == "songs" then
+		local tip = spec.version > 0 and "The starter list: run codes name it, so anyone can play your seed."
+			or "Your own folders: the run summary names them, since run codes can't."
+		return "SONGS", "Runs draw from the starter list, all your folders, or the ones you pick, with songs up to "
+			.. Folders.LengthLabel(spec.maxLength) .. (spec.maxLength and "" or " length") .. ". Start to choose.", tip
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
 		local tip = #state.loadouts > 1 and "Left and Right choose. Retry keeps it."
@@ -186,6 +207,14 @@ local act = function(action)
 		return
 	end
 
+	if action.go == "folders" then
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state) }
+		play("start")
+		leaving = true
+		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeFolders"):StartTransitioningScreen("SM_GoToNextScreen")
+		return
+	end
+
 	if action.go == "options" then
 		local done, why = Game.Options.Open(player, pool, state.floor)
 		if not done then
@@ -202,7 +231,7 @@ local act = function(action)
 
 	local session, reason
 	if action.go == "continue" then
-		session, reason = Game.Session.Continue(state.saved, pool)
+		session, reason = Game.Session.Continue(state.saved, (Game.Songs.Cached(Folders.RunSpec(state.saved))))
 	else
 		session, reason = Game.Session.New(action, pool)
 	end

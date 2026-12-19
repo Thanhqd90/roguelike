@@ -83,7 +83,11 @@ for _, name in ipairs(RunState.StreamNames) do is_stream_name[name] = true end
 --   options.lifebar   "battery" or "gauge"
 --   options.stepType  "singles" (default)
 --   options.songListVersion  version of the starter song list the run
---                     draws from, 1 to 999
+--                     draws from, 1 to 999; 0 for the player's own folders
+--   options.folders   with version 0: the folder names the run draws from
+--   options.maxLength with version 0: the longest song in seconds, or nil
+--   options.scales    with version 0: { [folder] = scale } for folders
+--                     rated on a DDR scale
 --   options.bandFloor, options.bandCeiling
 --                     the difficulty band the player picked, e.g. 9 and 11;
 --                     default 9 to 11
@@ -102,8 +106,10 @@ RunState.New = function(options)
 	assert(bf == floor(bf) and bc == floor(bc) and bf >= 1 and bf <= bc,
 		"RunState.New: the band must be whole meters with floor <= ceiling")
 	local slv = options.songListVersion
-	assert(type(slv) == "number" and slv == floor(slv) and slv >= 1 and slv <= 999,
-		"RunState.New: songListVersion must be a whole number from 1 to 999")
+	assert(type(slv) == "number" and slv == floor(slv) and slv >= 0 and slv <= 999,
+		"RunState.New: songListVersion must be a whole number from 0 to 999")
+	assert(slv > 0 or type(options.folders) == "table",
+		"RunState.New: a run on the player's own folders (version 0) needs its folder names")
 
 	local run = {
 		version = RunState.Version,
@@ -112,6 +118,10 @@ RunState.New = function(options)
 		lifebar = options.lifebar,
 		stepType = stepType,
 		songListVersion = slv,
+		-- version 0 only: the folders and length limit the run draws from
+		folders = slv == 0 and options.folders or nil,
+		maxLength = slv == 0 and options.maxLength or nil,
+		scales = slv == 0 and options.scales and next(options.scales) and options.scales or nil,
 		loadout = options.loadout or "Standard",
 		-- the band at the start; it rises by 1 after each boss, see Band()
 		band = { floor = bf, ceiling = bc },

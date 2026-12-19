@@ -121,7 +121,8 @@ Seed.ModeLetters = {
 }
 Seed.LifebarLetters = { battery = "B", gauge = "G" }
 
--- Highest song list version a run code can carry (3 digits).
+-- Highest song list version a run code can carry (3 digits). Version 0
+-- means the player's own folders, named on the run summary.
 Seed.MaxSongListVersion = 999
 
 local mode_of_letter, lifebar_of_letter = {}, {}
@@ -138,8 +139,8 @@ Seed.FormatRunCode = function(code, mode, lifebar, songListVersion, band)
 	assert(m, "Seed.FormatRunCode: unknown mode '" .. tostring(mode) .. "'")
 	assert(l, "Seed.FormatRunCode: unknown lifebar '" .. tostring(lifebar) .. "'")
 	assert(type(songListVersion) == "number" and songListVersion == floor(songListVersion)
-		and songListVersion >= 1 and songListVersion <= Seed.MaxSongListVersion,
-		"Seed.FormatRunCode: song list version must be a whole number from 1 to 999")
+		and songListVersion >= 0 and songListVersion <= Seed.MaxSongListVersion,
+		"Seed.FormatRunCode: song list version must be a whole number from 0 to 999")
 	local text = Seed.Format(code) .. "-" .. m .. l .. songListVersion
 	if band then
 		local f, c = band.floor, band.ceiling
@@ -185,8 +186,8 @@ Seed.ParseRunCode = function(text)
 		band = { floor = f, ceiling = c }
 	end
 	local version = tonumber(digits)
-	if #digits > 3 or version < 1 then
-		return nil, "the song list number must be from 1 to 999"
+	if #digits > 3 then
+		return nil, "the song list number must be from 0 to 999"
 	end
 
 	return {

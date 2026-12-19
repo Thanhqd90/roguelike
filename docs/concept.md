@@ -460,11 +460,11 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 | Tornado | Drunk, Tornado | Drain: no healing (none after the song on Battery) |
 | DJ Rewind | Speed up or slow down 10%, Reverse, perspective | Tempo: song rate 1.1× |
 | The Perfectionist | Mini (arrows shrink), Blink | Brittle: Greats cost a heart |
-| Mirror Twins | Flip, Invert (columns swap where they're drawn) | Mirror: the chart is mirrored |
+| Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse | Mirror: the chart is mirrored |
 | Captain Swell | Wave, Bumpy, Beat | Undertow: a light Tipsy sway all song |
 | The Jester | Dizzy, Confusion | Turned: the chart is turned Left or Right, from the seed |
 
-The Perfectionist and Mirror Twins came back in a form that needs no mid-song rule change: Brittle and the turn are set before the song, and Flip and Invert only move where columns are drawn. The Wall still waits, because it has few attacks to show off the system.
+The Perfectionist and Mirror Twins came back in a form that needs no mid-song rule change: Brittle and the turn are set before the song, and Invert only moves where columns are drawn. Flip (left and right columns swapped mid-song) was tried and cut: it wasn't fun. The Wall still waits, because it has few attacks to show off the system.
 
 ### Medley bosses
 
@@ -486,7 +486,7 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 | DJ Rewind         | Showboat who loves tempo tricks | Speed ups, slow downs and sudden BPM-display changes |
 | The Perfectionist | A fussy judge                   | Greats cost a heart; shrink and blink bursts |
 | Ghost             | Quiet and sneaky                | Hidden and Sudden bursts                    |
-| Mirror Twins      | Two voices finishing each other's lines | Mirrored chart; column flips and swaps |
+| Mirror Twins      | Two voices finishing each other's lines | Mirrored chart; column swaps and scroll flips |
 | Tornado           | Chaotic                         | Drunk and Tornado wobbles                   |
 | Captain Swell     | A seasick pirate                | A swaying chart; wave, bump and beat bursts |
 | The Jester        | A prankster                     | A turned chart; spinning arrows and receptors |

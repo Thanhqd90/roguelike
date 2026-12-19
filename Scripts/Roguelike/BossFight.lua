@@ -46,7 +46,6 @@ BossFight.Attacks = {
 	Incoming = { name = "Incoming view",   chip = "INCOMING" },
 	Mini     = { name = "Shrink",          chip = "MINI" },
 	Blink    = { name = "Blink",           chip = "BLINK" },
-	Flip     = { name = "Column flip",     chip = "FLIP" },
 	Invert   = { name = "Column swap",     chip = "INVERT" },
 	Wave     = { name = "Wave",            chip = "WAVE" },
 	Bumpy    = { name = "Bumpy ride",      chip = "BUMPY" },

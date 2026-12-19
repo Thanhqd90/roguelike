@@ -60,7 +60,6 @@ local CHIP = {
 	TORNADO = { color("#23361E"), C.green },
 	MINI = { color("#3A3420"), C.gold },
 	BLINK = { color("#1E3A52"), C.cyan },
-	FLIP = { color("#4A1E2A"), C.redText },
 	INVERT = { color("#4A1E2A"), C.redText },
 	WAVE = { color("#23361E"), C.green },
 	BUMPY = { color("#23361E"), C.green },

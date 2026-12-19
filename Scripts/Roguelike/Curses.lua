@@ -170,7 +170,7 @@ Curses.Bosses = {
 		taunt = "Keep up. I'm just getting warmed up. Let's flip the tempo!" },
 	{ id = "Perfectionist", name = "The Perfectionist", twist = "Brittle", personality = "A fussy judge", attacks = { "Mini", "Blink" },
 		taunt = "Great? I've seen better from a metronome." },
-	{ id = "MirrorTwins", name = "Mirror Twins", twist = "Mirror", personality = "Two voices finishing each other's lines", attacks = { "Flip", "Invert" },
+	{ id = "MirrorTwins", name = "Mirror Twins", twist = "Mirror", personality = "Two voices finishing each other's lines", attacks = { "Invert", "Reverse" },
 		taunt = "Left is right. Right is left. We're both always right." },
 	{ id = "CaptainSwell", name = "Captain Swell", twist = "Undertow", personality = "A seasick pirate", attacks = { "Wave", "Bumpy", "Beat" },
 		taunt = "Ahoy! Mind the waves. I never do." },

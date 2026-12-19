@@ -130,7 +130,6 @@ local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Curren
 local ATTACK_MODS = {
 	Mini      = { { "Mini", 0.6 } },
 	Blink     = { { "Blink", 1 } },
-	Flip      = { { "Flip", 1 } },
 	Invert    = { { "Invert", 1 } },
 	Wave      = { { "Wave", 1 } },
 	Bumpy     = { { "Bumpy", 1 } },

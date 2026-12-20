@@ -1,0 +1,1168 @@
+-- -----------------------------------------------------------------------
+-- A stand-in engine: runs the roguelike's screens (style, setup, folders,
+-- map, shop, a song's hooks, results, summary, achievements) against stub
+-- actors, to catch Lua errors and layout problems before testing in
+-- ITGmania. It plays a whole run, then opens each screen and presses
+-- through it.
+--
+--   lua5.1 tools/standin/standin.lua [theme dir] [4:3]
+--
+-- Ends with "SMOKE OK" when nothing broke. The layout audit (audit.lua)
+-- prints text that sticks out of its box, goes off screen or overlaps
+-- other text; a few are known false positives (shadow text, map labels
+-- behind a dim overlay). "4:3" runs at 640x480 instead of 854x480.
+--
+-- Not a test of the engine itself: anything engine-specific still needs
+-- a check in the game.
+-- -----------------------------------------------------------------------
+local here = arg[0]:match("^(.*[/\\])") or ""
+local root = (arg[1] and arg[1] ~= "4:3" and arg[1] or (here .. "../..")) .. "/"
+local narrow = arg[1] == "4:3" or arg[2] == "4:3"
+AUDIT_ROOT = root
+dofile(here .. "audit.lua")
+
+-- ---------------------------------------------------------------- stubs
+local log = {}
+local function chain() local o; o = setmetatable({}, { __index = function() return function() return o end end }); return o end
+
+_screen = narrow and { w = 640, h = 480, cx = 320, cy = 240 } or { w = 854, h = 480, cx = 427, cy = 240 }
+function color(hex) return { tonumber(hex:sub(2, 3), 16) / 255, 1, 1, 1 } end
+function ivalues(t) local i = 0; return function() i = i + 1; return t[i] end end
+function ToEnumShortString(e) return (tostring(e):gsub("^.-_", "")) end
+function Warn(s) print("WARN " .. s) end
+PLAYER_1, PLAYER_2 = "PlayerNumber_P1", "PlayerNumber_P2"
+PlayerNumber = { PLAYER_1, PLAYER_2 }
+function Year() return 2026 end
+MonthOfYear, DayOfMonth, Hour, Minute, Second = Year, Year, Year, Year, Year
+function GetTimeSinceStart() return 12.5 end
+
+local files = {}
+local profile_dir = "/Save/LocalProfiles/00000000/"
+local po = { life = "LifeType_Bar", lives = 4 }
+function po:LifeSetting(v) if v then self.life = v; return self end return self.life end
+function po:BatteryLives(v) if v then self.lives = v; return self end return self.lives end
+function po:DisableTimingWindow() return self end
+po.opts = { NoMines = true, Little = false, NoHolds = false, NoRolls = false, NoJumps = false, NoHands = false, NoQuads = false, NoStretch = false, NoLifts = false, Hidden = 0, Sudden = 0, Drunk = 0, Shuffle = false, Tornado = 0, Boost = 0, Reverse = 1, Tilt = 0, Skew = 0,
+	Tipsy = 0, Mirror = false, Left = false, Right = false, Mini = 0, Blink = 0, Flip = 0, Invert = 0, Wave = 0, Bumpy = 0, Beat = 0, Dizzy = 0, Confusion = 0, Brake = 0, Dark = 0, Expand = 0, Split = 0, Alternate = 0, Twirl = 0 }
+for _, name in ipairs({ "NoMines", "Little", "NoHolds", "NoRolls", "NoJumps", "NoHands", "NoQuads", "NoStretch", "NoLifts", "Hidden", "Sudden", "Drunk", "Shuffle", "Tornado", "Boost", "Reverse", "Tilt", "Skew",
+	"Tipsy", "Mirror", "Left", "Right", "Mini", "Blink", "Flip", "Invert", "Wave", "Bumpy", "Beat", "Dizzy", "Confusion", "Brake", "Dark", "Expand", "Split", "Alternate", "Twirl" }) do
+	po[name] = function(self, v) if v ~= nil then self.opts[name] = v; return self end return self.opts[name] end
+end
+SONG_BEAT = 0
+function GetNotefieldX() return 213 end
+po.speed = { MMod = 650 }
+EASES = {}
+for _, name in ipairs({ "CMod", "MMod", "XMod" }) do
+	po[name] = function(self, v, sp)
+		if v ~= nil then self.speed = { [name] = v }; EASES[#EASES + 1] = name .. " " .. v .. " @" .. tostring(sp); return self end
+		return self.speed[name]
+	end
+end
+function Trace(s) print("TRACE " .. s) end
+SONG_SECONDS = 50
+GAMESTATE = {
+	SetCurrentSong = function(_, so) CURRENT_SONG = so end,
+	SetCurrentSteps = function() end,
+	GetPlayerState = function() return { GetPlayerOptions = function() return po end, GetPlayerOptionsString = function() return OPTSTRING end, ApplyPreferredOptionsToOtherLevels = function() APPLIED_PREF = (APPLIED_PREF or 0) + 1 end } end,
+	GetMasterPlayerNumber = function() return PLAYER_1 end,
+	GetSongPosition = function() return { GetMusicSeconds = function() return SONG_SECONDS end, GetSongBeat = function() return SONG_BEAT end } end,
+	GetCurrentSong = function() return CURRENT_SONG end,
+	GetNumSidesJoined = function() return 1 end,
+	GetCurrentStyle = function() return { GetStepsType = function() return "StepsType_Dance_Single" end } end,
+}
+PROFILEMAN = {
+	IsPersistentProfile = function() return true end,
+	GetProfileDir = function() return profile_dir end,
+	GetPlayerName = function() return "Tester" end,
+}
+FILEMAN = { DoesFileExist = function(_, p) return files[p] ~= nil end }
+RageFileUtil = { CreateRageFile = function()
+	local f = {}
+	function f:Open(p, mode) self.p, self.mode = p, mode; return mode == 2 or files[p] ~= nil end
+	function f:Read() return files[self.p] end
+	function f:Write(s) files[self.p] = s end
+	function f:Close() end
+	function f:destroy() end
+	return f
+end }
+SOUND = { PlayOnce = function(_, p) log[#log + 1] = "sound " .. p end }
+THEME = { GetPathS = function(_, a, b) return a .. " " .. b end, GetString = function(_, a, b) return b end }
+
+-- a fake song list: Club Fantastic-like meters
+local meters = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 10, 11, 11, 12, 13 }
+local songs = {}
+for i = 1, 40 do
+	local steps = {}
+	for d, diff in ipairs({ "Easy", "Medium", "Hard", "Challenge" }) do
+		local m = meters[(i + d * 3) % #meters + 1]
+		steps[#steps + 1] = { GetDifficulty = function() return "Difficulty_" .. diff end, GetMeter = function() return m end }
+	end
+	songs[i] = {
+		GetSongDir = function() return "/Songs/Club Fantastic Season 1/Song " .. i .. "/" end,
+		GetDisplayMainTitle = function() return "Song " .. i .. (i % 2 == 0 and " (Extended Remix of a Really Long Title)" or "") end,
+		GetDisplayArtist = function() return i % 2 == 0 and "DJ Somebody feat. Another Long Artist Name" or "Artist" end,
+		GetDisplayBpms = function() return { 140, 160 } end,
+		MusicLengthSeconds = function() return 120 end,
+		GetLastSecond = function() return 118 end,
+		GetLastBeat = function() return 300 end,
+		GetTimingData = function() return { GetElapsedTimeFromBeat = function(_, b) return b * 60 / 180 end, GetBeatFromElapsedTime = function(_, t) return t * 180 / 60 end } end,
+		GetStepsByStepsType = function() return steps end,
+		GetOneSteps = function(_, _, d) for _, st in ipairs(steps) do if st:GetDifficulty() == d then return st end end end,
+	}
+end
+local long_songs = {}
+for i = 1, 40 do
+	local base = songs[i]
+	long_songs[i] = setmetatable({
+		GetSongDir = function() return "/Songs/Long Pack/Long " .. i .. "/" end,
+		GetDisplayMainTitle = function() return "Long " .. i end,
+		MusicLengthSeconds = function() return 150 + (i % 8) * 5 end,
+	}, { __index = base })
+end
+GROUPS = { ["Club Fantastic Season 1"] = songs, ["Long Pack"] = long_songs }
+SONGMAN = {
+	FindSong = function(_, p)
+		for _, list in pairs(GROUPS) do
+			for _, so in ipairs(list) do if so:GetSongDir():find(p, 1, true) then return so end end
+		end
+	end,
+	GetSongGroupNames = function() return { "Long Pack", "Club Fantastic Season 1" } end,
+	GetSongsInGroup = function(_, g) return GROUPS[g] or {} end,
+}
+
+local redirected = {}
+local callbacks = {}
+local transitions = {}
+local meter = { lives = 0 }
+function meter:GetLivesLeft() return self.lives end
+function meter:ChangeLives(d) self.lives = self.lives + d end
+local screen = {
+	SetNextScreenName = function(self, n) NEXT_SCREEN = n; return self end,
+	GetLifeMeter = function() return GAUGE_ON and GAUGE_METER or meter end,
+	GetChild = function(_, name) if name == "PlayerP1" then return PLAYER_ACTOR end end,
+	AddInputCallback = function(_, f) callbacks[#callbacks + 1] = function(...) local r = f(...); if AUDIT and ROOT then AUDIT(ALL(), CUR_SCREEN or "?") end; return r end end,
+	StartTransitioningScreen = function(_, sm) transitions[#transitions + 1] = sm end,
+}
+SCREENMAN = {
+	GetTopScreen = function() return screen end,
+	set_input_redirected = function(_, p, v) redirected[p] = v end,
+}
+
+-- actors: Def.X returns its table; the tree is built from those tables
+local all = {}
+function ALL() return all end
+DATA_KEYS = { dyn = 1, parent = 1, name = 1, px = 1, py = 1, zx = 1, zy = 1, alpha = 1, w = 1, h = 1, ha = 1, va = 1, maxw = 1, maxh = 1, wrap = 1, vspace = 1, tint = 1, update = 1 }
+local function make_actor(def, parent)
+	local a = { def = def, children = {}, name = def.Name, parent = parent, text = def.Text or "", shown = true }
+	local methods = {
+		GetChild = function(self, n)
+			for _, c in ipairs(self.children) do if c.name == n then return c end end
+			error("no child " .. tostring(n) .. " under " .. tostring(self.name), 2)
+		end,
+		GetParent = function(self) return self.parent end,
+		settext = function(self, s) assert(type(s) == "string", "settext needs a string, got " .. type(s)); self.text = s; self.dyn = true; return self end,
+		visible = function(self, v) self.shown = v; return self end,
+		GetZoomedWidth = function(self)
+			if self.def.Class == "BitmapText" and Measure then return (Measure(self)) * (self.zx or 1) end
+			return (self.w or 1) * (self.zx or 1)
+		end,
+		GetWidth = function(self) if Measure and self.def.Class == "BitmapText" then return select(4, Measure(self)) end return self.w or 1 end,
+		x = function(self, v) assert(type(v) == "number", "x needs a number"); self.px = v; return self end,
+		y = function(self, v) assert(type(v) == "number", "y needs a number"); self.py = v; return self end,
+		addx = function(self, v) self.px = (self.px or 0) + v; return self end,
+		addy = function(self, v) self.py = (self.py or 0) + v; return self end,
+		xy = function(self, a, b) assert(type(a) == "number" and type(b) == "number", "xy needs numbers"); self.px = a; self.py = b; return self end,
+		GetY = function(self) return self.py or 0 end,
+		zoom = function(self, z) self.zx, self.zy = z, z; return self end,
+		zoomx = function(self, z) self.zx = z; return self end,
+		zoomy = function(self, z) self.zy = z; return self end,
+		GetZoom = function(self) return self.zx or 1 end,
+		halign = function(self, v) self.ha = v; return self end,
+		valign = function(self, v) self.va = v; return self end,
+		horizalign = function(self, v) self.ha = (v == left or v == "left") and 0 or (v == right or v == "right") and 1 or 0.5; return self end,
+		zoomto = function(self, w, h) self.w, self.h, self.zx, self.zy = w, h, 1, 1; return self end,
+		zoomtowidth = function(self, w) self.w = w; self.zx = 1; return self end,
+		zoomtoheight = function(self, h) self.h = h; self.zy = 1; return self end,
+		setsize = function(self, w, h) self.w, self.h = w, h; return self end,
+		maxwidth = function(self, v) self.maxw = v; return self end,
+		maxheight = function(self, v) self.maxh = v; return self end,
+		wrapwidthpixels = function(self, v) self.wrap = v; return self end,
+		vertspacing = function(self, v) self.vspace = v; return self end,
+		diffusealpha = function(self, v) self.alpha = v; return self end,
+		GetX = function(self) return self.px or 0 end,
+		SetUpdateFunction = function(self, f) UPDATE = f; self.update = f; return self end,
+		SetVertices = function(self, v) assert(type(v) == "table" and #v % 4 == 0); return self end,
+		diffuse = function(self, c) assert(type(c) == "table", "diffuse needs a color"); self.tint = c; self.alpha = c[4] or 1; return self end,
+	}
+	setmetatable(a, { __index = function(t, k)
+		if DATA_KEYS[k] then return nil end
+		return methods[k] or function(self) return self end
+	end })
+	for _, child in ipairs(def) do
+		if type(child) == "table" then a.children[#a.children + 1] = make_actor(child, a) end
+	end
+	all[#all + 1] = a
+	return a
+end
+local function run(a, cmd, params)
+	local f = a.def[cmd]
+	if f then f(a, params) end
+	for _, c in ipairs(a.children) do run(c, cmd, params) end
+end
+MESSAGEMAN = { Broadcast = function(_, msg, params) if ROOT then run(ROOT, msg .. "MessageCommand", params); if AUDIT then AUDIT(ALL(), CUR_SCREEN or "?") end end end }
+
+Def = setmetatable({}, { __index = function(_, class) return function(t)
+	t.Class = class
+	if class == "BitmapText" then
+		for lvl = 2, 8 do
+			local info = debug.getinfo(lvl, "Sl")
+			if not info then break end
+			if not info.short_src:find("UI.lua", 1, true) then
+				t.Site = info.short_src:gsub("^.*BGAnimations/", ""):gsub("^.*Scripts/", "") .. ":" .. info.currentline
+				break
+			end
+		end
+	end
+	return t
+end end })
+function LoadActor(p) return Def.Actor{} end
+
+-- ------------------------------------------------------------ load theme
+local function load(path)
+	local f = assert(loadfile(root .. path))
+	return f()
+end
+SL_WideScale = SL_WideScale or function(a, b) return b end
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView" }) do
+	load("Scripts/Roguelike/" .. m .. ".lua")
+end
+RATES = {}
+GAMESTATE.GetSongOptionsObject = function(_, level) return { MusicRate = function(_, r) RATES[level] = r end } end
+SAVES = 0
+PROFILEMAN.SaveProfile = function() SAVES = SAVES + 1; return true end
+OPTSTRING = "M650, Reverse, Mirror, Overhead"
+SL = { P1 = { ActiveModifiers = { SpeedModType = "M", SpeedMod = 650, Mini = "10%", JudgmentGraphic = "Love 2x6 (doubleres).png", BackgroundFilter = "Darker", VisualDelay = "0ms", NoteSkin = "cel" } }, Global = { ActiveModifiers = { MusicRate = 1.5 }, MusicWheelLocked = false,
+	ScreenAfter = { PlayerOptions = "ScreenGameplay", PlayerOptions2 = "ScreenGameplay", PlayerOptions3 = "ScreenGameplay" } } }
+-- Gauge fakes: Simply Love's ITG life values, reloads, the bar
+SL.Global.GameMode = "ITG"
+SL.Metrics = { ITG = { LifePercentChangeW1 = 0.008, LifePercentChangeW2 = 0.008, LifePercentChangeW3 = 0.004, LifePercentChangeW4 = 0,
+	LifePercentChangeW5 = -0.05, LifePercentChangeMiss = -0.1, LifePercentChangeHitMine = -0.05, LifePercentChangeHeld = 0.008, LifePercentChangeLetGo = -0.08 } }
+RELOADS = 0
+THEME.ReloadMetrics = function() RELOADS = RELOADS + 1 end
+THEME.GetMetric = function(_, cls, name)
+	if cls == "LifeMeterBattery" then return RoguelikeBatteryRule(name, "default") end
+	return SL.Metrics.ITG[name]
+end
+THEME.GetCurrentThemeDirectory = function() return "Themes/Simply Love Roguelike/" end  -- like the engine: no leading slash
+function po:DrainSetting(v) if v then self.drain = v; return self end return self.drain or "DrainType_Normal" end
+GAUGE_METER = { life = 0.5 }
+function GAUGE_METER:GetLife() return self.life end
+PLAYER_ACTOR = { SetLife = function(_, v) GAUGE_METER.life = v end }
+Branch = { GameplayScreen = function() return "ScreenGameplay" end, BackOutOfPlayerOptions = function() return "ScreenSelectMusic" end }
+for _, m in ipairs({ "Gameplay", "Options", "SaveFile", "Session", "Songs", "UI", "Sound" }) do
+	load("Scripts/RoguelikeGame/" .. m .. ".lua")
+end
+
+local function start_screen()
+	all, log, transitions, callbacks = {}, {}, {}, {}
+	ROOT = nil
+	local def = load("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+	ROOT = make_actor(def)
+	run(ROOT, "InitCommand")
+	run(ROOT, "OnCommand")
+end
+
+local function press(...)
+	for i = 1, select("#", ...) do
+		local b = select(i, ...)
+		for _, cb in ipairs(callbacks) do
+			cb({ PlayerNumber = PLAYER_1, GameButton = b, type = "InputEventType_FirstPress", DeviceInput = { button = "DeviceButton_" .. b } })
+		end
+	end
+end
+
+local function type_keys(...)
+	for i = 1, select("#", ...) do
+		local k = select(i, ...)
+		for _, cb in ipairs(callbacks) do
+			cb({ type = "InputEventType_FirstPress", DeviceInput = { device = "InputDevice_Key", button = "DeviceButton_" .. k } })
+		end
+	end
+end
+
+local function find(name)
+	for _, a in ipairs(all) do if a.name == name then return a end end
+end
+
+local function row_texts()
+	local out = {}
+	for i = 1, 6 do
+		local row = find("Row" .. i)
+		if row.shown then
+			out[#out + 1] = row:GetChild("Label").text .. " | " .. row:GetChild("Value").text .. " | " .. row:GetChild("Desc").text
+		end
+	end
+	return out
+end
+
+
+STEPS_TYPE = "StepsType_Dance_Single"
+FAILED = false
+GAVEUP = false
+STATSMAN = { GetCurStageStats = function() return { GaveUp = function() return GAVEUP end, GetPlayerStageStats = function()
+	local n = { W1 = 300, W2 = 100, W3 = 10, W4 = 2, W5 = 0, Miss = 1, HitMine = 0 }
+	return {
+		GetTapNoteScores = function(_, k) return n[(k:gsub("TapNoteScore_", ""))] end,
+		GetHoldNoteScores = function() return 0 end,
+		GetPercentDancePoints = function() return 0.9312 end,
+		MaxCombo = function() return 250 end, GetCurrentCombo = function() return 40 end,
+		GetFailed = function() return FAILED end,
+		GetCurrentLife = function() return GAUGE_ON and GAUGE_METER.life or 0.5 end,
+		GetRadarActual = function() return { GetValue = function() return 10 end } end,
+		GetRadarPossible = function() return { GetValue = function() return 12 end } end,
+	}
+end } end }
+load("Scripts/RoguelikeGame/Branches.lua")
+load("Scripts/Roguelike/MapView.lua")
+load("Scripts/Roguelike/ShopView.lua")
+load("Scripts/Roguelike/ResultsView.lua")
+load("Scripts/Roguelike/SummaryView.lua")
+load("Scripts/Roguelike/Achievements.lua")
+load("Scripts/Roguelike/AchievementsView.lua")
+load("Scripts/Roguelike/BossFight.lua")
+load("Scripts/Roguelike/Loadouts.lua")
+Branch.TitleMenu = function() return "ScreenTitleMenu" end
+function GetTimingWindow(n) return ({ 0.023, 0.0445, 0.1035, 0.1365 })[n] end
+SL.Global.Stages = { PlayedThisGame = 0 }
+SL.P1.Stages = { Stats = { { sequential_offsets = { { 1, 0.001 }, { 2, -0.012 }, { 3, 0.02 }, { 4, "Miss" }, { 5, 0.003 } } } } }
+
+local function open(path)
+	all, log, transitions, callbacks = {}, {}, {}, {}
+	ROOT = nil
+	local def = load(path)
+	ROOT = make_actor(def)
+	CUR_SCREEN = path:match("Screen(%w+)") or path
+	OPENING = true
+	run(ROOT, "InitCommand")
+	run(ROOT, "OnCommand")
+	OPENING = false
+	if AUDIT then AUDIT(ALL(), CUR_SCREEN) end
+end
+local function tick(seconds) UPDATE(ROOT, seconds); if AUDIT then AUDIT(ALL(), CUR_SCREEN or "?") end end
+
+local function map_state()
+	local out = {}
+	for k = 1, 32 do
+		local n = find("Node" .. k)
+		if n and n.shown then out[#out + 1] = n:GetChild("Label").text end
+	end
+	return table.concat(out, " | ")
+end
+local function info()
+	local i = find("Info")
+	return i:GetChild("Heading").text .. " / " .. i:GetChild("Title").text .. " / " .. i:GetChild("Foot").text
+end
+local function top()
+	local t = {}
+	for _, a in ipairs(all) do if a.name == "Subtitle" and a.text ~= "" then t[#t + 1] = a.text end end
+	return table.concat(t, " ; ") .. " ; coins " .. find("Coins").text
+end
+
+-- setup: the band's two ends
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+do
+	local show = function()
+		local low
+		for _, a in ipairs(all) do if a.name == "Low" and a.text ~= "" then low = a end end
+		local row = low.parent.parent
+		local kid = function(f, n) for _, c in ipairs(f.children) do if c.name == n then return c end end end
+		local band = low.parent
+		local high, al, ar = kid(band, "High"), kid(row, "ArrowL"), kid(row, "ArrowR")
+		return low.text .. "-" .. high.text .. " arrows " .. tostring(al.px) .. "/" .. tostring(ar.px)
+	end
+	press("MenuDown", "MenuDown")
+	local a = show()
+	press("MenuRight")
+	local b = show()
+	press("Start", "MenuRight", "MenuRight")
+	local c = show()
+	print("band row: " .. a .. " ; low Right: " .. b .. " ; high Right x2: " .. c .. " ; panel: " .. table.concat(row_texts(), " ; "):sub(1, 200))
+	press("Start", "MenuLeft", "Start", "MenuLeft", "MenuLeft")
+end
+Roguelike.Game.SetupKept = nil
+-- setup: the Options row goes to Simply Love's options and comes back
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+press("MenuRight", "MenuUp", "MenuUp", "MenuUp", "Start")
+type_keys("7", "F", "3", "K", "9", "2", "Q", "D")
+press("Start", "MenuDown")
+print("setup rows: " .. table.concat(row_texts(), " ; "))
+NEXT_SCREEN = nil
+press("Start")
+print("options: next " .. tostring(NEXT_SCREEN) .. ", after " .. SL.Global.ScreenAfter.PlayerOptions .. ", wheel locked " .. tostring(SL.Global.MusicWheelLocked)
+	.. ", back goes to " .. Branch.BackOutOfPlayerOptions() .. ", first choice " .. tostring(Roguelike.Game.Options.FirstChoice())
+	.. ", song " .. tostring(CURRENT_SONG and CURRENT_SONG:GetDisplayMainTitle()))
+assert(NEXT_SCREEN == "ScreenPlayerOptions")
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+print("back on setup: after " .. SL.Global.ScreenAfter.PlayerOptions .. ", wheel locked " .. tostring(SL.Global.MusicWheelLocked)
+	.. ", back goes to " .. Branch.BackOutOfPlayerOptions() .. ", first choice " .. tostring(Roguelike.Game.Options.FirstChoice()))
+print("kept rows: " .. table.concat(row_texts(), " ; "))
+local mods = {}
+for i = 1, 9 do mods[#mods + 1] = find("ModLabel" .. i).text .. " " .. find("ModValue" .. i).text end
+print("your mods: " .. table.concat(mods, " | ") .. " ; profile saves " .. SAVES)
+NEXT_SCREEN = nil
+press("Start")
+print("Start right after coming back: next " .. tostring(NEXT_SCREEN))
+Roguelike.Game.Options.Close(); Roguelike.Game.SetupKept = nil
+-- setup: new Quick run, goes to the map
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+
+press("Start")
+print("setup transitions: " .. table.concat(transitions, ", "))
+assert(transitions[1] == "SM_GoToNextScreen", "setup didn't go to the map")
+
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+print("map nodes: " .. map_state())
+print("top: " .. top())
+print("info: " .. info())
+print("boss: " .. find("Boss"):GetChild("Name").text .. " / " .. find("Boss"):GetChild("Line").text)
+print("timer: " .. find("Timer"):GetChild("Time").text)
+press("MenuDown")
+print("after Down, info: " .. info())
+tick(1.2)
+print("timer after 1.2 s: " .. find("Timer"):GetChild("Time").text)
+
+-- choose a song: Prepare and go to gameplay
+press("Start")
+print("rate while the song plays: preferred " .. tostring(RATES.ModsLevel_Preferred) .. ", current " .. tostring(RATES.ModsLevel_Current) .. ", SL " .. SL.Global.ActiveModifiers.MusicRate)
+print("after choosing: next " .. tostring(NEXT_SCREEN) .. ", transitions " .. table.concat(transitions, ", ") .. ", life type " .. po.life .. " x" .. po.lives)
+local session = Roguelike.Game.Current
+assert(session.inSong, "inSong not set")
+assert(RoguelikeBranch("map", "other") == "map")
+
+-- play the song
+meter.lives = po.lives
+Roguelike.Game.Gameplay.SongStarted(session)
+print("meter lives after start: " .. meter.lives .. ", preferred back to " .. po.life)
+meter.lives = meter.lives - 3
+Roguelike.Game.Gameplay.LifeChanged(session, { Player = PLAYER_1, LifeMeter = meter })
+local report = Roguelike.Game.Gameplay.SongEnded(session)
+print("song report: cleared " .. tostring(report and report.cleared))
+
+-- the results screen
+open("BGAnimations/ScreenRoguelikeResults overlay/default.lua")
+local texts = {}
+for _, a in ipairs(all) do if a.def.Class == "BitmapText" and a.text ~= "" then texts[#texts + 1] = a.text end end
+print("results: " .. table.concat(texts, " | "))
+tick(3.2)
+print("countdown: " .. find("Countdown").text)
+transitions = {}
+press("MenuUp")
+print("Up does nothing: " .. #transitions)
+press("Start")
+print("Start: " .. table.concat(transitions, ", "))
+assert(RoguelikeBranch("map", "other") == "map", "results cleared inSong too early")
+
+-- back to the map
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+assert(not session.inSong, "inSong still set")
+print("rate back on the map: preferred " .. tostring(RATES.ModsLevel_Preferred) .. ", SL " .. SL.Global.ActiveModifiers.MusicRate)
+print("map after song: " .. map_state())
+print("top: " .. top())
+local mode = Roguelike.MapView.Mode(session.run, session.pn)
+print("mode: " .. mode)
+if mode == "reward" then
+	print("reward heading: " .. find("Card1"):GetParent():GetChild("Heading").text)
+	press("MenuDown")
+	print("skip selected, then Start")
+	press("Start")
+	print("after Start: " .. tostring(find("Message").text))
+end
+print("info: " .. info())
+
+-- the shop: Start on the map opens it
+local function cards()
+	local out = {}
+	for k = 1, 9 do
+		local c = find("Card" .. k)
+		if c and c.shown then out[#out + 1] = c:GetChild("Name").text .. (c:GetChild("Price").shown and (" " .. c:GetChild("Price").text) or "") end
+	end
+	return table.concat(out, " | ")
+end
+local function detail()
+	local d = find("Detail")
+	return d:GetChild("Title").text .. " / " .. d:GetChild("Text").text .. " / note: " .. d:GetChild("Note").text .. " / " .. d:GetChild("ButtonText").text
+end
+local function held()
+	local out = {}
+	for k = 1, 5 do out[#out + 1] = find("Held" .. k):GetChild("Name").text end
+	return table.concat(out, ", ")
+end
+NEXT_SCREEN = nil
+press("Start")
+print("map Start on the shop: next " .. tostring(NEXT_SCREEN))
+assert(NEXT_SCREEN == "ScreenRoguelikeShop", "map didn't go to the shop")
+open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+print("shop cards: " .. cards())
+print("shop top: hearts " .. Roguelike.ShopView.TopBar(session.run, session.pn).hearts .. ", coins " .. find("Coins").text .. ", " .. find("Line").text)
+print("detail: " .. detail())
+print("held: " .. held())
+tick(2.5)
+print("shop time: " .. find("Time").text)
+press("Start")
+print("after Start on card 1: " .. detail() .. " ; coins " .. find("Coins").text)
+print("held: " .. held())
+for i = 1, 8 do press("MenuRight") end
+print("rightmost: " .. detail())
+press("MenuLeft")
+print("one left: " .. detail())
+press("MenuDown")
+print("down: " .. detail())
+press("Start")
+print("sell once: " .. detail())
+press("Start")
+print("sell twice: " .. detail() .. " ; held " .. held())
+press("MenuUp")
+press("Back")
+print("one Back: " .. detail())
+local stock = cards()
+transitions = {}
+press("Back")
+print("two Backs: " .. table.concat(transitions, ", "))
+-- continue: the map sends you straight back to the shop
+NEXT_SCREEN = nil
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+print("map reopened with the shop open: next " .. tostring(NEXT_SCREEN))
+assert(NEXT_SCREEN == "ScreenRoguelikeShop")
+open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+print("same stock after Continue: " .. tostring(cards() == stock) .. " (" .. cards() .. ")")
+assert(cards() == stock)
+for i = 1, 9 do press("MenuRight") end
+NEXT_SCREEN = nil
+press("Start")
+print("leave: next " .. tostring(NEXT_SCREEN) .. ", shop closed " .. tostring(session.run.players.P1.shop == nil))
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+print("map after the shop: " .. map_state() .. " ; mode " .. Roguelike.MapView.Mode(session.run, session.pn))
+
+-- full slots: a reward opens the sell list
+do
+	local rp = Roguelike.RunState.GetPlayer(session.run, session.pn)
+	local saved_powerups, saved_rewards, saved_coins = rp.powerups, rp.rewards, rp.coins
+	rp.powerups = {}
+	for i = 1, 5 do rp.powerups[i] = { id = Roguelike.Powerups.List[i].id, paid = 20 * i } end
+	rp.rewards = {}
+	Roguelike.Rewards.Offer(session.run, session.pn, "miniboss", "smoke")
+	local held = {}
+	for _, e in ipairs(rp.powerups) do held[e.id] = true end
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	local choices = Roguelike.Rewards.Current(rp).choices
+	for i, id in ipairs(choices) do if not held[id] then break end; press("MenuRight") end
+	press("Start")
+	local texts = {}
+	for _, a in ipairs(all) do
+		if a.text and (a.text:find("SLOTS ARE FULL") or a.text:find("Sell one") or a.text:find("^SELL %+")) then texts[#texts + 1] = a.text end
+	end
+	print("sell list: " .. table.concat(texts, " | "))
+	press("MenuRight")
+	press("Start")
+	print("after selling: rewards " .. #rp.rewards .. ", power-ups " .. #rp.powerups .. ", message " .. tostring(find("Message") and find("Message").text))
+	rp.powerups, rp.rewards, rp.coins = saved_powerups, saved_rewards, saved_coins
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+end
+
+-- walk the run with the timer, playing every song, until it ends
+for step = 1, 30 do
+	mode = Roguelike.MapView.Mode(session.run, session.pn)
+	if mode == "over" then break end
+	NEXT_SCREEN = nil
+	tick(62)
+	if NEXT_SCREEN == "ScreenRoguelikeShop" then
+		open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+		NEXT_SCREEN = nil
+		tick(62)
+		print("  step " .. step .. ": shop timed out, next " .. tostring(NEXT_SCREEN))
+		open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	elseif NEXT_SCREEN and session.playing and session.playing.bossNode then
+		-- the boss song: load the underlay with its boss card and play it out
+		local real = LoadActor
+		LoadActor = function(path, a)
+			if path == "BossCard.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/BossCard.lua"))(a) end
+			if path == "PauseWarning.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/PauseWarning.lua"))(a) end
+			-- like the engine from a tail call: a relative path out of the folder fails
+			if path:sub(1, 3) == "../" then error("LoadActor: can't resolve " .. path) end
+			local full = path:match("^/Themes/Simply Love Roguelike/(.*)$")
+			if full then return assert(loadfile(root .. full))(a) end
+			return Def.Actor{}
+		end
+		local rp = Roguelike.RunState.GetPlayer(session.run, session.pn)
+		local saved_life = rp.life
+		rp.life = 2
+		local def = assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/default.lua"))()
+		-- the hearts come from Simply Love's lifebar file, as in the game
+		local lm = assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/PerPlayer/LifeMeter/default.lua"))(PLAYER_1)
+		print("lifebar file gives the hearts: " .. tostring(lm ~= nil and lm.Name == "RoguelikeHearts"))
+		if lm then def[#def + 1] = lm end
+		rp.life = saved_life
+		LoadActor = real
+		ROOT = make_actor(def)
+		meter.lives = po.lives
+		run(ROOT, "InitCommand")
+		run(ROOT, "OnCommand")
+		local warn = find("PauseWarning")
+		if warn then
+			local cb = callbacks[#callbacks]
+			local seen = { tostring(warn.shown) }
+			cb({ PlayerNumber = PLAYER_1, GameButton = "Back", type = "InputEventType_FirstPress" }); seen[#seen + 1] = tostring(warn.shown)
+			cb({ PlayerNumber = PLAYER_1, GameButton = "Back", type = "InputEventType_Release" }); seen[#seen + 1] = tostring(warn.shown)
+			FAILED = true
+			cb({ PlayerNumber = PLAYER_1, GameButton = "Start", type = "InputEventType_FirstPress" }); seen[#seen + 1] = tostring(warn.shown)
+			cb({ PlayerNumber = PLAYER_1, GameButton = "Start", type = "InputEventType_Release" })
+			FAILED = false
+			local texts = {}
+			for _, c in ipairs(warn.children) do if c.text then texts[#texts + 1] = c.text end end
+			print("pause warning at 2 hearts: shown before/held/released/held-after-fail = " .. table.concat(seen, "/") .. " ; " .. table.concat(texts, " | "))
+		else
+			print("pause warning: not loaded")
+		end
+		local card = find("RoguelikeBossCard")
+		print("boss card: " .. tostring(card ~= nil) .. ", column x " .. tostring(card and card.children[1] and "set"))
+		po.opts.Reverse = 1
+		for i = 1, 60 do run(ROOT, "JudgmentMessageCommand", { Player = PLAYER_1, TapNoteScore = "TapNoteScore_W1" }) end
+		local before_lives = meter.lives
+		for i = 1, 300 do run(ROOT, "JudgmentMessageCommand", { Player = PLAYER_1, TapNoteScore = "TapNoteScore_W1" }) end
+		local rec = Roguelike.Game.Current.playing and Roguelike.Game.Current.playing.recovery
+		print("recovery: meter " .. before_lives .. " -> " .. meter.lives .. ", won back " .. tostring(rec and rec.earned) .. ", points " .. tostring(rec and rec.points))
+		run(ROOT, "JudgmentMessageCommand", { Player = PLAYER_1, TapNoteScore = "TapNoteScore_Miss" })
+		print("recovery after a Miss: points " .. tostring(rec and rec.points))
+		local banners = {}
+		for b = 0, 300 do
+			SONG_BEAT = b
+			ROOT.update(ROOT, 0.5)
+			card.update(card, 0.5)
+			local banner = find("Banner")
+			if banner.shown then
+				local line = banner:GetChild("Kicker").text .. " " .. banner:GetChild("Line").text
+				if banners[#banners] ~= line then banners[#banners + 1] = line end
+			end
+			if b == 150 then
+				print("mid-song mods: Hidden " .. po.opts.Hidden .. " Sudden " .. po.opts.Sudden .. " Boost " .. po.opts.Boost
+					.. " Reverse " .. po.opts.Reverse .. " Tilt " .. po.opts.Tilt .. " Skew " .. po.opts.Skew .. " Drunk " .. po.opts.Drunk .. " Tornado " .. po.opts.Tornado)
+			end
+		end
+		print("banners: " .. table.concat(banners, " | "))
+		print("card line: " .. find("Attacks").text .. " ; meter " .. find("Percent").text .. " ; note " .. find("Note").text)
+		print("after the song, mods back: Hidden " .. po.opts.Hidden .. " Sudden " .. po.opts.Sudden .. " Boost " .. po.opts.Boost
+			.. " Reverse " .. po.opts.Reverse .. " Tilt " .. po.opts.Tilt .. " Skew " .. po.opts.Skew .. " Drunk " .. po.opts.Drunk .. " Tornado " .. po.opts.Tornado)
+		-- DJ Rewind's kinds of attack, by hand, on an M650 player
+		session.playing.fight = Roguelike.BossFight.New({ attacks = {
+			{ kind = "SpeedUp", start = 400, stop = 408 }, { kind = "Reverse", start = 420, stop = 428 },
+			{ kind = "Hallway", start = 440, stop = 448 } }, limit = 600 })
+		for b = 390, 460 do
+			SONG_BEAT = b
+			ROOT.update(ROOT, 0.5)
+			if b == 402 or b == 422 or b == 442 or b == 460 then
+				local sp = po.speed
+				print(("beat %d: speed %s, Reverse %s, Tilt %s, Skew %s"):format(b,
+					(sp.MMod and ("M" .. sp.MMod)) or (sp.CMod and ("C" .. sp.CMod)) or ("x" .. tostring(sp.XMod)),
+					tostring(po.opts.Reverse), tostring(po.opts.Tilt), tostring(po.opts.Skew)))
+			end
+		end
+		print("speed eases: " .. table.concat(EASES, ", "))
+		local hm = find("RoguelikeHearts")
+		local function hearts_line()
+			local full, empty = 0, 0
+			local n = Roguelike.RunState.GetPlayer(session.run, session.pn).maxLife
+			for i = 1, n do
+				local h = hm:GetChild("Hearts"):GetChild("Heart" .. i)
+				if h.tint and h.tint[1] < 0.5 then empty = empty + 1 else full = full + 1 end
+			end
+			local i = n + 1
+			return ("count %s, %d hearts drawn, %d full, %d empty"):format(hm:GetChild("Count").text, i - 1, full, empty)
+		end
+		print("hearts meter: " .. tostring(hm ~= nil) .. ", " .. (hm and hearts_line() or "") .. ", lifebar shows hearts " .. tostring(Roguelike.Game.Gameplay.ShowsHearts(PLAYER_1)))
+		meter.lives = meter.lives - 2
+		Roguelike.Game.Gameplay.LifeChanged(session, { Player = PLAYER_1, LifeMeter = meter })
+		run(ROOT, "LifeChangedMessageCommand", { Player = PLAYER_1, LifeMeter = meter })
+		print("hearts meter after losing 2: " .. hearts_line())
+		Roguelike.Game.Gameplay.SongEnded(session)
+		open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+		print("  step " .. step .. ": boss played, now " .. top())
+	elseif NEXT_SCREEN then
+		if session.playing and session.playing.attackNode and not SONG_CARD_SEEN then
+			SONG_CARD_SEEN = true
+			local n = session.playing.attackNode
+			local c = make_actor(assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/BossCard.lua"))(session))
+			run(c, "InitCommand")
+			local labels = {}
+			for _, a in ipairs(all) do if a.text and a.text ~= "" then labels[#labels + 1] = a.text end end
+			print("song card (" .. tostring(n.kind) .. "/" .. tostring(n.tier) .. "): loaded, " .. #session.playing.fight.plan.attacks .. " attacks")
+		end
+		meter.lives = po.lives
+		Roguelike.Game.Gameplay.SongStarted(session)
+		meter.lives = meter.lives - 0
+		Roguelike.Game.Gameplay.LifeChanged(session, { Player = PLAYER_1, LifeMeter = meter })
+		local r = Roguelike.Game.Gameplay.SongEnded(session)
+		open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+		print("  step " .. step .. ": played, now " .. top())
+	else
+		print("  step " .. step .. ": " .. tostring(find("Message").text))
+	end
+end
+print("final mode: " .. Roguelike.MapView.Mode(session.run, session.pn) .. ", map sends to " .. tostring(NEXT_SCREEN))
+FINISHED = Roguelike.Game.Current
+local function summary_texts()
+	local out = {}
+	for _, a in ipairs(all) do if a.text and a.text ~= "" then out[#out + 1] = a.text end end
+	return table.concat(out, " | ")
+end
+open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
+print("summary: " .. summary_texts())
+local hist_path = profile_dir .. "Roguelike/history.json"
+local hist = Roguelike.Save.Decode(files[hist_path])
+print("history entries: " .. #hist .. ", outcome " .. tostring(hist[1].outcome) .. ", date " .. tostring(hist[1].date))
+open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
+print("history after showing it again: " .. #Roguelike.Save.Decode(files[hist_path]))
+NEXT_SCREEN = nil
+press("Back")
+print("summary Back goes to " .. tostring(NEXT_SCREEN))
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+NEXT_SCREEN = nil
+local over_title
+for _, a in ipairs(all) do if a.name == "Title" and (a.text == "RUN WON" or a.text == "RUN OVER") then over_title = a.text end end
+print("over screen: " .. tostring(over_title))
+press("Start")
+print("transitions: " .. table.concat(transitions, ", "))
+
+-- a fresh run, then Back twice to quit
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+press("Start")
+print("new run after a finished one: " .. table.concat(transitions, ", "))
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+press("Back")
+print("one Back: " .. find("Message").text)
+press("Back")
+print("transitions: " .. table.concat(transitions, ", "))
+
+-- the style screen: Continue on top with the saved run's style
+local function style_rows()
+	local out = {}
+	for i = 1, 3 do
+		local c = find("Card" .. i)
+		if c and c.shown ~= false then
+			out[#out + 1] = c:GetChild("Label").text .. " | " .. (c:GetChild("Value").shown ~= false and c:GetChild("Value").text or "") .. " | " .. c:GetChild("Desc").text
+		end
+	end
+	return table.concat(out, " ; ")
+end
+open("BGAnimations/ScreenRoguelikeStyle overlay/default.lua")
+print("style screen: " .. style_rows() .. " || " .. find("Message").text)
+NEXT_SCREEN = nil
+press("Start")
+print("style Continue: next " .. tostring(NEXT_SCREEN))
+-- giving up a song by holding Start: left interrupted, results go to the style screen
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+press("Start")
+local s2 = Roguelike.Game.Current
+local p2 = Roguelike.RunState.GetPlayer(s2.run, s2.pn)
+local coins_before, history_before = p2.coins, #p2.history
+meter.lives = po.lives
+Roguelike.Game.Gameplay.SongStarted(s2)
+GAVEUP = true
+print("gave up: report " .. tostring(Roguelike.Game.Gameplay.SongEnded(s2)) .. ", flag " .. tostring(s2.gaveUp)
+	.. ", still in progress " .. tostring(p2.songInProgress) .. ", coins same " .. tostring(p2.coins == coins_before)
+	.. ", history same " .. tostring(#p2.history == history_before))
+NEXT_SCREEN = nil
+open("BGAnimations/ScreenRoguelikeResults overlay/default.lua")
+print("results after giving up: next " .. tostring(NEXT_SCREEN))
+open("BGAnimations/ScreenRoguelikeStyle overlay/default.lua")
+print("style says: " .. find("Message").text .. " ; rows " .. style_rows())
+GAVEUP = false
+-- picking Song Path opens setup titled for it, without the Rules row
+press("MenuDown", "MenuDown")
+NEXT_SCREEN = nil
+press("Start")
+print("Song Path: next " .. tostring(NEXT_SCREEN) .. ", style " .. tostring(Roguelike.Game.SetupStyle))
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+local title
+for _, a in ipairs(all) do if a.name == "Title" and a.text ~= "" then title = title or a.text end end
+print("Song Path setup: title " .. tostring(title) .. " ; rows " .. table.concat(row_texts(), " ; "))
+transitions = {}
+press("Back")
+print("setup Back: " .. table.concat(transitions, ", "))
+Roguelike.Game.SetupStyle = "full"
+
+-- dev shortcut: off without the marker file, on with it
+open("BGAnimations/ScreenRoguelikeStyle overlay/default.lua")
+press("Start")
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+local function hold(button, seconds, key)
+	for _, cb in ipairs(callbacks) do
+		cb({ PlayerNumber = (not key) and PLAYER_1 or nil, GameButton = (not key) and button or nil, type = "InputEventType_FirstPress",
+			DeviceInput = { device = key and "InputDevice_Key" or "InputDevice_Joy1", button = key and ("DeviceButton_" .. button) or "x" } })
+	end
+	tick(seconds)
+end
+hold("F9", 1.5, true)
+print("dev off, after holding F9: " .. tostring(find("Message").text) .. ", history " .. #Roguelike.Game.Current.run.players.P1.history)
+files["/Save/Roguelike-dev.txt"] = ""
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+hold("F9", 0.5, true)
+print("dev on, held 0.5 s: " .. find("Message").text)
+tick(0.6)
+print("dev on, held 1.1 s: " .. find("Message").text .. ", history " .. #Roguelike.Game.Current.run.players.P1.history)
+print("map: " .. map_state())
+hold("Select", 1.2)
+print("Select on the shop: " .. find("Message").text)
+local real_new = Roguelike.Game.Session.New
+Roguelike.Game.Session.New = function(o, p) print("Session.New seed option: " .. tostring(o.seed)); return real_new(o, p) end
+-- achievements: a finished run that counts, then the achievements screen
+Roguelike.Game.Current = FINISHED
+FINISHED.run.seeded, FINISHED.run.achievements = nil, nil
+files[profile_dir .. "Roguelike/progress.json"] = nil
+-- a second achievement to earn, so the popup cycles
+FINISHED.run.players.P1.coins = 300
+UPDATE = nil
+print("finished run was seeded by the typed seed: " .. tostring(FINISHED.run.seeded))
+open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
+local pop
+pop = find("Name") and find("Name").text
+print("summary popup: " .. tostring(find("Kicker") and find("Kicker").text) .. " / " .. tostring(pop))
+local prog = Roguelike.Save.Decode(files[profile_dir .. "Roguelike/progress.json"])
+local got = {}
+for id in pairs(prog.earned) do got[#got + 1] = id end
+table.sort(got)
+print("progress: runs " .. prog.runs .. ", earned " .. table.concat(got, ","))
+if UPDATE then tick(3.1) end
+print("popup after 3 s: " .. find("Kicker").text .. " / " .. find("Name").text)
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+print("setup rows: " .. table.concat(row_texts(), " ; "))
+open("BGAnimations/ScreenRoguelikeAchievements overlay/default.lua")
+local function ach_texts()
+	local out = {}
+	for _, a in ipairs(all) do if a.text and a.text ~= "" then out[#out + 1] = a.text end end
+	return table.concat(out, " | ")
+end
+print("achievements: " .. ach_texts())
+press("MenuDown", "MenuRight", "MenuRight", "MenuRight")
+print("on Boss Hunter: count " .. find("Count").text .. ", unlocks " .. find("What").text)
+NEXT_SCREEN = nil
+press("Back")
+local prog2 = Roguelike.Save.Decode(files[profile_dir .. "Roguelike/progress.json"])
+print("back to " .. tostring(NEXT_SCREEN) .. ", new marks left " .. tostring(next(prog2.new)))
+
+-- before the song: arm power-ups, then play with the run's mods
+local s3 = Roguelike.Game.Session.New({ mode = "quick", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
+	(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+local p3 = Roguelike.RunState.GetPlayer(s3.run, s3.pn)
+p3.powerups = {}
+for _, id in ipairs({ "MineSweeper", "Shield", "DifficultyDial", "Reroll" }) do Roguelike.Powerups.Gain(p3, id, 0) end
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+NEXT_SCREEN = nil
+press("Start")
+local function prep_texts()
+	local out = {}
+	for i = 1, 5 do
+		local row = find("Row" .. i)
+		if row and row.shown then out[#out + 1] = row:GetChild("Name").text .. "=" .. row:GetChild("State").text end
+	end
+	return table.concat(out, " ; ")
+end
+print("prep open: next " .. tostring(NEXT_SCREEN) .. ", rows " .. prep_texts())
+press("MenuUp", "MenuUp", "MenuUp", "MenuUp", "Start", "MenuDown", "Start", "MenuDown", "Start")
+print("prep armed: " .. prep_texts() .. " ; message " .. tostring(find("Message").text))
+press("MenuDown", "MenuDown", "Start")
+print("prep play: next " .. tostring(NEXT_SCREEN) .. ", NoMines " .. tostring(po.opts.NoMines) .. ", Hidden " .. tostring(po.opts.Hidden)
+	.. ", Sudden " .. tostring(po.opts.Sudden) .. ", rate " .. tostring(RATES.ModsLevel_Song))
+meter.lives = po.lives
+Roguelike.Game.Gameplay.SongStarted(s3)
+print("after song start, preferred back: NoMines " .. tostring(po.opts.NoMines) .. ", Hidden " .. tostring(po.opts.Hidden) .. ", life " .. po.life)
+-- Blackout, by hand: Hidden in the last 12 s of a 118 s song
+s3.playing.hiddenFinalSeconds, s3.playing.rate = 12, 1.1
+s3.playing.blackoutAt = 118 - 12 * 1.1
+SONG_SECONDS = 100
+po.opts.Hidden = 0
+Roguelike.Game.Gameplay.Update(s3)
+print("blackout at 100 s: Hidden " .. tostring(po.opts.Hidden))
+SONG_SECONDS = 105
+Roguelike.Game.Gameplay.Update(s3)
+print("blackout at 105 s: Hidden " .. tostring(po.opts.Hidden))
+po.opts.Hidden = 0
+
+-- retry the finished run's seed from its summary
+Roguelike.Game.Current = FINISHED
+open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
+press("MenuDown")
+press("MenuUp")
+NEXT_SCREEN = nil
+press("Start")
+print("retry: next " .. tostring(NEXT_SCREEN) .. ", same seed " .. tostring(Roguelike.Game.Current.run.seed == FINISHED.run.seed)
+	.. ", fresh run " .. tostring(Roguelike.Game.Current ~= FINISHED and #Roguelike.Game.Current.run.players.P1.history == 0))
+Roguelike.Game.Current = FINISHED
+open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
+press("MenuDown")
+NEXT_SCREEN = nil
+press("Start")
+print("new run seeds " .. tostring(Roguelike.Game.Current.run.seed) .. " vs " .. tostring(FINISHED.run.seed) .. ", index " .. tostring(Roguelike.Game.Current ~= FINISHED)); print("new run: next " .. tostring(NEXT_SCREEN) .. ", different seed " .. tostring(Roguelike.Game.Current.run.seed ~= FINISHED.run.seed))
+print("NewSeed twice: " .. Roguelike.Game.Session.NewSeed() .. " " .. Roguelike.Game.Session.NewSeed() .. " random " .. math.random(0, 1048575) .. " " .. math.random(0, 1048575))
+-- Tank, once Boss Hunter has unlocked it
+local progress = Roguelike.Achievements.NewProgress()
+progress.earned.BossHunter = "d"
+files[profile_dir .. "Roguelike/progress.json"] = Roguelike.Save.Encode(progress)
+Roguelike.Game.Current = nil
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+local function row_index(label)
+	for i = 1, 8 do
+		local r = find("Row" .. i)
+		if r and r.shown and r:GetChild("Label").text == label then return i end
+	end
+end
+for _ = 1, row_index("Loadout") - 1 do press("MenuDown") end
+press("MenuRight")
+local lr = find("Row" .. row_index("Loadout"))
+print("loadout row: " .. lr:GetChild("Value").text .. " | " .. lr:GetChild("Desc").text .. " ; help " .. tostring(find("InfoTitle") and find("InfoTitle").text))
+for _ = 1, row_index("Loadout") - row_index("New Quick run") do press("MenuUp") end
+NEXT_SCREEN = nil
+press("Start")
+if NEXT_SCREEN == nil then press("Start") end
+local tp = Roguelike.Game.Current.run.players.P1
+print("tank run: next " .. tostring(NEXT_SCREEN) .. ", loadout " .. tostring(Roguelike.Game.Current.run.loadout)
+	.. ", hearts " .. Roguelike.RunState.Hearts(tp) .. "/" .. Roguelike.RunState.MaxHearts(tp) .. ", heal price " .. Roguelike.Shop.Price(tp, 20) .. ", power-ups " .. (tp.powerups[1] and tp.powerups[1].id or "none"))
+-- folders: Songs row, the folder screen, a pick of Long Pack at 3:00, then a run on it
+Roguelike.Game.SetupKept = nil
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+local function idx(label)
+	for i = 1, 9 do
+		local r = find("Row" .. i)
+		if r and r.shown and r:GetChild("Label").text == label then return i end
+	end
+end
+local songs_row = find("Row" .. idx("Songs"))
+print("songs row before: " .. songs_row:GetChild("Value").text .. " | " .. songs_row:GetChild("Desc").text)
+for _ = 1, idx("Songs") - 1 do press("MenuDown") end
+NEXT_SCREEN = nil
+press("Start")
+print("Songs row Start: next " .. tostring(NEXT_SCREEN))
+open("BGAnimations/ScreenRoguelikeFolders overlay/default.lua")
+local function folder_rows()
+	local out = {}
+	for i = 1, Roguelike.FoldersView.Visible do
+		local r = find("Row" .. i)
+		if r and r.shown then
+			local box = r:GetChild("Box")
+			out[#out + 1] = r:GetChild("Label").text .. (r:GetChild("Value").text ~= "" and (" " .. r:GetChild("Value").text) or "")
+				.. " (" .. r:GetChild("Desc").text .. ")" .. ((box.shown and box:GetChild("Fill").color_ == nil) and "" or "")
+		end
+	end
+	return table.concat(out, " ; ")
+end
+print("folder screen: " .. folder_rows() .. " || " .. find("Status").text .. " || help " .. find("HelpTitle").text)
+press("MenuDown", "MenuRight")
+print("charts Expert only: " .. folder_rows() .. " || " .. find("Status").text .. " || help " .. find("HelpTitle").text)
+press("MenuLeft", "MenuUp")
+press("MenuRight")
+for _ = 1, 5 do press("MenuDown") end
+press("Start")
+press("MenuUp", "Start")
+print("after 3:00, Long Pack on, Club Fantastic off: " .. find("Status").text .. " || help " .. find("HelpTitle").text)
+press("MenuDown", "MenuRight")
+do
+	local chips = {}
+	for i = 1, Roguelike.FoldersView.Visible do
+		local r = find("Row" .. i)
+		if r and r.shown and r:GetChild("ChipText").shown then chips[#chips + 1] = r:GetChild("Label").text .. "=" .. r:GetChild("ChipText").text end
+	end
+	local helptext = ""
+	for _, x in ipairs(all) do if x.text and x.text:find("DDR 1%-10:") then helptext = x.text end end
+	print("scale chips: " .. table.concat(chips, ", ") .. " || help: " .. helptext:gsub("\n", " / "))
+end
+NEXT_SCREEN = nil
+press("Back")
+print("Back: next " .. tostring(NEXT_SCREEN) .. ", saved " .. tostring(files[profile_dir .. "Roguelike/settings.json"]))
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+songs_row = find("Row" .. idx("Songs"))
+print("songs row after: " .. songs_row:GetChild("Value").text .. " | " .. songs_row:GetChild("Desc").text)
+-- the cursor comes back on the Songs row. Long Pack is now DDR 1-10, so
+-- its 9s and 10s count as 10 and 12: move the band to 10-12.
+press("MenuUp", "MenuRight", "Start", "MenuRight")
+do
+	local r = find("Row" .. idx("Difficulty"))
+	print("band after DDR scale: " .. r:GetChild("Desc").text)
+end
+for _ = 1, idx("Difficulty") - idx("New Quick run") do press("MenuUp") end
+NEXT_SCREEN = nil
+press("Start")
+if NEXT_SCREEN == nil then press("Start") end
+do
+	local texts = {}
+	for _, a in ipairs(all) do if a.name == "Text" and a.text ~= "" then texts[#texts + 1] = a.text end end
+	print("setup says: " .. table.concat(texts, " / ") .. " ; row at " .. tostring(idx("New Quick run")))
+end
+local frun = Roguelike.Game.Current.run
+local packs_used = {}
+for _, node in pairs(frun.map.nodes) do if node.song then packs_used[node.song.pack] = true end end
+local pk = {}
+for k in pairs(packs_used) do pk[#pk + 1] = k end
+print("folder run: next " .. tostring(NEXT_SCREEN) .. ", list " .. frun.songListVersion .. ", folders " .. table.concat(frun.folders or {}, ",")
+	.. ", max " .. tostring(frun.maxLength) .. ", code " .. Roguelike.RunState.RunCode(frun) .. ", map packs " .. table.concat(pk, ",")
+	.. ", summary label " .. Roguelike.Folders.RunLabel(frun))
+do
+	local raw
+	for _, node in pairs(frun.map.nodes) do if node.song and node.song.rawMeter then raw = node.song end end
+	print("scaled song: " .. (raw and (raw.title .. " meter " .. raw.meter .. " from DDR " .. raw.rawMeter) or "none"))
+end
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+-- a Gauge run: setup's Lifebar row, the map's gauge bar, a song, results
+Roguelike.Game.SetupKept = nil
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+do
+	local i = idx("Lifebar")
+	local r = find("Row" .. i)
+	print("lifebar row: " .. r:GetChild("Value").text .. " | " .. r:GetChild("Desc").text)
+end
+local gs = Roguelike.Game.Session.New({ mode = "quick", lifebar = "gauge", bandFloor = 9, bandCeiling = 11 },
+	(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+local gp = Roguelike.RunState.GetPlayer(gs.run, gs.pn)
+gp.powerups = {}
+gp.life = 730
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+do
+	local g = find("Gauge")
+	print("map gauge: shown " .. tostring(g.shown) .. ", text " .. g:GetChild("Text").text .. ", heart 1 shown " .. tostring(find("Heart1").shown)
+		.. ", subtitle " .. find("Subtitle").text)
+end
+local metrics_before = SL.Metrics.ITG.LifePercentChangeMiss
+NEXT_SCREEN = nil
+press("Start")
+print("gauge prepare: next " .. tostring(NEXT_SCREEN) .. ", life type " .. tostring(po.life) .. ", drain " .. tostring(po.drain)
+	.. ", Miss now " .. SL.Metrics.ITG.LifePercentChangeMiss .. ", Decent " .. SL.Metrics.ITG.LifePercentChangeW4
+	.. ", Fantastic " .. SL.Metrics.ITG.LifePercentChangeW1 .. ", reloads " .. RELOADS)
+GAUGE_ON = true
+GAUGE_METER.life = 0.5
+Roguelike.Game.Gameplay.SongStarted(gs)
+print("gauge started at " .. GAUGE_METER.life .. ", preferred life back to " .. tostring(po.life))
+GAUGE_METER.life = 0.61
+Roguelike.Game.Gameplay.LifeChanged(gs, { Player = PLAYER_1, LifeMeter = GAUGE_METER })
+local greport = Roguelike.Game.Gameplay.SongEnded(gs)
+print("gauge report: cleared " .. tostring(greport and greport.cleared) .. ", life " .. gp.life .. ", lost " .. tostring(greport and greport.lost))
+open("BGAnimations/ScreenRoguelikeResults overlay/default.lua")
+do
+	local texts = {}
+	for _, a in ipairs(all) do if a.def.Class == "BitmapText" and (a.text or ""):find("GAUGE") or (a.text or ""):find("%%/") then texts[#texts + 1] = a.text end end
+	print("gauge results: " .. table.concat(texts, " | ") .. " ; Miss restored " .. tostring(SL.Metrics.ITG.LifePercentChangeMiss == metrics_before)
+		.. ", reloads " .. RELOADS)
+end
+GAUGE_ON = false
+-- Second Wind: the shop before the mini boss, at 2 hearts
+do
+	local ws = Roguelike.Game.Session.New({ mode = "standard", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
+		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+	local run, Run = ws.run, Roguelike.Run
+	local wp = Roguelike.RunState.GetPlayer(run, ws.pn)
+	Run.Go(run, ws.pn, run.map.start[1])
+	Run.SongFinished(run, ws.pn, { score = 0.97, counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = wp.life })
+	Run.Go(run, ws.pn, Run.Choices(run, ws.pn)[1])
+	Roguelike.Shop.Open(run, ws.pn, wp.position); Roguelike.Shop.Close(run, ws.pn)
+	Run.Go(run, ws.pn, Run.Choices(run, ws.pn)[1])
+	Run.SongFinished(run, ws.pn, { score = 0.97, counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = wp.life })
+	Run.Go(run, ws.pn, Run.Choices(run, ws.pn)[1])
+	wp.life = 2
+	local coins = wp.coins
+	open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+	local w = find("SecondWind")
+	print("second wind: shown " .. tostring(w.shown) .. ", text " .. w:GetChild("Text").text .. ", choices "
+		.. w:GetChild("Choice1"):GetChild("Label").text .. " / " .. w:GetChild("Choice2"):GetChild("Label").text)
+	tick(30)
+	print("shop timer while it waits: " .. find("Top"):GetChild("Time").text)
+	press("MenuRight", "Start")
+	print("after taking coins: shown " .. tostring(find("SecondWind").shown) .. ", coins +" .. (wp.coins - coins) .. ", life " .. wp.life)
+end
+-- a crowded shop: 3 curses held and a deal
+do
+	local ds = Roguelike.Game.Session.New({ mode = "standard", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
+		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+	local run, Run = ds.run, Roguelike.Run
+	local dp = Roguelike.RunState.GetPlayer(run, ds.pn)
+	Run.Go(run, ds.pn, run.map.start[1])
+	Run.SongFinished(run, ds.pn, { score = 0.97, counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = dp.life })
+	Run.Go(run, ds.pn, Run.Choices(run, ds.pn)[1])
+	for _, c in ipairs({ "Hidden", "Drunk", "Shuffle" }) do Roguelike.Curses.Add(dp, c) end
+	Roguelike.Shop.Open(run, ds.pn, dp.position)
+	dp.shop.deal = { curse = "TightBelt", reward = "coins", amount = 55, taken = false }
+	open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+	local cards, right = {}, 0
+	for k = 1, 9 do
+		local c = find("Card" .. k)
+		if c and c.shown ~= false and c:GetChild("Name").text ~= "" then
+			cards[#cards + 1] = c:GetChild("Label").text .. ":" .. c:GetChild("Name").text .. "(" .. c:GetChild("Extra").text .. ")"
+			right = math.max(right, (c.px - Roguelike.Game.UI.OX) / Roguelike.Game.UI.S)
+		end
+	end
+	print("crowded shop: " .. table.concat(cards, " | "))
+	print("crowded shop: last card starts at " .. math.floor(right) .. " of 1280")
+	local coins = dp.coins
+	for _ = 1, 6 do press("MenuRight") end
+	press("Start")
+	print("deal taken: coins +" .. (dp.coins - coins) .. ", Tight Belt " .. tostring(Roguelike.RunState.HasCurse(dp, "TightBelt")) .. ", deal card " .. find("Card7"):GetChild("Extra").text)
+end
+-- a level up on the map
+do
+	local ls = Roguelike.Game.Session.New({ mode = "standard", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
+		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+	local lp = Roguelike.RunState.GetPlayer(ls.run, ls.pn)
+	lp.life = 2
+	Roguelike.Levels.Add(ls.run, ls.pn, 45)
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	local cards = {}
+	for k = 1, 3 do
+		local ok_, c = pcall(function() return find("Card" .. k) end)
+		if ok_ and c and c:GetChild("Rarity") then cards[#cards + 1] = c:GetChild("Rarity").text .. ":" .. c:GetChild("Name").text end
+	end
+	print("level up panel: " .. find("Heading").text .. " | " .. find("Sub").text .. " | skip shown " .. tostring(find("Skip").shown) .. " | " .. table.concat(cards, " ; "))
+	press("MenuDown")
+	print("level up: Down does nothing, still on card " .. tostring(Roguelike.MapView and "ok"))
+	local before = { life = lp.life, max = lp.maxLife, coins = lp.coins }
+	press("Start")
+	print(("level up taken: life %d->%d, max %d->%d, coins %d->%d, rewards left %d, mode %s"):format(
+		before.life, lp.life, before.max, lp.maxLife, before.coins, lp.coins, #lp.rewards,
+		Roguelike.MapView.Mode(ls.run, ls.pn)))
+end
+-- songs only: 3 or 4 songs a stage, and the reroll card
+do
+	local ss = Roguelike.Game.Session.New({ mode = "quick", lifebar = "battery", bandFloor = 9, bandCeiling = 11, rules = "songs" },
+		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	local nodes = 0
+	for k = 1, 32 do
+		local n = find("Node" .. k)
+		if n and n.shown then nodes = nodes + 1 end
+	end
+	local choices = Roguelike.Run.Choices(ss.run, ss.pn)
+	print("songs only map: offer " .. tostring(ss.run.map.offer) .. ", " .. #choices .. " choices, " .. nodes .. " nodes shown")
+	for _ = 1, #choices + 1 do press("MenuDown") end
+	local card = find("Reroll")
+	print("reroll card: shown " .. tostring(card.shown) .. " | " .. card:GetChild("Title").text .. " | " .. card:GetChild("Line").text
+		.. " || panel " .. find("Info"):GetChild("Heading").text .. " / " .. find("Info"):GetChild("Foot").text)
+	local before = {}
+	for _, id in ipairs(choices) do before[id] = Roguelike.Run.Song(ss.run, ss.pn, id).title end
+	press("Start")
+	print("reroll asks: " .. card:GetChild("Line").text)
+	press("Start")
+	local changed = {}
+	for _, id in ipairs(choices) do
+		changed[#changed + 1] = before[id] .. " -> " .. Roguelike.Run.Song(ss.run, ss.pn, id).title
+	end
+	print("rerolled: " .. table.concat(changed, " ; ") .. " | card shown " .. tostring(card.shown) .. " | " .. tostring(find("Message").text))
+end
+do local c = {} for _, l in ipairs(log) do local n = type(l) == "string" and l:match("^sound (.+)$") if n then c[n] = (c[n] or 0) + 1 end end for n, k in pairs(c) do print("SOUND " .. n .. " x" .. k) end end
+print("SMOKE OK")
+-- layout sweep: move through every row of each screen
+for _, name in ipairs({ "Style", "Setup", "Folders", "Achievements", "Map", "Shop", "Results", "Summary" }) do
+	local okk, err = pcall(open, "BGAnimations/ScreenRoguelike" .. name .. " overlay/default.lua")
+	if okk then
+		for i = 1, 16 do pcall(press, "MenuDown") end
+		for i = 1, 6 do pcall(press, "MenuRight") end
+		for i = 1, 6 do pcall(press, "MenuLeft") end
+	else
+		print("SWEEP could not open " .. name .. ": " .. tostring(err))
+	end
+end
+AUDIT_REPORT()

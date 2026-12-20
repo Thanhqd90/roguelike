@@ -17,6 +17,10 @@
 --
 -- Break Time isn't offered yet: its break screen doesn't exist.
 --
+-- An event that has its own sound (buying, healing, a reroll...) sets
+-- view.sound to its name; the screen plays it and clears it. Other
+-- presses get the plain menu sounds.
+--
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
 
@@ -301,23 +305,24 @@ local buy = function(view, run, pn, it)
 			say(view, "Your 5 power-up slots are full. Pick one to sell, then buy.", true)
 			return nil
 		end
-		if ok then say(view, "You bought " .. it.name .. ".") end
+		if ok then say(view, "You bought " .. it.name .. "."); view.sound = "buy" end
 	elseif it.kind == "heal" then
 		local before = player_of(run, pn).life
 		ok, reason = Shop.BuyHeal(run, pn)
 		if ok then
 			local per = Roguelike.RunState.Lifebars[run.lifebar].perHeart
 			say(view, "You heal " .. plural(math.floor((player_of(run, pn).life - before) / per), "heart") .. ".")
+			view.sound = "heal"
 		end
 	elseif it.kind == "curse" then
 		ok, reason = Shop.BuyRemoveCurse(run, pn, it.curse)
-		if ok then say(view, "The curse is lifted.") end
+		if ok then say(view, "The curse is lifted."); view.sound = "heal" end
 	elseif it.kind == "deal" then
 		ok, reason = Shop.TakeDeal(run, pn)
-		if ok then say(view, "Deal taken: " .. it.name .. ", " .. it.reward .. ".") end
+		if ok then say(view, "Deal taken: " .. it.name .. ", " .. it.reward .. "."); view.sound = "curse" end
 	elseif it.kind == "reroll" then
 		ok, reason = Shop.Reroll(run, pn)
-		if ok then say(view, "New power-ups are in.") end
+		if ok then say(view, "New power-ups are in."); view.sound = "reroll" end
 	elseif it.kind == "leave" then
 		return leave(view, run, pn)
 	end
@@ -340,6 +345,7 @@ local sell = function(view, run, pn)
 	view.confirmSell = nil
 	local refund = Roguelike.Powerups.Sell(player_of(run, pn), it.id)
 	say(view, ("You sold %s for %d coins."):format(it.name, refund or 0))
+	view.sound = "sell"
 	clamp(view, run, pn)
 	return { go = "save" }
 end
@@ -369,6 +375,7 @@ ShopView.Input = function(view, run, pn, button)
 			if ok then
 				say(view, choice == "heal" and "Second Wind: you catch your breath."
 					or ("Second Wind turned down: +" .. Roguelike.Shop.SecondWindCoins .. " coins."))
+				view.sound = choice == "heal" and "heal" or "buy"
 				return { go = "save" }
 			end
 		end

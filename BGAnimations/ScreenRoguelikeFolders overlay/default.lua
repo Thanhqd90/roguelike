@@ -34,7 +34,7 @@ local leave = function(choice)
 	if leaving then return end
 	leaving = true
 	Game.Session.SetFolders(choice)
-	SOUND:PlayOnce(THEME:GetPathS("Common", "start"))
+	Game.Sound.Play("back")
 	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSetup"):StartTransitioningScreen("SM_GoToNextScreen")
 end
 
@@ -52,11 +52,7 @@ local input = function(event)
 	if event.type == "InputEventType_Repeat" and button ~= "Up" and button ~= "Down" then return false end
 	local action = View.Input(view, button)
 	if action and action.go == "back" then leave(action.choice) return false end
-	if button == "Up" or button == "Down" then
-		SOUND:PlayOnce(THEME:GetPathS("ScreenSelectMaster", "change"))
-	else
-		SOUND:PlayOnce(THEME:GetPathS("Common", "value"))
-	end
+	Game.Sound.Play((button == "Up" or button == "Down") and "move" or "select")
 	MESSAGEMAN:Broadcast("RoguelikeFoldersRefresh")
 	return false
 end

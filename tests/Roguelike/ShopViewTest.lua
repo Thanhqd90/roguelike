@@ -55,9 +55,12 @@ test("Start buys a power-up at once, and the coins go", function()
 	ok(RunState.HasPowerup(player, it.id))
 	eq(player.coins, 200 - it.price)
 	ok(view.message:find("You bought"))
+	eq(view.sound, "buy")
+	view.sound = nil
 	eq(ShopView.Items(run, "P1")[1].sold, true)
 	eq(press(view, run, "Start"), nil)
 	eq(view.warn, true)
+	eq(view.sound, nil)  -- a refusal has no event sound; the screen buzzes
 end)
 
 test("too few coins: nothing is bought, and the panel says how many are missing", function()
@@ -94,6 +97,7 @@ test("buying with full slots moves to your power-ups to sell one", function()
 	T.same(press(view, run, "Start"), { go = "save" })
 	ok(not RunState.HasPowerup(player, first))
 	eq(player.coins, coins + 10)  -- half of 20
+	eq(view.sound, "sell")
 	-- back up, and now the buy goes through
 	press(view, run, "Up")
 	eq(view.row, "shop")
@@ -132,6 +136,7 @@ test("Heal heals 1 heart, and is refused at full hearts", function()
 	T.same(press(view, run, "Start"), { go = "save" })
 	eq(player.life, life + 1)
 	eq(view.message, "You heal 1 heart.")
+	eq(view.sound, "heal")
 end)
 
 test("removing a curse lifts it, and its card goes", function()
@@ -141,6 +146,7 @@ test("removing a curse lifts it, and its card goes", function()
 	T.same(press(view, run, "Start"), { go = "save" })
 	ok(not RunState.HasCurse(player, "Drunk"))
 	eq(index_of(run, "curse"), nil)
+	eq(view.sound, "heal")
 end)
 
 test("Reroll replaces the power-ups and costs more each time", function()
@@ -149,6 +155,7 @@ test("Reroll replaces the power-ups and costs more each time", function()
 	view.index = index_of(run, "reroll")
 	T.same(press(view, run, "Start"), { go = "save" })
 	eq(player.coins, 190)
+	eq(view.sound, "reroll")
 	ok(ShopView.Items(run, "P1")[1].id ~= before)
 	eq(ShopView.Items(run, "P1")[view.index].price, 15)
 end)
@@ -311,6 +318,7 @@ test("deal: Start takes it once; the curse can't be removed in this shop", funct
 	eq(player.coins, coins + 35)
 	ok(RunState.HasCurse(player, "Drunk"))
 	ok(view.message:find("Deal taken", 1, true), view.message)
+	eq(view.sound, "curse")
 	-- no Remove Drunk card here, and the deal shows as taken
 	eq(index_of(run, "curse"), nil)
 	local it = ShopView.Items(run, "P1")[index_of(run, "deal")]

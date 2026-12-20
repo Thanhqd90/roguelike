@@ -110,6 +110,9 @@ t[#t + 1] = UI.Panel{
 			kicker, line = "ATTACK", name
 			if (params.cut or 0) > 0 then line = name .. " \194\183 " .. params.cut .. "% shorter" end
 		end
+		-- a soft two-beep when an attack is first announced, so it can be heard
+		-- coming without looking away from the arrows
+		if params.event == "warn" then Roguelike.Game.Sound.Play("attack") end
 		UI.ColorPanel(self, look[1], look[2])
 		self:GetChild("Kicker"):settext(kicker):diffuse(look[3])
 		UI.Fit(self:GetChild("Line"), line, { font = "body", size = 18, min = 14, width = W - 124 })

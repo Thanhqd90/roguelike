@@ -109,6 +109,15 @@ ResultsView.LifeText = function(player, report)
 		.. ("%d/%d"):format(RunState.Hearts(player), RunState.MaxHearts(player))
 end
 
+-- The sound the screen opens with: a curse cast on you, the coins of a
+-- cleared song, or a buzz for a song you didn't clear. nil when the run
+-- just ended: the run summary plays its own jingle next.
+ResultsView.Sound = function(report)
+	if not report or report.outcome then return nil end
+	if report.cursed then return "curse" end
+	return report.cleared and "buy" or "deny"
+end
+
 -- Everything else the run panel and the screen's heading show.
 ResultsView.Summary = function(run, pn, report)
 	local RunState, Map = Roguelike.RunState, Roguelike.Map

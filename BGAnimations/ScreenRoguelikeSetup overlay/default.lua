@@ -195,14 +195,15 @@ end
 
 local refresh = function() MESSAGEMAN:Broadcast("RoguelikeSetupRefresh") end
 
-local play = function(name)
-	SOUND:PlayOnce(THEME:GetPathS("Common", name))
-end
+-- Simply Love's names to the run's 8-bit sounds
+local SOUND_NAMES = { start = "select", invalid = "deny" }
+local play = function(name) Game.Sound.Play(SOUND_NAMES[name] or name) end
 
 local leaving = false
 
 local act = function(action)
 	if action.go == "back" then
+		play("back")
 		leaving = true
 		SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToPrevScreen")
 		return
@@ -276,7 +277,7 @@ local input = function(event)
 		if key == "back" then
 			if Setup.Backspace(state) then refresh() end
 		elseif event.type == "InputEventType_FirstPress" then
-			if Setup.Type(state, key) then play("start") else play("invalid") end
+			if Setup.Type(state, key) then play("move") else play("invalid") end
 			refresh()
 		end
 		return false
@@ -293,8 +294,8 @@ local input = function(event)
 	local action = Setup.Input(state, button)
 	if action then
 		act(action)
-	elseif state.warn and state.message ~= before then
-		play("invalid")
+	else
+		Game.Sound.Menu(state, button, nil, before)
 	end
 	refresh()
 	return false

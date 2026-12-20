@@ -21,6 +21,10 @@
 -- that stretch is shorter (Standard's have 5 columns), the slots to its
 -- left show the node the player is on and the path that led there.
 --
+-- An event that has its own sound (buying, healing, a reroll...) sets
+-- view.sound to its name; the screen plays it and clears it. Other
+-- presses get the plain menu sounds.
+--
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
 
@@ -656,6 +660,7 @@ local prep_input = function(view, run, pn, button)
 		-- the Reroll row is gone; stay on Play
 		prep.index = #MapView.PrepRows(view, run, pn)
 		say(view, "Swapped in " .. song.title .. ".")
+		view.sound = "reroll"
 		return { go = "save" }
 	elseif row.id == "DifficultyDial" then
 		local now = player.armed.DifficultyDial
@@ -730,6 +735,7 @@ local reroll = function(view, run, pn)
 	view.index = max(1, floor((#choices + 1) / 2))
 	say(view, changed == #out and ("Rerolled: " .. changed .. (changed == 1 and " new song." or " new songs."))
 		or ("Rerolled " .. changed .. " of " .. #out .. " songs; the rest have no other song at their meter."))
+	view.sound = "reroll"
 	MapView.Refresh(view, run, pn)
 	return { go = "save" }
 end
@@ -738,6 +744,7 @@ local skip_reward = function(view, run, pn)
 	view.swap = nil
 	Roguelike.Rewards.Skip(run, pn)
 	say(view, "Skipped: +" .. Roguelike.Payout.SkipReward .. " coins.")
+	view.sound = "buy"
 	MapView.Refresh(view, run, pn)
 	return { go = "save" }
 end
@@ -764,6 +771,7 @@ local swap_input = function(view, run, pn, button)
 		view.swap = nil
 		if not ok then return nil end
 		say(view, ("Sold %s for %d coins and took %s."):format(sold, refund or 0, name))
+		view.sound = "powerup"
 		MapView.Refresh(view, run, pn)
 		return { go = "save" }
 	end
@@ -799,6 +807,7 @@ local reward_input = function(view, run, pn, button)
 			local name = Roguelike.Levels.Describe(player_of(run, pn), id).name
 			Rewards.Take(run, pn, view.rewardIndex)
 			say(view, "Level " .. reward.level .. ": " .. name .. ".")
+			view.sound = "powerup"
 			MapView.Refresh(view, run, pn)
 			return { go = "save" }
 		end
@@ -815,6 +824,7 @@ local reward_input = function(view, run, pn, button)
 			return nil
 		end
 		say(view, "You took " .. name .. ".")
+		view.sound = "powerup"
 		MapView.Refresh(view, run, pn)
 		return { go = "save" }
 	end

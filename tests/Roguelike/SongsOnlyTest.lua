@@ -259,6 +259,7 @@ test("the map's reroll card sits after the choices and needs Start twice", funct
 	eq(act.go, "save")
 	eq(p.rerollsUsed, 1)
 	ok(view.message:find("Rerolled"), view.message)
+	eq(view.sound, "reroll")
 	local changed = 0
 	for id, old in pairs(before) do
 		if Map.SongKey(Run.Song(run, "P1", id)) ~= Map.SongKey(old) then changed = changed + 1 end

@@ -232,6 +232,8 @@ test("a waiting reward takes over: Start takes a card, Down then Start skips, th
 	local id = panel.choices[2].id
 	T.same(press(view, run, "Start"), { go = "save" })
 	ok(RunState.HasPowerup(player, id))
+	eq(view.sound, "powerup")
+	view.sound = nil
 
 	-- Down moves to Skip and Up comes back to the card it left
 	MapView.Refresh(view, run, "P1")
@@ -245,6 +247,7 @@ test("a waiting reward takes over: Start takes a card, Down then Start skips, th
 	local coins = player.coins
 	T.same(press(view, run, "Down", "Start"), { go = "save" })
 	eq(player.coins, coins + R.Payout.SkipReward)
+	eq(view.sound, "buy")
 
 	MapView.Refresh(view, run, "P1")
 	coins = player.coins

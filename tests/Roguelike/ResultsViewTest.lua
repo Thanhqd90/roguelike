@@ -176,3 +176,13 @@ test("a Gauge run shows life in percent, and the map and shop do too", function(
 	local b = on_song()
 	eq(R.MapView.TopBar(b, "P1").gauge, nil)
 end)
+
+test("the results screen's opening sound", function()
+	eq(ResultsView.Sound(nil), nil)
+	eq(ResultsView.Sound({ cleared = true }), "buy")
+	eq(ResultsView.Sound({ cleared = false }), "deny")
+	eq(ResultsView.Sound({ cleared = true, cursed = "Hidden" }), "curse")
+	-- the run summary plays the run's jingle instead
+	eq(ResultsView.Sound({ cleared = true, outcome = "won" }), nil)
+	eq(ResultsView.Sound({ cleared = false, outcome = "lost" }), nil)
+end)

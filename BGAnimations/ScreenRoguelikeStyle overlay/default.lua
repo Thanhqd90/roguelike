@@ -47,12 +47,15 @@ local card_y = function(i) return CARD_TOP + (i - 1) * (CARD_H + CARD_GAP) end
 -- acting on the menu
 
 local refresh = function() MESSAGEMAN:Broadcast("RoguelikeStyleRefresh") end
-local play = function(name) SOUND:PlayOnce(THEME:GetPathS("Common", name)) end
+-- Simply Love's names to the run's 8-bit sounds
+local SOUND_NAMES = { start = "select", invalid = "deny" }
+local play = function(name) Game.Sound.Play(SOUND_NAMES[name] or name) end
 local leaving = false
 
 local act = function(action)
 	local screen = SCREENMAN:GetTopScreen()
 	if action.go == "leave" then
+		play("back")
 		leaving = true
 		screen:StartTransitioningScreen("SM_GoToPrevScreen")
 		return
@@ -101,8 +104,8 @@ local input = function(event)
 	local action = View.Input(view, button)
 	if action then
 		act(action)
-	elseif view.warn and view.message ~= before then
-		play("invalid")
+	else
+		Game.Sound.Menu(view, button, nil, before)
 	end
 	refresh()
 	return false

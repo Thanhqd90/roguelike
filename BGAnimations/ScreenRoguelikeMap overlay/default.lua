@@ -82,27 +82,28 @@ local refresh = function()
 	-- the before-the-song panel is part of the map, drawn as its own mode
 	if shown.mode == "map" and view.prep then shown.mode = "prep" end
 	shown.prepRows = view.prep and MapView.PrepRows(view, run, pn) or {}
+	-- a level up's fanfare, once, when its panel opens
+	local reward = shown.mode == "reward" and Roguelike.Rewards.Current(Roguelike.RunState.GetPlayer(run, pn)) or nil
+	local level = reward and reward.kind == "level" and reward.level or nil
+	if level and level ~= shown.level then Game.Sound.Play("levelup") end
+	shown.level = level
 	MESSAGEMAN:Broadcast("RoguelikeMapRefresh")
 end
 
-local play_sound = function(name) SOUND:PlayOnce(THEME:GetPathS("Common", name)) end
 
 local save = function() Game.SaveFile.Write(player, run) end
 
 local act = function(action)
 	if not action then return end
 	if action.go == "save" then
-		play_sound("start")
 		save()
 	elseif action.go == "play" then
 		local ok, reason = Game.Gameplay.Prepare(session)
 		if not ok then
-			play_sound("invalid")
 			view.message, view.warn = "This song can't be played: " .. tostring(reason) .. ".", true
 			save()
 			return
 		end
-		play_sound("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName(Branch.GameplayScreen()):StartTransitioningScreen("SM_GoToNextScreen")
 	elseif action.go == "shop" then
@@ -152,8 +153,9 @@ local input = function(event)
 	if not button then return false end
 	if event.type == "InputEventType_Repeat" and button ~= "Left" and button ~= "Right" then return false end
 	local before = view.message
-	act(MapView.Input(view, run, pn, button))
-	if view.warn and view.message ~= before then play_sound("invalid") end
+	local action = MapView.Input(view, run, pn, button)
+	act(action)
+	Game.Sound.Menu(view, button, action, before)
 	if not leaving then refresh() end
 	return false
 end
@@ -164,15 +166,18 @@ local update = function(self, delta)
 		dev_held = dev_held + delta
 		if dev_held >= DEV_HOLD then
 			dev_held = nil
+			local before = view.message
 			local action = MapView.DevFinish(view, run, pn)
-			if view.warn then play_sound("invalid") end
 			act(action)
+			Game.Sound.Menu(view, nil, action, before)
 			if not leaving then refresh() end
 		end
 	end
+	local before = view.message
 	local action = MapView.Tick(view, run, pn, delta)
 	if action then
 		act(action)
+		Game.Sound.Menu(view, nil, action, before)
 		if not leaving then refresh() end
 	end
 	local timer = self:GetChild("Timer")

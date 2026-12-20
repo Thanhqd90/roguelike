@@ -68,6 +68,16 @@ Pick **Song Path** on the style screen: run setup says SONG PATH and has no Load
 - [ ] Turn on No Mines in your own options, then start a run: run setup's YOUR MODS shows "Off in runs: NoMines", run songs have mines, and after the run No Mines is back on in normal play.
 - [ ] Text stays inside its boxes on every screen, including long song titles on the map (they shrink, then end in "…"), the folder rows' Max length and Charts values, and the setup help panel.
 
+## Sounds
+
+- [ ] Menus on every run screen make short 8-bit blips: moving, Start, Back, and a low buzz when something is refused.
+- [ ] The shop: a coin sound for buying, a falling one for selling, a soft rise for Heal and Remove curse, a shuffle for Reroll, a dark sting for taking a deal.
+- [ ] The map: taking a reward or a level reward chimes; a level up's panel opens with a fanfare; skipping a reward plays the coin sound; rerolls play the shuffle.
+- [ ] Results open with coins for a clear, or a sting if a curse was cast on you.
+- [ ] The run summary opens with a win or a lose jingle, then a sparkle if you earned an achievement.
+- [ ] During a song, a soft two-beep plays when an attack is announced. It shouldn't cover the music.
+- [ ] Tell me any sound that's too loud, too quiet, gets annoying, or doesn't fit.
+
 ## Afterwards
 
 Close ITGmania, then send:

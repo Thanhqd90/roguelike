@@ -96,7 +96,7 @@ end
 local input = function(event)
 	if leaving or event.type ~= "InputEventType_FirstPress" then return false end
 	if event.PlayerNumber ~= player then return false end
-	if event.GameButton == "Start" and ResultsView.Input(view, "Start") then act() end
+	if event.GameButton == "Start" and ResultsView.Input(view, "Start") then Game.Sound.Play("select"); act() end
 	return false
 end
 
@@ -114,6 +114,7 @@ local t = Def.ActorFrame{
 	OnCommand = function(self)
 		SCREENMAN:GetTopScreen():AddInputCallback(input)
 		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, true) end
+		Game.Sound.Play(ResultsView.Sound(report))
 	end,
 	OffCommand = function(self)
 		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, false) end

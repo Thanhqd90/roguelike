@@ -56,13 +56,11 @@ local refresh = function()
 	MESSAGEMAN:Broadcast("RoguelikeShopRefresh")
 end
 
-local play_sound = function(name) SOUND:PlayOnce(THEME:GetPathS("Common", name)) end
 local save = function() Game.SaveFile.Write(player, run) end
 
 local act = function(action)
 	if not action then return end
 	if action.go == "save" then
-		play_sound("start")
 		save()
 	elseif action.go == "leave" then
 		save()
@@ -87,8 +85,9 @@ local input = function(event)
 	if not button then return false end
 	if event.type == "InputEventType_Repeat" and button ~= "Left" and button ~= "Right" then return false end
 	local before = view.message
-	act(ShopView.Input(view, run, pn, button))
-	if view.warn and view.message ~= before then play_sound("invalid") end
+	local action = ShopView.Input(view, run, pn, button)
+	act(action)
+	Game.Sound.Menu(view, button, action, before)
 	if not leaving then refresh() end
 	return false
 end

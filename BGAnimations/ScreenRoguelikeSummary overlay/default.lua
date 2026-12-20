@@ -46,7 +46,9 @@ local earned = Game.SaveFile.RecordAchievements(player, run, pn, date)
 -- -----------------------------------------------------------------------
 -- acting
 
-local play = function(name) SOUND:PlayOnce(THEME:GetPathS("Common", name)) end
+-- Simply Love names to the run sounds
+local SOUND_NAMES = { start = "select", invalid = "deny" }
+local play = function(name) Game.Sound.Play(SOUND_NAMES[name] or name) end
 
 local act = function(action)
 	if not action then return end
@@ -83,7 +85,7 @@ local input = function(event)
 	local before = view.index
 	local action = SummaryView.Input(view, button)
 	if view.index ~= before then
-		SOUND:PlayOnce(THEME:GetPathS("ScreenSelectMaster", "change"))
+		play("move")
 		MESSAGEMAN:Broadcast("RoguelikeSummaryRefresh")
 	end
 	act(action)
@@ -98,7 +100,11 @@ local t = Def.ActorFrame{
 		SCREENMAN:GetTopScreen():AddInputCallback(input)
 		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, true) end
 		MESSAGEMAN:Broadcast("RoguelikeSummaryRefresh")
+		-- the run's jingle, then a sparkle if it earned achievements
+		play(v.won and "won" or "over")
+		if #earned > 0 then self:sleep(v.won and 1.2 or 1.0):queuecommand("Trophy") end
 	end,
+	TrophyCommand = function(self) play("trophy") end,
 	OffCommand = function(self)
 		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, false) end
 	end,

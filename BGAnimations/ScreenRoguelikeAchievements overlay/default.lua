@@ -34,7 +34,7 @@ local leave = function()
 	if not guest and next(progress.new) then
 		Game.SaveFile.WriteProgress(player, View.Seen(progress))
 	end
-	SOUND:PlayOnce(THEME:GetPathS("Common", "start"))
+	Game.Sound.Play("back")
 	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSetup"):StartTransitioningScreen("SM_GoToNextScreen")
 end
 
@@ -52,7 +52,7 @@ local input = function(event)
 	local action = View.Input(view, button)
 	if action and action.go == "back" then leave() return false end
 	if view.index ~= before then
-		SOUND:PlayOnce(THEME:GetPathS("ScreenSelectMaster", "change"))
+		Game.Sound.Play("move")
 		MESSAGEMAN:Broadcast("RoguelikeAchievementsRefresh")
 	end
 	return false

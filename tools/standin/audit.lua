@@ -165,20 +165,49 @@ end
 audit_tree = function(all_actors, screen_name)
 	local S = math.min(_screen.w / 1280, _screen.h / 720)
 	local quads, texts = {}, {}
+	-- draw order: a depth-first walk from the tree's root, as the engine
+	-- draws an ActorFrame's children in order
+	local seq, n = {}, 0
+	local root = all_actors[1]
+	while root and root.parent do root = root.parent end
+	local function walk(a)
+		n = n + 1; seq[a] = n
+		for _, c in ipairs(a.children or {}) do walk(c) end
+	end
+	if root then walk(root) end
 	for _, a in ipairs(all_actors) do
 		if visible(a) then
 			local cls = a.def.Class
 			if cls == "Quad" and a.w and a.h then
 				local r = rect_of(a)
 				r.branch = BRANCH(a)
+				r.seq, r.alpha = seq[a] or 0, a.alpha or 1
 				if r.w >= 6 and r.h >= 6 then quads[#quads + 1] = r end
 			elseif cls == "BitmapText" and a.text ~= "" and a.text:match("%S") then
 				local r = rect_of(a)
 				r.actor = a
 				r.branch = BRANCH(a)
+				r.seq = seq[a] or 0
 				texts[#texts + 1] = r
 			end
 		end
+	end
+	-- Text under a nearly opaque quad drawn after it (the map behind a
+	-- panel's dimming overlay) can't be seen, so it isn't checked.
+	do
+		local kept = {}
+		for _, t in ipairs(texts) do
+			local mx, my = (t.l + t.r) / 2, (t.t + t.b) / 2
+			local covered = false
+			for _, q in ipairs(quads) do
+				if q.seq > t.seq and q.alpha >= 0.9
+					and mx >= q.l and mx <= q.r and my >= q.t and my <= q.b then
+					covered = true; break
+				end
+			end
+			if not covered then kept[#kept + 1] = t end
+		end
+		texts = kept
 	end
 	for _, t in ipairs(texts) do
 		local best
@@ -245,7 +274,9 @@ audit_tree = function(all_actors, screen_name)
 	for i = 1, #texts do
 		for j = i + 1, #texts do
 			local a, b = texts[i], texts[j]
-			if a.field == b.field then
+			-- the same text twice in the same place is a drop shadow
+			local shadow = a.actor.text == b.actor.text
+			if a.field == b.field and not shadow then
 				local ox = math.min(a.r, b.r) - math.max(a.l, b.l)
 				local oy = math.min(a.b, b.b) - math.max(a.t, b.t)
 				if ox > 2 and oy > 2 then

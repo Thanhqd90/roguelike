@@ -21,7 +21,7 @@ Rules for Claude, each round:
 5. Check it:
    - `lua5.1 tests/run.lua`: every test passes.
    - `luac5.1 -p` on every changed Lua file.
-   - `lua5.1 tools/standin/standin.lua` and `lua5.1 tools/standin/standin.lua 4:3`: both end in `SMOKE OK`, with no new layout findings.
+   - `lua5.1 tools/standin/standin.lua` and `lua5.1 tools/standin/standin.lua 4:3`: both end in `SMOKE OK` and report `LAYOUT AUDIT: 0 issue(s)`.
    - If a check fails and the fix isn't clear in two tries, revert the item's changes, move it to **Waiting on you** with what went wrong, and go on.
 6. Update docs/concept.md, tools/release/README-BETA.md and docs/playtest-mvp.md when the item changes what players see or the rules.
 7. Commit on the `roguelike` branch, one commit per item, message ending with the Co-Authored-By line. Never push, never touch `itgmania-release`, and never touch the normal ITGmania install.
@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-1. **Quieter stand-in:** teach tools/standin/audit.lua to skip its known false positives (shadow copies of the same text, and map labels behind the dimming overlay), so its output only shows real problems.
 
 ## Waiting on you
 

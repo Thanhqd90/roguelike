@@ -9,8 +9,9 @@
 --
 -- Ends with "SMOKE OK" when nothing broke. The layout audit (audit.lua)
 -- prints text that sticks out of its box, goes off screen or overlaps
--- other text; a few are known false positives (shadow text, map labels
--- behind a dim overlay). "4:3" runs at 640x480 instead of 854x480.
+-- other text, and should say "LAYOUT AUDIT: 0 issue(s)". It skips drop
+-- shadows and text hidden under a nearly opaque quad drawn after it.
+-- "4:3" runs at 640x480 instead of 854x480.
 --
 -- Not a test of the engine itself: anything engine-specific still needs
 -- a check in the game.

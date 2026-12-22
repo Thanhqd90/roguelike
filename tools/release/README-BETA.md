@@ -22,15 +22,15 @@ Your normal Simply Love isn't changed. To go back, pick **Simply Love** in the s
 1. Join with your profile and choose **1 Player**.
 2. Pick **ITG** if it asks, then **Roguelike** (the third choice, after Regular and Marathon).
 3. Pick a style: **Roguelike** (shops, power-ups, curses, levels and bosses that attack mid-song) or **Song Path** (just the songs). A saved run shows as **Continue** at the top.
-4. On run setup, check **Lifebar** (Battery or Gauge, see below), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run, except mods that take notes out (No Mines, Little, No Holds and the like), which are off in runs. Scores from run songs still count as your normal high scores. Back goes back to change the style.
+4. On run setup, check **Lifebar** (Gauge or Battery, see below; Gauge is the default), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run, except mods that take notes out (No Mines, Little, No Holds and the like), which are off in runs. Scores from run songs still count as your normal high scores. Back goes back to change the style.
 5. Pick **New Quick run** (5 songs and 2 bosses, about 17 minutes) or **New Standard run** (10 songs and 3 bosses, about 35 minutes).
 
 Menus use the normal menu buttons: arrows to move, Start to choose, Back to go back.
 
 ## How a run works
 
-- **Battery (hearts):** 4 hearts to start (up to 8 as you level up). Every Miss, Decent, hit mine and dropped hold costs a heart; clean play in a song wins one back (the thin green bar under your hearts; a lost heart halves it). Run out and the run ends. Pays 10% more coins.
-- **Gauge:** the normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes losses drain more. The gentler choice. Shop heals count in hearts: 1 heart is 5% of the gauge.
+- **Gauge:** the normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes losses drain more. The default, and the gentler choice. Shop heals count in hearts: 1 heart is 5% of the gauge.
+- **Battery (hearts):** 4 hearts to start (up to 8 as you level up). Every Miss, Decent, hit mine and dropped hold costs a heart; clean play in a song wins one back (the thin green bar under your hearts; a lost heart halves it). Run out and the run ends. The harder choice; pays 10% more coins.
 - **Way Offs** are turned off in every run.
 - **Levelling up:** every cleared song earns XP for clearing it, its difficulty, your plate and your score. Fill the bar to level up and pick 1 of 3 rewards on the map: +1 max heart, a heal, coins, or better odds of rare power-ups in the next shop.
 - **The map:** after each song you choose your next one. Every song throws attacks (see Bosses below), more often and longer on harder songs. Hard songs pay more coins than Normal or Easy ones, but clearing one has a 15% chance to curse you. Elites pay more again, with a 40% chance. The song details show the chance. Later in a run, the easiest songs show up less.
@@ -44,7 +44,6 @@ Menus use the normal menu buttons: arrows to move, Start to choose, Back to go b
 
 ## Not in this build yet
 
-- Gauge runs are new in this build and the least tested. If the bar doesn't start where the map said, or doesn't carry over, please send your log.
 - Only Quick and Standard runs. Long, Endless and Path come later.
 - Prices, payouts and difficulty steps are first guesses, and so is the DDR rating conversion on the Songs screen. Tell us what feels off.
 - A run saved in one beta build may not continue properly in the next. If Continue acts strangely after an update, start a new run.
@@ -60,6 +59,6 @@ Please include:
    - portable install: `Logs\log.txt` inside your ITGmania folder
 4. A screenshot helps: press **Print Screen** in the game. It's saved in the Screenshots folder next to Logs.
 
-Send reports to: TODO-FEEDBACK
+Send reports to **jellyslosh** on Discord.
 
 Your roguelike saves are in your profile folder, under `Save\LocalProfiles\<your profile>\Roguelike\`. Deleting that folder resets your runs, unlocks and history.

@@ -27,7 +27,11 @@ local log = {}
 local function chain() local o; o = setmetatable({}, { __index = function() return function() return o end end }); return o end
 
 _screen = narrow and { w = 640, h = 480, cx = 320, cy = 240 } or { w = 854, h = 480, cx = 427, cy = 240 }
-function color(hex) return { tonumber(hex:sub(2, 3), 16) / 255, 1, 1, 1 } end
+function color(hex)
+	local h = hex:gsub("^#", "")
+	local v = function(i) return tonumber(h:sub(i, i + 1), 16) / 255 end
+	return { v(1), v(3), v(5), #h >= 8 and v(7) or 1 }
+end
 function ivalues(t) local i = 0; return function() i = i + 1; return t[i] end end
 function ToEnumShortString(e) return (tostring(e):gsub("^.-_", "")) end
 function Warn(s) print("WARN " .. s) end
@@ -152,7 +156,7 @@ SCREENMAN = {
 -- actors: Def.X returns its table; the tree is built from those tables
 local all = {}
 function ALL() return all end
-DATA_KEYS = { dyn = 1, parent = 1, name = 1, px = 1, py = 1, zx = 1, zy = 1, alpha = 1, w = 1, h = 1, ha = 1, va = 1, maxw = 1, maxh = 1, wrap = 1, vspace = 1, tint = 1, update = 1 }
+DATA_KEYS = { dyn = 1, parent = 1, name = 1, px = 1, py = 1, zx = 1, zy = 1, alpha = 1, w = 1, h = 1, ha = 1, va = 1, maxw = 1, maxh = 1, wrap = 1, vspace = 1, tint = 1, update = 1, rot = 1, verts = 1 }
 local function make_actor(def, parent)
 	local a = { def = def, children = {}, name = def.Name, parent = parent, text = def.Text or "", shown = true }
 	local methods = {
@@ -192,7 +196,9 @@ local function make_actor(def, parent)
 		diffusealpha = function(self, v) self.alpha = v; return self end,
 		GetX = function(self) return self.px or 0 end,
 		SetUpdateFunction = function(self, f) UPDATE = f; self.update = f; return self end,
-		SetVertices = function(self, v) assert(type(v) == "table" and #v % 4 == 0); return self end,
+		SetVertices = function(self, v) assert(type(v) == "table" and #v % 4 == 0); self.verts = v; return self end,
+		rotationz = function(self, r) self.rot = r; return self end,
+		FullScreen = function(self) self.px, self.py, self.w, self.h, self.zx, self.zy = _screen.cx, _screen.cy, _screen.w, _screen.h, 1, 1; return self end,
 		diffuse = function(self, c) assert(type(c) == "table", "diffuse needs a color"); self.tint = c; self.alpha = c[4] or 1; return self end,
 	}
 	setmetatable(a, { __index = function(t, k)

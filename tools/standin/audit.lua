@@ -160,6 +160,7 @@ AUDIT = function(all_actors, screen_name)
 	for _, r in ipairs(order) do
 		local name = r == ROOT and screen_name or ("Gameplay:" .. tostring(r.name))
 		audit_tree(groups[r], name)
+		if SNAPSHOT then local ok, err = pcall(SNAPSHOT, r, name); if not ok then print("SNAPSHOT ERROR " .. tostring(err)) end end
 	end
 end
 audit_tree = function(all_actors, screen_name)
@@ -308,4 +309,75 @@ AUDIT_REPORT = function()
 	end
 	print(("LAYOUT AUDIT: %d issue(s)"):format(#ISSUE_ORDER))
 	for _, k in ipairs(ISSUE_ORDER) do print(ISSUES[k]) end
+end
+
+-- -----------------------------------------------------------------------
+-- Snapshots: with STANDIN_SNAP set to a folder, each screen's drawables
+-- (quads, text and pixel icons, in draw order) are written there as
+-- JSON, for tools/standin/render.js to draw as PNGs. Per screen, the
+-- first few states and the last are kept.
+
+local SNAP_DIR = os.getenv("STANDIN_SNAP")
+local snap_count = {}
+local json_str = function(s)
+	return '"' .. s:gsub('[%c"\\]', function(c)
+		if c == "\n" then return "\\n" end
+		return string.format("\\u%04x", c:byte())
+	end) .. '"'
+end
+local num = function(n) return string.format("%.2f", n or 0) end
+local color_of = function(a)
+	local c = a.tint or { 1, 1, 1, 1 }
+	local alpha = 1
+	local p = a
+	while p do alpha = alpha * (p.alpha or 1); p = p.parent end
+	return ("[%s,%s,%s,%s]"):format(num(c[1] or 1), num(c[2] or 1), num(c[3] or 1), num(alpha))
+end
+
+SNAPSHOT = function(root_actor, screen_name)
+	if not SNAP_DIR then return end
+	local n = (snap_count[screen_name] or 0) + 1
+	snap_count[screen_name] = n
+	local items = {}
+	local function walk(a)
+		if a.shown == false or (a.alpha or 1) <= 0.01 then return end
+		local cls = a.def.Class
+		if cls == "Quad" and a.w and a.h then
+			local r = rect_of(a)
+			items[#items + 1] = ('{"k":"q","l":%s,"t":%s,"w":%s,"h":%s,"c":%s}'):format(
+				num(r.l), num(r.t), num(r.w), num(r.h), color_of(a))
+		elseif cls == "BitmapText" and a.text and a.text:match("%S") then
+			local lines, font = lay_out(a)
+			local _, _, _, natural = Measure(a)
+			local x, y, sx, sy = abs(a)
+			local zx, zy = (a.zx or 1) * sx, (a.zy or 1) * sy
+			local squeeze = (a.maxw and a.maxw > 0 and natural > a.maxw) and a.maxw / natural or 1
+			local h = (#lines - 1) * (font.ls + (a.vspace or 0)) + (font.base - font.top)
+			local squash = (a.maxh and a.maxh > 0 and h > a.maxh) and a.maxh / h or 1
+			local ls = {}
+			for i, l in ipairs(lines) do ls[i] = json_str(l) end
+			items[#items + 1] = ('{"k":"t","font":%s,"lines":[%s],"x":%s,"y":%s,"ha":%s,"va":%s,"sx":%s,"sy":%s,"vs":%s,"c":%s}'):format(
+				json_str(a.def.Font or ""), table.concat(ls, ","), num(x), num(y), num(a.ha or 0.5), num(a.va or 0.5),
+				string.format("%.4f", zx * squeeze), string.format("%.4f", zy * squash), num(a.vspace or 0), color_of(a))
+		elseif cls == "ActorMultiVertex" and a.verts then
+			local x, y, sx, sy = abs(a)
+			local vs = {}
+			for i, v in ipairs(a.verts) do
+				local c = v[2] or { 1, 1, 1, 1 }
+				vs[i] = ("[%s,%s,%s,%s,%s,%s]"):format(num(v[1][1]), num(v[1][2]), num(c[1]), num(c[2]), num(c[3]), num(c[4] or 1))
+			end
+			items[#items + 1] = ('{"k":"v","x":%s,"y":%s,"sx":%s,"sy":%s,"rot":%s,"c":%s,"verts":[%s]}'):format(
+				num(x), num(y), string.format("%.4f", sx * (a.zx or 1)), string.format("%.4f", sy * (a.zy or 1)),
+				num(a.rot or 0), color_of(a), table.concat(vs, ","))
+		end
+		for _, c in ipairs(a.children or {}) do walk(c) end
+	end
+	walk(root_actor)
+	local body = ('{"screen":%s,"w":%s,"h":%s,"items":[\n%s\n]}'):format(
+		json_str(screen_name), num(_screen.w), num(_screen.h), table.concat(items, ",\n"))
+	local safe = screen_name:gsub("[^%w]", "_")
+	-- the first 3 states, then the latest one as "last"
+	local file = n <= 3 and ("%s_%d.json"):format(safe, n) or (safe .. "_last.json")
+	local f = io.open(SNAP_DIR .. "/" .. file, "wb")
+	if f then f:write(body); f:close() end
 end

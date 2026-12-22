@@ -68,9 +68,6 @@ for player in ivalues(Players) do
 	t[#t+1] = LoadActor("./PerPlayer/nice.lua", player)
 end
 
--- Roguelike: sets up and reads back a run's song; does nothing outside a run
-t[#t+1] = LoadActor("./Roguelike/default.lua")
-
 -- UI elements shared by both players
 t[#t+1] = LoadActor("./Shared/VersusStepStatistics.lua")
 t[#t+1] = LoadActor("./Shared/Header.lua")
@@ -95,5 +92,9 @@ end
 
 -- add to the ActorFrame last; overlapped by StepStatistics otherwise
 t[#t+1] = LoadActor("./Shared/BPMDisplay.lua")
+
+-- Roguelike: sets up and reads back a run's song; does nothing outside a
+-- run. Last, so the header's dark bar doesn't cover its attack banner.
+t[#t+1] = LoadActor("./Roguelike/default.lua")
 
 return t

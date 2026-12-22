@@ -2,8 +2,8 @@
 -- Roguelike: the boss card during a boss song (docs/ui/mockups/Boss.png).
 -- Loaded from default.lua for boss songs, and for Hard songs and elites,
 -- which throw a few attacks: those get a short card with no portrait,
--- taunt or twist. A column on the side away
--- from the player's notefield: the attack warning, the boss card
+-- taunt or twist. A column on the side away from the player's
+-- notefield: the attack warning, the boss card
 -- (portrait, taunt, twist, attacks left, effects on, attack chips) and
 -- the counter meter. Simply Love's own score, lifebar and song progress
 -- stay where they are.
@@ -90,7 +90,10 @@ local BANNER = {
 
 local t = Def.ActorFrame{ Name = "RoguelikeBossCard" }
 
--- the attack warning
+-- the attack warning, atop the column. The mock-up centers it over the
+-- notefield, but Simply Love's score and difficulty box sit there. It's
+-- drawn over the header's dark bar (the hook loads last) and flashes when
+-- it changes.
 local banner_clock
 t[#t + 1] = UI.Panel{
 	Name = "Banner", x = X, y = 92, w = W, h = 36, fill = C.goldFill, border = C.gold,
@@ -116,7 +119,9 @@ t[#t + 1] = UI.Panel{
 		UI.ColorPanel(self, look[1], look[2])
 		self:GetChild("Kicker"):settext(kicker):diffuse(look[3])
 		UI.Fit(self:GetChild("Line"), line, { font = "body", size = 18, min = 14, width = W - 124 })
-		self:visible(true)
+		-- flash twice so it catches the eye from the arrows
+		self:visible(true):finishtweening():diffusealpha(0.25)
+			:linear(0.1):diffusealpha(1):linear(0.1):diffusealpha(0.25):linear(0.1):diffusealpha(1)
 		banner_clock = nil
 	end,
 	UI.Text{ Name = "Kicker", font = "heading", size = 10, x = X + 16, y = 110, color = C.gold, maxwidth = 88 },

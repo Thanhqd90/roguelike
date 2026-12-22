@@ -54,6 +54,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 770ee047 | Map stats squeeze: long stat values like "10 (DDR 9)" step down a size to fit instead of squeezing. |
 
 ## Ideas
 

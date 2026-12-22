@@ -93,9 +93,9 @@ test("Start on Options opens the options screen, which comes back to setup", fun
 	eq(s.seed, nil)
 end)
 
-test("Start on a mode starts a Battery run in the band, with a random seed", function()
+test("Start on a mode starts a Gauge run in the band, with a random seed", function()
 	local s = new()
-	T.same(press(s, "Start"), { go = "new", mode = "quick", lifebar = "battery",
+	T.same(press(s, "Start"), { go = "new", mode = "quick", lifebar = "gauge",
 		bandFloor = 9, bandCeiling = 11, loadout = "Standard" })
 	local a = press(s, "Down", "Start")
 	eq(a.mode, "standard")
@@ -387,22 +387,22 @@ test("with only Standard, Left and Right do nothing; a kept loadout is picked ag
 	eq(Setup.Loadout(new({ loadout = "Tank" })), "Standard")
 end)
 
-test("the Lifebar row switches between Battery and Gauge, and a new run takes it", function()
+test("the Lifebar row switches between Gauge and Battery, and a new run takes it", function()
 	local s = new()
-	eq(s.lifebar, "battery")
+	eq(s.lifebar, "gauge")
 	press(s, "Down", "Down")
 	eq(Setup.Row(s), "lifebar")
 	press(s, "Right")
-	eq(s.lifebar, "gauge")
-	press(s, "Start")
 	eq(s.lifebar, "battery")
-	press(s, "Left")
+	press(s, "Start")
 	eq(s.lifebar, "gauge")
+	press(s, "Left")
+	eq(s.lifebar, "battery")
 	press(s, "Up", "Up")
-	eq(press(s, "Start").lifebar, "gauge")
-	-- a kept choice starts on Gauge
-	eq(new({ lifebar = "gauge" }).lifebar, "gauge")
-	eq(new({ lifebar = "nope" }).lifebar, "battery")
+	eq(press(s, "Start").lifebar, "battery")
+	-- a kept choice starts on Battery; anything unknown starts on Gauge
+	eq(new({ lifebar = "battery" }).lifebar, "battery")
+	eq(new({ lifebar = "nope" }).lifebar, "gauge")
 end)
 
 test("the Continue row says a Gauge run's life as a percentage", function()

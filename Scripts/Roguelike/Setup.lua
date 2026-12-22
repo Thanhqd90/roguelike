@@ -49,7 +49,7 @@ Setup.DefaultWidth = 3
 Setup.MinCharts = 30
 
 Setup.ModeNames = { quick = "Quick", standard = "Standard" }
-Setup.Lifebars = { "battery", "gauge" }
+Setup.Lifebars = { "gauge", "battery" }
 Setup.LifebarNames = { battery = "Battery", gauge = "Gauge" }
 -- The two styles: the full roguelike, and just the songs (internally
 -- rules "songs", which run codes and saves keep).
@@ -66,7 +66,7 @@ Setup.RulesNames = { full = "Roguelike", songs = "Song Path" }
 -- options.blocked  a reason no run can start (such as two players), or nil
 -- options.loadouts the loadout ids the profile can pick; default Standard
 -- options.loadout  the loadout to start on, if it's one of them
--- options.lifebar  "battery" or "gauge" to start on; default Battery
+-- options.lifebar  "gauge" or "battery" to start on; default Gauge
 -- options.rules    the style, "full" (Roguelike) or "songs" (Song Path);
 --                  default full
 
@@ -85,7 +85,7 @@ Setup.New = function(options)
 		blocked = options.blocked,
 		loadouts = options.loadouts or { "Standard" },
 		loadout = 1,
-		lifebar = options.lifebar == "gauge" and "gauge" or "battery",
+		lifebar = options.lifebar == "battery" and "battery" or "gauge",
 		rules = options.rules == "songs" and "songs" or "full",
 		seed = nil,      -- an 8-character seed code, or nil for random
 		editing = nil,   -- { slot = 1..8, chars = { "2", ... } } while entering a seed

@@ -178,7 +178,7 @@ The shop comes after every song, so healing is always on offer and a bad map alo
 
 ### Lifebar types
 
-Players choose a lifebar before the run, and it shapes how the run feels. Either way, the bar carries over between songs, and running out ends the run.
+Players choose a lifebar before the run, and it shapes how the run feels. Gauge is the default; Battery is the harder choice. Either way, the bar carries over between songs, and running out ends the run.
 
 | Lifebar | How it works                                                                                                                                                                                                                                          | Feels like                                                                      |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |

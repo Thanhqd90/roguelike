@@ -419,7 +419,9 @@ print("your mods: " .. table.concat(mods, " | ") .. " ; profile saves " .. SAVES
 NEXT_SCREEN = nil
 press("Start")
 print("Start right after coming back: next " .. tostring(NEXT_SCREEN))
-Roguelike.Game.Options.Close(); Roguelike.Game.SetupKept = nil
+Roguelike.Game.Options.Close()
+-- the main run plays Battery, to check the hearts; Gauge has its own run below
+Roguelike.Game.SetupKept = { lifebar = "battery", index = 1 }
 -- setup: new Quick run, goes to the map
 open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
 

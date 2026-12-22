@@ -36,8 +36,7 @@ Things the loop never does on its own:
 
 ## Ready
 
-1. **Map stats squeeze:** the map's song-details stat "10 (DDR 9)" is squeezed to 75% of its width; give it room or a shorter form so it reads at full size.
-2. **Quieter stand-in:** teach tools/standin/audit.lua to skip its known false positives (shadow copies of the same text, and map labels behind the dimming overlay), so its output only shows real problems.
+1. **Quieter stand-in:** teach tools/standin/audit.lua to skip its known false positives (shadow copies of the same text, and map labels behind the dimming overlay), so its output only shows real problems.
 
 ## Waiting on you
 

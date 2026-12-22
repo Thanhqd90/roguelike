@@ -418,7 +418,8 @@ t[#t + 1] = UI.Panel{
 			box:visible(stat ~= nil)
 			if stat then
 				box:GetChild("Label"):settext(stat[1])
-				box:GetChild("Value"):settext(stat[2])
+				-- long values ("10 (DDR 9)") step down a size rather than squeeze
+				UI.Fit(box:GetChild("Value"), stat[2], { font = "heading", size = 16, min = 11, width = 121 })
 			end
 		end
 		local foot = self:GetChild("Foot")

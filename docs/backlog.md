@@ -53,6 +53,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 5cb16752 | Quieter stand-in: the layout audit skips drop shadows and text under dimming overlays; both screen shapes report 0 issues. |
 | 770ee047 | Map stats squeeze: long stat values like "10 (DDR 9)" step down a size to fit instead of squeezing. |
 
 ## Ideas

@@ -17,6 +17,10 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 - **Level-ups no longer offer a heal.** Rest stops and the shop's Heal still heal.
 - **Gauge runs:** a level-up's max reward and Extra Life now grow your max gauge by 10% (was 5%). Heals are the same as before (5% for a heart).
 
+## Fixed
+
+- **Back on the run summary** goes to the main menu, like every other screen, instead of the title screen.
+
 ## Tell us
 
 The main question for this version: does a full run now give you too many power-ups, still too few, or about right? Feedback goes to jellyslosh on Discord.

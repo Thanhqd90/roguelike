@@ -41,7 +41,6 @@ Things the loop never does on its own:
 
 Questions the loop couldn't settle. Answer under the item (or move it back to Ready with the answer), and the loop picks it up.
 
-- **Bug reports:** where should beta testers send reports (Discord, GitHub Issues, a text)? Needed for README-BETA.md's `TODO-FEEDBACK` line; the release script won't build without it.
 
 ## Check in the game
 

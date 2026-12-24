@@ -67,6 +67,8 @@ local PANEL_COLORS = { cyan = C.cyan, red = C.redText, gold = C.gold, green = C.
 
 local MAX_NODES = 32
 local MAX_HEARTS = 15
+-- top-bar hearts: the gap from one to the next, and the room they share
+local HEART_STEP, HEART_ROOM = 33, 360
 
 -- -----------------------------------------------------------------------
 -- acting on the map
@@ -293,6 +295,13 @@ local style_node = function(frame, n, highlighted)
 	elseif n.state == "here" then label_color = C.text
 	elseif n.kind == "boss" then label_color = C.redText end
 	label:diffuse(label_color)
+	-- a patch of background from the node's edge to under the label, so
+	-- links pass under the label instead of through it
+	local back = frame:GetChild("LabelBack")
+	local w = (n.label or "") ~= "" and label:GetZoomedWidth() + UI.P(20) or 0
+	-- (below the selection ring, which reaches 8 px past the node)
+	local top, bottom = size / 2 + UI.P(8), label:GetY() + UI.P(12)
+	back:y((top + bottom) / 2):zoomto(w, bottom - top):diffuse(C.bg)
 end
 
 for k = 1, MAX_NODES do
@@ -308,6 +317,7 @@ for k = 1, MAX_NODES do
 		UI.Text{ Name = "Text", raw = true, font = "heading", size = 14, x = 0, y = 1, align = 0.5 },
 		UI.Icon{ Name = "Coin", raw = true, name = "coin", x = 0, y = 0, size = 4 },
 		UI.Icon{ Name = "Skull", raw = true, name = "skull", x = 0, y = 0, size = 4 },
+		square("LabelBack"),
 		UI.Text{ Name = "Label", raw = true, font = "body", size = 16, x = 0, y = 0, align = 0.5, color = C.muted },
 	}
 end
@@ -334,11 +344,16 @@ local top = Def.ActorFrame{
 		local bar = MapView.TopBar(run, pn)
 		self:GetChild("Title"):settext(bar.title)
 		UI.Fit(self:GetChild("Subtitle"), bar.subtitle, { font = "body", size = 16, min = 13, width = 336 })
+		-- the mock-up's 27 px hearts, 33 apart; closer and smaller if there
+		-- are too many to fit before the coins
+		local count = math.min(bar.maxHearts, MAX_HEARTS)
+		local step = math.min(HEART_STEP, math.floor(HEART_ROOM / math.max(count, 1)))
 		for i = 1, MAX_HEARTS do
 			local h = self:GetChild("Heart" .. i)
 			h:visible(not bar.gauge and i <= bar.maxHearts):diffuse(i <= bar.hearts and C.red or hex("#3B2A3E"))
+			h:x(UI.X(384 + (i - 1) * step + step / 2 - 3)):zoom(step / HEART_STEP)
 		end
-		local coin_x = 384 + math.min(bar.maxHearts, MAX_HEARTS) * 22 + 20
+		local coin_x = 384 + count * step + 14
 		local gauge = self:GetChild("Gauge")
 		gauge:visible(bar.gauge ~= nil)
 		if bar.gauge then coin_x = 384 + UI.SetGauge(gauge, bar.gauge) + 20 end
@@ -361,7 +376,7 @@ local top = Def.ActorFrame{
 top[#top + 1] = UI.GaugeBar{ x = 384, y = 38 }
 for i = 1, MAX_HEARTS do
 	-- white grid, tinted full or empty
-	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 384 + (i - 1) * 22 + 9, y = 38, size = 2,
+	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 384 + (i - 1) * HEART_STEP + 13, y = 38, size = 3,
 		colors = { ["#"] = { 1, 1, 1, 1 } } }
 end
 for i = 1, 5 do

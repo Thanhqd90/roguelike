@@ -96,7 +96,11 @@ local FLOOR, CEILING = 9, 11
 -- -----------------------------------------------------------------------
 -- one run
 
-local play = function(R, mode, seed, profile, old_rules)
+-- style: how the player buys: "greedy" (the cheapest thing that fits),
+-- "saver" (from stage 3, only uncommons and rares) or "swapper" (greedy,
+-- and with full slots sells its cheapest common for an uncommon or rare)
+local play = function(R, mode, seed, profile, old_rules, style)
+	style = style or "greedy"
 	local Run, RunState, Map, Shop, Rewards = R.Run, R.RunState, R.Map, R.Shop, R.Rewards
 	local run = Run.New({ seed = seed, mode = mode, lifebar = "battery", songListVersion = 1,
 		bandFloor = FLOOR, bandCeiling = CEILING, songs = POOL, elites = true,
@@ -104,7 +108,7 @@ local play = function(R, mode, seed, profile, old_rules)
 	local pn = "P1"
 	local p = RunState.GetPlayer(run, pn)
 	local dice = rng(seed * 7919 + #profile.name)
-	local out = { bought = 0, free = 0, shops = 0, broke = 0, atBoss = {}, start = #p.powerups }
+	local out = { bought = 0, free = 0, shops = 0, broke = 0, swaps = 0, atBoss = {}, start = #p.powerups }
 
 	local take_rewards = function()
 		while Rewards.Current(p) do
@@ -132,14 +136,37 @@ local play = function(R, mode, seed, profile, old_rules)
 		if Shop.SecondWindOffered(run, pn) then Shop.TakeSecondWind(run, pn, "heal") end
 		if RunState.Hearts(p) <= 2 then Shop.BuyHeal(run, pn) end
 		local any = false
+		local stage = #p.history
+		local wanted = function(offer)
+			if style == "saver" and stage >= 2 then return R.Powerups.Get(offer.id).rarity ~= "common" end
+			return true
+		end
 		while #p.powerups < RunState.MaxPowerups do
 			local best
 			for slot, offer in ipairs(p.shop.offers) do
-				if offer and not offer.sold and offer.price <= p.coins and RunState.CanAddPowerup(p, offer.id)
+				if offer and not offer.sold and offer.price <= p.coins and RunState.CanAddPowerup(p, offer.id) and wanted(offer)
 					and (not best or offer.price < p.shop.offers[best].price) then best = slot end
 			end
 			if not best or not Shop.BuyPowerup(run, pn, best) then break end
 			out.bought, any = out.bought + 1, true
+		end
+		-- the swapper: full slots, so trade the cheapest common up
+		if style == "swapper" and #p.powerups >= RunState.MaxPowerups then
+			local common
+			for _, e in ipairs(p.powerups) do
+				if R.Powerups.Get(e.id).rarity == "common" and (not common or e.paid < common.paid) then common = e end
+			end
+			if common then
+				local refund = R.Powerups.SellValue(p, common.id)
+				for slot, offer in ipairs(p.shop.offers) do
+					if offer and not offer.sold and R.Powerups.Get(offer.id).rarity ~= "common"
+						and not RunState.HasPowerup(p, offer.id) and offer.price <= p.coins + refund then
+						R.Powerups.Sell(p, common.id)
+						if Shop.BuyPowerup(run, pn, slot) then out.bought, out.swaps, any = out.bought + 1, out.swaps + 1, true end
+						break
+					end
+				end
+			end
 		end
 		if not any and #p.powerups < RunState.MaxPowerups then out.broke = out.broke + 1 end
 	end
@@ -185,6 +212,8 @@ local play = function(R, mode, seed, profile, old_rules)
 	out.coins = p.coinsEarned
 	out.left = p.coins
 	out.held = #p.powerups
+	out.better = 0
+	for _, e in ipairs(p.powerups) do if R.Powerups.Get(e.id).rarity ~= "common" then out.better = out.better + 1 end end
 	out.stages = 0
 	for _, h in ipairs(p.history) do if h.cleared then out.stages = out.stages + 1 end end
 	return out
@@ -230,6 +259,31 @@ for _, mode in ipairs({ "quick", "standard" }) do
 			local results = {}
 			for i = 1, RUNS do results[i] = play(R, mode, 1000 + i, profile, old) end
 			print(line(("%s · %s · %s"):format(mode, profile.name, old and "0.1" or "0.2"), results))
+		end
+	end
+end
+
+-- -----------------------------------------------------------------------
+-- buying styles: Standard on 0.2's rules
+
+print("")
+print("Buying styles, Standard, Beta 0.2 rules:")
+print("")
+print("| Player · style | Won | Coins left | Bought | Swaps | Held at the end | Uncommon or rare at the end |")
+print("|---|---|---|---|---|---|---|")
+for _, profile in ipairs(PROFILES) do
+	if profile.name ~= "casual" then
+		for _, style in ipairs({ "greedy", "saver", "swapper" }) do
+			local R = load_modules()
+			local results = {}
+			for i = 1, RUNS do results[i] = play(R, "standard", 1000 + i, profile, false, style) end
+			print(("| %s · %s | %d%% | %.0f | %.1f | %.1f | %.1f | %.1f |"):format(profile.name, style,
+				math.floor(avg(results, function(r) return r.won and 100 or 0 end) + 0.5),
+				avg(results, function(r) return r.left end),
+				avg(results, function(r) return r.bought end),
+				avg(results, function(r) return r.swaps end),
+				avg(results, function(r) return r.held end),
+				avg(results, function(r) return r.better end)))
 		end
 	end
 end

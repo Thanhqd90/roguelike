@@ -27,11 +27,29 @@ The heart losses are a guess, not measured play, so trust the coin and power-up 
 
 Columns: **Coins earned** is song pay and interest (Coins left also counts start coins, skipped rewards and Second Wind). **Start** is power-ups held at the start. **Bought** and **Free** are power-ups bought in shops and taken from elite and boss rewards. **Held at each boss** is power-ups held going into each boss fight, for runs that got there. **Shops with no buy** is the share of shops where nothing was bought while a slot was open.
 
+## Buying styles
+
+The same runs on Standard with Beta 0.2's rules and three ways of buying: **greedy** (the cheapest thing that fits, as above), **saver** (from stage 3 on, only uncommons and rares) and **swapper** (greedy, and with full slots it sells its cheapest common for an uncommon or rare it can afford, as the new shop swap allows).
+
+| Player · style | Won | Coins left | Bought | Swaps | Held at the end | Uncommon or rare at the end |
+|---|---|---|---|---|---|---|
+| solid · greedy | 11% | 66 | 2.6 | 0.0 | 4.1 | 0.6 |
+| solid · saver | 12% | 53 | 1.5 | 0.0 | 3.3 | 1.4 |
+| solid · swapper | 12% | 41 | 3.3 | 0.7 | 4.0 | 1.2 |
+| strong · greedy | 81% | 261 | 3.5 | 0.0 | 5.0 | 0.9 |
+| strong · saver | 80% | 223 | 2.4 | 0.0 | 4.8 | 2.7 |
+| strong · swapper | 84% | 156 | 6.0 | 2.4 | 5.0 | 3.3 |
+| solid, no losses · greedy | 100% | 275 | 3.5 | 0.0 | 5.0 | 0.9 |
+| solid, no losses · saver | 100% | 222 | 2.4 | 0.0 | 5.0 | 3.0 |
+| solid, no losses · swapper | 100% | 151 | 6.1 | 2.6 | 5.0 | 3.4 |
+
+Saving or trading up turns most of the build into uncommons and rares (about 3 of 5 instead of 1), but even the swapper finishes with about 150 coins it can't use, and the saver about 220.
+
 ## What it says
 
 1. **Early shops work now.** On Standard a solid player bought nothing in 57% of shops in 0.1; in 0.2 it's 14%. The free start power-up plus cheaper commons means a build starts on stage 1 instead of stage 3 or 4.
 2. **Slots fill before the money runs out.** Even with 0.1's prices, a player who buys the cheapest thing every time has all 5 slots full by the second boss. In 0.2 they're nearly full by the first (4.8 of 5 on Standard). After that, coins pile up: a strong player ends a Standard run with about 260 coins unspent (170 in 0.1).
-3. **So "too few power-ups" is probably about slots and choice, not coins.** A real player saves up for an uncommon or rare instead of buying the cheapest common, so they own fewer things than this greedy player; but once they do fill 5 slots, the late game has little to spend on: Heal, Break Time and rerolls.
+3. **So "too few power-ups" is probably about slots and choice, not coins.** Saving up or trading up (see Buying styles) gets a better build, not a bigger one, and still leaves coins over: once 5 slots are full, the late game has little to spend on but Heal, Break Time and rerolls.
 4. **Free rewards go to waste late.** With full slots, elite and boss rewards are skipped for 10 coins (Free drops from 1.7 to 0.6 a run on Standard), unless the player sells something on the spot.
 
 ## Questions for you

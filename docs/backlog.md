@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **Smarter simulator buyers.** Add two buying styles to tools/sim/sim.lua next to the greedy one: a saver (from stage 3 on, skips commons to save for uncommons and rares) and a swapper (with full slots, sells its cheapest common to buy an uncommon or rare it can afford). Update docs/balance-sim.md with their rows and what changes.
 
 ## Waiting on you
 
@@ -48,7 +47,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
-- [ ] Shop swap (HASH2): fill all 5 slots, then press Start on a power-up in the shop. The cursor drops to your power-ups and the message says "Pick one to sell for <name>"; the panel on the right says "Sells for 10, then buys <name>" (in red with how many coins short if you can't afford it). Start twice on one of yours: it's sold, the pick is bought, the message says "Sold X, bought Y." and the cursor goes back up. Up, or Left/Right on the shop row, forgets the pick.
+- [ ] Shop swap (deaa42e3): fill all 5 slots, then press Start on a power-up in the shop. The cursor drops to your power-ups and the message says "Pick one to sell for <name>"; the panel on the right says "Sells for 10, then buys <name>" (in red with how many coins short if you can't afford it). Start twice on one of yours: it's sold, the pick is bought, the message says "Sold X, bought Y." and the cursor goes back up. Up, or Left/Right on the shop row, forgets the pick.
 - [ ] Summary Back (7d6cb327): finish or lose a run; on the summary the bottom bar says BACK · Main menu, and Back takes you to the main menu as the same profile (before, it went to the title screen).
 - [ ] More power-ups and visible curses (923b0046). Start a Standard run: you should hold one free common power-up from the start (it sells for 10). Shop prices are 15 / 35 / 65 for common / uncommon / rare before any boss, and a song pays about a quarter more (97% FEC on an Easy Battery song: 29 coins). Get cursed (take a shop Deal, or clear Hard songs until one curses you): the map's and shop's top bars should show a purple CURSED box with its name and time left, in place of the "POWER-UPS n/5" label on the map; during the next song a purple "Cursed: … songs left" line sits above your name at the bottom of the side column; and when a song casts a curse, its results screen shows a purple CURSED card under the timing. Tell me if a full run now gives too many or still too few power-ups.
 - [ ] Beta 0.2 balance (previous commit). Level-up rewards no longer offer a Heal (rest stops and the shop still heal). On a Gauge run, a level-up's max reward should say "+10% Max Gauge" and grow the bar by 10%, and Extra Life's card should say "+10% max gauge and heal 5%". Heals (Mender, the shop's Heal, rest stops) should still say 5% and 10% as before.
@@ -98,7 +97,8 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| HASH2 | Swap in the shop: with full slots, selling one buys your pick in the same step. |
+| HASH3 | Simulator buying styles (saver, swapper): better builds, but 150-220 coins still left over at the end. |
+| deaa42e3 | Swap in the shop: with full slots, selling one buys your pick in the same step. |
 | 2d60abf2 | Tests for the curse chip, the in-song curse line, the shop's chip and the results card (4 new tests). |
 | 7d6cb327 | Screen sweep at 16:9 and 4:3: no clipping found; the run summary's Back now goes to the main menu (it still went to the title screen). |
 | 11e7209b | Beta 0.2 change list for testers: tools/release/CHANGES-0.2.md. |

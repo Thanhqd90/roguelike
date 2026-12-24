@@ -173,6 +173,37 @@ t[#t + 1] = UI.Panel{ x = 44, y = boss_y, w = 362, h = 40, fill = hex("#3A1A26")
 	UI.Text{ font = "body", size = 17, x = 58, y = boss_y + 20, color = hex("#F2D4DC"), maxwidth = 334, text = v.bosses },
 }
 
+-- the packs the songs came from, one a line where there's room under the
+-- bosses (a big build leaves less), or all on one fitted line
+if #v.packs > 0 then
+	local pack_text = function(p) return p.name .. " \194\183 " .. p.songs .. (p.songs == 1 and " song" or " songs") end
+	local py = boss_y + 40 + 10
+	local LINE, BOTTOM = 22, 650
+	local fit = math.floor((BOTTOM - py - 34) / LINE)
+	local lines = {}
+	if fit >= 2 or (fit >= 1 and #v.packs == 1) then
+		for i, p in ipairs(v.packs) do
+			if #lines == fit - 1 and #v.packs > fit then
+				lines[#lines + 1] = "+" .. (#v.packs - #lines) .. " more"
+				break
+			end
+			lines[i] = pack_text(p)
+		end
+	else
+		local names = {}
+		for i, p in ipairs(v.packs) do names[i] = p.name .. " (" .. p.songs .. ")" end
+		lines[1] = table.concat(names, ", ")
+	end
+	local panel = UI.Panel{ x = 44, y = py, w = 362, h = 34 + #lines * LINE, fill = C.panel, border = C.border,
+		UI.Text{ font = "heading", size = 9, x = 58, y = py + 16, color = C.muted, text = "PACKS" },
+	}
+	for i, line in ipairs(lines) do
+		panel[#panel + 1] = UI.Text{ font = "body", size = 16, x = 58, y = py + 18 + i * LINE, color = C.soft,
+			OnCommand = function(self) UI.Fit(self, line, { font = "body", size = 16, min = 12, width = 334, cut = true }) end }
+	end
+	t[#t + 1] = panel
+end
+
 -- the song table
 local COLS = { n = 452, song = 498, score = 786, plate = 899, hearts = 1059, earned = 1227 }
 local TABLE_X, TABLE_W = 438, 802

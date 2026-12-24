@@ -87,6 +87,21 @@ SummaryView.Build = function(run, pn)
 		if not h.cleared and not h.replayed then ended_by = h end
 	end
 
+	-- the packs the songs came from, in the order first played, with how
+	-- many songs each gave: what a friend needs for the same songs
+	local packs, pack_at = {}, {}
+	for _, h in ipairs(s.songs) do
+		-- runs saved before songs kept their pack: it leads the chart id
+		local name = h.pack or (h.song and tostring(h.song):match("^([^/]+)/"))
+		if name then
+			if not pack_at[name] then
+				packs[#packs + 1] = { name = name, songs = 0 }
+				pack_at[name] = packs[#packs]
+			end
+			pack_at[name].songs = pack_at[name].songs + 1
+		end
+	end
+
 	local bosses = {}
 	for _, b in ipairs(s.bossesBeaten) do
 		bosses[#bosses + 1] = b.id and (boss_name(b.id) .. (b.mini and " (mini)" or "")) or boss_name(nil, b.mini)
@@ -139,6 +154,7 @@ SummaryView.Build = function(run, pn)
 			{ label = "STAGES", value = ("%d of %d"):format(s.stagesCleared, stages), color = "text" },
 		},
 		build = build,
+		packs = packs,
 		bosses = #bosses > 0 and ("Bosses beaten: " .. table.concat(bosses, " \194\183 ")) or "No bosses beaten",
 		endedBy = ended_by and ("Ended on " .. (ended_by.title or "a song")) or nil,
 		rows = rows,
@@ -168,7 +184,15 @@ SummaryView.HistoryEntry = function(run, pn, date)
 		coinsEarned = s.coinsEarned,
 		bestScore = s.bestScore,
 		build = s.build,
+		packs = SummaryView.PackNames(run, pn),
 	}
+end
+
+-- The names of the packs a run's songs came from, in the order first played.
+SummaryView.PackNames = function(run, pn)
+	local out = {}
+	for i, p in ipairs(SummaryView.Build(run, pn).packs) do out[i] = p.name end
+	return out
 end
 
 -- The history with entry added first, keeping at most HistoryMax runs.

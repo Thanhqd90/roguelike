@@ -156,3 +156,39 @@ test("the final build lists Thick Skin and Focus after the power-ups", function(
 	player.thickSkin, player.focus = 0, 0
 	eq(#SummaryView.Build(run, "P1").build, n)
 end)
+
+test("the summary lists the packs the songs came from, with how many each gave", function()
+	-- two packs: the second half of the pool moved to another pack
+	local pool = {}
+	for i, rec in ipairs(T.songPool()) do
+		if i % 2 == 0 then
+			rec.pack = "Other Pack"
+			rec.id = rec.id:gsub("^Test Pack/", "Other Pack/")
+		end
+		pool[i] = rec
+	end
+	local run = Run.New({ seed = 77, mode = "quick", lifebar = "battery", songListVersion = 1,
+		bandFloor = 9, bandCeiling = 11, songs = pool })
+	play(run, clean())
+	local v = SummaryView.Build(run, "P1")
+	local total, names = 0, {}
+	for _, p in ipairs(v.packs) do
+		total = total + p.songs
+		names[p.name] = true
+		ok(p.songs > 0)
+	end
+	eq(total, #RunState.GetPlayer(run, "P1").history, "every song counted once")
+	for name in pairs(names) do ok(name == "Test Pack" or name == "Other Pack", name) end
+	eq(v.packs[1].name, RunState.GetPlayer(run, "P1").history[1].pack, "in the order first played")
+	T.same(SummaryView.PackNames(run, "P1")[1], v.packs[1].name)
+end)
+
+test("a run saved before songs kept their pack gets it from the chart id", function()
+	local run = new_run()
+	play(run, clean())
+	for _, h in ipairs(RunState.GetPlayer(run, "P1").history) do h.pack = nil end
+	local v = SummaryView.Build(run, "P1")
+	eq(#v.packs, 1)
+	eq(v.packs[1].name, "Test Pack")
+	eq(v.packs[1].songs, #RunState.GetPlayer(run, "P1").history)
+end)

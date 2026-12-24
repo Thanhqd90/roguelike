@@ -412,7 +412,7 @@ Run.SongFinished = function(run, pn, result)
 	}
 	local record = {
 		stage = node.stage, node = node.id, kind = node.kind, boss = node.boss,
-		song = song and song.id, title = song and song.title,
+		song = song and song.id, title = song and song.title, pack = song and song.pack,
 		meter = result.meter or node.meter, score = result.score, plate = plate,
 		cleared = cleared, lost = report.lost, healed = 0, coins = 0,
 		-- life when the song ended, before any healing (Clutch)

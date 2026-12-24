@@ -35,9 +35,17 @@ Powerups.List = {
 	{ id = "StreakFever",    name = "Streak Fever",    short = "FEV", rarity = "uncommon", type = "Scoring",   text = "Ending a song at 300+ combo pays x1.5." },
 	{ id = "PlateUpgrade",   name = "Plate Upgrade",   short = "PLT", rarity = "rare",     type = "Scoring",   text = "Plate counts one tier higher, up to Full Excellent Combo." },
 	{ id = "Reroll",         name = "Reroll",          short = "RR",  rarity = "common",   type = "Selection", text = "Once: swap the next song for another at the same meter.", once = true },
+	-- attacks: see BossFight.Tweaks
+	{ id = "SteadyEyes",     name = "Steady Eyes",     short = "EYE", rarity = "common",   type = "Attacks",   text = "Attacks in your songs last 25% shorter." },
+	{ id = "ChargedUp",      name = "Charged Up",      short = "CHG", rarity = "uncommon", type = "Attacks",   text = "The counter meter starts each song half full, and Excellents don't drain it." },
+	{ id = "CalmWaters",     name = "Calm Waters",     short = "CLM", rarity = "rare",     type = "Attacks",   text = "Every song throws 1 fewer attack, bosses too." },
+	{ id = "ThrillSeeker",   name = "Thrill Seeker",   short = "THR", rarity = "uncommon", type = "Scoring",   text = "Each attack you play through adds +5% to the song's pay, up to +25%." },
 }
 
 Powerups.Rarities = { "common", "uncommon", "rare" }
+
+-- Thrill Seeker: percent of pay per attack played through, up to the max
+Powerups.ThrillSeekerPer, Powerups.ThrillSeekerMax = 5, 25
 
 -- Gauge runs show no hearts, so these power-ups say their amounts as a
 -- share of the gauge instead (a heart is 5%). Built from HeartAmounts.
@@ -171,11 +179,14 @@ end
 --   song.plate     the plate actually earned (see Payout.PlateFromCounts)
 --   song.endCombo  combo when the song ended
 --   song.cleared   true if the song was passed
+--   song.attacks   attacks that hit the player in the song
 --
--- Returns { plate, multipliers, minBase, fired, usedUp }:
+-- Returns { plate, multipliers, minBase, bonusPercent, fired, usedUp }:
 --   plate        plate after Plate Upgrade
 --   multipliers  list for Payout.Calculate
 --   minBase      Grade Insurance's floor, or nil
+--   bonusPercent added to the song's percentage bonuses (Thrill Seeker)
+--   bonusNames   names for the results' Bonuses row
 --   fired        list of { id, text } for the results screen
 --   multiplied   ids of the power-ups behind multipliers, in order
 --   usedUp       "once" power-ups that fired; Run removes them
@@ -183,7 +194,7 @@ end
 Powerups.ForPayout = function(player, song)
 	local RunState, Payout = Roguelike.RunState, Roguelike.Payout
 	local has = function(id) return RunState.HasPowerup(player, id) end
-	local out = { plate = song.plate, multipliers = {}, multiplied = {}, fired = {}, usedUp = {} }
+	local out = { plate = song.plate, multipliers = {}, multiplied = {}, fired = {}, usedUp = {}, bonusPercent = 0, bonusNames = {} }
 	local fire = function(id, text, m)
 		out.fired[#out.fired + 1] = { id = id, text = text or Powerups.Get(id).name }
 		if m then
@@ -210,6 +221,12 @@ Powerups.ForPayout = function(player, song)
 	end
 	if player.armed.DifficultyDial == "up" then
 		fire("DifficultyDial", "Difficulty Dial: one chart up", 1.5)
+	end
+	if has("ThrillSeeker") and (song.attacks or 0) > 0 then
+		local pct = min(Powerups.ThrillSeekerMax, Powerups.ThrillSeekerPer * song.attacks)
+		out.bonusPercent = pct
+		out.bonusNames = { "Thrill Seeker" }
+		fire("ThrillSeeker", ("Thrill Seeker: %d attacks, +%d%%"):format(song.attacks, pct))
 	end
 
 	return out

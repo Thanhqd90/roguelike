@@ -342,7 +342,8 @@ Gameplay.Prepare = function(session)
 				toBeat = function(seconds) return td:GetBeatFromElapsedTime(seconds * rate) end,
 			}
 		end
-		local plan = BossFight.Plan(session.run.seed, session.playing.attackNode, song:GetLastBeat(), timing)
+		local tweaks = BossFight.Tweaks(RunState.GetPlayer(session.run, session.pn))
+		local plan = BossFight.Plan(session.run.seed, session.playing.attackNode, song:GetLastBeat(), timing, tweaks)
 		session.playing.fight = BossFight.New(plan)
 		local list = {}
 		for a in ivalues(plan.attacks) do list[#list + 1] = ("%s %d-%d"):format(a.kind, a.start, a.stop) end
@@ -561,6 +562,7 @@ Gameplay.SongEnded = function(session)
 		letGo = pss:GetHoldNoteScores("HoldNoteScore_LetGo"),
 		maxCombo = pss:MaxCombo(),
 		endCombo = pss:GetCurrentCombo(),
+		attacks = playing.fight and playing.fight.landed or 0,
 		failed = pss:GetFailed(),
 		lives = playing.lives,
 		startLives = playing.startLives,

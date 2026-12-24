@@ -468,6 +468,7 @@ Run.SongFinished = function(run, pn, result)
 	end
 	local mods = Powerups.ForPayout(player, {
 		score = result.score, plate = plate, endCombo = result.endCombo, cleared = true,
+		attacks = result.attacks,
 	})
 	report.payout = Payout.Calculate({
 		score = result.score,
@@ -476,8 +477,10 @@ Run.SongFinished = function(run, pn, result)
 		lifebar = player.lifebar,
 		minBase = mods.minBase,
 		multipliers = mods.multipliers,
+		bonusPercent = mods.bonusPercent,
 	})
 	report.multiplied = mods.multiplied
+	report.bonusNames = mods.bonusNames
 	for _, id in ipairs(mods.usedUp) do Powerups.UseUp(player, id) end
 	for _, f in ipairs(mods.fired) do report.fired[#report.fired + 1] = f end
 	RunState.AddCoins(player, report.payout.coins)

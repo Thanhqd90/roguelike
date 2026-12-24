@@ -16,8 +16,12 @@
 --   3. No more than 3 visual effects (curses, the twist and attacks
 --      together) are on at once: an attack that would make a fourth waits
 --      for room, and is dropped if it would run past the song's end.
---   4. BossFight.Judge fills the counter meter from Fantastics. A full
---      meter blocks the next attack automatically and empties.
+--   4. BossFight.Judge fills the counter meter from Fantastics. Each
+--      attack spends it to run shorter, and it empties.
+--
+-- Power-ups, curses and level-up picks change the attacks through
+-- BossFight.Tweaks: shorter or longer, more or fewer, the strong list on
+-- easy songs, less warning, or a meter that starts part full.
 --
 -- Attacks are planned in beats, so BPM changes and song rate don't move
 -- them off their measures; their lengths are chosen in seconds and turned
@@ -136,25 +140,75 @@ local STEADY = {
 	toBeat = function(seconds) return seconds * 2 end,
 }
 
+-- What power-ups, curses and level-up picks do to a player's attacks:
+--   lengthScale    attack lengths times this (Steady Eyes, Thick Skin)
+--   extraSeconds   added to every attack (Lingering)
+--   often          attacks come this many times as often (Restless)
+--   fewer          attacks taken off each song, never below 1 (Calm Waters)
+--   strong         Easy and Normal songs throw the strong list (Escalation)
+--   warnBeats      beats of warning before each attack (Ambush)
+--   meterStart     the counter meter at the start of each song (Charged
+--                  Up, Focus)
+--   excellentFree  Excellents don't drain the meter (Charged Up)
+BossFight.SteadyEyesCut = 25     -- percent off attack lengths
+BossFight.ThickSkinCut = 10      -- percent off per pick...
+BossFight.ThickSkinMax = 3       -- ...up to this many picks
+BossFight.MinLengthScale = 0.4
+BossFight.ChargedUpStart = 50    -- the meter's start, percent
+BossFight.FocusStart = 20        -- per pick...
+BossFight.FocusMax = 3           -- ...up to this many picks
+BossFight.RestlessOften = 1.25
+BossFight.LingeringSeconds = 2
+BossFight.AmbushBeats = 1
+
+BossFight.Tweaks = function(player)
+	local RunState = Roguelike.RunState
+	local t = { lengthScale = 1, extraSeconds = 0, often = 1, fewer = 0, strong = false,
+		warnBeats = 4, meterStart = 0, excellentFree = false }
+	if not player then return t end
+	local has = function(id) return RunState.HasPowerup(player, id) end
+	local cursed = function(id) return RunState.HasCurse(player, id) end
+	local cut = 0
+	if has("SteadyEyes") then cut = cut + BossFight.SteadyEyesCut end
+	cut = cut + BossFight.ThickSkinCut * min(BossFight.ThickSkinMax, player.thickSkin or 0)
+	t.lengthScale = max(BossFight.MinLengthScale, (100 - cut) / 100)
+	if has("CalmWaters") then t.fewer = 1 end
+	if has("ChargedUp") then
+		t.meterStart = BossFight.ChargedUpStart
+		t.excellentFree = true
+	end
+	t.meterStart = min(100, t.meterStart + BossFight.FocusStart * min(BossFight.FocusMax, player.focus or 0))
+	if cursed("Restless") then t.often = BossFight.RestlessOften end
+	if cursed("Lingering") then t.extraSeconds = BossFight.LingeringSeconds end
+	if cursed("Ambush") then t.warnBeats = BossFight.AmbushBeats end
+	if cursed("Escalation") then t.strong = true end
+	return t
+end
+
 -- The attacks for a song.
 --   seed: the run's seed; node: the map node { id, kind, tier, boss };
 --   lastBeat: the song's last beat
 --   timing: { toSeconds(beat), toBeat(seconds) } from the song's timing
 --           data; default a steady 120 BPM
+--   tweaks: from BossFight.Tweaks; default none
 -- Returns { attacks = { { kind, start, stop, seconds } ... } (beats, in
---           order), limit = the beat no attack may run past }
-BossFight.Plan = function(seed, node, lastBeat, timing)
+--           order), limit = the beat no attack may run past, warnBeats,
+--           meterStart, excellentFree }
+BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	local Random = Roguelike.Random
 	local boss = node.boss and Roguelike.Curses.BossById[node.boss]
 	assert(boss or not node.boss, "BossFight.Plan: unknown boss '" .. tostring(node.boss) .. "'")
+	tweaks = tweaks or BossFight.Tweaks(nil)
 	local kind_of = BossFight.KindOf(node)
+	local strong = kind_of == "hard" or kind_of == "elite" or tweaks.strong
 	local list = boss and boss.attacks
-		or ((kind_of == "hard" or kind_of == "elite") and BossFight.SongAttacks.strong or BossFight.SongAttacks.mild)
-	local scale = BossFight.LengthScale[kind_of]
+		or (strong and BossFight.SongAttacks.strong or BossFight.SongAttacks.mild)
+	local scale = BossFight.LengthScale[kind_of] * tweaks.lengthScale
 	local rng = Random.Wrap(Random.NewState(seed, "events/attacks/" .. tostring(node.id)))
 	timing = timing or STEADY
 
-	local plan = { attacks = {}, limit = max(0, lastBeat - 4) }
+	local plan = { attacks = {}, limit = max(0, lastBeat - 4), warnBeats = tweaks.warnBeats,
+		meterStart = tweaks.meterStart, excellentFree = tweaks.excellentFree }
 	if not BossFight.Throws(node) then return plan end
 	local first = LEAD_MEASURES * 4
 	local last = (floor(lastBeat / 4) - TAIL_MEASURES) * 4
@@ -163,8 +217,10 @@ BossFight.Plan = function(seed, node, lastBeat, timing)
 	local duration = t1 - t0
 
 	-- a slot holds a measure of warning, the longest attack and a breath
-	local longest = BossFight.BaseSeconds.standard * scale + 0.5
-	local count = max(BossFight.MinAttacks[kind_of], floor(duration / BossFight.Spacing[kind_of]))
+	local longest = BossFight.BaseSeconds.standard * scale + tweaks.extraSeconds + 0.5
+	local count = max(math.ceil(BossFight.MinAttacks[kind_of] * tweaks.often),
+		floor(duration * tweaks.often / BossFight.Spacing[kind_of]))
+	count = max(1, count - tweaks.fewer)
 	local need = function(n)
 		local d = duration / n
 		local warn = timing.toSeconds(first + 4) - t0
@@ -179,7 +235,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing)
 		local kind = rng:Pick(list)
 		if kind == "Perspective" then kind = rng:Pick(BossFight.Perspectives) end
 		if kind == "Speed" then kind = rng:Pick(BossFight.Speeds) end
-		local seconds = BossFight.SecondsOf(kind) * scale + (rng:Int(0, 10) - 5) / 10
+		local seconds = BossFight.SecondsOf(kind) * scale + tweaks.extraSeconds + (rng:Int(0, 10) - 5) / 10
 		local slot_start = timing.toBeat(t0 + (i - 1) * slot)
 		local slot_end = floor(timing.toBeat(t0 + i * slot))
 		-- the first measure line with a measure of warning after the slot
@@ -200,7 +256,7 @@ end
 
 -- The fight's state for one play of the song.
 BossFight.New = function(plan)
-	return { plan = plan, meter = 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0 }
+	return { plan = plan, meter = plan.meterStart or 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0 }
 end
 
 -- What changes at this beat. others: how many visual effects that aren't
@@ -228,7 +284,7 @@ BossFight.Update = function(fight, beat, others)
 		local planned = fight.plan.attacks[fight.next]
 		if not planned then break end
 		if not fight.warned[fight.next] then
-			if beat < planned.start - 4 then break end
+			if beat < planned.start - (fight.plan.warnBeats or 4) then break end
 			fight.warned[fight.next] = true
 			events[#events + 1] = { type = "warn", attack = planned, ready = fight.meter >= 100 }
 		end
@@ -264,6 +320,7 @@ end
 -- A tap judgment: "W1" to "W5" or "Miss". Returns the meter.
 BossFight.Judge = function(fight, judgment)
 	local change = BossFight.Meter[judgment]
+	if judgment == "W2" and fight.plan.excellentFree then change = 0 end
 	if change then fight.meter = max(0, min(100, fight.meter + change)) end
 	return fight.meter
 end

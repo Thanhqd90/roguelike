@@ -394,12 +394,16 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Reroll          | Selection | Common   | Once: swap the next song for another at the same meter         |
 | Comfort Pick    | Selection | Uncommon | Once: play any song from your past runs at this meter          |
 | Boss Bane       | Selection | Rare     | Removes the next boss’s twist                                  |
-| Charged Up      | Combat    | Common   | Counter meter starts full in boss fights                       |
+| Steady Eyes     | Combat    | Common   | Attacks in your songs last 25% shorter                         |
+| Charged Up      | Combat    | Uncommon | Counter meter starts each song half full; Excellents don't drain it |
+| Thrill Seeker   | Scoring   | Uncommon | Each attack played through adds +5% pay, up to +25%            |
+| Calm Waters     | Combat    | Rare     | Every song throws 1 fewer attack, bosses too                   |
 | Stun            | Combat    | Uncommon | Once: the boss skips its next attack                           |
 | Lightning Rod   | Combat    | Rare     | Each blocked attack heals 2 hearts                             |
 
-**Version 1 power-ups (16):** Extra Life, Full Combo Heal, Grip, Mine Sweeper, Interest, Bargain and Reroll (common); Vampire, Mender, Soft Step, Difficulty Dial, Grade Insurance and Streak Fever (uncommon); Shield, Phoenix and Plate Upgrade (rare). Glass Cannon, Speed Demon, Blindfold, Clutch Bonus and Scout were cut: the first three traded a weakness for a reward, Clutch Bonus only paid when nearly dead, and Scout added little to what the map already shows.
+**Version 1 power-ups (20):** Extra Life, Full Combo Heal, Grip, Mine Sweeper, Interest, Bargain, Reroll and Steady Eyes (common); Vampire, Mender, Soft Step, Difficulty Dial, Grade Insurance, Streak Fever, Charged Up and Thrill Seeker (uncommon); Shield, Phoenix, Plate Upgrade and Calm Waters (rare). Glass Cannon, Speed Demon, Blindfold, Clutch Bonus and Scout were cut: the first three traded a weakness for a reward, Clutch Bonus only paid when nearly dead, and Scout added little to what the map already shows.
 
+- **Attack power-ups:** Steady Eyes, Charged Up, Calm Waters and Thrill Seeker are the only ones that touch the attacks every song throws, so a run can build around them instead of only healing. Steady Eyes and the Thick Skin level-up pick add up, but attacks never shrink below 40% of their length. Thrill Seeker counts the attacks that actually hit (not ones dropped for lack of room) and adds to the percentage bonuses, so the payout caps still apply.
 - **Shield on Battery:** the life meter gets one spare life for the song, and a SHIELD tag shows under the hearts until it's gone. **On Gauge:** the first 5% lost comes back after the song (it can't stop a fail mid-song).
 - **Soft Step and Brittle cancel:** holding Soft Step while the Brittle curse is on leaves Greats and Decents costing as normal. Soft Step does nothing on boss songs, so The Perfectionist's Brittle twist always bites (playtesting: Soft Step cancelled it).
 
@@ -413,7 +417,7 @@ Curses are forced modifiers, taken as deals or cast by risky choices on the map.
 - Arrow Color Lock: quantization colors become one color until the next boss
 - Tight Belt: max hearts −1 until the next boss
 
-**Version 1 curses (8):** each is set before a song, changes only what costs a heart, or changes the shop, so none needs mid-song engine work. Arrow Color Lock waits for later, since it depends on noteskin support.
+**Version 1 curses (12):** each is set before a song, changes what costs a heart, changes the shop, or changes the song's attacks, so none needs new mid-song engine work. Arrow Color Lock waits for later, since it depends on noteskin support.
 
 | Curse | Lasts | Effect |
 | --- | --- | --- |
@@ -425,6 +429,10 @@ Curses are forced modifiers, taken as deals or cast by risky choices on the map.
 | Tax | Until the next boss | Shop prices +25% |
 | Heavy Heart | Until the next boss | Power-ups don't heal (the shop's Heal still works) |
 | Tight Belt | Until the next boss | Max hearts −1 |
+| Restless | 2 songs | Attacks come 25% more often |
+| Lingering | 2 songs | Attacks last 2 seconds longer |
+| Ambush | 2 songs | Attack warnings come 1 beat ahead instead of a measure |
+| Escalation | Until the next boss | Easy and Normal songs throw the strong attacks |
 
 **How curses arrive:**
 - **Risky choices:** clearing a Hard song has a 15% chance to cast a random curse, and an elite 40%. The map's song details show the chance, so it's a choice made knowingly. It comes from the events stream keyed by the node, so a seed always curses the same songs.
@@ -446,6 +454,10 @@ A typical deal: “Take Hidden for the next 3 songs and gain 2 hearts.”
 | Tax until the next boss | +1 heart or +30 coins |
 | Heavy Heart until the next boss | +45 coins |
 | Tight Belt until the next boss | +55 coins |
+| Restless for 2 songs | +1 heart or +40 coins |
+| Lingering for 2 songs | +1 heart or +40 coins |
+| Ambush for 2 songs | +1 heart or +35 coins |
+| Escalation until the next boss | +45 coins |
 
 - **Hearts or coins:** even odds, from the seed; coins when the hearts wouldn't fit. Coins rise 15% after each boss, like prices.
 - **No instant refunds:** a curse taken in a deal can't be removed in the same shop, so paying more than Remove curse costs (40) isn't free money.
@@ -543,7 +555,7 @@ Power-ups combine into builds, the way jokers stack in Balatro. When two held po
 
 Unlocks add options, not raw power, as in Slay the Spire and Balatro. Permanent stat boosts would let grinding replace skill.
 
-- **Gradual pool:** a new profile's runs draw from 10 power-ups: Extra Life, Full Combo Heal, Mine Sweeper, Reroll, Vampire, Grade Insurance, Streak Fever, Scout, Plate Upgrade and Glass Cannon. Achievements add the other 6 (see the table below). Seeded runs and retries use all 16, so a shared seed plays the same for everyone; guests get the starting 10.
+- **Gradual pool:** a new profile's runs draw from 14 power-ups: Extra Life, Full Combo Heal, Grip, Mine Sweeper, Reroll, Vampire, Bargain, Grade Insurance, Streak Fever, Plate Upgrade, Steady Eyes, Charged Up, Calm Waters and Thrill Seeker. Achievements add the other 6 (see the table below). Seeded runs and retries use all 20, so a shared seed plays the same for everyone; guests get the starting 14.
 - **Loadouts:** Tank (14 lives, prices +20%), Precision (starts with Precision Lens, 8 lives), Gambler (starts with All In and 30 currency).
 - **Version 1 loadouts:** Standard (4 hearts, normal prices), Tank (unlocked by Boss Hunter: 2 more hearts and a heart cap 2 higher, shop prices +20%) and Precision (unlocked by Precision Run: 1 fewer heart and a cap 1 lower, starts with a free Plate Upgrade, since Precision Lens comes later). Run setup has a Loadout row; Left and Right pick among the unlocked ones, and Retry and New Run on the summary keep it. Loadouts aren't part of the run code, like the difficulty band.
 - **Heat levels:** each win unlocks a harder tier that adds one rule, such as fewer starting lives, pricier shops or nastier boss twists, like Ascension in Slay the Spire.

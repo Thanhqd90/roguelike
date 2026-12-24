@@ -114,6 +114,7 @@ Achievements.List = {
 Achievements.BasePool = {
 	"ExtraLife", "FullComboHeal", "Grip", "MineSweeper", "Reroll",
 	"Vampire", "Bargain", "GradeInsurance", "StreakFever", "PlateUpgrade",
+	"SteadyEyes", "ChargedUp", "CalmWaters", "ThrillSeeker",
 }
 
 Achievements.Secrets = 0

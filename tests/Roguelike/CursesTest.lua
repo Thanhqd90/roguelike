@@ -8,8 +8,8 @@ local player_for = function(lifebar)
 	return RunState.GetPlayer(run, "P1")
 end
 
-test("version 1 has 8 curses and 7 bosses", function()
-	eq(#Curses.List, 8)
+test("version 1 has 12 curses and 7 bosses", function()
+	eq(#Curses.List, 12)
 	T.same(Curses.BossIds, { "Ghost", "Tornado", "DJRewind", "Perfectionist", "MirrorTwins", "CaptainSwell", "Jester" })
 	T.raises(function() Curses.Get("ArrowColorLock") end, "Arrow Color Lock waits for later")
 end)

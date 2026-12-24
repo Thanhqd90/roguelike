@@ -76,6 +76,7 @@ ResultsView.PayoutRows = function(run, pn, report)
 	local tier = node and (node.tier or node.kind)
 	local parts = { ResultsView.TierNames[tier] or "Song" }
 	if player.lifebar == "battery" then parts[#parts + 1] = "Battery" end
+	for _, name in ipairs(report.bonusNames or {}) do parts[#parts + 1] = name end
 	rows[#rows + 1] = { "Bonuses: " .. table.concat(parts, ", "),
 		times(1 + p.bonusPercent / 100) .. " = " .. p.afterBonuses }
 

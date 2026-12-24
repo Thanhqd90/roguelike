@@ -38,6 +38,7 @@ end
 --   counts      tap note counts by judgment, { W1=, ..., Miss=, HitMine= }
 --   letGo       dropped holds and rolls
 --   maxCombo, endCombo
+--   attacks     attacks that hit the player (BossFight's landed count)
 --   failed      true if the engine failed the player
 --   lives       Battery lives the life meter showed at the end, or nil if
 --               it couldn't be read
@@ -99,6 +100,7 @@ SongResult.FromStats = function(stats)
 		failed = stats.failed and true or false,
 		meter = stats.meter,
 		shielded = shielded or nil,
+		attacks = stats.attacks or 0,
 	}
 	return result, note
 end

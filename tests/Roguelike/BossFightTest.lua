@@ -280,3 +280,98 @@ test("the meter is spent on each attack: it cuts up to 30% of the length, then e
 	T.near(e.attack.stop - e.attack.start, 11.2, 1e-9)
 	eq(f.meter, 0)
 end)
+
+-- -----------------------------------------------------------------------
+-- tweaks: power-ups, curses and level-up picks
+
+local tweaks = function(set)
+	local t = BossFight.Tweaks(nil)
+	for k, v in pairs(set or {}) do t[k] = v end
+	return t
+end
+local player_with = function(powerups, curses, extra)
+	local run = R.RunState.New({ seed = 1, mode = "standard", lifebar = "battery", songListVersion = 1 })
+	local p = R.RunState.GetPlayer(run, "P1")
+	for _, id in ipairs(powerups or {}) do R.Powerups.Gain(p, id, 0) end
+	for _, id in ipairs(curses or {}) do R.Curses.Add(p, id) end
+	for k, v in pairs(extra or {}) do p[k] = v end
+	return p
+end
+local total_seconds = function(plan)
+	local s = 0
+	for _, a in ipairs(plan.attacks) do s = s + a.seconds end
+	return s / math.max(1, #plan.attacks)
+end
+
+test("Tweaks: what each power-up, curse and level-up pick changes", function()
+	local plain = BossFight.Tweaks(player_with())
+	T.same(plain, BossFight.Tweaks(nil))
+	eq(BossFight.Tweaks(player_with({ "SteadyEyes" })).lengthScale, 0.75)
+	eq(BossFight.Tweaks(player_with(nil, nil, { thickSkin = 2 })).lengthScale, 0.8)
+	-- Steady Eyes and Thick Skin add up, but never below 40% of the length
+	eq(BossFight.Tweaks(player_with({ "SteadyEyes" }, nil, { thickSkin = 5 })).lengthScale, 0.45)
+	eq(BossFight.Tweaks(player_with({ "CalmWaters" })).fewer, 1)
+	local charged = BossFight.Tweaks(player_with({ "ChargedUp" }, nil, { focus = 1 }))
+	eq(charged.meterStart, 70)
+	eq(charged.excellentFree, true)
+	eq(BossFight.Tweaks(player_with({ "ChargedUp" }, nil, { focus = 9 })).meterStart, 100)
+	eq(BossFight.Tweaks(player_with(nil, { "Restless" })).often, 1.25)
+	eq(BossFight.Tweaks(player_with(nil, { "Lingering" })).extraSeconds, 2)
+	eq(BossFight.Tweaks(player_with(nil, { "Ambush" })).warnBeats, 1)
+	eq(BossFight.Tweaks(player_with(nil, { "Escalation" })).strong, true)
+end)
+
+test("tweaked plans: shorter, longer, more and fewer attacks", function()
+	local song = { id = "s3-1", kind = "song", tier = "normal" }
+	for seed = 1, 20 do
+		local base = BossFight.Plan(seed, song, 400)
+		local short = BossFight.Plan(seed, song, 400, nil, tweaks({ lengthScale = 0.75 }))
+		ok(total_seconds(short) < total_seconds(base) - 1, "Steady Eyes shortens attacks")
+		local long = BossFight.Plan(seed, song, 400, nil, tweaks({ extraSeconds = 2 }))
+		ok(total_seconds(long) > total_seconds(base) + 1.5, "Lingering lengthens attacks")
+		local busy = BossFight.Plan(seed, song, 400, nil, tweaks({ often = 1.25 }))
+		ok(#busy.attacks > #base.attacks, "Restless: " .. #busy.attacks .. " vs " .. #base.attacks)
+		local calm = BossFight.Plan(seed, song, 400, nil, tweaks({ fewer = 1 }))
+		eq(#calm.attacks, #base.attacks - 1, "Calm Waters takes one off")
+		local boss_calm = BossFight.Plan(seed, boss("Ghost", "miniboss"), 400, nil, tweaks({ fewer = 1 }))
+		eq(#boss_calm.attacks, #BossFight.Plan(seed, boss("Ghost", "miniboss"), 400).attacks - 1, "bosses too")
+	end
+	-- never below 1 attack
+	local tiny = BossFight.Plan(1, song, 140)
+	if #tiny.attacks == 1 then eq(#BossFight.Plan(1, song, 140, nil, tweaks({ fewer = 1 })).attacks, 1) end
+end)
+
+test("Escalation: easy songs throw the strong attacks", function()
+	local strong = {}
+	for _, k in ipairs(BossFight.SongAttacks.strong) do strong[k] = true end
+	strong.SpeedUp, strong.SlowDown = true, true
+	local saw_strong_only = false
+	for seed = 1, 30 do
+		local p = BossFight.Plan(seed, { id = "s2-1", kind = "song", tier = "easy" }, 400, nil, tweaks({ strong = true }))
+		for _, a in ipairs(p.attacks) do
+			ok(strong[a.kind], a.kind)
+			if a.kind == "SpeedUp" or a.kind == "SlowDown" or a.kind == "Mini" or a.kind == "Tornado" then saw_strong_only = true end
+		end
+	end
+	ok(saw_strong_only, "Escalation should bring strong-only attacks to easy songs")
+end)
+
+test("Ambush warns 1 beat ahead; Charged Up starts the meter and spares Excellents", function()
+	local plan = BossFight.Plan(3, boss("Ghost", "miniboss"), 400, nil, tweaks({ warnBeats = 1 }))
+	local events = run_fight(plan)
+	local warns, starts = of_type(events, "warn"), of_type(events, "start")
+	ok(#warns > 0)
+	for i, w in ipairs(warns) do eq(starts[i].beat - w.beat, 1) end
+
+	local charged = BossFight.Plan(3, boss("Ghost", "miniboss"), 400, nil, tweaks({ meterStart = 50, excellentFree = true }))
+	local fight = BossFight.New(charged)
+	eq(fight.meter, 50)
+	eq(BossFight.Judge(fight, "W2"), 50)
+	eq(BossFight.Judge(fight, "W1"), 51)
+	eq(BossFight.Judge(fight, "W3"), 41)
+	-- without it, an Excellent still takes 1 off
+	local plain = BossFight.New(BossFight.Plan(3, boss("Ghost", "miniboss"), 400))
+	eq(plain.meter, 0)
+	plain.meter = 10
+	eq(BossFight.Judge(plain, "W2"), 9)
+end)

@@ -47,7 +47,7 @@ end
 test("a new Standard run has its map, the full power-up pool and no power-ups", function()
 	local run, p = new_run()
 	ok(run.map and #run.map.columns > 0)
-	eq(#run.powerupPool, 16)
+	eq(#run.powerupPool, 20)
 	eq(#p.powerups, 0)
 	eq(run.map.missing, 0)
 end)

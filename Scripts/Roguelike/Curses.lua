@@ -33,6 +33,11 @@ Curses.List = {
 	{ id = "Tax",        name = "Tax",         duration = "boss", text = "Shop prices +25% until the next boss." },
 	{ id = "HeavyHeart", name = "Heavy Heart", duration = "boss", text = "Power-ups don't heal until the next boss." },
 	{ id = "TightBelt",  name = "Tight Belt",  duration = "boss", text = "Max hearts -1 until the next boss." },
+	-- harsher attacks: see BossFight.Tweaks
+	{ id = "Restless",   name = "Restless",    duration = 2,      text = "Attacks come 25% more often for 2 songs." },
+	{ id = "Lingering",  name = "Lingering",   duration = 2,      text = "Attacks last 2 seconds longer for 2 songs." },
+	{ id = "Ambush",     name = "Ambush",      duration = 2,      text = "Attack warnings come 1 beat ahead instead of a measure, for 2 songs." },
+	{ id = "Escalation", name = "Escalation",  duration = "boss", text = "Easy and Normal songs throw the strong attacks until the next boss." },
 }
 
 -- Chance that clearing a song casts a curse, by the node's difficulty. Only

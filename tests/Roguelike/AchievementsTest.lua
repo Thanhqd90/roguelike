@@ -171,18 +171,18 @@ end)
 -- -----------------------------------------------------------------------
 -- Unlocks and secrets
 
-test("a new profile's power-up pool is the base 10", function()
+test("a new profile's power-up pool is the base 14", function()
 	local pool = Achievements.PowerupPool(nil)
-	eq(#pool, 10)
+	eq(#pool, 14)
 	ok(not has(pool, "Phoenix") and not has(pool, "Interest"), "unlockables aren't in it")
-	eq(#Achievements.PowerupPool(Achievements.NewProgress()), 10)
+	eq(#Achievements.PowerupPool(Achievements.NewProgress()), 14)
 end)
 
 test("achievements add their power-ups to the pool", function()
 	local progress = Achievements.NewProgress()
 	progress.earned.FirstSteps = "2026-12-19"
 	local pool = Achievements.PowerupPool(progress)
-	eq(#pool, 13)
+	eq(#pool, 17)
 	ok(has(pool, "Shield") and has(pool, "SoftStep") and has(pool, "DifficultyDial"), "First Steps' three")
 	progress.earned.MiniMenace, progress.earned.Clutch, progress.earned.Hoarder = "x", "x", "x"
 	eq(#Achievements.PowerupPool(progress), #R.Powerups.List)
@@ -200,7 +200,7 @@ end)
 test("a run only offers its pool", function()
 	local run, player = new_run("quick", { powerupPool = Achievements.PowerupPool(nil) })
 	for _, p in ipairs(player.powerups) do ok(has(Achievements.BasePool, p.id), p.id .. " is in the base pool") end
-	eq(#run.powerupPool, 10)
+	eq(#run.powerupPool, 14)
 end)
 
 test("Window Shopper: win without buying anything in a shop", function()

@@ -56,6 +56,10 @@ Shop.Deals = {
 	Tax        = { hearts = 1, coins = 30 },
 	HeavyHeart = { coins = 45 },
 	TightBelt  = { coins = 55 },
+	Restless   = { hearts = 1, coins = 40 },
+	Lingering  = { hearts = 1, coins = 40 },
+	Ambush     = { hearts = 1, coins = 35 },
+	Escalation = { coins = 45 },
 }
 
 -- Bargain: percent off every shop price.

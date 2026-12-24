@@ -11,13 +11,13 @@ end
 -- -----------------------------------------------------------------------
 -- catalog
 
-test("version 1 has 16 power-ups: 7 common, 6 uncommon, 3 rare", function()
-	eq(#Powerups.List, 16)
+test("version 1 has 20 power-ups: 8 common, 8 uncommon, 4 rare", function()
+	eq(#Powerups.List, 20)
 	local n = { common = 0, uncommon = 0, rare = 0 }
 	for _, p in ipairs(Powerups.List) do n[p.rarity] = n[p.rarity] + 1 end
-	eq(n.common, 7)
-	eq(n.uncommon, 6)
-	eq(n.rare, 3)
+	eq(n.common, 8)
+	eq(n.uncommon, 8)
+	eq(n.rare, 4)
 end)
 
 test("no power-up trades a weakness for a reward", function()
@@ -229,4 +229,19 @@ test("the heals after a song say percentages on Gauge", function()
 	local _, fired = Powerups.HealsAfterSong(player, { plate = "fc", maxCombo = 50 })
 	eq(fired[1].text, "Full Combo Heal: +10%")
 	eq(fired[2].text, "Mender: +5%")
+end)
+
+test("Thrill Seeker: +5% of pay per attack played through, up to +25%", function()
+	local player = player_for()
+	R.Powerups.Gain(player, "ThrillSeeker", 0)
+	local out = Powerups.ForPayout(player, { score = 0.95, plate = "clear", endCombo = 10, cleared = true, attacks = 3 })
+	eq(out.bonusPercent, 15)
+	eq(out.bonusNames[1], "Thrill Seeker")
+	eq(out.fired[#out.fired].text, "Thrill Seeker: 3 attacks, +15%")
+	eq(Powerups.ForPayout(player, { score = 0.95, plate = "clear", cleared = true, attacks = 9 }).bonusPercent, 25)
+	eq(Powerups.ForPayout(player, { score = 0.95, plate = "clear", cleared = true, attacks = 0 }).bonusPercent, 0)
+	-- it adds to the percentage bonuses, so it shows in the payout
+	local pay = R.Payout.Calculate({ score = 0.95, plate = "clear", tier = "normal", lifebar = "gauge", bonusPercent = 15 })
+	local plain = R.Payout.Calculate({ score = 0.95, plate = "clear", tier = "normal", lifebar = "gauge" })
+	ok(pay.coins > plain.coins, "pays more: " .. pay.coins .. " vs " .. plain.coins)
 end)

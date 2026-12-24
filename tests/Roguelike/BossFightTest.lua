@@ -33,18 +33,35 @@ local tempo = function(bpm)
 	}
 end
 
+test("every attack a boss or a song can throw is a known kind, with a base length", function()
+	local known = function(kind)
+		if kind == "Speed" or kind == "Perspective" then return true end
+		return BossFight.Attacks[kind] ~= nil and BossFight.SecondsOf(kind) ~= nil
+	end
+	for _, b in ipairs(R.Curses.Bosses) do
+		for _, kind in ipairs(b.attacks) do ok(known(kind), b.id .. ": " .. kind) end
+	end
+	for _, list in pairs(BossFight.SongAttacks) do
+		for _, kind in ipairs(list) do ok(known(kind), kind) end
+	end
+	-- the new kinds have their own lengths
+	eq(BossFight.SecondsOf("Fade"), 8)
+	eq(BossFight.SecondsOf("Boomerang"), 6)
+	eq(BossFight.SecondsOf("Cross"), 5)
+end)
+
 test("attacks come throughout the song, more often from a boss than a mini boss", function()
 	for seed = 1, 40 do
 		-- 400 beats at 120 BPM: 188 seconds between the lead-in and the tail
 		local p = BossFight.Plan(seed, boss("DJRewind"), 400)
 		ok(#p.attacks >= 12, "boss: " .. #p.attacks)
 		for _, a in ipairs(p.attacks) do
-			ok(a.kind == "SpeedUp" or a.kind == "SlowDown" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming" or a.kind == "Boost" or a.kind == "Brake", a.kind)
+			ok(a.kind == "SpeedUp" or a.kind == "SlowDown" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming" or a.kind == "Boost" or a.kind == "Brake" or a.kind == "Boomerang", a.kind)
 		end
 		ok(p.attacks[#p.attacks].start > 300, "the last attack comes near the end")
 		local m = BossFight.Plan(seed, boss("Ghost", "miniboss"), 400)
 		ok(#m.attacks >= 10 and #m.attacks < #p.attacks + 1, "mini boss: " .. #m.attacks)
-		for _, a in ipairs(m.attacks) do ok(a.kind == "Hidden" or a.kind == "Sudden" or a.kind == "Dark", a.kind) end
+		for _, a in ipairs(m.attacks) do ok(a.kind == "Hidden" or a.kind == "Sudden" or a.kind == "Dark" or a.kind == "Fade" or a.kind == "Vanish", a.kind) end
 	end
 end)
 

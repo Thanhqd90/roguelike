@@ -64,6 +64,13 @@ BossFight.Attacks = {
 	Split    = { name = "Split scroll",    chip = "SPLIT" },     -- right half scrolls the other way
 	Alternate = { name = "Alternate scroll", chip = "ALTERNATE" },  -- every other column
 	Twirl    = { name = "Twirl",           chip = "TWIRL" },
+	Fade     = { name = "Fade",            chip = "FADE" },      -- arrows half see-through
+	Vanish   = { name = "Vanish",          chip = "VANISH" },    -- arrows vanish midway, reappear near the receptors
+	Scatter  = { name = "Scatter",         chip = "SCATTER" },   -- each arrow at its own speed
+	Boomerang = { name = "Boomerang",      chip = "BOOMERANG" }, -- arrows fly past, then come back
+	Zigzag   = { name = "Zigzag",          chip = "ZIGZAG" },
+	Pulse    = { name = "Pulse",           chip = "PULSE" },     -- arrows grow and shrink
+	Cross    = { name = "Cross scroll",    chip = "CROSS" },     -- the middle columns scroll the other way
 }
 
 -- a boss's "Perspective" attack is one of these, chosen in the plan
@@ -76,9 +83,12 @@ BossFight.SpeedChange = 0.10
 -- Regular songs throw attacks too. Easy and Normal draw from the mild
 -- list, Hard and elites from the strong one.
 BossFight.SongAttacks = {
-	mild = { "Hidden", "Sudden", "Drunk", "Tipsy", "Wave", "Dark", "Boost", "Brake" },
+	mild = { "Hidden", "Sudden", "Drunk", "Tipsy", "Wave", "Dark", "Boost", "Brake",
+		"Fade", "Zigzag", "Pulse" },
 	strong = { "Hidden", "Sudden", "Drunk", "Tipsy", "Wave", "Dark", "Boost", "Brake",
-		"Speed", "Expand", "Bumpy", "Beat", "Mini", "Blink", "Tornado" },
+		"Fade", "Zigzag", "Pulse",
+		"Speed", "Expand", "Bumpy", "Beat", "Mini", "Blink", "Tornado",
+		"Vanish", "Scatter", "Boomerang", "Cross" },
 }
 
 -- How often attacks come, by kind of song: about one per this many seconds
@@ -94,7 +104,8 @@ BossFight.BaseSeconds = { standard = 8, medium = 6, harsh = 5 }
 BossFight.Weight = {
 	Hallway = "medium", Distant = "medium", Incoming = "medium",
 	Tornado = "medium", Blink = "medium", Twirl = "medium",
-	Reverse = "harsh", Invert = "harsh", Split = "harsh", Alternate = "harsh",
+	Vanish = "medium", Scatter = "medium", Boomerang = "medium",
+	Reverse = "harsh", Invert = "harsh", Split = "harsh", Alternate = "harsh", Cross = "harsh",
 	Dizzy = "harsh", Confusion = "harsh",
 }  -- anything else is standard
 BossFight.LengthScale = { easy = 0.75, normal = 0.875, hard = 1, elite = 1.125, miniboss = 1.125, boss = 1.25 }

@@ -48,9 +48,11 @@ function po:LifeSetting(v) if v then self.life = v; return self end return self.
 function po:BatteryLives(v) if v then self.lives = v; return self end return self.lives end
 function po:DisableTimingWindow() return self end
 po.opts = { NoMines = true, Little = false, NoHolds = false, NoRolls = false, NoJumps = false, NoHands = false, NoQuads = false, NoStretch = false, NoLifts = false, Hidden = 0, Sudden = 0, Drunk = 0, Shuffle = false, Tornado = 0, Boost = 0, Reverse = 1, Tilt = 0, Skew = 0,
-	Tipsy = 0, Mirror = false, Left = false, Right = false, Mini = 0, Blink = 0, Flip = 0, Invert = 0, Wave = 0, Bumpy = 0, Beat = 0, Dizzy = 0, Confusion = 0, Brake = 0, Dark = 0, Expand = 0, Split = 0, Alternate = 0, Twirl = 0 }
+	Tipsy = 0, Mirror = false, Left = false, Right = false, Mini = 0, Blink = 0, Flip = 0, Invert = 0, Wave = 0, Bumpy = 0, Beat = 0, Dizzy = 0, Confusion = 0, Brake = 0, Dark = 0, Expand = 0, Split = 0, Alternate = 0, Twirl = 0,
+	Stealth = 0, RandomVanish = 0, RandomSpeed = 0, Boomerang = 0, Zigzag = 0, PulseOuter = 0, Cross = 0 }
 for _, name in ipairs({ "NoMines", "Little", "NoHolds", "NoRolls", "NoJumps", "NoHands", "NoQuads", "NoStretch", "NoLifts", "Hidden", "Sudden", "Drunk", "Shuffle", "Tornado", "Boost", "Reverse", "Tilt", "Skew",
-	"Tipsy", "Mirror", "Left", "Right", "Mini", "Blink", "Flip", "Invert", "Wave", "Bumpy", "Beat", "Dizzy", "Confusion", "Brake", "Dark", "Expand", "Split", "Alternate", "Twirl" }) do
+	"Tipsy", "Mirror", "Left", "Right", "Mini", "Blink", "Flip", "Invert", "Wave", "Bumpy", "Beat", "Dizzy", "Confusion", "Brake", "Dark", "Expand", "Split", "Alternate", "Twirl",
+	"Stealth", "RandomVanish", "RandomSpeed", "Boomerang", "Zigzag", "PulseOuter", "Cross" }) do
 	po[name] = function(self, v) if v ~= nil then self.opts[name] = v; return self end return self.opts[name] end
 end
 SONG_BEAT = 0
@@ -616,6 +618,7 @@ for step = 1, 30 do
 		meter.lives = po.lives
 		run(ROOT, "InitCommand")
 		run(ROOT, "OnCommand")
+		if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeGameplay") end
 		local warn = find("PauseWarning")
 		if warn then
 			local cb = callbacks[#callbacks]

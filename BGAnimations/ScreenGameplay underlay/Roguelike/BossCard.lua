@@ -66,6 +66,13 @@ local CHIP = {
 	TORNADO = { color("#23361E"), C.green },
 	MINI = { color("#3A3420"), C.gold },
 	BLINK = { color("#1E3A52"), C.cyan },
+	FADE = { color("#1E3A52"), C.cyan },
+	VANISH = { color("#1E3A52"), C.cyan },
+	SCATTER = { color("#4A3A1E"), C.gold },
+	BOOMERANG = { color("#4A3A1E"), C.gold },
+	ZIGZAG = { color("#23361E"), C.green },
+	PULSE = { color("#3A3420"), C.gold },
+	CROSS = { color("#4A1E2A"), C.redText },
 	INVERT = { color("#4A1E2A"), C.redText },
 	WAVE = { color("#23361E"), C.green },
 	BUMPY = { color("#23361E"), C.green },
@@ -134,7 +141,26 @@ t[#t + 1] = UI.Panel{
 -- its label, attacks left and chips. dy moves everything below the
 -- boss-only part up.
 local dy = boss and 0 or -240
-local card = UI.Panel{ Name = "Card", x = X, y = 156, w = W, h = 352 + dy, fill = boss and CARD_FILL or C.panel, border = boss and C.redDeep or C.divider }
+
+-- one chip per attack kind in the plan, left to right, wrapping to a
+-- second row (bosses with 5 or 6 kinds don't fit on one); a second row
+-- makes the card taller and moves the meter below it down by "extra"
+local chips, chip_at = BossFight.Status(playing.fight, 0).chips, {}
+do
+	local cx, cy = X + 20, 468
+	for i, chip in ipairs(chips) do
+		local w = 16 + 8 * #chip
+		if cx + w > X + W - 20 then
+			if cy > 468 then break end
+			cx, cy = X + 20, cy + 28
+		end
+		chip_at[i] = { x = cx, y = cy, w = w }
+		cx = cx + w + 8
+	end
+end
+local extra = (chip_at[#chip_at] and chip_at[#chip_at].y > 468) and 28 or 0
+
+local card = UI.Panel{ Name = "Card", x = X, y = 156, w = W, h = 352 + dy + extra, fill = boss and CARD_FILL or C.panel, border = boss and C.redDeep or C.divider }
 if boss then
 	card[#card + 1] = UI.Panel{ x = X + 20, y = 176, w = 100, h = 100, fill = C.bg, border = color("#5D275D") }
 	card[#card + 1] = UI.Icon{ name = UI.Grids[boss.id] and boss.id or "skull", x = X + 70, y = 226, size = 7 }
@@ -153,20 +179,15 @@ else
 end
 card[#card + 1] = UI.Text{ Name = "Attacks", font = "body", size = 18, x = X + 20, y = 448 + dy, color = LINE_TEXT, maxwidth = W - 40 }
 
--- one chip per attack kind in the plan, left to right
-local chips = BossFight.Status(playing.fight, 0).chips
-local cx = X + 20
-for _, chip in ipairs(chips) do
-	local w = 16 + 8 * #chip
-	if cx + w > X + W - 20 then break end
-	local look = CHIP[chip] or { C.panel, C.text }
-	card[#card + 1] = UI.Quad{ x = cx, y = 468 + dy, w = w, h = 22, color = look[1] }
-	card[#card + 1] = UI.Text{ font = "heading", size = 8, x = cx + 8, y = 479 + dy, color = look[2], text = chip }
-	cx = cx + w + 8
+for i, at in ipairs(chip_at) do
+	local look = CHIP[chips[i]] or { C.panel, C.text }
+	card[#card + 1] = UI.Quad{ x = at.x, y = at.y + dy, w = at.w, h = 22, color = look[1] }
+	card[#card + 1] = UI.Text{ font = "heading", size = 8, x = at.x + 8, y = at.y + 11 + dy, color = look[2], text = chips[i] }
 end
 t[#t + 1] = card
 
--- the counter meter
+-- the counter meter, below the card
+dy = dy + extra
 local SEG, GAP = 10, 3
 local seg_w = (W - GAP * (SEG - 1)) / SEG
 local IDLE_NOTE = "Fantastics fill it; it shortens the next attack"

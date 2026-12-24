@@ -187,15 +187,15 @@ Curses.Twists = {
 -- Version 1 bosses. Each can be a mini boss or a final boss.
 
 Curses.Bosses = {
-	{ id = "Ghost",    name = "Ghost",     twist = "Blackout", personality = "Quiet and sneaky",  attacks = { "Hidden", "Sudden", "Dark" },
+	{ id = "Ghost",    name = "Ghost",     twist = "Blackout", personality = "Quiet and sneaky",  attacks = { "Hidden", "Sudden", "Dark", "Fade", "Vanish" },
 		taunt = "You won't see me coming. You won't see much of anything." },
-	{ id = "Tornado",  name = "Tornado",   twist = "Drain",    personality = "Chaotic",           attacks = { "Drunk", "Tornado", "Tipsy" },
+	{ id = "Tornado",  name = "Tornado",   twist = "Drain",    personality = "Chaotic",           attacks = { "Drunk", "Tornado", "Tipsy", "Zigzag", "Scatter" },
 		taunt = "Hold on to something. Anything. It won't help." },
-	{ id = "DJRewind", name = "DJ Rewind", twist = "Tempo",    personality = "Showboat who loves tempo tricks", attacks = { "Speed", "Reverse", "Perspective", "Boost", "Brake" },
+	{ id = "DJRewind", name = "DJ Rewind", twist = "Tempo",    personality = "Showboat who loves tempo tricks", attacks = { "Speed", "Reverse", "Perspective", "Boost", "Brake", "Boomerang" },
 		taunt = "Keep up. I'm just getting warmed up. Let's flip the tempo!" },
-	{ id = "Perfectionist", name = "The Perfectionist", twist = "Brittle", personality = "A fussy judge", attacks = { "Mini", "Blink" },
+	{ id = "Perfectionist", name = "The Perfectionist", twist = "Brittle", personality = "A fussy judge", attacks = { "Mini", "Blink", "Pulse" },
 		taunt = "Great? I've seen better from a metronome." },
-	{ id = "MirrorTwins", name = "Mirror Twins", twist = "Mirror", personality = "Two voices finishing each other's lines", attacks = { "Invert", "Reverse", "Split", "Alternate" },
+	{ id = "MirrorTwins", name = "Mirror Twins", twist = "Mirror", personality = "Two voices finishing each other's lines", attacks = { "Invert", "Reverse", "Split", "Alternate", "Cross" },
 		taunt = "Left is right. Right is left. We're both always right." },
 	{ id = "CaptainSwell", name = "Captain Swell", twist = "Undertow", personality = "A seasick pirate", attacks = { "Wave", "Bumpy", "Beat", "Expand" },
 		taunt = "Ahoy! Mind the waves. I never do." },

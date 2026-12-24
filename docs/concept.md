@@ -478,11 +478,11 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 
 | Boss | Attacks | Twist |
 | --- | --- | --- |
-| Ghost | Hidden, Sudden, Dark | Blackout: Hidden for the final 12 seconds |
-| Tornado | Drunk, Tornado, Tipsy | Drain: no healing (none after the song on Battery) |
-| DJ Rewind | Speed up or slow down 10%, Boost, Brake, Reverse, perspective | Tempo: song rate 1.1× |
-| The Perfectionist | Mini (arrows shrink), Blink | Brittle: Greats cost a heart |
-| Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse, Split, Alternate | Mirror: the chart is mirrored |
+| Ghost | Hidden, Sudden, Dark, Fade (arrows half see-through), Vanish (arrows vanish midway and reappear near the receptors) | Blackout: Hidden for the final 12 seconds |
+| Tornado | Drunk, Tornado, Tipsy, Zigzag, Scatter (each arrow at its own speed) | Drain: no healing (none after the song on Battery) |
+| DJ Rewind | Speed up or slow down 10%, Boost, Brake, Reverse, perspective, Boomerang (arrows fly past, then come back) | Tempo: song rate 1.1× |
+| The Perfectionist | Mini (arrows shrink), Blink, Pulse (arrows grow and shrink) | Brittle: Greats cost a heart |
+| Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse, Split, Alternate, Cross (the middle columns scroll the other way) | Mirror: the chart is mirrored |
 | Captain Swell | Wave, Bumpy, Beat, Expand | Undertow: a light Tipsy sway all song |
 | The Jester | Dizzy, Confusion, Twirl | Turned: the chart is turned Left or Right, from the seed |
 
@@ -518,10 +518,10 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 
 Bosses fight back during the song, like Guitar Hero’s Battle Mode.
 
-- **Attacks:** short modifier bursts in the spirit of ITG’s old marathon courses, starting on a measure line and lasting a set number of seconds whatever the BPM. Each kind has its own base length: calm ones 8 seconds (Hidden, Sudden, Dark, Drunk, Tipsy, Wave, Bumpy, Beat, Expand, Mini, Boost, Brake, the 10% speed change), medium ones 6 (Tornado, Blink, Twirl, Hallway, Distant, Incoming) and disorienting ones 5 (Reverse, Invert, Split, Alternate, Dizzy, Confusion). The song scales that: ×0.75 on Easy, ×0.875 Normal, ×1 Hard, ×1.125 elites and mini bosses, ×1.25 bosses, give or take half a second.
+- **Attacks:** short modifier bursts in the spirit of ITG’s old marathon courses, starting on a measure line and lasting a set number of seconds whatever the BPM. Each kind has its own base length: calm ones 8 seconds (Hidden, Sudden, Dark, Drunk, Tipsy, Wave, Bumpy, Beat, Expand, Mini, Boost, Brake, Fade, Zigzag, Pulse, the 10% speed change), medium ones 6 (Tornado, Blink, Twirl, Vanish, Scatter, Boomerang, Hallway, Distant, Incoming) and disorienting ones 5 (Reverse, Invert, Split, Alternate, Cross, Dizzy, Confusion). The song scales that: ×0.75 on Easy, ×0.875 Normal, ×1 Hard, ×1.125 elites and mini bosses, ×1.25 bosses, give or take half a second.
 - **Warning:** an icon shows each attack one measure before it lands, and no more than 3 visual effects (curses, twists and attacks together) are active at once; an attack that would make a fourth waits its turn.
 - **Counter meter:** each Fantastic adds 1% (100 in a row fill it), an Excellent takes 1% off and a Great or worse 10%. The meter is spent on each attack as it lands, cutting its length by up to 30%: a full meter takes 30% off, a half-full one 15%. It goes back to 0 either way. Attacks are never blocked outright (playtesting: blocks and big cuts made attacks too easy to skip, and half off still felt too short).
-- **How often:** about one attack every 30 seconds on Easy songs, 24 on Normal, 18 on Hard, 14 on elites, 15 from mini bosses and 12 from bosses, with at least 2, 3, 4, 5, 4 and 5 when the song has room. Each attack gets a measure of warning, and they never overlap. Easy and Normal draw from a mild list (Hidden, Sudden, Drunk, Tipsy, Wave, Dark, Boost, Brake); Hard and elites add the 10% speed change, Expand, Bumpy, Beat, Mini, Blink and Tornado; bosses use their own. The song details on the map say how often, and non-boss songs get a short card (label, attacks left, chips) with the counter meter. Not in Songs only.
+- **How often:** about one attack every 30 seconds on Easy songs, 24 on Normal, 18 on Hard, 14 on elites, 15 from mini bosses and 12 from bosses, with at least 2, 3, 4, 5, 4 and 5 when the song has room. Each attack gets a measure of warning, and they never overlap. Easy and Normal draw from a mild list (Hidden, Sudden, Drunk, Tipsy, Wave, Dark, Boost, Brake, Fade, Zigzag, Pulse); Hard and elites add the 10% speed change, Expand, Bumpy, Beat, Mini, Blink, Tornado, Vanish, Scatter, Boomerang and Cross; bosses use their own. The song details on the map say how often, and non-boss songs get a short card (label, attacks left, chips) with the counter meter. Not in Songs only.
 - **First version:** the plan comes from the run's seed and the boss node, so a seed always throws the same attacks at the same beats, spread across the song with none in the first 4 or last 2 measures. The speed change works on whatever kind of speed mod the player uses. An attack that never finds room before the end is dropped. The boss card from the Boss mock-up sits on the side away from the player's notefield, with the warning above it and the counter meter below; Simply Love keeps its own score, lifebar and song progress, so the mock-up's left panel isn't drawn. Each boss has a pixel portrait and a taunt.
 - **How it’s built:** attacks are timed modifiers, the same technique ITG’s Marathon mode used for its scripted distortions.
 

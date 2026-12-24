@@ -146,7 +146,7 @@ What that means here:
 - **Standard (10 stages):** about 35 minutes, the default mode. Its first stretch is 3 songs then the mini boss, so there's room to build up; the next two are 2 songs and a boss each.
 - **A build by the middle:** in Standard, the mini bosses on stages 4 and 7 each pay a power-up, so the build is in place for the last stretch, and the hardest songs come at the end, when the build pays off.
 - **Map screen limit:** the map shows 7 columns, so a stretch holds at most 3 songs (song, shop, song, shop, song, shop, boss).
-- **No wasted runs:** even a run lost on stage 2 counts toward achievements and records the power-ups it showed in a collection, so short sessions still move the player forward.
+- **No wasted runs:** even a run lost on stage 2 counts toward achievements and fills in the collection (every power-up, boss, event and curse the player has come across, on its own screen from run setup, with how often each was taken, met or beaten), so short sessions still move the player forward. Every Roguelike run fills it in, seeded and daily ones too; Song Path doesn't.
 - **Measure it:** log real run times in the first playable and tune stage counts and menu timers until Standard lands at 30 to 40 minutes.
 
 ### Before the run

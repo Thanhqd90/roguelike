@@ -89,8 +89,8 @@ end
 make_state(Game.SaveFile.Read(player) or (guest and Game.Current and Game.Current.run) or nil, kept)
 if kept then state.index = math.min(kept.index, #Setup.Rows(state)) end
 
-local MAX_ROWS = 11
-local ROW_TOP, ROW_H, ROW_GAP = 122, 36, 4
+local MAX_ROWS = 12
+local ROW_TOP, ROW_H, ROW_GAP = 122, 34, 4 -- 34: twelve rows and the message box fit above the prompt bar
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
 -- the band's low and high meters sit this far either side of VALUE_X
@@ -156,6 +156,11 @@ local row_text = function(id)
 		local p = Game.SaveFile.Progress(player)
 		return "Achievements", ("%d of %d earned"):format(Roguelike.Achievements.EarnedCount(p), Roguelike.Achievements.Goals),
 			guest and "Guests don't earn them" or "Goals that unlock more"
+	elseif id == "collection" then
+		local p = Game.SaveFile.Progress(player)
+		local seen, total = Roguelike.Collection.Count(p)
+		return "Collection", ("%d of %d seen"):format(seen, total),
+			guest and "Guests don't keep one" or "Everything you've met"
 	end
 end
 
@@ -225,6 +230,9 @@ local info_text = function(id)
 	elseif id == "achievements" then
 		return "ACHIEVEMENTS", "Goals to chase across runs, from finishing your first run to beating every boss.",
 			"Normal runs count. Seeded runs and retries don't."
+	elseif id == "collection" then
+		return "COLLECTION", "Every power-up, boss, event and curse you've come across in your runs, and how often.",
+			"Every Roguelike run adds to it, seeded and daily ones too."
 	end
 end
 
@@ -254,11 +262,14 @@ local act = function(action)
 		return
 	end
 
-	if action.go == "achievements" then
+	if action.go == "achievements" or action.go == "collection" then
 		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat }
 		play("start")
 		leaving = true
-		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeAchievements"):StartTransitioningScreen("SM_GoToNextScreen")
+		-- the collection words hearts the way the chosen lifebar does
+		Game.CollectionLifebar = state.lifebar
+		local screen = action.go == "achievements" and "ScreenRoguelikeAchievements" or "ScreenRoguelikeCollection"
+		SCREENMAN:GetTopScreen():SetNextScreenName(screen):StartTransitioningScreen("SM_GoToNextScreen")
 		return
 	end
 

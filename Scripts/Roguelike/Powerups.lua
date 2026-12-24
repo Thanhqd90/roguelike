@@ -102,6 +102,7 @@ Powerups.Gain = function(player, id, paid)
 	Powerups.Get(id)
 	local ok, reason = RunState.AddPowerup(player, id, paid)
 	if not ok then return false, reason end
+	Roguelike.Collection.Took(player, id)
 
 	if id == "PiggyBank" then player.piggy = 0 end
 	if id == "ExtraLife" then

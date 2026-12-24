@@ -57,7 +57,7 @@ local length = song.length or 0
 local song_line = ("%s \194\183 Meter %s \194\183 %d:%02d"):format(song.artist or "", tostring(song.meter or "?"),
 	math.floor(length / 60), length % 60)
 local percent = ("%.2f%%"):format(math.floor(pss:GetPercentDancePoints() * 10000) / 100)
-local extras = ("Holds %d/%d \194\183 Mines hit %d \194\183 Max combo %d"):format(
+local extras = ("Holds %d/%d \194\183 Mines hit %d\nMax combo %d"):format(
 	radar("Actual", "Holds"), radar("Possible", "Holds"), tns("HitMine"), pss:MaxCombo())
 
 local JUDGMENTS = {

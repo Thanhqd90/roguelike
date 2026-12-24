@@ -244,7 +244,7 @@ local function load(path)
 	return f()
 end
 SL_WideScale = SL_WideScale or function(a, b) return b end
-for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events" }) do
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
 RATES = {}
@@ -404,7 +404,7 @@ end
 Roguelike.Game.SetupKept = nil
 -- setup: the Options row goes to Simply Love's options and comes back
 open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
-press("MenuRight", "MenuUp", "MenuUp", "MenuUp", "Start")
+press("MenuRight", "MenuUp", "MenuUp", "MenuUp", "MenuUp", "Start")
 type_keys("7", "F", "3", "K", "9", "2", "Q", "D")
 press("Start", "MenuDown")
 print("setup rows: " .. table.concat(row_texts(), " ; "))
@@ -863,6 +863,19 @@ NEXT_SCREEN = nil
 press("Back")
 local prog2 = Roguelike.Save.Decode(files[profile_dir .. "Roguelike/progress.json"])
 print("back to " .. tostring(NEXT_SCREEN) .. ", new marks left " .. tostring(next(prog2.new)))
+
+-- the collection: filled in by the runs above
+open("BGAnimations/ScreenRoguelikeCollection overlay/default.lua")
+print("collection: " .. find("Heading").text .. " | " .. find("DetailLabel").text .. " / " .. find("DetailName").text)
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeCollection") end
+press("Start")
+print("collection page 2: " .. find("DetailLabel").text .. " / " .. find("DetailName").text)
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeCollectionBosses") end
+press("Start", "Start", "MenuDown", "MenuRight")
+print("collection page 4: " .. find("DetailLabel").text .. " / " .. find("DetailName").text)
+NEXT_SCREEN = nil
+press("Back")
+print("collection back to " .. tostring(NEXT_SCREEN))
 
 -- before the song: arm power-ups, then play with the run's mods
 local s3 = Roguelike.Game.Session.New({ mode = "quick", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
@@ -1361,7 +1374,7 @@ end
 do local c = {} for _, l in ipairs(log) do local n = type(l) == "string" and l:match("^sound (.+)$") if n then c[n] = (c[n] or 0) + 1 end end for n, k in pairs(c) do print("SOUND " .. n .. " x" .. k) end end
 print("SMOKE OK")
 -- layout sweep: move through every row of each screen
-for _, name in ipairs({ "Style", "Setup", "Folders", "Achievements", "Map", "Shop", "Results", "Summary" }) do
+for _, name in ipairs({ "Style", "Setup", "Folders", "Achievements", "Collection", "Map", "Shop", "Results", "Summary" }) do
 	local okk, err = pcall(open, "BGAnimations/ScreenRoguelike" .. name .. " overlay/default.lua")
 	if okk then
 		for i = 1, 16 do pcall(press, "MenuDown") end

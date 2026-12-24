@@ -25,6 +25,8 @@
 --   options    Simply Love's options screen (speed mod, noteskin and the
 --              rest), which comes back here; there's none during a run
 --   achievements  the achievements screen, which comes back here
+--   collection    the collection screen (CollectionView.lua), which comes
+--                 back here
 --
 -- Entering a seed works on a pad: Left and Right move between the 8
 -- slots, Up and Down change the character, Start keeps it and Back goes
@@ -153,6 +155,7 @@ Setup.Rows = function(state)
 	rows[#rows + 1] = "seed"
 	rows[#rows + 1] = "options"
 	rows[#rows + 1] = "achievements"
+	rows[#rows + 1] = "collection"
 	return rows
 end
 
@@ -427,6 +430,8 @@ Setup.Input = function(state, button)
 			return { go = "options" }
 		elseif row == "achievements" then
 			return { go = "achievements" }
+		elseif row == "collection" then
+			return { go = "collection" }
 		end
 	end
 	return nil

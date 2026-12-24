@@ -74,6 +74,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 - [ ] Side panel in songs: an Easy or Normal song's card says EASY SONG or NORMAL SONG (it said HARD SONG for every song). With an attack power-up, Thick Skin or Focus, a green line under the counter meter names them; with Restless, Lingering, Ambush or Escalation, a red line names the curse. The map's "Attacks about every N s" drops to 19 s on a Normal song under Restless, and adds "strong ones" under Escalation.
 - [ ] Thick Skin and Focus (9ffc8168): level up and take one; the next level up says "Stacks: 1 of 3 taken". With Focus, the meter starts 20% full.
 - [ ] Rest stops (9041d4e9): after some songs the choice is a shop (top) or a green Zz rest stop (below). Rest heals; Train shows LEVEL UP cards headed "REST STOP: TRAINING". The map moves on to the next songs afterwards.
+- [ ] Collection: run setup has a Collection row at the bottom, "N of 58 seen". Start opens a grid of tiles with four tabs (Power-ups, Bosses, Events, Curses); Start turns the page, the arrows move, Back returns to setup. Play a run and quit partway: what the shop and rewards offered, the boss you reached, events you stepped on and curses you got are filled in. Finish a run: a power-up you took says "Taken in 1 run" (and "won 1 time" after a win). Song Path runs add nothing. With 12 rows, setup's message box sits above the prompt bar.
 
 ## Done
 

@@ -42,17 +42,29 @@ local floor, max = math.floor, math.max
 Events.Ids = { "LostAndFound", "Merchant", "Shrine", "DoubleOrNothing", "SpeedTrap",
 	"BloodBank", "PracticeRoom", "TinkersBench", "BossScout", "MysteryBox" }
 
+-- name, flavor (the panel's line) and about (what it offers, for the
+-- collection)
 Events.Info = {
-	LostAndFound    = { name = "Lost and Found",     flavor = "A box of things other players dropped." },
-	Merchant        = { name = "Wandering Merchant", flavor = "A traveler with a cart, in a hurry to sell." },
-	Shrine          = { name = "Cursed Shrine",      flavor = "A glowing stone hums at you." },
-	DoubleOrNothing = { name = "Double or Nothing",  flavor = "A bookie leans in: think you can score 95%?" },
-	SpeedTrap       = { name = "Speed Trap",         flavor = "The next song's tape is running fast." },
-	BloodBank       = { name = "Blood Bank",         flavor = "A clinic that pays for donations." },
-	PracticeRoom    = { name = "Practice Room",      flavor = "An empty studio with a mirror." },
-	TinkersBench    = { name = "Tinker's Bench",     flavor = "A workbench covered in parts." },
-	BossScout       = { name = "Boss Scout",         flavor = "Someone who has watched the next boss fight." },
-	MysteryBox      = { name = "Mystery Box",        flavor = "A locked box with a coin slot." },
+	LostAndFound    = { name = "Lost and Found",     flavor = "A box of things other players dropped.",
+		about = "A free common power-up." },
+	Merchant        = { name = "Wandering Merchant", flavor = "A traveler with a cart, in a hurry to sell.",
+		about = "Two power-ups at half the shop price." },
+	Shrine          = { name = "Cursed Shrine",      flavor = "A glowing stone hums at you.",
+		about = "A curse in exchange for an uncommon power-up." },
+	DoubleOrNothing = { name = "Double or Nothing",  flavor = "A bookie leans in: think you can score 95%?",
+		about = "Bet coins on scoring 95% on your next song." },
+	SpeedTrap       = { name = "Speed Trap",         flavor = "The next song's tape is running fast.",
+		about = "Your next song at 1.1x speed for 40% more coins." },
+	BloodBank       = { name = "Blood Bank",         flavor = "A clinic that pays for donations.",
+		about = "Trade a heart, or a max heart, for coins." },
+	PracticeRoom    = { name = "Practice Room",      flavor = "An empty studio with a mirror.",
+		about = "XP toward your next level, or a heal." },
+	TinkersBench    = { name = "Tinker's Bench",     flavor = "A workbench covered in parts.",
+		about = "Swap a power-up for another of its build theme." },
+	BossScout       = { name = "Boss Scout",         flavor = "Someone who has watched the next boss fight.",
+		about = "Pay for the next boss to throw one fewer attack." },
+	MysteryBox      = { name = "Mystery Box",        flavor = "A locked box with a coin slot.",
+		about = "Pay for a power-up of random rarity." },
 }
 
 -- numbers, in one place for balancing (coins before the rise per boss)
@@ -302,6 +314,13 @@ Events.Open = function(run, pn, node_id)
 	for i, o in ipairs(options) do choices[i] = o.powerup or o.id end
 	local reward = { id = "event/" .. node_id, kind = "event", event = id, node = node_id,
 		options = options, choices = choices }
+	-- the collection (Collection.lua): the event, and the power-ups it shows
+	local See = Roguelike.Collection.See
+	See(player, "events", id)
+	for _, o in ipairs(options) do
+		See(player, "powerups", o.powerup)
+		See(player, "powerups", o.swapIn)
+	end
 	table.insert(player.rewards, 1, reward)
 	return reward
 end
@@ -421,6 +440,7 @@ Events.Take = function(run, pn, i, sell)
 		RunState.SpendCoins(player, o.price)
 		table.remove(player.rewards, 1)
 		-- the prize waits as a one-card reward, so full slots can sell
+		Roguelike.Collection.See(player, "powerups", o.prize)
 		table.insert(player.rewards, 1, { id = "box/" .. reward.node, kind = "gift", choices = { o.prize },
 			heading = "MYSTERY BOX", sub = "Take it, or leave it behind.", noSkipCoins = true })
 		return true, nil, "The box opens: " .. Powerups.Get(o.prize).name .. "."

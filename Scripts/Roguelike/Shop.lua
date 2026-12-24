@@ -147,6 +147,7 @@ local fill = function(run, pn, player, shop)
 			local id = stream:Pick(list)
 			shop.offers[slot] = { id = id, price = Shop.PowerupPrice(player, id), sold = false }
 			shop.offered[id] = true
+			Roguelike.Collection.See(player, "powerups", id)
 			if Powerups.Get(id).rarity == "rare" then shop.sawRare = true end
 		else
 			shop.offers[slot] = false

@@ -87,6 +87,7 @@ Rewards.Offer = function(run, pn, kind, key)
 	end
 	local reward = { id = id, kind = kind, choices = Rewards.Draw(run, pn, kind, key, Rewards.Choices) }
 	player.rewards[#player.rewards + 1] = reward
+	for _, c in ipairs(reward.choices) do Roguelike.Collection.See(player, "powerups", c) end
 	return reward
 end
 

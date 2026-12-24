@@ -125,6 +125,8 @@ Run.Go = function(run, pn, id)
 	if node.kind == "shop" then Roguelike.Shop.Open(run, pn, id) end
 	if node.kind == "rest" then Roguelike.Rewards.OfferRest(run, pn, id) end
 	if node.kind == "event" then Roguelike.Events.Open(run, pn, id) end
+	-- the collection: a boss counts as met once you step onto its fight
+	if node.boss then Roguelike.Collection.See(player, "bosses", node.boss) end
 	return node
 end
 

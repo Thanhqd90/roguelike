@@ -12,9 +12,9 @@ Roguelike = Roguelike or {}
 
 Roguelike.Version = {
 	-- what players see
-	name = "Beta 0.3",
+	name = "Beta 0.2",
 	-- for file names: MAJOR.MINOR.PATCH
-	number = "0.3.0",
+	number = "0.2.0",
 }
 
 return Roguelike.Version

@@ -130,6 +130,7 @@ Curses.Add = function(player, id)
 	local c = Curses.Get(id)
 	local held = RunState.HasCurse(player, id)
 	RunState.AddCurse(player, id, c.duration)
+	Roguelike.Collection.See(player, "curses", id)
 	if id == "TightBelt" and not held then tighten(player) end
 end
 

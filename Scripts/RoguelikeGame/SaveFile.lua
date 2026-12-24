@@ -52,6 +52,12 @@ end
 SaveFile.Write = function(player, run)
 	local path = SaveFile.Path(player)
 	if not path then return false, "no profile" end
+	-- what the run has seen joins the profile's collection first, so the
+	-- run saves with its sightings marked as merged (Collection.lua)
+	if Roguelike.Collection.Pending(run) then
+		local progress = SaveFile.Progress(player)
+		if Roguelike.Collection.Merge(progress, run) then SaveFile.WriteProgress(player, progress) end
+	end
 	if not write_text(path, Roguelike.Save.Write(run)) then
 		Warn("Roguelike: couldn't write " .. path)
 		return false, "couldn't write"
@@ -165,6 +171,8 @@ SaveFile.RecordAchievements = function(player, run, pn, date)
 	if run.achievements then return run.achievements end
 	if not SaveFile.Path(player) then return {} end
 	local progress = SaveFile.Progress(player)
+	-- every Roguelike run adds to the collection, seeded ones too
+	Roguelike.Collection.Record(progress, run, pn)
 	local earned = Roguelike.Achievements.Record(progress, run, pn, date)
 	if not SaveFile.WriteProgress(player, progress) then return {} end
 	run.achievements = earned

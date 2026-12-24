@@ -5,6 +5,7 @@
 -- tools/sounds/make-sounds.js:
 --   move select back deny      menus
 --   buy sell heal powerup reroll curse levelup    the shop and rewards
+--   event                      an event opening on the map
 --   won over trophy            the run
 --   attack                     an attack's warning, during a song
 --

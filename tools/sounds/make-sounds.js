@@ -130,6 +130,12 @@ const SOUNDS = {
 		steps.push(["G6", 0.08]);
 		return seq(0, steps, { duty: 0.25, vol: 0.16, decay: 0.4 });
 	})(),
+	// an event opening on the map: a curious little question
+	event: [
+		...seq(0, [["E5", 0.07], ["G5", 0.07], ["B5", 0.07]], { wave: "triangle", vol: 0.38, decay: 0.4 }),
+		{ at: 0.21, len: 0.34, note: "A#5", wave: "triangle", vol: 0.38, decay: 0.8, vib: 7 },
+		...seq(0, [["E5", 0.07], ["G5", 0.07], ["B5", 0.07]], { duty: 0.125, vol: 0.07, decay: 0.4 }),
+	],
 
 	// the run
 	won: [

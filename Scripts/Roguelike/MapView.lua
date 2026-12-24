@@ -84,7 +84,7 @@ end
 -- how a node looks
 
 local KIND_NAMES = {
-	song = "Song", elite = "Elite", shop = "Shop", rest = "Rest stop",
+	song = "Song", elite = "Elite", shop = "Shop", rest = "Rest stop", event = "Event",
 	miniboss = "Mini boss", boss = "Boss",
 }
 local TIER_NAMES = { easy = "Easy", normal = "Normal", hard = "Hard", elite = "Elite" }
@@ -110,6 +110,8 @@ local node_face = function(node, state)
 		text = "MB"
 	elseif node.kind == "rest" then
 		text = "Zz"
+	elseif node.kind == "event" then
+		text = "?"
 	end
 	local label = KIND_NAMES[node.kind]
 	if state == "here" then
@@ -271,6 +273,11 @@ MapView.Info = function(run, pn, id)
 			subtitle = "No song and no shop: a breather.",
 			foot = "Heal " .. hearts .. ", or pick a level-up reward." }
 	end
+	if node.kind == "event" then
+		return { heading = "EVENT", title = "An event", color = "purple",
+			subtitle = "No song and no shop. Step in to find out what's here.",
+			foot = "Some events cost coins or hearts; you can always leave." }
+	end
 
 	local kinds = { song = "SONG", elite = "ELITE", miniboss = "MINI BOSS", boss = "BOSS" }
 	local tier = node.kind == "song" and TIER_NAMES[node.tier]
@@ -308,7 +315,7 @@ MapView.Info = function(run, pn, id)
 	end
 
 	if node.kind == "elite" then
-		info.foot = "One meter above Hard. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
+		info.foot = "One meter above Hard, up to the band's top. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
 	elseif Map.IsBoss(node) then
 		-- the twist is in the boss box below, so the foot keeps room for the
 		-- attacks; a boss with no character (Song Path) has neither
@@ -333,6 +340,20 @@ MapView.Info = function(run, pn, id)
 		end
 		info.foot = info.foot and (info.foot .. " " .. line .. ".") or (line .. ".")
 	end
+	-- events waiting on the next song or boss
+	local player = player_of(run, pn)
+	local Events = Roguelike.Events
+	local extra = {}
+	if Events.SongRate(player, node) > 1 and not Map.IsBoss(node) then
+		extra[#extra + 1] = ("Speed Trap: %gx rate, +%d%% pay."):format(Events.SpeedRate, Events.SpeedPercent)
+	end
+	if player.bet and not Map.IsBoss(node) then
+		extra[#extra + 1] = ("Bet: %d%% wins %d."):format(floor(player.bet.score * 100 + 0.5), player.bet.win)
+	end
+	if Events.ScoutFor(player, node) > 0 then
+		extra[#extra + 1] = ("Boss Scout: %d fewer attack."):format(Events.ScoutFor(player, node))
+	end
+	for _, line in ipairs(extra) do info.foot = info.foot and (info.foot .. " " .. line) or line end
 	-- the chance a clear curses the player (Hard songs and elites)
 	local chance = not Roguelike.RunState.SongsOnly(run) and Roguelike.Curses.ChanceFor(node, Roguelike.Heat.Of(run)) or 0
 	if chance > 0 then
@@ -452,6 +473,20 @@ MapView.Reward = function(view, run, pn)
 		return { heading = "REST STOP", sub = "Pick one.", choices = choices,
 			index = min(view.rewardIndex, #choices), skip = false, noSkip = true }
 	end
+	if reward.kind == "event" then
+		-- an event's cards; a power-up card keeps its rarity's colors
+		for i, o in ipairs(reward.options) do
+			choices[i] = { id = reward.choices[i], name = o.name, rarity = o.rarity or (o.id == "Leave" and "leave" or "event"),
+				label = o.label, text = o.disabled and (o.text .. " " .. o.disabled) or o.text, disabled = o.disabled ~= nil }
+			if o.powerup then
+				local theme = Roguelike.Themes.Card(player, o.powerup)
+				choices[i].theme, choices[i].themeColor = theme.line, theme.color
+			end
+		end
+		local e = Roguelike.Events.Get(reward.event)
+		return { heading = "EVENT: " .. e.name:upper(), sub = e.flavor, choices = choices,
+			index = min(view.rewardIndex, #choices), skip = false, noSkip = true }
+	end
 	if reward.kind == "level" then
 		for i, id in ipairs(reward.choices) do
 			local d = Roguelike.Levels.Describe(player, id)
@@ -470,8 +505,10 @@ MapView.Reward = function(view, run, pn)
 			theme = theme.line, themeColor = theme.color }
 	end
 	local skip = view.rewardIndex > #choices
-	return { heading = headings[reward.kind] or "REWARD",
-		sub = "Pick one power-up, or skip it for " .. Roguelike.Payout.SkipReward .. " coins.",
+	-- an event's gift (the Mystery Box) is left behind for nothing
+	return { heading = reward.heading or headings[reward.kind] or "REWARD",
+		sub = reward.sub or ("Pick one power-up, or skip it for " .. Roguelike.Payout.SkipReward .. " coins."),
+		skipLabel = reward.noSkipCoins and "LEAVE IT" or nil,
 		choices = choices, index = (not skip) and view.rewardIndex or nil, skip = skip }
 end
 
@@ -850,9 +887,15 @@ end
 
 local skip_reward = function(view, run, pn)
 	view.swap = nil
+	local reward = Roguelike.Rewards.Current(player_of(run, pn))
 	Roguelike.Rewards.Skip(run, pn)
-	say(view, "Skipped: +" .. Roguelike.Payout.SkipReward .. " coins.")
-	view.sound = "buy"
+	if reward and reward.noSkipCoins then
+		say(view, "You leave it behind.")
+		view.sound = "select"
+	else
+		say(view, "Skipped: +" .. Roguelike.Payout.SkipReward .. " coins.")
+		view.sound = "buy"
+	end
 	MapView.Refresh(view, run, pn)
 	return { go = "save" }
 end
@@ -877,7 +920,11 @@ local swap_input = function(view, run, pn, button)
 		local sold = Roguelike.Powerups.Get(sell).name
 		local ok, refund = Rewards.Take(run, pn, choice, sell)
 		view.swap = nil
-		if not ok then return nil end
+		if not ok then
+			-- an event's price can still be out of reach after selling
+			say(view, refund == "coins" and "Not enough coins, even after selling." or nil, refund == "coins")
+			return nil
+		end
 		say(view, ("Sold %s for %d coins and took %s."):format(sold, refund or 0, name))
 		view.sound = "powerup"
 		MapView.Refresh(view, run, pn)
@@ -893,9 +940,9 @@ local reward_input = function(view, run, pn, button)
 	local reward = Rewards.Current(player_of(run, pn))
 	local n = #reward.choices
 	local on_skip = view.rewardIndex > n
-	-- level ups and rest stops have no Skip
+	-- level ups, rest stops and events have no Skip
 	local level = reward.kind == "level" or reward.kind == "rest"
-	if level and (button == "Down" or button == "Up") then return nil end
+	if (level or reward.kind == "event") and (button == "Down" or button == "Up") then return nil end
 	if button == "Left" or button == "Right" then
 		if on_skip then return nil end
 		local d = button == "Left" and -1 or 1
@@ -912,6 +959,27 @@ local reward_input = function(view, run, pn, button)
 	elseif button == "Start" then
 		if on_skip then return skip_reward(view, run, pn) end
 		local id = reward.choices[view.rewardIndex]
+		if reward.kind == "event" then
+			local o = reward.options[view.rewardIndex]
+			local ok, a, line = Rewards.Take(run, pn, view.rewardIndex)
+			if not ok then
+				if a == "full" then
+					view.swap = { choice = view.rewardIndex, index = 1 }
+					say(view, nil)
+					return nil
+				end
+				local why = { held = "You already have that.", coins = "Not enough coins." }
+				say(view, why[a] or a, true)
+				view.sound = "deny"
+				return nil
+			end
+			view.rewardIndex = 1
+			say(view, line)
+			view.sound = (o.powerup and "powerup") or (o.curse and "curse") or ((o.price or o.stake) and "buy")
+				or (o.id == "Stretch" and "heal") or "select"
+			MapView.Refresh(view, run, pn)
+			return { go = "save" }
+		end
 		if reward.kind == "rest" then
 			Rewards.Take(run, pn, view.rewardIndex)
 			view.rewardIndex = 1
@@ -1051,6 +1119,13 @@ MapView.Tick = function(view, run, pn, seconds)
 		local reward = Roguelike.Rewards.Current(player_of(run, pn))
 		if reward.kind == "level" or reward.kind == "rest" then
 			view.rewardIndex = max(1, min(#reward.choices, view.rewardIndex))
+			return reward_input(view, run, pn, "Start")
+		end
+		-- an event: leave, or (Practice Room) take the first choice
+		if reward.kind == "event" then
+			view.swap = nil
+			view.rewardIndex = 1
+			for i, o in ipairs(reward.options) do if o.id == "Leave" or o.id == "WalkAway" then view.rewardIndex = i end end
 			return reward_input(view, run, pn, "Start")
 		end
 		return skip_reward(view, run, pn)

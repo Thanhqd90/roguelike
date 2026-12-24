@@ -244,7 +244,7 @@ local function load(path)
 	return f()
 end
 SL_WideScale = SL_WideScale or function(a, b) return b end
-for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes" }) do
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
 RATES = {}
@@ -1281,6 +1281,82 @@ do
 	end
 	print("themes reward: " .. table.concat(themes, " | "))
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapThemeReward") end
+end
+-- events: a "?" node on the map, then the Merchant's panel (one card too
+-- dear), Blood Bank, and the Mystery Box's prize
+do
+	local es = Roguelike.Game.Session.New({ mode = "standard", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
+		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+	local run, Run = es.run, Roguelike.Run
+	local ep = Roguelike.RunState.GetPlayer(run, es.pn)
+	ep.rewards = {}
+	-- turn the first shop column's side spot into an event, reached from the first song
+	local first = run.map.start[1]
+	Run.Go(run, es.pn, first)
+	Run.SongFinished(run, es.pn, { score = 0.97, counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = ep.life })
+	ep.rewards = {}
+	local shop = Roguelike.Map.Node(run.map, Run.Choices(run, es.pn)[1])
+	local col = run.map.columns[shop.column]
+	local ev = col[2] and Roguelike.Map.Node(run.map, col[2])
+	if ev then
+		-- the column's rest stop or event becomes the Merchant
+		ev.kind, ev.event = "event", "Merchant"
+	else
+		ev = { id = "standin-event", kind = "event", event = "Merchant", column = shop.column, row = 4,
+			stretch = shop.stretch, next = shop.next }
+		run.map.nodes[ev.id] = ev
+		col[#col + 1] = ev.id
+		shop.row = 2
+	end
+	local here = Roguelike.Map.Node(run.map, first)
+	local linked = false
+	for _, n in ipairs(here.next) do if n == ev.id then linked = true end end
+	if not linked then here.next[#here.next + 1] = ev.id end
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	local info = Roguelike.MapView.Info(run, es.pn, ev.id)
+	print("events map: " .. info.heading .. " / " .. info.title .. " / " .. info.subtitle)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapEventNode") end
+
+	local cards = function()
+		local out = {}
+		for k = 1, 3 do
+			local c = find("Card" .. k)
+			if c and c.shown ~= false and c:GetChild("Name").text ~= "" then
+				out[#out + 1] = c:GetChild("Rarity").text .. ":" .. c:GetChild("Name").text
+			end
+		end
+		return table.concat(out, " | ")
+	end
+	ep.coins = 20
+	Run.Go(run, es.pn, ev.id)
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	print("events merchant: " .. find("Heading").text .. " | " .. cards())
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeEventMerchant") end
+	ep.rewards = {}
+
+	ev.event = "BloodBank"
+	Roguelike.Events.Open(run, es.pn, ev.id)
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	print("events blood: " .. find("Heading").text .. " | " .. cards())
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeEventBloodBank") end
+	ep.rewards = {}
+
+	ev.event = "Shrine"
+	ep.curses = { { id = "Tax", untilBoss = true } }
+	Roguelike.Events.Open(run, es.pn, ev.id)
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	print("events shrine (cursed): " .. cards())
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeEventShrineCursed") end
+	ep.rewards, ep.curses = {}, {}
+
+	ev.event = "MysteryBox"
+	ep.coins = 100
+	Roguelike.Events.Open(run, es.pn, ev.id)
+	Roguelike.Rewards.Take(run, es.pn, 1)
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	print("events box prize: " .. find("Heading").text .. " | " .. cards() .. " | skip " .. find("Skip"):GetChild("Label").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeEventBoxPrize") end
+	ep.rewards = {}
 end
 do local c = {} for _, l in ipairs(log) do local n = type(l) == "string" and l:match("^sound (.+)$") if n then c[n] = (c[n] or 0) + 1 end end for n, k in pairs(c) do print("SOUND " .. n .. " x" .. k) end end
 print("SMOKE OK")

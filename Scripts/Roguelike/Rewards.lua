@@ -113,6 +113,8 @@ end
 Rewards.Take = function(run, pn, i, sell)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
 	local reward = assert(Rewards.Current(player), "Rewards.Take: no reward is open")
+	-- an event's choices (Events.lua): returns true, refund, a line
+	if reward.kind == "event" then return Roguelike.Events.Take(run, pn, i, sell) end
 	local id = reward.choices[i]
 	assert(id, "Rewards.Take: no choice " .. tostring(i))
 	if reward.kind == "rest" then
@@ -145,13 +147,16 @@ Rewards.Take = function(run, pn, i, sell)
 	return true, refund
 end
 
--- Skip the current reward for 10 coins. A level up can't be skipped.
+-- Skip the current reward for 10 coins. A level up, rest stop or event
+-- can't be skipped (an event has its own Leave). A gift from an event
+-- (kind "gift", noSkipCoins) is left behind for nothing.
 Rewards.Skip = function(run, pn)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
 	local reward = assert(Rewards.Current(player), "Rewards.Skip: no reward is open")
-	assert(reward.kind ~= "level" and reward.kind ~= "rest", "Rewards.Skip: a level up or rest stop can't be skipped")
+	assert(reward.kind ~= "level" and reward.kind ~= "rest" and reward.kind ~= "event",
+		"Rewards.Skip: a level up, rest stop or event can't be skipped")
 	table.remove(player.rewards, 1)
-	Roguelike.RunState.AddCoins(player, Roguelike.Payout.SkipReward)
+	if not reward.noSkipCoins then Roguelike.RunState.AddCoins(player, Roguelike.Payout.SkipReward) end
 end
 
 Roguelike.Rewards = Rewards

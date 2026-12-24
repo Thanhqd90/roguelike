@@ -18,12 +18,12 @@ local root = here .. "../"
 local MODULES = {
 	"Random", "Seed", "RunState", "Payout", "Powerups",
 	"Curses", "Shop", "Rewards", "Map", "Run", "Save",
-	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView", "BossFight", "Loadouts", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "StyleView", "Heat", "Daily", "Themes",
+	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView", "BossFight", "Loadouts", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "StyleView", "Heat", "Daily", "Themes", "Events",
 }
 local TEST_FILES = {
 	"RandomTest", "SeedTest", "RunStateTest", "PayoutTest", "PowerupsTest",
 	"CursesTest", "ShopTest", "RewardsTest", "MapTest", "RunTest", "SaveTest",
-	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest", "BossFightTest", "LoadoutsTest", "FoldersTest", "VersionTest", "HeartsViewTest", "LevelsTest", "SongsOnlyTest", "RecoveryTest", "StyleViewTest", "HeatTest", "DailyTest", "ThemesTest",
+	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest", "BossFightTest", "LoadoutsTest", "FoldersTest", "VersionTest", "HeartsViewTest", "LevelsTest", "SongsOnlyTest", "RecoveryTest", "StyleViewTest", "HeatTest", "DailyTest", "ThemesTest", "EventsTest",
 }
 
 -- -----------------------------------------------------------------------
@@ -108,12 +108,19 @@ T.songPool = function(per_meter)
 	return pool
 end
 
--- Clear every waiting reward: skip power-up rewards (10 coins each), and
--- take the first choice of a level up, which can't be skipped.
+-- Clear every waiting reward: skip power-up rewards (10 coins each),
+-- take the first choice of a level up or rest stop, which can't be
+-- skipped, and leave an event (its last choice: Leave where it has one).
 T.passRewards = function(R, run, pn)
 	local player = R.RunState.GetPlayer(run, pn)
 	while R.Rewards.Current(player) do
-		if R.Rewards.Current(player).kind == "level" then R.Rewards.Take(run, pn, 1) else R.Rewards.Skip(run, pn) end
+		local r = R.Rewards.Current(player)
+		if r.kind == "level" or r.kind == "rest" then R.Rewards.Take(run, pn, 1)
+		elseif r.kind == "event" then
+			local pick = 1
+			for i, o in ipairs(r.options) do if o.id == "Leave" or o.id == "WalkAway" then pick = i end end
+			R.Rewards.Take(run, pn, pick)
+		else R.Rewards.Skip(run, pn) end
 	end
 end
 

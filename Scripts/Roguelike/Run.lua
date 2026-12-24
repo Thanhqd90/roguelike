@@ -124,6 +124,7 @@ Run.Go = function(run, pn, id)
 	local node = Roguelike.Map.Node(run.map, id)
 	if node.kind == "shop" then Roguelike.Shop.Open(run, pn, id) end
 	if node.kind == "rest" then Roguelike.Rewards.OfferRest(run, pn, id) end
+	if node.kind == "event" then Roguelike.Events.Open(run, pn, id) end
 	return node
 end
 
@@ -163,6 +164,8 @@ Run.SongMods = function(run, pn)
 	local brittle = curse.brittle
 
 	local node = Run.Node(run, pn)
+	-- Speed Trap (Events.lua)
+	mods.rate = mods.rate * Roguelike.Events.SongRate(player, node)
 	local twist = node and Roguelike.Map.IsBoss(node) and Roguelike.Curses.TwistFor(node.boss)
 	if twist then
 		mods.twist = twist.id
@@ -542,6 +545,12 @@ Run.SongFinished = function(run, pn, result)
 		attacks = result.attacks, misses = (result.counts or {}).Miss or 0,
 		maxCombo = result.maxCombo, tier = tier,
 	})
+	-- Speed Trap's bonus joins the other % bonuses
+	local trap, trap_name = Roguelike.Events.PayBonus(player)
+	if trap > 0 then
+		mods.bonusPercent = mods.bonusPercent + trap
+		mods.bonusNames[#mods.bonusNames + 1] = trap_name
+	end
 	report.payout = Payout.Calculate({
 		score = result.score,
 		plate = mods.plate,
@@ -565,6 +574,10 @@ Run.SongFinished = function(run, pn, result)
 		report.fired[#report.fired + 1] = { id = "LightningRod",
 			text = ("Lightning Rod: %d charged %s, +%d"):format(result.charged, result.charged == 1 and "attack" or "attacks", coins) }
 	end
+	-- events: Double or Nothing pays out here, and Speed Trap ends
+	local bet, bet_line = Roguelike.Events.AfterSong(player, result.score)
+	if bet > 0 then report.extraCoins = (report.extraCoins or 0) + bet end
+	if bet_line then report.fired[#report.fired + 1] = { id = "Bet", text = bet_line } end
 	local hoard = Roguelike.Themes.HoardCoinsFor(player)
 	if hoard > 0 then
 		RunState.AddCoins(player, hoard)
@@ -626,6 +639,7 @@ Run.SongFinished = function(run, pn, result)
 		-- ...and recharge after each boss, with the free swap (Tinker 2)
 		player.spent = {}
 		player.swapsUsed = 0
+		player.bossScout = nil
 		-- Spare Parts brings back used-up one-time power-ups
 		local back = Powerups.Restock(player)
 		for _, id in ipairs(back) do

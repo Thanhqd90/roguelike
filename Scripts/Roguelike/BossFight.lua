@@ -247,6 +247,7 @@ local STEADY = {
 --   extraSeconds   added to every attack (Lingering)
 --   often          attacks come this many times as often (Restless)
 --   fewer          attacks taken off each song, never below 1 (Calm Waters)
+--   scout          attacks taken off the next boss (the Boss Scout event)
 --   strong         Easy and Normal songs throw the strong list (Escalation)
 --   warnBeats      beats of warning before each attack (Ambush)
 --   meterStart     the counter meter at the start of each song (Charged
@@ -267,8 +268,10 @@ BossFight.AmbushBeats = 1
 BossFight.Tweaks = function(player)
 	local RunState = Roguelike.RunState
 	local t = { lengthScale = 1, extraSeconds = 0, often = 1, fewer = 0, more = 0, strong = false,
-		warnBeats = 4, meterStart = 0, excellentFree = false, bossScale = 1, chaser = 0 }
+		warnBeats = 4, meterStart = 0, excellentFree = false, bossScale = 1, chaser = 0, scout = 0 }
 	if not player then return t end
+	-- Boss Scout (Events.lua): fewer attacks from the next boss only
+	t.scout = player.bossScout or 0
 	-- heat: more attacks (2), and a boss's last longer (5)
 	t.more = Roguelike.Heat.MoreAttacks(player)
 	t.bossScale = Roguelike.Heat.BossScale(player)
@@ -352,7 +355,8 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	local count = max(math.ceil(BossFight.MinAttacks[kind_of] * tweaks.often),
 		floor(duration * tweaks.often / BossFight.Spacing[kind_of]))
 	local chased = (kind_of == "hard" or kind_of == "elite") and (tweaks.chaser or 0) or 0
-	count = max(1, count - tweaks.fewer + (tweaks.more or 0) + chased)
+	local scouted = node.boss and (tweaks.scout or 0) or 0
+	count = max(1, count - tweaks.fewer - scouted + (tweaks.more or 0) + chased)
 	local need = function(n)
 		local d = duration / n
 		local warn = timing.toSeconds(first + 4) - t0

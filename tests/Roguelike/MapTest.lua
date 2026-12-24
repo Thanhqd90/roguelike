@@ -80,8 +80,8 @@ test("every path plays one song per stage, in order", function()
 	end
 end)
 
-test("every song leads to the shop (or a rest stop beside it), and on to the next songs", function()
-	local rests = 0
+test("every song leads to the shop (or a rest stop or event beside it), and on to the next songs", function()
+	local rests, events, sides, shop_cols = 0, 0, 0, 0
 	for seed = 1, 80 do
 		for _, mode in ipairs({ "quick", "standard" }) do
 			local map = generate(seed, mode)
@@ -94,20 +94,25 @@ test("every song leads to the shop (or a rest stop beside it), and on to the nex
 						ok(#node.next >= 1, where .. " leads nowhere")
 						for _, n in ipairs(node.next) do
 							local k = map.nodes[n].kind
-							ok(k == "shop" or k == "rest", where .. " should lead only to the shop column, not " .. k)
+							ok(k == "shop" or k == "rest" or k == "event", where .. " should lead only to the shop column, not " .. k)
 						end
 					elseif node.kind == "shop" then
 						shops = shops + 1
+						-- columns that could hold a side node (not before a boss)
+						if not Map.IsBoss(map.nodes[map.columns[c + 1][1]]) then shop_cols = shop_cols + 1 end
 						if #ids == 1 then
 							eq(#node.next, #map.columns[c + 1], where .. ": the shop skips a song")
 						else
-							-- a shop column with a rest stop: the shop on top, the rest below
+							-- a shop column with a rest stop or event: the shop on top, it below
 							eq(#ids, 2, where)
-							eq(map.nodes[ids[2]].kind, "rest", where)
+							local side = map.nodes[ids[2]].kind
+							ok(side == "rest" or side == "event", where .. " " .. side)
+							sides = sides + 1
 						end
-					elseif node.kind == "rest" then
-						rests = rests + 1
-						eq(map.nodes[ids[1]].kind, "shop", where .. ": a rest stop sits beside a shop")
+					elseif node.kind == "rest" or node.kind == "event" then
+						if node.kind == "rest" then rests = rests + 1 else events = events + 1 end
+						eq(map.nodes[ids[1]].kind, "shop", where .. ": a " .. node.kind .. " sits beside a shop")
+						ok(#node.next >= 1, where .. " leads nowhere")
 						-- never the column before the boss, where Second Wind happens
 						local after = map.nodes[map.columns[c + 1][1]]
 						ok(not Map.IsBoss(after), where .. " is right before the boss")
@@ -119,6 +124,38 @@ test("every song leads to the shop (or a rest stop beside it), and on to the nex
 		end
 	end
 	ok(rests > 0, "some maps should have rest stops")
+	ok(events > 0, "some maps should have events")
+	-- about half the shop columns that can have one hold a side node, half
+	-- of those events
+	local share = sides / shop_cols
+	ok(share > 0.4 and share < 0.6, "side nodes " .. share)
+	ok(events / sides > 0.4 and events / sides < 0.6, "events share " .. events / sides)
+end)
+
+test("each event node gets an event, never the same one twice in a run", function()
+	local seen_kinds = {}
+	for seed = 1, 120 do
+		local map = generate(seed, "standard")
+		local used = {}
+		for _, node in pairs(map.nodes) do
+			if node.kind == "event" then
+				ok(R.Events.Info[node.event], seed .. ": " .. tostring(node.event))
+				ok(not used[node.event], seed .. ": " .. node.event .. " twice")
+				used[node.event] = true
+				seen_kinds[node.event] = true
+			else
+				eq(node.event, nil)
+			end
+		end
+		-- the same seed gives the same events
+		local again = generate(seed, "standard")
+		for id, node in pairs(map.nodes) do eq(again.nodes[id].event, node.event) end
+	end
+	for _, id in ipairs(R.Events.Ids) do ok(seen_kinds[id], id .. " never showed up") end
+	-- songs only has no shops, so no events
+	for seed = 1, 20 do
+		for _, node in pairs(generate(seed, "standard", { noShops = true }).nodes) do ok(node.kind ~= "event") end
+	end
 end)
 
 test("columns hold 1 to 3 nodes on the 5 display rows, and every node is reachable", function()

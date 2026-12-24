@@ -51,7 +51,7 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 | Run modes        | Quick, Standard                                                  | Long, Endless                                                     |
 | Lifebar          | Battery and Gauge, with Gauge pressure                           | —                                                                 |
 | Songs            | Full songs from the starter list or the player's folders, up to 2:20, 3:00 or any length; which chart slots (all, Expert only, Hard + Expert, Hard only, Medium and up, hardest per song; named the DDR way, Challenge and Expert, for DDR folders); ITG or DDR rating scales per folder | Song cuts, medley bosses, custom difficulty pools, ratings from chart stats |
-| Map              | Song, elite, shop, boss                                          | Mystery events, themed stretches                                  |
+| Map              | Song, elite, shop, rest stop, event, boss                        | Themed stretches                                                  |
 | Power-ups        | 16 that change hearts, payouts, song choice or existing mods     | The rest of the list, combat power-ups                            |
 | Bosses           | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters                                   |
 | Curses           | 4                                                                | More                                                              |
@@ -167,11 +167,11 @@ Each stage has a level, from the band's lowest meter to one below its top, weigh
 | Song      | A chart labeled Easy, Normal or Hard around the stage's level; clear it to earn currency |
 | Elite     | Takes the top place, one meter above Hard (never above the band's top), or a forced modifier; pays Hard's bonus and a guaranteed uncommon or rare power-up |
 | Shop      | 2 power-ups, healing and Break Time, with a reroll that costs more each time; see Shop |
-| Rest stop | Beside some shops (about 1 in 3, never the one before the boss): no song and no shop. Rest heals 2 hearts (10% on Gauge), or Train gives a level-up reward without spending XP |
-| Mystery   | A deal, a curse, or a free reward                                                      |
+| Rest stop | Beside some shops (about 1 in 4, never the one before the boss): no song and no shop. Rest heals 2 hearts (10% on Gauge), or Train gives a level-up reward without spending XP |
+| Event     | Beside some shops (about 1 in 4, never the one before the boss), shown as ?: a small scene with 1 to 3 choices, most with a way to leave. Ten events, none twice in a run; see docs/events.md |
 | Boss      | Mini boss or boss, depending on the mode; see Bosses                                   |
 
-The shop comes after every song, so healing is always on offer and a bad map alone can’t end a run. Some shop columns also hold a rest stop below the shop, so the choice after a song is sometimes "shop or rest": a breather that trades the shop for a free heal or a level-up reward. Rest stops never sit before a boss, so Second Wind's shop is always there. Song Path has neither.
+The shop comes after every song, so healing is always on offer and a bad map alone can’t end a run. Some shop columns also hold a rest stop or an event below the shop, so the choice after a song is sometimes "shop or rest" (a breather that trades the shop for a free heal or a level-up reward) or "shop or ?" (an event). Rest stops and events never sit before a boss, so Second Wind's shop is always there. Song Path has neither.
 
 **What the map shows:** paths, node types, meters, and each boss with its twist are always shown for the whole stretch, so players can plan a route, as in Slay the Spire. Song details (title, BPM, stream measures and length) show for the next 2 columns, enough to pick a speed mod for the songs on offer; Scout extends that to 4 columns and reveals elite modifiers. Nodes already passed keep their details. Stream measures count measures with 16 or more notes, the same rule as Simply Love's stream breakdown.
 

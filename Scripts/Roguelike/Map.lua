@@ -20,8 +20,11 @@
 -- node links to the nodes beside it in the next column, so every song
 -- leads to the shop, and the shop to every song after it.
 --
--- Some shop columns also hold a rest stop (Map.RestChance): the shop on
--- row 2 and the rest stop on row 4, so the player picks one. A rest stop
+-- Some shop columns also hold a rest stop or an event (Map.SideChance):
+-- the shop on row 2 and the other on row 4, so the player picks one. An
+-- event (Events.lua) is a small scene with a few choices; each event node
+-- gets one of the ten events from the "map/events" stream, so a run never
+-- meets the same one twice. A rest stop
 -- has no song: it heals or gives a level-up reward (Rewards.lua).
 --
 -- Songs only has no shops, so songs link straight to songs. There every
@@ -54,9 +57,11 @@ local Map = {}
 
 Map.EliteChance = 0.2
 Map.CrossChance = 0.3   -- chance of an extra diagonal link
--- chance that a shop column also offers a rest stop beside the shop (never
--- the shop before the boss, where Second Wind happens)
-Map.RestChance = 0.35
+-- chance that a shop column also offers a rest stop or an event beside
+-- the shop (never the shop before the boss, where Second Wind happens),
+-- and the share of those that are events
+Map.SideChance = 0.5
+Map.EventShare = 0.5
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
@@ -128,8 +133,9 @@ local make_columns = function(stream, stretch, elites, first_of_run, no_shops, o
 		cols[#cols + 1] = col
 
 		if not no_shops then
-			if j < stretch.songs and stream:Chance(Map.RestChance) then
-				cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 2 }, { kind = "rest", row = 4 } } }
+			if j < stretch.songs and stream:Chance(Map.SideChance) then
+				local side = stream:Chance(Map.EventShare) and "event" or "rest"
+				cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 2 }, { kind = side, row = 4 } } }
 			else
 				cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 3 } } }
 			end
@@ -419,6 +425,19 @@ Map.Generate = function(options)
 			boss = ids_by_col[#cols][1],
 			bossStage = stretch.bossStage,
 		}
+	end
+
+	-- events: the ten in a shuffled order, one per event node left to right
+	local event_order = nil
+	for _, ids in ipairs(map.columns) do
+		for _, id in ipairs(ids) do
+			local node = map.nodes[id]
+			if node.kind == "event" then
+				event_order = event_order or Random.Wrap(Random.NewState(options.seed, "map/events")):Shuffle(Roguelike.Events.Ids)
+				node.event = table.remove(event_order, 1)
+				if #event_order == 0 then event_order = nil end
+			end
+		end
 	end
 
 	-- songs: bosses first, so a folder's few hardest charts go to them and

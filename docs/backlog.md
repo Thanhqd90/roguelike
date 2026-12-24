@@ -36,11 +36,9 @@ Things the loop never does on its own:
 
 ## Ready
 
-
 ## Waiting on you
 
 Questions the loop couldn't settle. Answer under the item (or move it back to Ready with the answer), and the loop picks it up.
-
 
 ## Check in the game
 
@@ -61,7 +59,6 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 Suggestions from the loop. Not built: move one to Ready to approve it.
 
-- **Gauge wording:** level-up rewards already say "Heal 15%" on Gauge, but the shop's "Heal 1 heart", power-up text (Mender, Vampire...) and Brittle's "Greats cost a heart" don't. Brittle is wrong on Gauge as well: there a Great costs 2%, not a heart's 5%. Showing percentages on Gauge runs would match the level-ups. Now that Gauge is the default, most players see this text.
 - **Gauge in songs:** the in-song look for Gauge runs is Simply Love's own lifebar, so nothing in a song shows the run's pressure level. A small "Pressure II" tag by the lifebar could help; needs a mock-up.
 
 ## Later

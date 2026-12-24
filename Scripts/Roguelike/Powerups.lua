@@ -39,6 +39,28 @@ Powerups.List = {
 
 Powerups.Rarities = { "common", "uncommon", "rare" }
 
+-- Gauge runs show no hearts, so these power-ups say their amounts as a
+-- share of the gauge instead (a heart is 5%). Built from HeartAmounts.
+local GAUGE_TEXT = {
+	ExtraLife = function(a, h) return "+" .. h(a.extraLife) .. " max gauge and heal " .. h(a.extraLife) .. "." end,
+	FullComboHeal = function(a, h) return "Heal " .. h(a.fullComboHeal) .. " on a full combo." end,
+	Grip = function() return "Dropped holds and rolls don't drain the gauge." end,
+	Vampire = function(a, h) return "After the song, heal " .. h(a.vampirePer100) .. " per 100 max combo, up to " .. h(a.vampireMax) .. "." end,
+	Mender = function(a, h) return "Heal " .. h(a.mender) .. " after every cleared song." end,
+	Shield = function(a, h) return "The first " .. h(a.shield) .. " you lose in each song comes back after it." end,
+	SoftStep = function() return "Decents don't drain the gauge (not on boss songs)." end,
+	Phoenix = function(a, h) return "Once: a run-ending fail replays the song at " .. h(a.phoenix) .. "." end,
+}
+
+-- What a power-up's card says on this lifebar ("battery" or "gauge").
+Powerups.Text = function(id, lifebar)
+	local p = Powerups.Get(id)
+	local gauge_text = lifebar == "gauge" and GAUGE_TEXT[id]
+	if not gauge_text then return p.text end
+	local RunState = Roguelike.RunState
+	return gauge_text(RunState.HeartAmounts, function(n) return RunState.HeartText("gauge", n) end)
+end
+
 Powerups.ById = {}
 for _, p in ipairs(Powerups.List) do Powerups.ById[p.id] = p end
 
@@ -202,22 +224,23 @@ end
 Powerups.HealsAfterSong = function(player, song)
 	local has = function(id) return Roguelike.RunState.HasPowerup(player, id) end
 	local amounts = Roguelike.RunState.HeartAmounts
+	local heart_text = function(n) return Roguelike.RunState.HeartText(player.lifebar, n) end
 	local hearts, fired = 0, {}
 
 	if has("FullComboHeal") and (song.plate == "quad" or song.plate == "fec" or song.plate == "fc") then
 		hearts = hearts + amounts.fullComboHeal
-		fired[#fired + 1] = { id = "FullComboHeal", text = "Full Combo Heal: +" .. amounts.fullComboHeal .. (amounts.fullComboHeal == 1 and " heart" or " hearts") }
+		fired[#fired + 1] = { id = "FullComboHeal", text = "Full Combo Heal: +" .. heart_text(amounts.fullComboHeal) }
 	end
 	if has("Vampire") then
 		local n = min(amounts.vampireMax, floor((song.maxCombo or 0) / 100) * amounts.vampirePer100)
 		if n > 0 then
 			hearts = hearts + n
-			fired[#fired + 1] = { id = "Vampire", text = "Vampire: +" .. n .. (n == 1 and " heart" or " hearts") }
+			fired[#fired + 1] = { id = "Vampire", text = "Vampire: +" .. heart_text(n) }
 		end
 	end
 	if has("Mender") then
 		hearts = hearts + amounts.mender
-		fired[#fired + 1] = { id = "Mender", text = "Mender: +" .. amounts.mender .. (amounts.mender == 1 and " heart" or " hearts") }
+		fired[#fired + 1] = { id = "Mender", text = "Mender: +" .. heart_text(amounts.mender) }
 	end
 	return hearts, fired
 end

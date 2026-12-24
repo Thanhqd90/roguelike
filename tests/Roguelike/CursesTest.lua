@@ -155,3 +155,16 @@ test("removing Tight Belt at the shop gives the hearts back, empty", function()
 	eq(p.life, 3)
 	eq(Curses.Remove(p, "TightBelt"), false)
 end)
+
+test("on Gauge, curses and twists say what they do to the gauge", function()
+	eq(Curses.Text(Curses.Get("Brittle"), "battery"), "Greats cost a heart for 2 songs.")
+	eq(Curses.Text(Curses.Get("Brittle"), "gauge"), "Greats drain 2% of the gauge for 2 songs.")
+	eq(Curses.Text(Curses.Twists.Brittle, "gauge"), "Greats drain 2% of the gauge.")
+	eq(Curses.Text(Curses.Get("TightBelt"), "gauge"), "Max gauge -5% until the next boss.")
+	for _, c in ipairs(Curses.List) do
+		ok(not Curses.Text(c, "gauge"):lower():find("heart%f[^%a]"), c.id .. " still says hearts on Gauge")
+	end
+	for _, tw in pairs(Curses.Twists) do
+		ok(not Curses.Text(tw, "gauge"):lower():find("heart"), tw.id .. " still says hearts on Gauge")
+	end
+end)

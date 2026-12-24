@@ -46,6 +46,26 @@ Curses.TaxPercent = 25
 Curses.ById = {}
 for _, c in ipairs(Curses.List) do Curses.ById[c.id] = c end
 
+-- Gauge runs show no hearts: these curses and twists say what they do to
+-- the gauge instead. Brittle's Greats drain what a Decent does there.
+local GAUGE_TEXT = {
+	Brittle = function(c, RunState)
+		local pct = -RunState.SongLifeRules.gauge.W4 * 100
+		if c.duration then return ("Greats drain %d%% of the gauge for %d songs."):format(pct, c.duration) end
+		return ("Greats drain %d%% of the gauge."):format(pct)
+	end,
+	TightBelt = function(_, RunState)
+		return "Max gauge -" .. RunState.HeartText("gauge", RunState.HeartAmounts.tightBelt) .. " until the next boss."
+	end,
+}
+
+-- What a curse or twist says on this lifebar ("battery" or "gauge").
+Curses.Text = function(c, lifebar)
+	local gauge_text = lifebar == "gauge" and GAUGE_TEXT[c.id]
+	if not gauge_text then return c.text end
+	return gauge_text(c, Roguelike.RunState)
+end
+
 Curses.Get = function(id)
 	local c = Curses.ById[id]
 	assert(c, "Curses: unknown curse '" .. tostring(id) .. "'")

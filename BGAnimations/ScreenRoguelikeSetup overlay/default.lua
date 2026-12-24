@@ -148,7 +148,7 @@ local info_text = function(id)
 				"Left, Right or Start switch to Gauge."
 		end
 		return "LIFEBAR \194\183 GAUGE", "The normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes misses drain more. The gentler choice.",
-			"1 heart from the shop or a power-up = 5% of the gauge."
+			"Heals and power-ups show their amounts as a share of the gauge."
 	elseif id == "band" then
 		local lo, hi = Setup.Band(state)
 		local n = Setup.BandCount(state)
@@ -168,7 +168,7 @@ local info_text = function(id)
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
 		local tip = #state.loadouts > 1 and "Left and Right choose. Retry keeps it."
 			or "Boss Hunter unlocks Tank; Precision Run unlocks Precision."
-		return "LOADOUT \194\183 " .. l.name:upper(), l.text, tip
+		return "LOADOUT \194\183 " .. l.name:upper(), (state.lifebar == "gauge" and l.gaugeText) or l.text, tip
 	elseif id == "seed" then
 		if state.editing then
 			return "SEED", "Left and Right pick a slot, Up and Down change it. A keyboard can type it straight in.", "Start keeps it. Back keeps the seed you had."

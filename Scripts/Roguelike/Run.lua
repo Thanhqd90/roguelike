@@ -554,7 +554,7 @@ Run.SongFinished = function(run, pn, result)
 			local c = Roguelike.Curses.Get(cursed)
 			report.cursed = cursed
 			record.cursed = cursed
-			report.fired[#report.fired + 1] = { id = "Curse", text = "Cursed: " .. c.name .. " \194\183 " .. c.text }
+			report.fired[#report.fired + 1] = { id = "Curse", text = "Cursed: " .. c.name .. " \194\183 " .. Roguelike.Curses.Text(c, player.lifebar) }
 		end
 	end
 	player.armed = {}

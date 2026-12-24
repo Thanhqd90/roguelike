@@ -303,7 +303,7 @@ MapView.Info = function(run, pn, id)
 		info.foot = "One meter above Hard. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
 	elseif Map.IsBoss(node) then
 		local boss, twist = boss_info(node)
-		if twist then info.foot = twist.name .. ": " .. twist.text end
+		if twist then info.foot = twist.name .. ": " .. Roguelike.Curses.Text(twist, run.lifebar) end
 		if boss then info.subtitle = boss.name .. (info.subtitle and (" " .. DOT .. " " .. info.subtitle) or "") end
 	end
 	-- songs and elites throw attacks, more often the harder they are
@@ -337,7 +337,7 @@ MapView.BossCard = function(run, stretch)
 	local final = Roguelike.Map.IsFinalBoss(map, node)
 	local kind = node.kind == "miniboss" and "MINI BOSS" or "BOSS"
 	local parts = { final and "Final song" or ("Meter " .. tostring(node.meter or "?")) }
-	if twist then parts[#parts + 1] = twist.name .. ": " .. twist.text end
+	if twist then parts[#parts + 1] = twist.name .. ": " .. Roguelike.Curses.Text(twist, run.lifebar) end
 	return {
 		heading = kind .. " " .. DOT .. " STAGE " .. node.stage,
 		name = boss and boss.name or (kind == "BOSS" and "Boss" or "Mini boss"),
@@ -424,7 +424,7 @@ MapView.Reward = function(view, run, pn)
 	local headings = { elite = "ELITE REWARD", miniboss = "MINI BOSS REWARD", boss = "BOSS REWARD" }
 	for i, id in ipairs(reward.choices) do
 		local p = Roguelike.Powerups.Get(id)
-		choices[i] = { id = id, name = p.name, rarity = p.rarity, text = p.text }
+		choices[i] = { id = id, name = p.name, rarity = p.rarity, text = Roguelike.Powerups.Text(id, player.lifebar) }
 	end
 	local skip = view.rewardIndex > #choices
 	return { heading = headings[reward.kind] or "REWARD",
@@ -444,7 +444,7 @@ MapView.Swap = function(view, run, pn)
 	local items = {}
 	for i, entry in ipairs(player.powerups) do
 		local p = Roguelike.Powerups.Get(entry.id)
-		items[i] = { id = entry.id, name = p.name, rarity = p.rarity, text = p.text,
+		items[i] = { id = entry.id, name = p.name, rarity = p.rarity, text = Roguelike.Powerups.Text(entry.id, player.lifebar),
 			price = Roguelike.RunState.SellPrice(entry.paid) }
 	end
 	return { heading = "YOUR SLOTS ARE FULL",
@@ -568,7 +568,7 @@ MapView.PrepRows = function(view, run, pn)
 	local rows = {}
 	for _, id in ipairs(prep_ids(run, pn)) do
 		local p = Powerups.Get(id)
-		local row = { id = id, name = p.name, note = p.text, on = false, dim = false }
+		local row = { id = id, name = p.name, note = Powerups.Text(id, player.lifebar), on = false, dim = false }
 		if id ~= "Reroll" and player.spent[id] then
 			row.state, row.dim = "Recharging", true
 			row.note = "Used this stretch. Ready again after the next boss."

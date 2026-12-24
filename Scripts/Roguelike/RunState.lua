@@ -77,6 +77,13 @@ RunState.LifeRules = function(lifebar, changes)
 	return out
 end
 
+-- How an amount of hearts reads to the player: "1 heart", "2 hearts", or
+-- on Gauge, where nobody sees hearts, a share of the gauge ("5%").
+RunState.HeartText = function(lifebar, n)
+	if lifebar == "gauge" then return (n * RunState.Lifebars.gauge.perHeart / 10) .. "%" end
+	return n .. " heart" .. (n == 1 and "" or "s")
+end
+
 -- Every heart amount the run uses, in one place for balancing.
 -- Tuned for Battery's 4 starting hearts; on Gauge a heart is 5%.
 RunState.HeartAmounts = {

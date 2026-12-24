@@ -65,7 +65,7 @@ ShopView.Items = function(run, pn)
 		end
 	end
 	items[#items + 1] = { kind = "heal", group = "services",
-		name = "Heal " .. plural(RunState.HeartAmounts.shopHeal, "heart"),
+		name = "Heal " .. RunState.HeartText(player.lifebar, RunState.HeartAmounts.shopHeal),
 		price = Shop.Price(player, Shop.BasePrices.heal) }
 	for _, c in ipairs(player.curses) do
 		-- a curse taken in this shop's deal can't be removed here
@@ -163,7 +163,7 @@ ShopView.Detail = function(view, run, pn)
 
 	if view.row == "held" then
 		local p = Powerups.Get(it.id)
-		d.title, d.text = p.name, p.text
+		d.title, d.text = p.name, Powerups.Text(it.id, player_of(run, pn).lifebar)
 		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. p.type:upper() .. " " .. DOT .. " YOURS"
 		d.price = it.sell
 		d.after = "Sells for " .. it.sell .. " coins"
@@ -178,7 +178,7 @@ ShopView.Detail = function(view, run, pn)
 			return d
 		end
 		local p = Powerups.Get(it.id)
-		d.title, d.text = p.name, p.text
+		d.title, d.text = p.name, Powerups.Text(it.id, player_of(run, pn).lifebar)
 		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. p.type:upper()
 		d.button = "BUY"
 		if it.sold then
@@ -194,8 +194,7 @@ ShopView.Detail = function(view, run, pn)
 		d.title, d.tag = it.name, "SERVICE"
 		if player.lifebar == "gauge" then
 			local _, max_life = RunState.GaugePercent(player)
-			d.text = ("Heal %s (%d%% of the gauge), up to your max of %d%%."):format(plural(hearts, "heart"),
-				hearts * RunState.Lifebars.gauge.perHeart / 10, max_life)
+			d.text = ("Heal %s of the gauge, up to your max of %d%%."):format(RunState.HeartText("gauge", hearts), max_life)
 		else
 			d.text = ("Heal %s, up to your max of %d."):format(plural(hearts, "heart"), RunState.MaxHearts(player))
 		end
@@ -212,7 +211,7 @@ ShopView.Detail = function(view, run, pn)
 	elseif it.kind == "deal" then
 		local c = Roguelike.Curses.Get(it.curse)
 		d.title, d.tag = "Deal: " .. c.name, "DEAL " .. DOT .. " CURSE"
-		d.text = "Take a curse: " .. c.text .. " In return, " .. it.reward
+		d.text = "Take a curse: " .. Roguelike.Curses.Text(c, player_of(run, pn).lifebar) .. " In return, " .. it.reward
 			.. ". It can't be removed in this shop."
 		d.button = "TAKE DEAL"
 		if it.sold then
@@ -265,7 +264,7 @@ ShopView.SecondWind = function(view, run, pn)
 		title = "SECOND WIND",
 		text = low .. ", and a boss is next. Take a free heal, or turn it down and get paid.",
 		choices = {
-			{ label = "Heal " .. plural(hearts, "heart"), detail = heal_detail, selected = view.wind == 1 },
+			{ label = "Heal " .. RunState.HeartText(player.lifebar, hearts), detail = heal_detail, selected = view.wind == 1 },
 			{ label = "Take " .. Roguelike.Shop.SecondWindCoins .. " coins", detail = "and face the boss as you are", selected = view.wind == 2 },
 		},
 	}
@@ -311,7 +310,7 @@ local buy = function(view, run, pn, it)
 		ok, reason = Shop.BuyHeal(run, pn)
 		if ok then
 			local per = Roguelike.RunState.Lifebars[run.lifebar].perHeart
-			say(view, "You heal " .. plural(math.floor((player_of(run, pn).life - before) / per), "heart") .. ".")
+			say(view, "You heal " .. Roguelike.RunState.HeartText(run.lifebar, math.floor((player_of(run, pn).life - before) / per)) .. ".")
 			view.sound = "heal"
 		end
 	elseif it.kind == "curse" then
@@ -327,7 +326,9 @@ local buy = function(view, run, pn, it)
 		return leave(view, run, pn)
 	end
 	if not ok then
-		say(view, reasons[reason] or ("You can't buy that (" .. tostring(reason) .. ")."), true)
+		local text = reasons[reason]
+		if reason == "full life" and run.lifebar == "gauge" then text = "Your gauge is already full." end
+		say(view, text or ("You can't buy that (" .. tostring(reason) .. ")."), true)
 		return nil
 	end
 	clamp(view, run, pn)

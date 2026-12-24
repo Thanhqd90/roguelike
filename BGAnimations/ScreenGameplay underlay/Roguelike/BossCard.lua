@@ -41,7 +41,7 @@ local twist_text = function()
 	if twist.rate then return ("%s %sx"):format(twist.name, tostring(twist.rate)) end
 	if twist.hiddenFinalSeconds then return ("%s, final %d s"):format(twist.name, twist.hiddenFinalSeconds) end
 	if twist.noRefill then return twist.name .. ", no healing" end
-	if twist.brittle then return twist.name .. ", Greats cost" end
+	if twist.brittle then return twist.name .. (session.run.lifebar == "gauge" and ", Greats drain" or ", Greats cost") end
 	if twist.turn then
 		local turn = playing.mods and playing.mods.turn
 		return twist.name .. ", " .. (turn and turn:lower() or "turned")

@@ -204,3 +204,29 @@ test("Vampire heals 1 per 100 max combo, up to 2", function()
 	eq(hearts, 2)
 	eq(fired[1].text, "Vampire: +2 hearts")
 end)
+
+test("on Gauge, power-ups say their heart amounts as a share of the gauge", function()
+	eq(RunState.HeartText("battery", 1), "1 heart")
+	eq(RunState.HeartText("battery", 2), "2 hearts")
+	eq(RunState.HeartText("gauge", 1), "5%")
+	eq(RunState.HeartText("gauge", 2), "10%")
+	eq(Powerups.Text("Mender", "battery"), "Heal 1 heart after every cleared song.")
+	eq(Powerups.Text("Mender", "gauge"), "Heal 5% after every cleared song.")
+	eq(Powerups.Text("ExtraLife", "gauge"), "+5% max gauge and heal 5%.")
+	eq(Powerups.Text("Vampire", "gauge"), "After the song, heal 5% per 100 max combo, up to 10%.")
+	eq(Powerups.Text("Phoenix", "gauge"), "Once: a run-ending fail replays the song at 10%.")
+	-- power-ups with no hearts in their text say the same on both
+	eq(Powerups.Text("Bargain", "gauge"), Powerups.Get("Bargain").text)
+	-- no Gauge text mentions hearts
+	for _, p in ipairs(Powerups.List) do
+		ok(not Powerups.Text(p.id, "gauge"):lower():find("heart"), p.id .. " still says hearts on Gauge")
+	end
+end)
+
+test("the heals after a song say percentages on Gauge", function()
+	local player = player_for("gauge")
+	player.powerups = { { id = "Mender", paid = 0 }, { id = "FullComboHeal", paid = 0 } }
+	local _, fired = Powerups.HealsAfterSong(player, { plate = "fc", maxCombo = 50 })
+	eq(fired[1].text, "Full Combo Heal: +10%")
+	eq(fired[2].text, "Mender: +5%")
+end)

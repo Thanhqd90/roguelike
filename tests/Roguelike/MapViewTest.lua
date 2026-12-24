@@ -789,3 +789,16 @@ test("without a second Start, the song plays when the moment is over", function(
 	T.same(MapView.OptionsTick(view, 0.2), { go = "song" })
 	eq(MapView.OptionsWindow(view), nil)
 end)
+
+test("the top bar's curse chip: name and time left, or how many more", function()
+	local run, p = new_run()
+	eq(MapView.CurseChip(run, "P1"), nil)
+	eq(MapView.TopBar(run, "P1").curse, nil)
+	p.curses = { { id = "Hidden", songsLeft = 2 } }
+	T.same(MapView.CurseChip(run, "P1"), { label = "CURSED", text = "Hidden \194\183 2 left" })
+	eq(MapView.TopBar(run, "P1").curse.text, "Hidden \194\183 2 left")
+	p.curses = { { id = "Tax", untilBoss = true } }
+	eq(MapView.CurseChip(run, "P1").text, "Tax \194\183 until boss")
+	p.curses = { { id = "Hidden", songsLeft = 1 }, { id = "Drunk", songsLeft = 2 }, { id = "Shuffle", untilBoss = true } }
+	eq(MapView.CurseChip(run, "P1").text, "Hidden +2")
+end)

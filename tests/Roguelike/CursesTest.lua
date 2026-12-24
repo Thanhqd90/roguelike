@@ -172,3 +172,14 @@ test("on Gauge, curses and twists say what they do to the gauge", function()
 		ok(not Curses.Text(tw, "gauge"):lower():find("heart"), tw.id .. " still says hearts on Gauge")
 	end
 end)
+
+test("the line during a song counts the song being played", function()
+	local p = player_for()
+	eq(Curses.SongLine(p), nil)
+	p.curses = { { id = "Hidden", songsLeft = 2 } }
+	eq(Curses.SongLine(p), "Cursed: Hidden \194\183 2 songs left")
+	p.curses = { { id = "Hidden", songsLeft = 1 } }
+	eq(Curses.SongLine(p), "Cursed: Hidden \194\183 last song")
+	p.curses = { { id = "Tax", untilBoss = true }, { id = "Drunk", songsLeft = 2 } }
+	eq(Curses.SongLine(p), "Cursed: Tax \194\183 until the boss, Drunk \194\183 2 songs left")
+end)

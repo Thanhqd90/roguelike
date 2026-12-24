@@ -186,3 +186,16 @@ test("the results screen's opening sound", function()
 	eq(ResultsView.Sound({ cleared = true, outcome = "won" }), nil)
 	eq(ResultsView.Sound({ cleared = false, outcome = "lost" }), nil)
 end)
+
+test("a curse the song cast gets its own card, not a chip", function()
+	local run, player = on_song()
+	local report = Run.SongFinished(run, "P1", { score = 0.97, counts = { W1 = 300, W2 = 20 },
+		maxCombo = 320, endCombo = 320, life = player.life })
+	eq(ResultsView.Summary(run, "P1", report).curse, nil)
+	report.cursed = "Hidden"
+	report.fired[#report.fired + 1] = { id = "Curse", text = "Cursed: Hidden" }
+	local s = ResultsView.Summary(run, "P1", report)
+	eq(s.curse.name, "Hidden")
+	eq(s.curse.text, R.Curses.Get("Hidden").text)
+	for _, f in ipairs(s.fired) do ok(not f.text:find("Cursed"), "no curse chip: " .. f.text) end
+end)

@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **Tests for the curse displays.** Unit tests for MapView.CurseChip (one curse, until-boss, several), Curses.SongLine ("last song" on the final one), ShopView.TopBar's curse, and ResultsView.Summary's curse card (and that the curse no longer shows as a chip).
 - **Swap in the shop.** With all 5 slots full, choosing a power-up in the shop already sends you to your power-ups to sell one. Remember the pick: selling one then buys it in the same step, if the refund makes it affordable, with the message saying both ("Sold Grip, bought Mender."). Back on the shop row, or moving to another card, forgets it. No price or rule changes.
 - **Smarter simulator buyers.** Add two buying styles to tools/sim/sim.lua next to the greedy one: a saver (from stage 3 on, skips commons to save for uncommons and rares) and a swapper (with full slots, sells its cheapest common to buy an uncommon or rare it can afford). Update docs/balance-sim.md with their rows and what changes.
 
@@ -99,6 +98,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| HASH1 | Tests for the curse chip, the in-song curse line, the shop's chip and the results card (4 new tests). |
 | 7d6cb327 | Screen sweep at 16:9 and 4:3: no clipping found; the run summary's Back now goes to the main menu (it still went to the title screen). |
 | 11e7209b | Beta 0.2 change list for testers: tools/release/CHANGES-0.2.md. |
 | cb1148a5 | Balance simulator (tools/sim/sim.lua, docs/balance-sim.md): 0.2 fixes empty early shops; slots, not coins, are the late-run limit. |

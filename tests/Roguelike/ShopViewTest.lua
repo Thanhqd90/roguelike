@@ -328,3 +328,10 @@ test("deal: Start takes it once; the curse can't be removed in this shop", funct
 	eq(press(view, run, "Start"), nil)
 	eq(player.coins, coins + 35)
 end)
+
+test("the shop's top bar carries the curse chip", function()
+	local run, player = at_shop()
+	eq(ShopView.TopBar(run, "P1").curse, nil)
+	player.curses = { { id = "Brittle", songsLeft = 2 } }
+	eq(ShopView.TopBar(run, "P1").curse.text, "Brittle \194\183 2 left")
+end)

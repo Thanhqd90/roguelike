@@ -188,7 +188,7 @@ local info_text = function(id)
 		local tip = n >= Setup.MinCharts and (plural(n, "chart") .. " in this band.")
 			or ("Only " .. plural(n, "chart") .. ": a run needs " .. Setup.MinCharts .. ".")
 		local which = state.bandEnd == "low" and "lowest" or "highest"
-		return "DIFFICULTY", ("Songs come from meters %d to %d, 2 to 5 meters wide. The band rises by 1 after each boss. Left and Right change the %s meter; Start switches ends."):format(lo, hi, which),
+		return "DIFFICULTY", ("Songs come from meters %d to %d, 2 to 5 meters wide. Bosses play meter %d, and no song goes above it. Left and Right change the %s meter; Start switches ends."):format(lo, hi, hi, which),
 			tip, n < Setup.MinCharts
 	elseif id == "songs" then
 		local tip = spec.version > 0 and "The starter list: run codes name it, so anyone can play your seed."

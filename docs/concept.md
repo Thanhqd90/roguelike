@@ -119,7 +119,7 @@ A run is a chain of stages broken up by bosses. Stages count songs only; the sho
 
 A second style of run, for players who want the branching song choices and nothing else. Picking Roguelike in Select Mode opens a style screen first: Continue (when there's a saved run, naming its style), **Roguelike** (everything in this document) and **Song Path**. Each opens run setup for that style; Back on run setup goes back to the style screen, and the style picked last is remembered per profile. Internally Song Path is rules "songs", which saves and run codes (the O letter) keep. It works with Quick and Standard and with either lifebar.
 
-- **What's left:** the branching map (songs link straight to songs), the difficulty band and its rise after each boss, Easy/Normal/Hard choices, and mini bosses and bosses as the hardest songs of their band.
+- **What's left:** the branching map (songs link straight to songs), the difficulty band, Easy/Normal/Hard choices, and mini bosses and bosses as the hardest songs of the band.
 - **Choices:** every stage offers 3 songs (Hard, Normal, Easy), or 4 (Hard, two Normals, Easy) when the run's folders have at least 1.5 times the different songs a 4-song map needs near the band (47 for Standard, 21 for Quick). Every song leads to every song of the next stage, so each choice offers all of them; only the stage before a boss leads to the boss alone.
 - **Reroll:** once per run, a REROLL SONGS card after the choices (Start twice) swaps every song offered, bosses included, for other songs at the same meters, from the run's folders and Charts setting. It's seeded, so a shared seed rerolled at the same stage gets the same songs. Full runs have the Reroll power-up instead.
 - **What's gone:** shops, coins, power-ups, deals and curses, elites, levels and XP, loadouts (always Standard), and boss characters, twists and attacks.
@@ -151,7 +151,7 @@ What that means here:
 
 ### Before the run
 
-- **Difficulty band:** the player picks a range by its lowest and highest meter, 2 to 5 meters wide, such as 9 to 11 (the default) or 10 to 13. On run setup, Left and Right change one end and Start switches ends; the other end follows when it has to. Songs come from that band, and it rises by 1 after each boss, but never past the highest meter in the chosen songs, so a band at the top of a folder doesn't run out of charts.
+- **Difficulty band:** the player picks a range by its lowest and highest meter, 2 to 5 meters wide, such as 9 to 11 (the default) or 10 to 13. On run setup, Left and Right change one end and Start switches ends; the other end follows when it has to. Songs come from that band, which stays the same all run. Its top meter is the run's peak: every mini boss and boss plays a chart at the top (with 7 to 10, bosses are all 10s), and no song goes above it. (Until Beta 0.2 the band rose by 1 after each boss, so bosses ended up one or two meters above the band.)
 - **Starting loadout:** chosen from the loadouts unlocked so far.
 - **Song pool:** the starter list, or folders the player picks. Charts are filtered by step type, meter, length (2:20 by default; 3:00 or any length on the Songs screen) and chart slot (every slot but Edit by default; the Charts setting can keep only Expert, Hard and Expert, Hard, or Medium and up, for packs that rate Hard and Expert close together, or each song's hardest chart; on DDR-rated folders the same settings read Challenge only, Expert+ (Expert and Challenge), Expert only and Difficult and up), and no song repeats within a run.
 - **Song length:** Cuts (default) plays 45–60 seconds from each chart’s densest section; Full songs plays whole charts. The play times in the Run modes table assume full songs; cuts roughly halve them.
@@ -160,12 +160,12 @@ What that means here:
 
 Each stretch between bosses is a branching map with 2 or 3 paths. Each column of songs is followed by the shop, so every path plays exactly one song per stage, visits the shop after every song, and each boss lands on its stage.
 
-Each stage has a level drawn from its stretch's band, weighted by how far through the run it is: the lowest meter is common early and rare late (for a 3-meter band, about 65/22/13% from low to high on stage 1, 20/60/20% halfway, 13/22/65% on the last stage). Its 2 or 3 songs are labeled by difficulty around that level: **Easy** (one meter below), **Normal** (at the level) and **Hard** (one above). Three songs offer all three; two offer Easy and Normal, or Normal and Hard. Harder songs sit higher on the map and pay a bigger bonus (see Economy), so every stage is a choice between safety and coins. If the song list has no chart at a meter and a nearby one is used, the label follows the chart's real meter.
+Each stage has a level, from the band's lowest meter to one below its top, weighted by how far through the run it is: the lowest level is common early and rare late (with 3 levels, as in a 9 to 12 band, about 65/22/13% from low to high on stage 1, 20/60/20% halfway, 13/22/65% on the last stage). Its 2 or 3 songs are labeled by difficulty around that level: **Easy** (one meter below), **Normal** (at the level) and **Hard** (one above, so at most the band's top). Three songs offer all three; two offer Easy and Normal, or Normal and Hard. Harder songs sit higher on the map and pay a bigger bonus (see Economy), so every stage is a choice between safety and coins. If the song list has no chart at a meter and a nearby one is used, the label follows the chart's real meter.
 
 | Node      | What happens                                                                           |
 | --------- | -------------------------------------------------------------------------------------- |
 | Song      | A chart labeled Easy, Normal or Hard around the stage's level; clear it to earn currency |
-| Elite     | Takes the top place, one meter above Hard, or a forced modifier; pays Hard's bonus and a guaranteed uncommon or rare power-up |
+| Elite     | Takes the top place, one meter above Hard (never above the band's top), or a forced modifier; pays Hard's bonus and a guaranteed uncommon or rare power-up |
 | Shop      | 2 power-ups, healing and Break Time, with a reroll that costs more each time; see Shop |
 | Rest stop | Beside some shops (about 1 in 3, never the one before the boss): no song and no shop. Rest heals 2 hearts (10% on Gauge), or Train gives a level-up reward without spending XP |
 | Mystery   | A deal, a curse, or a free reward                                                      |
@@ -485,7 +485,7 @@ A typical deal: “Take Hidden for the next 3 songs and gain 2 hearts.”
 
 Bosses come in two sizes. Their twists are shown at the start of the stretch leading to them, like Balatro’s boss blinds, so players can build toward them.
 
-- **Mini boss:** a chart from the band with one twist. Beating it levels the player up and grants an uncommon power-up.
+- **Mini boss:** a chart at the top of the band (or the highest meter below it that has one left) with one twist. Beating it levels the player up and grants an uncommon power-up.
 - **Boss:** a chart at the top of the band (or the highest meter below it that has one left) with one twist; in Endless, from the 3rd boss on, two twists. Beating it levels the player up (see Level ups) and grants a rare power-up. It doesn’t heal, so missing life still needs the shop.
 - **Final boss:** the last boss of a Quick, Standard or Long run. Beating it wins the run.
 

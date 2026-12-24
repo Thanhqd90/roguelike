@@ -44,7 +44,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
-- [ ] Build themes (this commit; docs/build-themes.md). Seeds don't help here, so buy toward one theme when the shop offers it:
+- [ ] Bosses at the band's top (this commit). Set the band to 7–10 and play a Quick run: both bosses should be 10s, no song on the map above 10, and the band shouldn't move after the mini boss. Hard songs top out at 10 too.
+- [ ] Build themes (dec82bb0; docs/build-themes.md). Seeds don't help here, so buy toward one theme when the shop offers it:
   - Shop and reward cards: a colored line under the text says the theme ("IRON 0 → 1", or "IRON 1 → 2: heals +1 heart" when it switches a bonus on). The shop's held power-ups say "IRON 2/3", and selling one that drops a bonus warns in red first.
   - With 2 of a theme, "IRON 2/3" shows in gold at the right of "CHOOSE YOUR PATH" on the map and above your power-ups in the shop.
   - Iron 2: the shop's heal card says "Heal 2 hearts", a rest stop heals 3. Iron 3: lose 2 hearts in a song and the results show "IRON 3: 1 heart back".

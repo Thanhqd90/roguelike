@@ -186,7 +186,7 @@ RunState.New = function(options)
 		-- nil for the full rules, "songs" for songs only
 		rules = options.rules == "songs" and "songs" or nil,
 		heat = heat,
-		-- the band at the start; it rises by 1 after each boss, see Band()
+		-- the band; it stays the same all run
 		band = { floor = bf, ceiling = bc },
 		players = {},
 	}
@@ -438,15 +438,16 @@ RunState.ResumeInterrupted = function(player)
 end
 
 -- -----------------------------------------------------------------------
--- Band and pressure, both of which step up after each boss.
+-- Band and pressure. The band stays the same all run; pressure steps up
+-- after each boss.
 
--- The player's current band: the starting band plus 1 per boss beaten,
--- but not past the songs' top meter (the map knows each stretch's band).
+-- The player's band (the map keeps each stretch's band; older saves'
+-- maps have a risen one, which is kept).
 RunState.Band = function(run, player)
 	local stretches = run.map and run.map.stretches
 	local st = stretches and stretches[math.min(player.bossesBeaten + 1, #stretches)]
 	if st and st.band then return st.band[1], st.band[2] end
-	return run.band.floor + player.bossesBeaten, run.band.ceiling + player.bossesBeaten
+	return run.band.floor, run.band.ceiling
 end
 
 -- Gauge pressure after n bosses (Endless keeps going: +0.25x drain and

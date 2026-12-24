@@ -167,7 +167,7 @@ test("beating the mini boss earns big XP and offers an uncommon reward", functio
 	eq(kinds[#kinds], "miniboss")
 	if last.levelUp then eq(kinds[1], "level") end
 	eq(select(2, Run.Go(run, "P1", Run.Choices(run, "P1")[1])), "reward waiting")
-	eq(RunState.Band(run, p), 10, "the band rose by 1")
+	eq(RunState.Band(run, p), 9, "the band stays the same after a boss")
 end)
 
 test("an elite win offers a reward and boosts the next shop's rare odds", function()

@@ -93,10 +93,10 @@ T.near = function(actual, expected, tolerance, msg)
 end
 
 -- A song pool for tests: 12 songs at each meter from 6 to 16.
-T.songPool = function()
+T.songPool = function(per_meter)
 	local pool = {}
 	for meter = 6, 16 do
-		for i = 1, 12 do
+		for i = 1, per_meter or 12 do
 			pool[#pool + 1] = {
 				id = string.format("Test Pack/Song %02d-%02d/Hard", meter, i),
 				title = string.format("Song %d-%d", meter, i),

@@ -473,6 +473,8 @@ local prep_run = function(ids, mode)
 		local node = Map.Node(run.map, id)
 		local g = "Group " .. id
 		node.song.group = g
+		-- the pool record too, as in the game, so a swap counts it as used
+		for _, song in ipairs(pool) do if song.id == node.song.id then song.group = g end end
 		pool[#pool + 1] = { id = g .. "/Easy", group = g, title = node.song.title, meter = node.song.meter - 1 }
 		pool[#pool + 1] = { id = g .. "/Challenge", group = g, title = node.song.title, meter = node.song.meter + 1 }
 	end

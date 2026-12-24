@@ -4,7 +4,9 @@ local R = sandbox()
 local Run, RunState, Map = R.Run, R.RunState, R.Map
 local test, eq, ok = T.test, T.eq, T.ok
 
-local POOL = T.songPool()
+-- 20 charts a meter: a songs-only map of 4 a stage stays inside the band,
+-- so it needs spares at the top meter for the rerolls
+local POOL = T.songPool(20)
 
 local new_run = function(seed, mode, extra)
 	local o = { seed = seed or 314, mode = mode or "standard", lifebar = "battery", songListVersion = 1,
@@ -341,14 +343,14 @@ test("songs only always offers at least 3 songs, and 4 with a big pool", functio
 end)
 
 test("with fewer songs, songs only offers 3; full runs keep their own layout", function()
-	local pool = small_pool(4)  -- 4 songs a meter: 28 near a Standard band, short of 47
+	local pool = small_pool(6)  -- 6 songs a meter: 24 from 8 to 11, short of Standard's 47
 	for seed = 1, 20 do
 		local run = new_run(seed, "standard", { songs = pool })
 		eq(run.map.offer, 3)
 		eq(walk_offers(run, seed), 3)
 	end
 	local quick = new_run(1, "quick", { songs = pool })
-	eq(quick.map.offer, 4, "a Quick run needs 21: 24 near its band is enough")
+	eq(quick.map.offer, 4, "a Quick run needs 21: 24 is enough")
 	local full = Run.New({ seed = 1, mode = "standard", lifebar = "battery", songListVersion = 1,
 		bandFloor = 9, bandCeiling = 11, songs = POOL })
 	eq(full.map.offer, nil)

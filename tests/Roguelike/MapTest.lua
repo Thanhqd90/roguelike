@@ -186,34 +186,27 @@ test("two charts of one song never both appear on a map", function()
 	end
 end)
 
-test("each stage's level stays in the band, which rises 1 after each boss", function()
+test("the band stays put: every boss at its top, no song above it", function()
+	-- the pool has charts up to 13, above the 9-11 band
 	for seed = 1, 40 do
-		local map = generate(seed)
-		for _, node in pairs(map.nodes) do
-			if node.level then
-				local rise = node.stretch - 1
-				ok(node.level >= 9 + rise and node.level <= 11 + rise,
-					("seed %d: %s at level %d"):format(seed, node.id, node.level))
+		for _, mode in ipairs({ "quick", "standard" }) do
+			local map = generate(seed, mode)
+			for _, node in pairs(map.nodes) do
+				if node.level then
+					ok(node.level >= 9 and node.level <= 10, ("seed %d: %s at level %d"):format(seed, node.id, node.level))
+				end
+				if node.song then
+					eq(node.song.meter, node.meter)
+					ok(node.meter <= 11, ("%s seed %d: %s at meter %d"):format(mode, seed, node.id, node.meter))
+				end
 			end
-			if node.song then eq(node.song.meter, node.meter) end
-		end
-		eq(map.nodes[map.stretches[3].boss].meter, 13, "the boss is at the top of the band risen twice")
-	end
-end)
-
-test("the band stops rising at the pool's top meter", function()
-	-- a pool topping out at 12: band 9-11 rises once to 10-12, then stays
-	local pool = {}
-	for _, song in ipairs(POOL) do if song.meter <= 12 then pool[#pool + 1] = song end end
-	local map = generate(3, "standard", { songs = pool })
-	eq(map.nodes[map.stretches[2].boss].meter <= 12, true)
-	eq(map.nodes[map.stretches[3].boss].meter, 12)
-	for _, node in pairs(map.nodes) do
-		if node.level and node.stretch == 3 then
-			ok(node.level >= 10 and node.level <= 12, node.id .. " level " .. node.level)
+			for i, st in ipairs(map.stretches) do
+				eq(map.nodes[st.boss].meter, 11, ("%s seed %d: boss %d at the band's top"):format(mode, seed, i))
+				T.same(st.band, { 9, 11 })
+			end
+			eq(map.missing, 0)
 		end
 	end
-	eq(map.missing, 0)
 end)
 
 test("the lowest level gets rarer as the run goes on", function()
@@ -222,17 +215,17 @@ test("the lowest level gets rarer as the run goes on", function()
 	local w0, w5, w1 = Map.LevelWeights(3, 0), Map.LevelWeights(3, 0.5), Map.LevelWeights(3, 1)
 	ok(share(w0, 1) > 0.6 and share(w5, 1) < 0.25 and share(w1, 1) < 0.15)
 	ok(share(w1, 3) > 0.6)
-	-- over many maps: how often a stage sits at the band's floor (the
-	-- band rises 1 per boss, so the floor is 9 + stretch - 1)
+	-- over many maps: how often a stage sits at the band's floor (band
+	-- 9-12, so levels 9 to 11)
 	local at_floor, seen = {}, {}
 	for seed = 1, 200 do
-		local map = generate(seed, "standard", { elites = false })
+		local map = generate(seed, "standard", { elites = false, band = { floor = 9, ceiling = 12 } })
 		local counted = {}
 		for _, node in pairs(map.nodes) do
 			if node.level and not counted[node.stage] then
 				counted[node.stage] = true
 				seen[node.stage] = (seen[node.stage] or 0) + 1
-				if node.level == 9 + node.stretch - 1 then at_floor[node.stage] = (at_floor[node.stage] or 0) + 1 end
+				if node.level == 9 then at_floor[node.stage] = (at_floor[node.stage] or 0) + 1 end
 			end
 		end
 	end
@@ -258,7 +251,8 @@ test("each stage offers different difficulties, harder ones higher up, and Hard 
 				end
 				for _, id in ipairs(ids) do
 					local node = map.nodes[id]
-					eq(node.meter, node.level + Map.TierOffsets[node.tier], node.id)
+					-- an elite one above Hard stops at the band's top
+					eq(node.meter, math.min(node.level + Map.TierOffsets[node.tier], 11), node.id)
 				end
 			end
 		end
@@ -393,9 +387,8 @@ test("bosses draw from the top of their band, highest first, before other songs"
 	end
 	sparse[#sparse + 1] = { id = "p/top/Hard", meter = 10 }
 	for seed = 1, 20 do
-		-- The one 10 goes to a boss, not to a Hard song before one.
-		-- The band doesn't rise past the folder's top (10), so every
-		-- song and boss gets a chart.
+		-- The one 10 goes to a boss, not to a Hard song before one,
+		-- and every song and boss gets a chart.
 		for _, mode in ipairs({ "quick", "standard" }) do
 			local map = generate(seed, mode, { songs = sparse, band = { floor = 8, ceiling = 10 }, elites = false })
 			local got = false
@@ -412,9 +405,10 @@ test("bosses draw from the top of their band, highest first, before other songs"
 end)
 
 test("with the top used up, a boss takes the next meter down inside its band", function()
-	eq(table.concat(Map.BossOrder(8, 10), ","), "10,9,8,11,12,13,7,6,5")
-	eq(table.concat(Map.BandOrder(9, 8, 11), ","), "9,8,10,11,7,12,6,13,5,14")
+	eq(table.concat(Map.BossOrder(8, 10), ","), "10,9,8,7,6,5,11,12,13")
 	eq(table.concat(Map.NearOrder(9), ","), "9,8,10,7,11,6,12")
+	-- with a ceiling, meters above it come last
+	eq(table.concat(Map.NearOrder(10, 11), ","), "10,9,11,8,7,12,13")
 	local pool = {
 		{ id = "a", meter = 10 }, { id = "b", meter = 9 }, { id = "c", meter = 11 }, { id = "d", meter = 8 },
 	}
@@ -426,6 +420,10 @@ test("with the top used up, a boss takes the next meter down inside its band", f
 	-- 8 is in the band, so it comes before 11 above it
 	eq(Map.PickSong(stream, pool, 10, used, order).id, "d")
 	eq(Map.PickSong(stream, pool, 10, used, order).id, "c")
+	-- below the band comes before above it too
+	local used2 = {}
+	local order2 = Map.BossOrder(9, 10)
+	eq(Map.PickSong(stream, { { id = "x", meter = 11 }, { id = "y", meter = 8 } }, 10, used2, order2).id, "y")
 end)
 
 test("final-only bosses only ever end a run; the mini bosses come from the other seven", function()

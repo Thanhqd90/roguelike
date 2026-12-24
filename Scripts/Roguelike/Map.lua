@@ -30,14 +30,20 @@
 -- plenty of songs (Map.FourSongs), and every song links to every song of
 -- the next column: each choice offers all of them.
 --
+-- The band stays the same all run, and nothing goes above its top meter:
+-- every boss and mini boss plays a chart at the top (or the nearest meter
+-- below it the pool has), and no song is harder than the bosses.
+--
 -- Each stage has a level, rising through the band, and its songs are
 -- labeled by difficulty around it, harder ones higher up:
 --   3 songs: Hard (level + 1), Normal (level), Easy (level - 1)
 --   2 songs: Normal and Easy, or Hard and Normal
--- An elite takes the top place, one meter above Hard. Harder labels pay a
--- bigger bonus (Payout.TierBonusPercent). When the pool has no chart at a
--- meter and a nearby one is used, the label follows the chart's real
--- meter, so a label always tells the truth.
+-- Levels run from the band's floor to one below its top, so Hard reaches
+-- the top and Easy can sit one below the floor. An elite takes the top
+-- place, one meter above Hard but never above the band's top. Harder
+-- labels pay a bigger bonus (Payout.TierBonusPercent). When the pool has
+-- no chart at a meter and a nearby one is used, the label follows the
+-- chart's real meter, so a label always tells the truth.
 --
 -- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
 -- -----------------------------------------------------------------------
@@ -198,12 +204,12 @@ Map.SongsNeeded = function(mode, offer)
 end
 
 -- True if a songs-only run can offer 4 songs a stage: the pool's different
--- songs with a chart from one below the band to its top (top: the band's
--- ceiling after it has risen) cover Map.SongsNeeded with room to spare.
+-- songs with a chart from one below the band to its top cover
+-- Map.SongsNeeded with room to spare.
 Map.FourSongs = function(pool, mode, floor_, top)
 	local seen, n = {}, 0
 	for _, song in ipairs(pool) do
-		if song.meter >= floor_ - 1 and song.meter <= top + 1 then
+		if song.meter >= floor_ - 1 and song.meter <= top then
 			local key = Map.SongKey(song)
 			if not seen[key] then seen[key] = true; n = n + 1 end
 		end
@@ -236,41 +242,30 @@ Map.TierOf = function(meter, level)
 end
 
 -- The meters to try for a song, best first: the meter, then 1 below,
--- 1 above, 2 below, and so on to 3 away.
-Map.NearOrder = function(meter)
-	local order = { meter }
+-- 1 above, 2 below, and so on to 3 away. Meters above ceiling (when
+-- given) come last, so a song only goes above the band when nothing
+-- nearby is left.
+Map.NearOrder = function(meter, ceiling)
+	local order, above = { meter }, {}
 	for d = 1, 3 do
 		order[#order + 1] = meter - d
-		order[#order + 1] = meter + d
+		if ceiling and meter + d > ceiling then above[#above + 1] = meter + d
+		else order[#order + 1] = meter + d end
 	end
+	for _, m in ipairs(above) do order[#order + 1] = m end
 	return order
 end
 
--- The meters to try for a boss: the top of its band and down through
--- the band, then above it. A folder with a single chart at the top (an
--- old DDR pack's one 10) gives it to one boss, and the next boss gets
--- the meter below, not a song from outside the band.
+-- The meters to try for a boss or mini boss: the top of the band and
+-- down through it, then below it, and above it only as a last resort. A
+-- folder with a single chart at the top (an old DDR pack's one 10) gives
+-- it to one boss, and the next boss gets the meter below, not a song from
+-- above the band.
 Map.BossOrder = function(floor_, ceiling)
 	local order = {}
 	for m = ceiling, floor_, -1 do order[#order + 1] = m end
-	for d = 1, 3 do order[#order + 1] = ceiling + d end
-	-- below the band last, so a band risen past the packs' top meter
-	-- still gets a boss song
 	for d = 1, 3 do order[#order + 1] = floor_ - d end
-	return order
-end
-
--- A mini boss's meter, then the rest of its band nearest first, then
--- outside it.
-Map.BandOrder = function(meter, floor_, ceiling)
-	local order, seen = {}, {}
-	local add = function(m) if not seen[m] then seen[m] = true order[#order + 1] = m end end
-	add(meter)
-	for d = 1, ceiling - floor_ do
-		if meter - d >= floor_ then add(meter - d) end
-		if meter + d <= ceiling then add(meter + d) end
-	end
-	for d = 1, 3 do add(floor_ - d) add(ceiling + d) end
+	for d = 1, 3 do order[#order + 1] = ceiling + d end
 	return order
 end
 
@@ -338,17 +333,16 @@ Map.Generate = function(options)
 			if Roguelike.Curses.BossById[pick] and Roguelike.Curses.BossById[pick].final then final_pick = pick end
 		end
 	end
-	-- the band rises after each boss, but not past the pool's top meter
-	local top = options.band.ceiling
-	for _, song in ipairs(pool) do if song.meter > top then top = song.meter end end
-	local max_rise = top - options.band.ceiling
+	-- the band stays the same all run; stage levels stop one below its
+	-- top, so Hard songs reach the top and nothing goes past it
+	local bf, bc = options.band.floor, options.band.ceiling
+	local top_level = max(bf, bc - 1)
 	local total_stages = Roguelike.RunState.Modes[options.mode].stages
 	local prev_last = nil  -- ids of the previous column, to link from
 	-- songs only: 3 songs a stage, or 4 with plenty of songs
 	local offer = nil
 	if options.noShops then
-		local rises = math.min(#Map.Stretches(options.mode) - 1, max_rise)
-		offer = Map.FourSongs(pool, options.mode, options.band.floor, options.band.ceiling + rises) and 4 or 3
+		offer = Map.FourSongs(pool, options.mode, bf, bc) and 4 or 3
 	end
 	map.offer = offer
 
@@ -359,9 +353,6 @@ Map.Generate = function(options)
 			links[c] = offer and link_all(cols[c], cols[c + 1]) or link(stream, cols[c], cols[c + 1])
 		end
 
-		-- band for this stretch: up 1 per boss before it, until the top
-		local rise = math.min(s - 1, max_rise)
-		local bf, bc = options.band.floor + rise, options.band.ceiling + rise
 		local first_column = #map.columns + 1
 		local ids_by_col = {}
 
@@ -372,7 +363,7 @@ Map.Generate = function(options)
 			local level = nil
 			if col.kind == "song" then
 				local stage = stretch.firstStage + col.nodes[1].songIndex - 1
-				level = Map.DrawLevel(stream, bf, bc, (stage - 1) / max(1, total_stages - 1))
+				level = Map.DrawLevel(stream, bf, top_level, (stage - 1) / max(1, total_stages - 1))
 			end
 			for i, node in ipairs(col.nodes) do
 				local id = s .. "-" .. c .. "-" .. node.row
@@ -384,12 +375,11 @@ Map.Generate = function(options)
 					node.stage = stretch.firstStage + node.songIndex - 1
 					-- the label sets the meter around the stage's level
 					node.level = level
-					node.meter = node.level + Map.TierOffsets[node.tier]
+					node.meter = min(node.level + Map.TierOffsets[node.tier], bc)
 				elseif node.kind == "miniboss" or node.kind == "boss" then
 					node.tier = node.kind
 					node.stage = stretch.bossStage
-					node.meter = node.kind == "boss" and bc or stream:Int(bf, bc)
-					node.band = { bf, bc }
+					node.meter = bc
 					if boss_order then
 						node.boss = boss_order[((#map.stretches) % #boss_order) + 1]
 						if node.kind == "boss" and final_pick then node.boss = final_pick end
@@ -447,13 +437,7 @@ Map.Generate = function(options)
 		for _, id in ipairs(order_ids) do
 			local node = map.nodes[id]
 			if node.meter then
-				local order = nil
-				if node.kind == "boss" then
-					order = Map.BossOrder(node.band[1], node.band[2])
-				elseif node.kind == "miniboss" then
-					order = Map.BandOrder(node.meter, node.band[1], node.band[2])
-				end
-				node.band = nil
+				local order = Map.IsBoss(node) and Map.BossOrder(bf, bc) or Map.NearOrder(node.meter, bc)
 				node.song = Map.PickSong(stream, pool, node.meter, used, order)
 				if node.song then
 					node.meter = node.song.meter

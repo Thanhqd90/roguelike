@@ -159,7 +159,7 @@ local info_text = function(id)
 		if state.rules == "songs" then
 			return "STANDARD RUN", "Ten songs: mini bosses on the fourth and seventh, and a boss on the tenth, from the top of the band.", "The full run."
 		end
-		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with no coins.", "The full run."
+		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with no coins and a free power-up.", "The full run."
 	elseif id == "lifebar" then
 		if state.lifebar == "battery" then
 			return "LIFEBAR \194\183 BATTERY", "4 hearts to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",

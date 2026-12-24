@@ -20,7 +20,7 @@ Pick **Roguelike**. On run setup (titled ROGUELIKE, no Rules row): Lifebar **Bat
 
 **Map and shop**
 - [ ] Each song offers Easy / Normal / Hard (sometimes an Elite). Hard and Elite show "N% chance a clear curses you" in the song details.
-- [ ] Coins feel tighter: roughly one purchase per shop, saving up for a rare.
+- [ ] Coins and power-ups (Beta 0.2): you start with one free common power-up, power-ups cost 15 / 35 / 65, and songs pay about a quarter more than Beta 0.1. A purchase most shops, and most of your 5 slots filled by the last boss of a Standard run.
 - [ ] The shop opens after every song. Buy **Shield** or **Grip** if offered (or reroll for one).
 - [ ] With Shield, the first heart you'd lose in a song is blocked (SHIELD shows under the hearts until then).
 - [ ] With Grip, a dropped hold costs nothing.
@@ -73,7 +73,7 @@ Pick **Song Path** on the style screen: run setup says SONG PATH and has no Load
 - [ ] Menus on every run screen make short 8-bit blips: moving, Start, Back, and a low buzz when something is refused.
 - [ ] The shop: a coin sound for buying, a falling one for selling, a soft rise for Heal and Remove curse, a shuffle for Reroll, a dark sting for taking a deal.
 - [ ] The map: taking a reward or a level reward chimes; a level up's panel opens with a fanfare; skipping a reward plays the coin sound; rerolls play the shuffle.
-- [ ] Results open with coins for a clear, or a sting if a curse was cast on you.
+- [ ] Results open with coins for a clear, or a sting if a curse was cast on you (with a purple CURSED card under the timing).
 - [ ] The run summary opens with a win or a lose jingle, then a sparkle if you earned an achievement.
 - [ ] During a song, a soft two-beep plays when an attack is announced. It shouldn't cover the music.
 - [ ] Tell me any sound that's too loud, too quiet, gets annoying, or doesn't fit.

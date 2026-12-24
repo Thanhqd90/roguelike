@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **Text audit for the 0.2 economy.** Every player-facing line that quotes power-up prices, song payouts or the start power-up (setup and main menu help, loadout and event cards, achievements, docs/playtest-mvp.md) matches 923b0046: prices 15 / 35 / 65, payouts 22 down to 6, every Roguelike run starts with a free common. Fix wording only; change no numbers.
 - **Balance simulator.** A plain-Lua tool under tools/sim/ (not loaded by ITGmania) that plays many seeded Quick and Standard runs through Run.lua with a few made-up player profiles (casual ~90%, solid ~95%, strong ~98%), buying power-ups greedily, and prints per run: coins earned, power-ups bought and held at each boss, shops where nothing was affordable, and how often runs are won. Write the numbers to docs/balance-sim.md with a short reading of them. Report only; change no game numbers.
 - **Beta 0.2 change list.** tools/release/CHANGES-0.2.md: everything players will notice since the v0.1.0-beta tag (97ace2f4), in the tester README's plain style, grouped (new, changed, fixed). Don't build or publish a release.
 - **Screen sweep.** Render every Roguelike screen at 16:9 and 4:3 with the stand-in and look at each picture for text that is cut off, squeezed, overlapping or off its panel that the layout audit didn't catch. Fix what's clearly wrong; list anything that needs a decision under Waiting on you.
@@ -97,6 +96,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 77433274 | Text audit for 0.2: the Standard setup card mentions the free power-up; the playtest guide's coin checks match the new prices. |
 | 5cb16752 | Quieter stand-in: the layout audit skips drop shadows and text under dimming overlays; both screen shapes report 0 issues. |
 | 770ee047 | Map stats squeeze: long stat values like "10 (DDR 9)" step down a size to fit instead of squeezing. |
 | 8e2bebd3 | Map: top-bar hearts at the mock-up's size; dashed links pass under node labels instead of through them. |

@@ -104,7 +104,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| (next) | Standard Roguelike runs start with an extra heart (simulated solid win rate 14% → 21%); Song Path heals by label (Easy 1, Normal 2, Hard and bosses 3), so Easy, any and Hard picks win about equally; Song Path map labels show heals instead of a coin bonus. |
+| f2141e2a | Standard Roguelike runs start with an extra heart (simulated solid win rate 14% → 21%); Song Path heals by label (Easy 1, Normal 2, Hard and bosses 3), so Easy, any and Hard picks win about equally; Song Path map labels show heals instead of a coin bonus. |
 | 38fda206 | Summary: four choices (Retry, New Run, View Map, Main Menu); View Map looks back over the run's map, stretch by stretch. |
 | 4db71329 | Knockout achievements with titles: Heavy Hitter (knock out a final boss), Sweep (win Standard knocking out every boss), Riposte (10 parries in one boss song). |
 | cf93d567 | Boss HP sounds (hit, parry, knockout) and a summary line with knockouts and parries. |

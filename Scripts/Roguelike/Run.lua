@@ -89,8 +89,9 @@ Run.New = function(options)
 		player.life = math.max(1, player.life - Roguelike.Heat.StartCut(player))
 	end
 
-	-- Quick starts with one common power-up, so a build still forms
-	if run.mode == "quick" and not songs_only then
+	-- every run starts with one common power-up, so a build forms early
+	-- (startPowerup = false skips it: tests that need an empty start)
+	if not songs_only and options.startPowerup ~= false then
 		for pn, player in pairs(run.players) do
 			local id = Roguelike.Rewards.Draw(run, pn, "start", "run", 1)[1]
 			if id then Powerups.Gain(player, id, 0) end

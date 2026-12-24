@@ -672,6 +672,7 @@ for step = 1, 30 do
 			if path == "BossCard.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/BossCard.lua"))(a) end
 			if path == "PauseWarning.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/PauseWarning.lua"))(a) end
 			if path == "TitlePlate.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/TitlePlate.lua"))(a, b) end
+			if path == "CurseLine.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/CurseLine.lua"))(a, b) end
 			-- like the engine from a tail call: a relative path out of the folder fails
 			if path:sub(1, 3) == "../" then error("LoadActor: can't resolve " .. path) end
 			local full = path:match("^/Themes/Simply Love Roguelike/(.*)$")
@@ -687,7 +688,11 @@ for step = 1, 30 do
 		local wpr = Roguelike.Achievements.Normalize(saved_progress and Roguelike.Save.Decode(saved_progress) or nil)
 		wpr.earned.Untouchable, wpr.title = "2026-12-24", "Untouchable"
 		files[pkey] = Roguelike.Save.Encode(wpr)
+		-- an attack curse, for the purple line above the name plate
+		local saved_curses = rp.curses
+		rp.curses = { { id = "Restless", songsLeft = 2 } }
 		local def = assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/default.lua"))()
+		rp.curses = saved_curses
 		files[pkey] = saved_progress
 		-- the hearts come from Simply Love's lifebar file, as in the game
 		local lm = assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/PerPlayer/LifeMeter/default.lua"))(PLAYER_1)
@@ -700,6 +705,8 @@ for step = 1, 30 do
 		run(ROOT, "InitCommand")
 		run(ROOT, "OnCommand")
 		if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeGameplay") end
+		local cl = find("CurseLine")
+		print("curse line in the song: " .. tostring(cl and cl:GetChild("Line").text))
 		local plate = find("TitlePlate")
 		print("name plate in the song: " .. tostring(plate and (plate:GetChild("Name").text .. " / " .. plate:GetChild("Title").text)))
 		local warn = find("PauseWarning")
@@ -1255,6 +1262,18 @@ do
 	print("gauge results: " .. table.concat(texts, " | ") .. " ; Miss restored " .. tostring(SL.Metrics.ITG.LifePercentChangeMiss == metrics_before)
 		.. ", reloads " .. RELOADS)
 end
+-- a song that cast a curse: the purple card under the timing
+do
+	local r = gs.lastReport
+	local saved = r.cursed
+	r.cursed = "Hidden"
+	open("BGAnimations/ScreenRoguelikeResults overlay/default.lua")
+	local hit
+	for _, x in ipairs(all) do if x.text == "CURSED" then hit = true end end
+	print("cursed results card: " .. tostring(hit))
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeResultsCursed") end
+	r.cursed = saved
+end
 GAUGE_ON = false
 -- Second Wind: the shop before the mini boss, at 2 hearts
 do
@@ -1293,6 +1312,7 @@ do
 	Roguelike.Shop.Open(run, ds.pn, dp.position)
 	dp.shop.deal = { curse = "TightBelt", reward = "coins", amount = 55, taken = false }
 	open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopCursed") end
 	local cards, right = {}, 0
 	for k = 1, 9 do
 		local c = find("Card" .. k)

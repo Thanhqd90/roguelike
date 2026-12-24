@@ -163,6 +163,18 @@ Curses.LeftText = function(c)
 	return c.songsLeft .. (c.songsLeft == 1 and " song left" or " songs left")
 end
 
+-- The line shown during a song, or nil: "Cursed: Hidden · 2 songs left"
+-- (the song being played counts; its last one says "last song").
+Curses.SongLine = function(player)
+	local parts = {}
+	for _, c in ipairs(player.curses) do
+		local left = (not c.untilBoss and c.songsLeft == 1) and "last song" or Curses.LeftText(c)
+		parts[#parts + 1] = Curses.Get(c.id).name .. " \194\183 " .. left
+	end
+	if #parts == 0 then return nil end
+	return "Cursed: " .. table.concat(parts, ", ")
+end
+
 -- -----------------------------------------------------------------------
 -- Boss twists: one rule change for the whole boss song, shown on the map
 -- from the start of the stretch.

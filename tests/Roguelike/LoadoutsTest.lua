@@ -9,6 +9,7 @@ local new_run = function(loadout, extra)
 	local o = { seed = 21, mode = "standard", lifebar = "battery", songListVersion = 1,
 		bandFloor = 9, bandCeiling = 11, songs = POOL, loadout = loadout }
 	for k, v in pairs(extra or {}) do o[k] = v end
+	if o.startPowerup == nil then o.startPowerup = false end
 	local run = Run.New(o)
 	return run, RunState.GetPlayer(run, "P1")
 end
@@ -60,7 +61,7 @@ test("Precision: 3 hearts, a cap 1 lower, and a free Plate Upgrade", function()
 end)
 
 test("Quick with Precision starts with Plate Upgrade and its free common power-up", function()
-	local _, p = new_run("Precision", { mode = "quick" })
+	local _, p = new_run("Precision", { mode = "quick", startPowerup = true })
 	eq(#p.powerups, 2)
 	eq(p.powerups[1].id, "PlateUpgrade")
 end)

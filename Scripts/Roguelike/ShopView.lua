@@ -131,7 +131,8 @@ ShopView.TopBar = function(run, pn)
 		line = line .. " " .. DOT .. " prices +" .. rise .. "%"
 	end
 	return { hearts = RunState.Hearts(player), maxHearts = RunState.MaxHearts(player),
-		coins = player.coins, line = line, gauge = Roguelike.MapView.Gauge(player) }
+		coins = player.coins, line = line, gauge = Roguelike.MapView.Gauge(player),
+		curse = Roguelike.MapView.CurseChip(run, pn) }
 end
 
 -- The highlighted item or held power-up, or nil.

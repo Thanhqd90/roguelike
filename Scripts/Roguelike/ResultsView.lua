@@ -148,8 +148,11 @@ ResultsView.Summary = function(run, pn, report)
 	for _, id in ipairs(report.multiplied or {}) do pays[id] = true end
 	local fired = {}
 	for _, f in ipairs(report.fired or {}) do
-		local kind = ResultsView.Heals[f.id] and "heal" or (pays[f.id] and "pay" or "other")
-		fired[#fired + 1] = { text = f.text, kind = kind }
+		-- a new curse gets its own card instead (curse below)
+		if f.id ~= "Curse" then
+			local kind = ResultsView.Heals[f.id] and "heal" or (pays[f.id] and "pay" or "other")
+			fired[#fired + 1] = { text = f.text, kind = kind }
+		end
 	end
 	local gauge = player.lifebar == "gauge"
 	local xp = report.xp
@@ -198,6 +201,11 @@ ResultsView.Summary = function(run, pn, report)
 		next = next_line,
 		-- songs only: no payout or coins to show
 		songsOnly = RunState.SongsOnly(run) or nil,
+		-- the curse this song cast, for the purple card: { name, text }
+		curse = report.cursed and {
+			name = Roguelike.Curses.Get(report.cursed).name,
+			text = Roguelike.Curses.Text(Roguelike.Curses.Get(report.cursed), player.lifebar),
+		} or nil,
 		firedLabel = RunState.SongsOnly(run) and "THIS SONG" or "POWER-UPS FIRED",
 	}
 end

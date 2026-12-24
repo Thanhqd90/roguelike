@@ -11,6 +11,7 @@ local new_run = function(extra)
 	local o = { seed = 777, mode = "standard", lifebar = "battery", songListVersion = 1,
 		bandFloor = 9, bandCeiling = 11, songs = POOL }
 	for k, v in pairs(extra or {}) do o[k] = v end
+	if o.startPowerup == nil then o.startPowerup = false end
 	local run = Run.New(o)
 	local p = RunState.GetPlayer(run, "P1")
 	T.passRewards(R, run, "P1")

@@ -27,13 +27,13 @@ local Payout = {}
 -- About half what they first were: coins came too easily, with a good
 -- player buying two or three things every shop.
 Payout.ScoreTiers = {
-	{ min = 9900, base = 18 },
-	{ min = 9800, base = 16 },
-	{ min = 9600, base = 14 },
-	{ min = 9400, base = 12 },
-	{ min = 9100, base = 10 },
-	{ min = 8800, base = 8 },
-	{ min = 0,    base = 5 },
+	{ min = 9900, base = 22 },
+	{ min = 9800, base = 20 },
+	{ min = 9600, base = 18 },
+	{ min = 9400, base = 15 },
+	{ min = 9100, base = 13 },
+	{ min = 8800, base = 10 },
+	{ min = 0,    base = 6 },
 }
 
 -- Plates from best to worst, with multipliers in hundredths.

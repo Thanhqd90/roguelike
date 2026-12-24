@@ -85,6 +85,8 @@ local MAX_NODES = 32
 local MAX_HEARTS = 15
 -- top-bar hearts: the gap from one to the next, and the room they share
 local HEART_STEP, HEART_ROOM = 33, 360
+-- Roguelike: the CURSED chip in the top bar, in mock-up px
+local CHIP_W = 124
 
 -- -----------------------------------------------------------------------
 -- acting on the map
@@ -434,7 +436,9 @@ local top = Def.ActorFrame{
 		local full = not bar.songsOnly
 		self:GetChild("Coin"):visible(full):x(UI.X(coin_x + 12))
 		self:GetChild("Coins"):visible(full):x(UI.X(coin_x + 34)):settext(tostring(bar.coins))
-		self:GetChild("SlotsLabel"):visible(full):settext(("POWER-UPS %d/%d"):format(#bar.powerups, bar.slots))
+		-- a curse takes the slots label's place
+		self:GetChild("SlotsLabel"):visible(full and not bar.curse):settext(("POWER-UPS %d/%d"):format(#bar.powerups, bar.slots))
+		UI.SetCurseChip(self:GetChild("Curse"), bar.curse, CHIP_W)
 		for i = 1, 5 do
 			local slot = self:GetChild("Slot" .. i)
 			slot:visible(full)
@@ -447,6 +451,8 @@ local top = Def.ActorFrame{
 	end,
 }
 top[#top + 1] = UI.GaugeBar{ x = 384, y = 38 }
+-- ends 12 px before the first power-up slot's border
+top[#top + 1] = UI.CurseChip{ x = 983 - CHIP_W, y = 15, w = CHIP_W }
 for i = 1, MAX_HEARTS do
 	-- white grid, tinted full or empty
 	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 384 + (i - 1) * HEART_STEP + 13, y = 38, size = 3,

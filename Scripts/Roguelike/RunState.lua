@@ -27,8 +27,8 @@ RunState.Version = 2
 RunState.MaxPowerups = 5
 
 -- Version 1 modes. When Long and Endless arrive they start with 0 coins,
--- like Standard. Quick also starts with a common power-up, granted at run
--- setup from the rewards stream.
+-- like Standard. Every mode also starts with a common power-up, granted at
+-- run setup from the rewards stream (not on Song Path).
 --   quick     5 stages: a mini boss at 3, the boss at 5
 --   standard  10 stages: mini bosses at 4 and 7, the boss at 10
 RunState.Modes = {

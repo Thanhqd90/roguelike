@@ -502,6 +502,31 @@ end
 -- The top bar: a title in gold, an optional line after it, and an
 -- optional tag on the right. Named children: Title, Subtitle, Tag.
 -- A Gauge run's life in a top bar, in place of the hearts: a bar as wide
+-- The purple CURSED chip in the map and shop top bars: a 46 px box like a
+-- power-up slot, "CURSED" over the curse's name and time left.
+-- t: { Name, x (left edge), y (top), w } in mock-up px. Fill it in with
+-- UI.SetCurseChip.
+UI.CurseChip = function(t)
+	local w = t.w
+	return Def.ActorFrame{
+		Name = t.Name or "Curse",
+		UI.Quad{ Name = "Border", x = t.x, y = t.y, w = w, h = 46, color = UI.C.purple },
+		UI.Quad{ Name = "Fill", x = t.x + 3, y = t.y + 3, w = w - 6, h = 40, color = color("#2E2A4A") },
+		UI.Text{ Name = "Label", font = "heading", size = 9, x = t.x + w / 2, y = t.y + 14, align = 0.5, color = UI.C.purple, text = "CURSED" },
+		UI.Text{ Name = "Text", font = "body", size = 14, x = t.x + w / 2, y = t.y + 32, align = 0.5 },
+		InitCommand = function(self) self:visible(false) end,
+	}
+end
+
+-- chip: a top bar's curse ({ label, text }) or nil to hide it; w as given
+-- to UI.CurseChip.
+UI.SetCurseChip = function(frame, chip, w)
+	frame:visible(chip ~= nil)
+	if not chip then return end
+	frame:GetChild("Label"):settext(chip.label)
+	UI.Fit(frame:GetChild("Text"), chip.text, { font = "body", size = 14, min = 11, width = w - 12, cut = true })
+end
+
 -- as the player's max life (UI.GaugeWidth for the starting bar), filled
 -- to their life, with the percentage after it. t: { Name, x (left edge),
 -- y (middle) } in mock-up px. Fill it in with UI.SetGauge.

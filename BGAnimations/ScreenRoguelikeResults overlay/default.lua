@@ -275,6 +275,19 @@ if summary then
 	}
 end
 
+-- a curse this song cast: a purple card under the timing, so it isn't
+-- missed among the chips
+if summary and summary.curse then
+	t[#t + 1] = UI.Panel{ x = 36, y = 492, w = 736, h = 104, fill = hex("#2E2A4A"), border = C.purple,
+		UI.Text{ font = "heading", size = 11, x = 58, y = 520, color = C.purple, text = "CURSED" },
+		UI.Text{ font = "heading", size = 16, x = 170, y = 521, maxwidth = 580, text = summary.curse.name:upper() },
+		UI.Text{ font = "body", size = 18, x = 58, y = 562, color = C.soft,
+			OnCommand = function(self)
+				UI.Fit(self, summary.curse.text .. " A shop can lift it.", { font = "body", size = 18, min = 14, width = 692, cut = true })
+			end },
+	}
+end
+
 -- prompt bar
 t[#t + 1] = UI.PromptBar({
 	{ keys = { "START" }, label = summary and summary.next or "Continue to map" },

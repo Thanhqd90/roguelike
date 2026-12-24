@@ -4,7 +4,7 @@ local Shop, RunState, Powerups = R.Shop, R.RunState, R.Powerups
 local test, eq, ok = T.test, T.eq, T.ok
 
 local new_run = function(seed)
-	local run = R.Run.New({ seed = seed or 2024, mode = "standard", lifebar = "battery", songListVersion = 1, songs = T.songPool() })
+	local run = R.Run.New({ startPowerup = false, seed = seed or 2024, mode = "standard", lifebar = "battery", songListVersion = 1, songs = T.songPool() })
 	return run, RunState.GetPlayer(run, "P1")
 end
 
@@ -19,18 +19,18 @@ end
 
 test("base prices before any boss", function()
 	local _, p = new_run()
-	eq(Shop.Price(p, Shop.BasePrices.common), 20)
-	eq(Shop.Price(p, Shop.BasePrices.uncommon), 45)
-	eq(Shop.Price(p, Shop.BasePrices.rare), 80)
+	eq(Shop.Price(p, Shop.BasePrices.common), 15)
+	eq(Shop.Price(p, Shop.BasePrices.uncommon), 35)
+	eq(Shop.Price(p, Shop.BasePrices.rare), 65)
 	eq(Shop.Price(p, Shop.BasePrices.heal), 25)
 	eq(Shop.Price(p, Shop.BasePrices.breakTime), 15)
 end)
 
-test("prices after one boss match the Shop mock-up", function()
+test("prices rise 15% after one boss", function()
 	local _, p = new_run()
 	p.bossesBeaten = 1
-	eq(Shop.Price(p, Shop.BasePrices.uncommon), 52)
-	eq(Shop.Price(p, Shop.BasePrices.common), 23)
+	eq(Shop.Price(p, Shop.BasePrices.uncommon), 40)  -- 40.25
+	eq(Shop.Price(p, Shop.BasePrices.common), 17)  -- 17.25
 	eq(Shop.Price(p, Shop.BasePrices.heal), 29)
 	eq(Shop.Price(p, Shop.BasePrices.breakTime), 17)
 	eq(Shop.Price(p, Shop.BasePrices.removeCurse), 46)
@@ -39,7 +39,7 @@ end)
 test("prices compound after each boss", function()
 	local _, p = new_run()
 	p.bossesBeaten = 2
-	eq(Shop.Price(p, Shop.BasePrices.rare), 106)  -- 80 x 1.3225 = 105.8
+	eq(Shop.Price(p, Shop.BasePrices.rare), 86)  -- 65 x 1.3225 = 85.96
 end)
 
 test("rerolls cost 10, 15, 20, then 5 more each time", function()
@@ -121,7 +121,7 @@ test("reopening a shop keeps its stock and reroll count", function()
 end)
 
 test("only power-ups in the run's pool are offered", function()
-	local run = R.Run.New({ seed = 5, mode = "standard", lifebar = "battery", songListVersion = 1,
+	local run = R.Run.New({ startPowerup = false, seed = 5, mode = "standard", lifebar = "battery", songListVersion = 1,
 		songs = T.songPool(), powerupPool = { "Interest", "Vampire", "Phoenix" } })
 	local p = RunState.GetPlayer(run, "P1")
 	p.coins = 1000

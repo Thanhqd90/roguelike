@@ -32,6 +32,12 @@ if session.playing.attackNode then
 	t[#t + 1] = LoadActor("BossCard.lua", session)
 end
 
+-- the curses held, in purple, so they're never a surprise
+do
+	local line = Roguelike.Curses.SongLine(Roguelike.RunState.GetPlayer(session.run, session.pn))
+	if line then t[#t + 1] = LoadActor("CurseLine.lua", session, line) end
+end
+
 -- the player's worn title (Titles.lua), with their name; guests have none
 do
 	local Game = Roguelike.Game

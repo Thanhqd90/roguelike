@@ -9,6 +9,7 @@ local new_run = function(seed, mode, extra)
 	local o = { seed = seed or 314, mode = mode or "standard", lifebar = "battery", songListVersion = 1,
 		bandFloor = 9, bandCeiling = 11, songs = POOL, elites = true }
 	for k, v in pairs(extra or {}) do o[k] = v end
+	if o.startPowerup == nil then o.startPowerup = false end
 	local run = Run.New(o)
 	return run, RunState.GetPlayer(run, "P1")
 end
@@ -53,11 +54,20 @@ test("a new Standard run has its map, the full power-up pool and no power-ups", 
 end)
 
 test("Quick starts with 30 coins and a common power-up", function()
-	local _, p = new_run(1, "quick")
+	local _, p = new_run(1, "quick", { startPowerup = true })
 	eq(p.coins, 30)
 	eq(#p.powerups, 1)
 	eq(Powerups.Get(p.powerups[1].id).rarity, "common")
 	eq(p.powerups[1].paid, 0)
+end)
+
+test("Standard starts with a free common power-up too; Song Path with none", function()
+	local _, p = new_run(1, "standard", { startPowerup = true })
+	eq(#p.powerups, 1)
+	eq(Powerups.Get(p.powerups[1].id).rarity, "common")
+	eq(p.powerups[1].paid, 0)
+	local _, sp = new_run(1, "standard", { startPowerup = true, rules = "songs" })
+	eq(#sp.powerups, 0)
 end)
 
 test("Go only moves to a next node", function()
@@ -91,14 +101,14 @@ end)
 test("a song's coins follow the payout rules", function()
 	local run, p = new_run()
 	local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
-	-- 97%, FEC, on Battery, Hard: 14 x 1.5 x (1 + 0.3 + 0.1) = 29.4
+	-- 97%, FEC, on Battery, Hard: 18 x 1.5 x (1 + 0.3 + 0.1) = 37.8
 	node.tier = "hard"
 	local r = Run.SongFinished(run, "P1", result(p, { meter = 9 }))
 	eq(r.plate, "fec")
 	eq(r.payout.bonusPercent, 40)
-	eq(r.payout.coins, 29)
-	eq(p.coins, 29)
-	eq(p.history[1].coins, 29)
+	eq(r.payout.coins, 37)
+	eq(p.coins, 37)
+	eq(p.history[1].coins, 37)
 	eq(p.history[1].stage, node.stage)
 end)
 
@@ -143,10 +153,10 @@ test("heals and interest are paid after the song", function()
 	local r = Run.SongFinished(run, "P1", result(p, { lost = 3, maxCombo = 250, meter = 9 }))
 	eq(r.healed, 2)
 	eq(p.life, 3)
-	-- 40 + 23 = 63 saved -> +10 (capped)
+	-- 40 + 29 = 69 saved -> +10 (capped)
 	eq(r.interest, 10)
-	eq(p.coins, 73)
-	eq(p.history[1].coins, 33)
+	eq(p.coins, 79)
+	eq(p.history[1].coins, 39)
 end)
 
 test("beating the mini boss earns big XP and offers an uncommon reward", function()

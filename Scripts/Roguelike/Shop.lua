@@ -22,7 +22,7 @@ local Shop = {}
 Shop.Slots = 2
 
 Shop.BasePrices = {
-	common = 20, uncommon = 45, rare = 80,
+	common = 15, uncommon = 35, rare = 65,
 	heal = 25, breakTime = 15,
 	-- not in the design doc; the Shop mock-up shows 46 after one boss
 	removeCurse = 40,

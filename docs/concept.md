@@ -108,7 +108,7 @@ A run is a chain of stages broken up by bosses. Stages count songs only; the sho
 | Long     | To decide | To be redesigned now that Standard is 10 stages    |                | First Standard win       |
 | Endless  | No limit | A boss every 5 stages                               | Until you fail | First Long win           |
 
-- **Quick** is a full run in miniature. It starts with 30 currency and one common power-up, so a build still forms before the mini boss on stage 3.
+- **Quick** is a full run in miniature. It starts with 30 currency and, like every Roguelike run, one free common power-up, so a build still forms before the mini boss on stage 3.
 - **Standard** is the default mode. (The daily run turned out Quick: see Daily seed under Player experience.)
 - **Long** gives builds room to grow and has the highest payouts per boss.
 - **Endless** raises the band by 1 after every boss, and every third boss adds a permanent curse. A run’s score is stages cleared.
@@ -291,15 +291,15 @@ Coins are worked out in a fixed order, and the results screen shows each step in
 
 | ITG score  | Base |
 | ---------- | ---- |
-| 99% and up | 18   |
-| 98–98.99%  | 16   |
-| 96–97.99%  | 14   |
-| 94–95.99%  | 12   |
-| 91–93.99%  | 10   |
-| 88–90.99%  | 8    |
-| Below 88%  | 5    |
+| 99% and up | 22   |
+| 98–98.99%  | 20   |
+| 96–97.99%  | 18   |
+| 94–95.99%  | 15   |
+| 91–93.99%  | 13   |
+| 88–90.99%  | 10   |
+| Below 88%  | 6    |
 
-These are half the first table (36 down to 10): in playtests coins came too easily, with a good player buying two or three things every shop. Prices and interest stayed the same.
+The first table (36 down to 10) gave too many coins, with a good player buying two or three things every shop, so it was halved (18 down to 5). That left a full run too few power-ups, so Beta 0.2 raised it about 25% (to these numbers) and cut power-up prices (see Shop).
 
 | Plate                       | Multiplier |
 | --------------------------- | ---------- |
@@ -335,7 +335,7 @@ A simulation of 3,000 Standard runs per player type, counting coins earned befor
 * **Skipping pays:** passing on a reward choice gives 10 currency.
 * **Full slots:** picking a reward with all 5 slots full opens a list of the player's power-ups with their sell prices; selling one makes room and takes the reward. Back returns to the choices, where Skip still pays 10.
 * **Cut songs:** payouts scale with note count, so a quad on a 45-second cut pays less than a quad on a full song.
-* **Starting coins:** Standard, Long and Endless start with 0 coins; Quick starts with 30 and a common power-up.
+* **Starting coins:** Standard, Long and Endless start with 0 coins; Quick starts with 30. Every Roguelike run (not Song Path) starts with one free common power-up, on top of any a loadout gives.
 * **Score for tiers:** the score is cut off at two decimals, the way Simply Love shows it, so the tier always matches the number on screen.
 
 ### Shop
@@ -346,7 +346,7 @@ The shop shows little, so every reroll is a real decision, as in Balatro, where 
 - **Services:** Heal 1 heart and Break Time are always there. Remove curse appears only while the player holds a curse. About 1 shop in 3 also has a Deal (see Curses). Break Time stays hidden until its break screen is built.
 - **Reroll:** costs 10, then 15, then 20 within the same shop, and resets at the next shop. It replaces only the 2 power-ups, never shows an item already offered in that shop, and draws from the shop’s own random stream so seeds stay fair.
 - **Later:** an unlockable upgrade can add a third power-up slot, like Balatro’s Overstock voucher.
-- **Prices:** common 20, uncommon 45, rare 80, Heal 25, Break Time 15, all rising 15% after each boss.
+- **Prices:** common 15, uncommon 35, rare 65, Heal 25, Break Time 15, all rising 15% after each boss. (Beta 0.1 had 20, 45 and 80 for power-ups; a full run gave too few.)
 - **Rarity odds per slot:** 70% common, 25% uncommon, 5% rare. Each shop without a rare adds 3 points to the rare odds until one appears.
 - **Lucky encounters:** beating an elite raises the next shop’s rare odds to 20%. Elite rewards are uncommon or better, and boss rewards are rare.
 - **One of each:** a player can’t hold two of the same power-up, and the shop never offers one they hold.
@@ -429,7 +429,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 
 ## Curses
 
-Curses are forced modifiers, taken as deals or cast by risky choices on the map. Every curse states how long it lasts and can be removed at a shop.
+Curses are forced modifiers, taken as deals or cast by risky choices on the map. Every curse states how long it lasts and can be removed at a shop. A held curse is always in view: a purple CURSED chip in the map's and shop's top bars (its name and time left), a purple "Cursed: …" line beside the notefield during songs, and a CURSED card on the results screen of the song that cast it.
 
 - Hidden or Sudden for the next 3 songs
 - Shuffle until the next boss

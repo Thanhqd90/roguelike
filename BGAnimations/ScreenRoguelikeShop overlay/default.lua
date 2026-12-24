@@ -45,6 +45,8 @@ local MAX_HEARTS = 15
 local HEART_STEP, HEART_ROOM = 33, 300
 -- the top bar's line stops before "Shop closes"
 local LINE_END = 880
+-- the CURSED chip, ending 14 px before "Shop closes"
+local CHIP_X, CHIP_W = 768, 124
 local TIMER_BLOCKS = 10
 
 -- -----------------------------------------------------------------------
@@ -156,10 +158,14 @@ local top = Def.ActorFrame{
 		local coins = self:GetChild("Coins")
 		coins:x(UI.X(x + 32)):settext(tostring(bar.coins))
 		local line_x = x + 32 + coins:GetZoomedWidth() / UI.S + 18
-		UI.Fit(self:GetChild("Line"):x(UI.X(line_x)), bar.line, { font = "body", size = 17, min = 14, width = LINE_END - line_x, cut = true })
+		-- a curse's chip sits before "Shop closes"; the line stops short of it
+		UI.SetCurseChip(self:GetChild("Curse"), bar.curse, CHIP_W)
+		local line_end = bar.curse and (CHIP_X - 16) or LINE_END
+		UI.Fit(self:GetChild("Line"):x(UI.X(line_x)), bar.line, { font = "body", size = 17, min = 14, width = line_end - line_x, cut = true })
 	end,
 }
 top[#top + 1] = UI.GaugeBar{ x = 150, y = 38 }
+top[#top + 1] = UI.CurseChip{ x = CHIP_X, y = 15, w = CHIP_W }
 for i = 1, MAX_HEARTS do
 	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 150 + (i - 1) * HEART_STEP + 13, y = 38, size = 3,
 		colors = { ["#"] = { 1, 1, 1, 1 } } }

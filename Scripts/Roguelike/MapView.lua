@@ -404,6 +404,23 @@ MapView.CurseLine = function(run, pn)
 	return "Curse: " .. table.concat(parts, ", ")
 end
 
+-- The curse chip for the map and shop top bars, or nil:
+-- { label = "CURSED", text = "Hidden · 2 left" } ("Tax · until boss";
+-- "Hidden +1" when more than one is held).
+MapView.CurseChip = function(run, pn)
+	local player = player_of(run, pn)
+	local c = player.curses[1]
+	if not c then return nil end
+	local name = Roguelike.Curses.Get(c.id).name
+	local text
+	if #player.curses > 1 then
+		text = name .. " +" .. (#player.curses - 1)
+	else
+		text = name .. " " .. DOT .. " " .. (c.untilBoss and "until boss" or (c.songsLeft .. " left"))
+	end
+	return { label = "CURSED", text = text }
+end
+
 -- A Gauge player's life for a top bar: { life = 73, max = 110 }, in
 -- percent of the starting bar; nil on Battery.
 MapView.Gauge = function(player)
@@ -447,6 +464,7 @@ MapView.TopBar = function(run, pn)
 		slots = RunState.MaxPowerups or 5,
 		-- theme bonuses on: "IRON 2/3 · STORM 3/3", or nil
 		build = Roguelike.Themes.BarText(player),
+		curse = MapView.CurseChip(run, pn),
 	}
 end
 

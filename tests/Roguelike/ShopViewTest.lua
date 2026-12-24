@@ -7,7 +7,7 @@ local POOL = T.songPool()
 
 -- A Standard run, standing in the first shop with some coins.
 local at_shop = function(coins, seed)
-	local run = Run.New({ seed = seed or 21, mode = "standard", lifebar = "battery",
+	local run = Run.New({ startPowerup = false, seed = seed or 21, mode = "standard", lifebar = "battery",
 		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
 	local player = RunState.GetPlayer(run, "P1")
 	Run.Go(run, "P1", run.map.start[1])
@@ -201,7 +201,7 @@ end)
 -- A Standard run walked to the shop before the mini boss (after song 3),
 -- with life set before the shop opens.
 local before_boss = function(lifebar, life)
-	local run = Run.New({ seed = 21, mode = "standard", lifebar = lifebar or "battery",
+	local run = Run.New({ startPowerup = false, seed = 21, mode = "standard", lifebar = lifebar or "battery",
 		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
 	local player = RunState.GetPlayer(run, "P1")
 	Run.Go(run, "P1", run.map.start[1])

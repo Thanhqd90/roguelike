@@ -4,7 +4,7 @@ local Rewards, RunState, Powerups = R.Rewards, R.RunState, R.Powerups
 local test, eq, ok = T.test, T.eq, T.ok
 
 local new_run = function(seed, pool)
-	local run = R.Run.New({ seed = seed or 99, mode = "standard", lifebar = "battery", songListVersion = 1,
+	local run = R.Run.New({ startPowerup = false, seed = seed or 99, mode = "standard", lifebar = "battery", songListVersion = 1,
 		songs = T.songPool(), powerupPool = pool })
 	return run, RunState.GetPlayer(run, "P1")
 end

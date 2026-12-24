@@ -99,13 +99,12 @@ end)
 -- -----------------------------------------------------------------------
 -- IRON
 
-test("Iron 2: rest stops, the shop, level-ups and heal power-ups heal 1 more; Mender doesn't", function()
+test("Iron 2: rest stops, the shop and heal power-ups heal 1 more; Mender doesn't", function()
 	local _, p = new_run()
-	local rest, shop, level = Heat.RestHealFor(p), Shop.HealHearts(p), Levels.HealHearts(p)
+	local rest, shop = Heat.RestHealFor(p), Shop.HealHearts(p)
 	give(p, { "Grip", "Mender", "FullComboHeal" })
 	eq(Heat.RestHealFor(p), rest + 1)
 	eq(Shop.HealHearts(p), shop + 1)
-	eq(Levels.HealHearts(p), level + 1)
 	local hearts, fired = Powerups.HealsAfterSong(p, { plate = "fc", maxCombo = 50 })
 	local amounts = RunState.HeartAmounts
 	eq(hearts, amounts.fullComboHeal + 1 + amounts.mender)

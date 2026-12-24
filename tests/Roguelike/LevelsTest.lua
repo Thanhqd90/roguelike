@@ -57,8 +57,7 @@ test("levels: each reward does what it says", function()
 	RunState.Damage(p, 3)
 	Levels.Apply(run, "P1", "MaxHeart")
 	eq(p.maxLife, 5); eq(p.life, 2)
-	Levels.Apply(run, "P1", "Heal")
-	eq(p.life, 4)
+	eq(Levels.ById.Heal, nil, "no Heal reward: rest stops and the shop heal")
 	local coins = p.coins
 	Levels.Apply(run, "P1", "Coins")
 	eq(p.coins, coins + 30)
@@ -75,7 +74,7 @@ test("levels: no +1 Max Heart at the cap, no Lucky Find while it's already on", 
 		p.thickSkin, p.focus = R.BossFight.ThickSkinMax, R.BossFight.FocusMax
 		Levels.Add(run, "P1", 40)
 		local choices = Rewards.Current(p).choices
-		eq(table.concat(choices, ","), "Heal,Coins")
+		eq(table.concat(choices, ","), "Coins")
 	end
 end)
 
@@ -112,11 +111,15 @@ end)
 test("levels: cards describe themselves on each lifebar", function()
 	local _, p = new_run()
 	eq(Levels.Describe(p, "MaxHeart").name, "+1 Max Heart")
-	eq(Levels.Describe(p, "Heal").name, "Heal 2 Hearts")
 	eq(Levels.Describe(p, "Coins").name, "+30 Coins")
-	local _, g = new_run(nil, "gauge")
-	eq(Levels.Describe(g, "MaxHeart").name, "+5% Max Gauge")
-	eq(Levels.Describe(g, "Heal").name, "Heal 10%")
+	local grun, g = new_run(nil, "gauge")
+	eq(Levels.Describe(g, "MaxHeart").name, "+10% Max Gauge")
+	g.life = 800
+	Levels.Apply(grun, "P1", "MaxHeart")
+	eq(g.maxLife, 1100, "on Gauge a level-up grows the bar 10%")
+	eq(g.life, 900, "and the new part is full")
+	g.maxLife = 1500
+	ok(not R.RunState.GrowMaxLife(g), "the cap is still 150%")
 	g.bossesBeaten = 1
 	eq(Levels.Describe(g, "Coins").name, "+35 Coins")
 end)

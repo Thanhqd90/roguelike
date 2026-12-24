@@ -212,7 +212,7 @@ test("on Gauge, power-ups say their heart amounts as a share of the gauge", func
 	eq(RunState.HeartText("gauge", 2), "10%")
 	eq(Powerups.Text("Mender", "battery"), "Heal 1 heart after every cleared song.")
 	eq(Powerups.Text("Mender", "gauge"), "Heal 5% after every cleared song.")
-	eq(Powerups.Text("ExtraLife", "gauge"), "+5% max gauge and heal 5%.")
+	eq(Powerups.Text("ExtraLife", "gauge"), "+10% max gauge and heal 5%.")
 	eq(Powerups.Text("Vampire", "gauge"), "After the song, heal 5% per 100 max combo, up to 10%.")
 	eq(Powerups.Text("Phoenix", "gauge"), "Once: a run-ending fail replays the song at 10%.")
 	-- power-ups with no hearts in their text say the same on both
@@ -244,4 +244,17 @@ test("Thrill Seeker: +5% of pay per attack played through, up to +25%", function
 	local pay = R.Payout.Calculate({ score = 0.95, plate = "clear", tier = "normal", lifebar = "gauge", bonusPercent = 15 })
 	local plain = R.Payout.Calculate({ score = 0.95, plate = "clear", tier = "normal", lifebar = "gauge" })
 	ok(pay.coins > plain.coins, "pays more: " .. pay.coins .. " vs " .. plain.coins)
+end)
+
+test("on Gauge, Extra Life grows the max 10% and heals 5%; on Battery 1 and 1", function()
+	local p = player_for("gauge")
+	p.life = 800
+	Powerups.Gain(p, "ExtraLife", 0)
+	eq(p.maxLife, 1100, "+10% max")
+	eq(p.life, 950, "the new 10% arrives full, then heal 5%")
+	local b = player_for("battery")
+	b.life = 2
+	Powerups.Gain(b, "ExtraLife", 0)
+	eq(b.maxLife, 5)
+	eq(b.life, 4)
 end)

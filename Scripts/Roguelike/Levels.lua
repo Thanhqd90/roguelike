@@ -75,7 +75,6 @@ end
 Levels.Rewards = {
 	{ id = "MaxHeart",
 		available = function(player) return player.maxLife < Roguelike.RunState.Cap(player) end },
-	{ id = "Heal", available = function() return true end },
 	{ id = "Coins", available = function() return true end },
 	{ id = "Lucky", available = function(player) return not player.eliteRareBoost end },
 	-- these two stack for the rest of the run, up to BossFight's max picks
@@ -88,12 +87,6 @@ Levels.Rewards = {
 Levels.ById = {}
 for _, r in ipairs(Levels.Rewards) do Levels.ById[r.id] = r end
 
--- The Heal reward in hearts, with Iron 2's extra heart (Themes.lua).
-Levels.HealHearts = function(player)
-	local n = Roguelike.RunState.HeartAmounts.levelHeal
-	return n + Roguelike.Themes.HealBonus(player, n)
-end
-
 -- What a reward card shows: { name, short, text }.
 Levels.Describe = function(player, id)
 	local RunState = Roguelike.RunState
@@ -102,15 +95,10 @@ Levels.Describe = function(player, id)
 	if id == "MaxHeart" then
 		local n = RunState.HeartAmounts.levelUp
 		if gauge then
+			n = n * RunState.GrowScale("gauge")
 			return { name = "+" .. pct(n) .. "% Max Gauge", short = "MAX", text = ("Your gauge grows by %d%%, and the new part is full."):format(pct(n)) }
 		end
 		return { name = "+" .. n .. " Max Heart", short = "MAX", text = "Your max grows by " .. n .. ", and the new heart is full." }
-	elseif id == "Heal" then
-		local n = Levels.HealHearts(player)
-		if gauge then
-			return { name = "Heal " .. pct(n) .. "%", short = "HP", text = ("Heal %d%% of the gauge, up to your max."):format(pct(n)) }
-		end
-		return { name = "Heal " .. n .. " Hearts", short = "HP", text = "Heal " .. n .. " hearts, up to your max." }
 	elseif id == "Coins" then
 		local c = coins_of(player)
 		return { name = "+" .. c .. " Coins", short = "$", text = c .. " coins now, to spend in the next shop." }
@@ -156,9 +144,7 @@ Levels.Apply = function(run, pn, id)
 	local RunState = Roguelike.RunState
 	local player = RunState.GetPlayer(run, pn)
 	if id == "MaxHeart" then
-		RunState.GrowMaxLife(player, RunState.HeartAmounts.levelUp)
-	elseif id == "Heal" then
-		RunState.Heal(player, Levels.HealHearts(player))
+		RunState.GrowMaxLife(player, RunState.HeartAmounts.levelUp * RunState.GrowScale(player.lifebar))
 	elseif id == "Coins" then
 		RunState.AddCoins(player, coins_of(player))
 	elseif id == "Lucky" then

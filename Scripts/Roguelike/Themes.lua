@@ -220,7 +220,7 @@ end
 -- -----------------------------------------------------------------------
 -- Effects, worked out by the modules that apply them.
 
--- Iron 2: hearts added to a heal (rest stops, the shop, level-ups, Full
+-- Iron 2: hearts added to a heal (rest stops, the shop, Full
 -- Combo Heal, Vampire). A heal of 0 stays 0.
 Themes.HealBonus = function(player, hearts)
 	if (hearts or 0) <= 0 then return 0 end

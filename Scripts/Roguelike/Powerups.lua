@@ -60,9 +60,10 @@ Powerups.StormChaserPercent = 20    -- Hard songs and elites
 Powerups.SpareParts = { Reroll = true, Phoenix = true, GradeInsurance = true }
 
 -- Gauge runs show no hearts, so these power-ups say their amounts as a
--- share of the gauge instead (a heart is 5%). Built from HeartAmounts.
+-- share of the gauge instead: a heart is 5%, but Extra Life's max grows
+-- 10% (RunState.GrowScale). Built from HeartAmounts.
 local GAUGE_TEXT = {
-	ExtraLife = function(a, h) return "+" .. h(a.extraLife) .. " max gauge and heal " .. h(a.extraLife) .. "." end,
+	ExtraLife = function(a, h) return "+" .. h(a.extraLife * Roguelike.RunState.GrowScale("gauge")) .. " max gauge and heal " .. h(a.extraLife) .. "." end,
 	FullComboHeal = function(a, h) return "Heal " .. h(a.fullComboHeal) .. " on a full combo." end,
 	Grip = function() return "Dropped holds and rolls don't drain the gauge." end,
 	Vampire = function(a, h) return "After the song, heal " .. h(a.vampirePer100) .. " per 100 max combo, up to " .. h(a.vampireMax) .. "." end,
@@ -107,7 +108,7 @@ Powerups.Gain = function(player, id, paid)
 	if id == "PiggyBank" then player.piggy = 0 end
 	if id == "ExtraLife" then
 		-- shares the level-up cap; the heal happens either way
-		RunState.GrowMaxLife(player, RunState.HeartAmounts.extraLife)
+		RunState.GrowMaxLife(player, RunState.HeartAmounts.extraLife * RunState.GrowScale(player.lifebar))
 		RunState.Heal(player, RunState.HeartAmounts.extraLife)
 	end
 	return true

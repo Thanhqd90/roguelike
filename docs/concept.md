@@ -186,7 +186,7 @@ Players choose a lifebar before the run, and it shapes how the run feels. Gauge 
 | Battery | 4 lives (max 8), like ITG's 4-life battery; level ups grow it. A Miss, a Decent, a hit mine, or a dropped hold or roll costs 1 life; nothing else drains it |
 | Gauge   | The normal ITG meter, carried over exactly between songs with no recovery. During a song it drains as usual but refills at a quarter of the normal rate, so lost life is hard to win back; only the shop and healing power-ups restore it | Classic ITG survival: forgiving of a few misses, punishing on long bad sections |
 
-- **One currency for healing:** power-ups heal in “hearts.” One heart is 1 battery life or 5% of the gauge, so every power-up works with both bars. On Gauge runs the text says the percentage (“Heal 5%”, “Greats drain 2% of the gauge”), since those players never see hearts.
+- **One currency for healing:** power-ups heal in “hearts.” One heart is 1 battery life or 5% of the gauge. Max gauge grows 10% at a time, though, from the level-up reward and Extra Life (RunState.GrowScale): at 5% the growth was too small to notice (Beta 0.2 balance). Heals stay at 5% a heart, so every power-up works with both bars. On Gauge runs the text says the percentage (“Heal 5%”, “Greats drain 2% of the gauge”), since those players never see hearts.
 - **Payout:** Battery runs pay 10% more, since one bad section can end them.
 - **Winning hearts back on Battery:** clean play scores points during the song: Fantastic +3, Excellent +2, Great +1, a held freeze or roll +1. Anything that costs a heart (a Miss, a Decent, a hit mine, a dropped hold, or a Great under Brittle) halves the count. Every 600 points is 1 heart back, up to max hearts; at max the count waits, full. The count starts at 0 each song and never carries over. A thin green bar under the hearts fills toward the next one. 600 points is about 200 Fantastics, so a clean 600-note song wins back 3 hearts. (The first version needed 900 and reset to 0 on a loss; playtesting found that too strict.) Gauge has its own refill, so this is Battery only.
 - **Shared rules:** mines break combo on both bars. A Decent costs a heart on Battery and takes 2% of the gauge, and lowers score and plate on both. Way Offs are off in every run, so those hits count as misses.
@@ -226,8 +226,7 @@ Every cleared song earns XP, and a full XP bar is a level up: the player picks 1
 
   | Reward | Battery | Gauge |
   | --- | --- | --- |
-  | +1 Max Heart | Max hearts +1, and the new heart is full (cap 8) | Bar +5%, filled (cap 150%) |
-  | Heal | Heal 2 hearts | Heal 10% |
+  | +1 Max Heart | Max hearts +1, and the new heart is full (cap 8) | Bar +10%, filled (cap 150%) |
   | Coins | +30 coins, rising 15% after each boss like prices | Same |
   | Lucky Find | The next shop's power-ups have a 20% rare chance, like after an elite | Same |
   | Thick Skin | Attacks last 10% shorter for the rest of the run; stacks up to 3 picks (30%) | Same |
@@ -418,7 +417,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 
   | Theme  | Power-ups | At 2 | At 3 |
   | ------ | --------- | ---- | ---- |
-  | IRON   | Extra Life, Grip, Soft Step, Mender, Shield, Phoenix | Heals restore 1 more heart (rest stops, the shop, level-ups, Full Combo Heal, Vampire; not Mender) | The first heart lost in each song comes back after it |
+  | IRON   | Extra Life, Grip, Soft Step, Mender, Shield, Phoenix | Heals restore 1 more heart (rest stops, the shop, Full Combo Heal, Vampire; not Mender) | The first heart lost in each song comes back after it |
   | FLOW   | Full Combo Heal, Vampire, Streak Fever, Plate Upgrade, Clean Sweep | A song at 96% or more pays +10% | +1% pay per 20 max combo, up to +30% |
   | STORM  | Steady Eyes, Charged Up, Thrill Seeker, Lightning Rod, Storm Chaser | A song with 3 or more attacks heals 1 heart after it | Boss and elite songs pay +25% |
   | HOARD  | Interest, Bargain, Grade Insurance, Piggy Bank | +3 coins after every cleared song | Each shop puts one power-up on sale at half price |

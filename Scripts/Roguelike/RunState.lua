@@ -85,11 +85,11 @@ RunState.HeartText = function(lifebar, n)
 end
 
 -- Every heart amount the run uses, in one place for balancing.
--- Tuned for Battery's 4 starting hearts; on Gauge a heart is 5%.
+-- Tuned for Battery's 4 starting hearts; on Gauge a heart is 5%, but max
+-- gauge grows 10% at a time from level-ups and Extra Life (GrowScale).
 RunState.HeartAmounts = {
 	interrupt     = 1,  -- continuing after pausing or quitting mid-song
 	levelUp       = 1,  -- a level up's +1 max heart (Levels.lua)
-	levelHeal     = 2,  -- a level up's Heal
 	extraLife     = 1,  -- Extra Life: max hearts gained, and healed
 	shopHeal      = 1,
 	restHeal      = 2,  -- a rest stop's heal
@@ -106,6 +106,14 @@ RunState.HeartAmounts = {
 	songsHeal     = 2,  -- songs only: healed after each cleared song
 	songsBoss     = 1,  -- songs only: max hearts gained (and filled) per boss beaten
 }
+
+-- Max life growth from the level-up reward and Extra Life counts double
+-- on Gauge: the bar grows 10% at a time, since 5% was too small to notice.
+-- Heals and everything else stay at 5% a heart.
+RunState.GrowScales = { battery = 1, gauge = 2 }
+RunState.GrowScale = function(lifebar)
+	return RunState.GrowScales[lifebar] or 1
+end
 
 -- Rules: "full" (shops, power-ups, curses, boss effects, levels) or
 -- "songs" (songs only: the branching map and the boss bands, nothing else)

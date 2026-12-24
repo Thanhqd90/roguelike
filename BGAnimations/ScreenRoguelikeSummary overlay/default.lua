@@ -137,7 +137,8 @@ for i, tile in ipairs(v.tiles) do
 end
 
 -- the final build
-local RARITY = { common = { "Common", C.muted }, uncommon = { "Uncommon", C.cyan }, rare = { "Rare", C.gold } }
+local RARITY = { common = { "Common", C.muted }, uncommon = { "Uncommon", C.cyan }, rare = { "Rare", C.gold },
+	level = { "Level up", C.green } }
 local build_h = 40 + math.max(1, #v.build) * 26
 local build = UI.Panel{ x = 44, y = 304, w = 362, h = build_h, fill = C.panel, border = C.border,
 	UI.Text{ font = "heading", size = 9, x = 58, y = 322, color = C.muted, text = "FINAL BUILD" },

@@ -143,3 +143,16 @@ test("retry keeps the seed, new run doesn't", function()
 	eq(r.bandCeiling, 11)
 	eq(SummaryView.NextRun(run, "new").seed, nil)
 end)
+
+test("the final build lists Thick Skin and Focus after the power-ups", function()
+	local run, player = new_run("quick")
+	play(run, clean())
+	player.thickSkin, player.focus = 2, 1
+	local v = SummaryView.Build(run, "P1")
+	local n = #player.powerups
+	eq(#v.build, n + 2)
+	T.same(v.build[n + 1], { name = "Thick Skin x2", rarity = "level" })
+	T.same(v.build[n + 2], { name = "Focus", rarity = "level" })
+	player.thickSkin, player.focus = 0, 0
+	eq(#SummaryView.Build(run, "P1").build, n)
+end)

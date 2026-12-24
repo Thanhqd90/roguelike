@@ -623,6 +623,9 @@ Run.Summary = function(run, pn)
 		maxHearts = RunState.MaxHearts(player),
 		bestScore = best,
 		build = build,
+		-- level-up picks that stacked for the run (Levels.lua)
+		thickSkin = player.thickSkin or 0,
+		focus = player.focus or 0,
 		bossesBeaten = bosses,
 		songs = player.history,
 	}

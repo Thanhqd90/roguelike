@@ -97,6 +97,11 @@ SummaryView.Build = function(run, pn)
 		local p = Roguelike.Powerups.Get(id)
 		build[i] = { name = p.name, rarity = p.rarity }
 	end
+	-- then the level-up picks that lasted the run, with their stacks
+	for _, pick in ipairs({ { s.thickSkin, "Thick Skin" }, { s.focus, "Focus" } }) do
+		local n = pick[1] or 0
+		if n > 0 then build[#build + 1] = { name = pick[2] .. (n > 1 and (" x" .. n) or ""), rarity = "level" } end
+	end
 
 	-- songs only: no coins, so the first tile is the healing
 	local songs_only = RunState.SongsOnly(run)

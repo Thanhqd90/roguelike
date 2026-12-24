@@ -7,7 +7,7 @@
 --   lua5.1 tools/sim/sim.lua 500        500 runs each
 --
 -- It also replays the same runs with Beta 0.1's prices, payouts and start
--- (no free power-up on Standard) for comparison.
+-- (no free power-up on Standard, no Upgrade service) for comparison.
 --
 -- The players are rough models, not real play: a profile sets an average
 -- score and how many hearts a song costs, and harder songs and bosses cost
@@ -47,6 +47,8 @@ local beta01 = function(R)
 	R.Shop.BasePrices.common, R.Shop.BasePrices.uncommon, R.Shop.BasePrices.rare = 20, 45, 80
 	local old = { 18, 16, 14, 12, 10, 8, 5 }
 	for i, tier in ipairs(R.Payout.ScoreTiers) do tier.base = old[i] end
+	-- no Upgrade service in 0.1
+	R.Shop.BuyUpgrade = nil
 end
 
 -- -----------------------------------------------------------------------
@@ -108,7 +110,7 @@ local play = function(R, mode, seed, profile, old_rules, style)
 	local pn = "P1"
 	local p = RunState.GetPlayer(run, pn)
 	local dice = rng(seed * 7919 + #profile.name)
-	local out = { bought = 0, free = 0, shops = 0, broke = 0, swaps = 0, atBoss = {}, start = #p.powerups }
+	local out = { bought = 0, free = 0, shops = 0, broke = 0, swaps = 0, upgrades = 0, atBoss = {}, start = #p.powerups }
 
 	local take_rewards = function()
 		while Rewards.Current(p) do
@@ -166,6 +168,12 @@ local play = function(R, mode, seed, profile, old_rules, style)
 						break
 					end
 				end
+			end
+		end
+		-- Upgrade (once per shop) with full slots and coins to spare
+		if R.Shop.BuyUpgrade and #p.powerups >= RunState.MaxPowerups then
+			for _, e in ipairs(p.powerups) do
+				if Shop.BuyUpgrade(run, pn, e.id) then out.upgrades = out.upgrades + 1; break end
 			end
 		end
 		if not any and #p.powerups < RunState.MaxPowerups then out.broke = out.broke + 1 end
@@ -269,19 +277,20 @@ end
 print("")
 print("Buying styles, Standard, Beta 0.2 rules:")
 print("")
-print("| Player · style | Won | Coins left | Bought | Swaps | Held at the end | Uncommon or rare at the end |")
-print("|---|---|---|---|---|---|---|")
+print("| Player · style | Won | Coins left | Bought | Swaps | Upgrades | Held at the end | Uncommon or rare at the end |")
+print("|---|---|---|---|---|---|---|---|")
 for _, profile in ipairs(PROFILES) do
 	if profile.name ~= "casual" then
 		for _, style in ipairs({ "greedy", "saver", "swapper" }) do
 			local R = load_modules()
 			local results = {}
 			for i = 1, RUNS do results[i] = play(R, "standard", 1000 + i, profile, false, style) end
-			print(("| %s · %s | %d%% | %.0f | %.1f | %.1f | %.1f | %.1f |"):format(profile.name, style,
+			print(("| %s · %s | %d%% | %.0f | %.1f | %.1f | %.1f | %.1f | %.1f |"):format(profile.name, style,
 				math.floor(avg(results, function(r) return r.won and 100 or 0 end) + 0.5),
 				avg(results, function(r) return r.left end),
 				avg(results, function(r) return r.bought end),
 				avg(results, function(r) return r.swaps end),
+				avg(results, function(r) return r.upgrades end),
 				avg(results, function(r) return r.held end),
 				avg(results, function(r) return r.better end)))
 		end

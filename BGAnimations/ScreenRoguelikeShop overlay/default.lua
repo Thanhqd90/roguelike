@@ -241,6 +241,8 @@ local style_card = function(card, it, selected)
 		label, label_color, icon_bg, icon_text, icon_color = it.rarity:upper(), r.label, r.icon, it.short, r.iconText
 	elseif it.kind == "heal" then
 		label, label_color, icon_bg = "SERVICE", C.redText, hex("#4A1E2A")
+	elseif it.kind == "upgrade" then
+		label, label_color, icon_bg, icon_text, icon_color = "SERVICE", C.cyan, hex("#1E3A52"), "UP", C.cyan
 	elseif it.kind == "curse" then
 		label, label_color, icon_bg, icon_text, icon_color = "CURSED", C.purple, hex("#2E2A4A"), "CRS", C.purple
 	elseif it.kind == "deal" then
@@ -270,6 +272,7 @@ local style_card = function(card, it, selected)
 	if it.kind == "reroll" then extra_text = "next: " .. it.next
 	elseif it.kind == "leave" then extra_text = "Press Start"
 	elseif it.kind == "deal" then extra_text = it.sold and "Taken" or it.reward
+	elseif it.kind == "upgrade" then extra_text = it.sold and "Done" or "Once per shop"
 	elseif it.sold then extra_text = "Bought"
 	-- Roguelike: Hoard 3's sale (Themes.lua)
 	elseif it.sale then extra_text = "Sale: half price" end
@@ -409,7 +412,12 @@ t[#t + 1] = UI.Panel{
 -- your power-ups, to sell
 
 t[#t + 1] = UI.Text{ font = "body", size = 16, x = 36, y = 556, color = C.muted,
-	text = "YOUR POWER-UPS \194\183 Down, then Start twice to sell" }
+	text = "YOUR POWER-UPS \194\183 Down, then Start twice to sell",
+	-- picking a common for Upgrade says so instead
+	RoguelikeShopRefreshMessageCommand = function(self)
+		self:settext(view.upgrade and "YOUR POWER-UPS \194\183 Start twice on a common to upgrade it"
+			or "YOUR POWER-UPS \194\183 Down, then Start twice to sell")
+	end }
 -- the theme bonuses that are on (Themes.lua)
 t[#t + 1] = UI.Text{ font = "heading", size = 10, x = 1244, y = 557, align = 1, color = C.gold, maxwidth = 560,
 	RoguelikeShopRefreshMessageCommand = function(self)

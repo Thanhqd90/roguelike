@@ -24,6 +24,8 @@ Shop.Slots = 2
 Shop.BasePrices = {
 	common = 15, uncommon = 35, rare = 65,
 	heal = 25, breakTime = 15,
+	-- turns a held common into an uncommon of its theme, once per shop
+	upgrade = 60,
 	-- not in the design doc; the Shop mock-up shows 46 after one boss
 	removeCurse = 40,
 }
@@ -282,6 +284,44 @@ Shop.Offer = function(player, slot)
 	return offer
 end
 
+-- -----------------------------------------------------------------------
+-- Upgrade: once per shop, a held common becomes an uncommon of the same
+-- theme that's in the run's pool and not held. Which one is drawn from the
+-- shop stream, keyed by the shop's node and the common, so it's the same
+-- however often the player looks, and is shown before paying.
+
+-- The uncommon a held common would become here, or nil (not a common,
+-- nothing left in its theme, or no shop open).
+Shop.UpgradeTarget = function(run, pn, id)
+	local RunState, Powerups = Roguelike.RunState, Roguelike.Powerups
+	local player = RunState.GetPlayer(run, pn)
+	if not player.shop or not RunState.HasPowerup(player, id) then return nil end
+	local p = Powerups.Get(id)
+	if p.rarity ~= "common" then return nil end
+	local options = {}
+	for _, pid in ipairs(run.powerupPool) do
+		local q = Powerups.Get(pid)
+		if q.rarity == "uncommon" and q.theme == p.theme and not RunState.HasPowerup(player, pid) then
+			options[#options + 1] = pid
+		end
+	end
+	if #options == 0 then return nil end
+	return RunState.Stream(run, pn, "shop", "upgrade/" .. tostring(player.shop.node) .. "/" .. id):Pick(options)
+end
+
+-- True when some held common can be upgraded here (the card shows).
+Shop.CanUpgradeAny = function(run, pn)
+	local player = Roguelike.RunState.GetPlayer(run, pn)
+	for _, e in ipairs(player.powerups) do
+		if Shop.UpgradeTarget(run, pn, e.id) then return true end
+	end
+	return false
+end
+
+Shop.UpgradePrice = function(player)
+	return Shop.Price(player, Shop.BasePrices.upgrade)
+end
+
 -- Count a purchase (Window Shopper). Rerolls aren't purchases: they only
 -- change what's on offer.
 local bought = function(player)
@@ -316,6 +356,26 @@ Shop.BuyHeal = function(run, pn)
 	if not RunState.SpendCoins(player, Shop.Price(player, Shop.BasePrices.heal)) then return false, "coins" end
 	RunState.Heal(player, Shop.HealHearts(player))
 	return bought(player)
+end
+
+-- Upgrade a held common. Returns true and the new id, or false and
+-- "upgraded" (once per shop), "no upgrade" (not a common, or nothing to
+-- become) or "coins". The new one counts as paid what the old one was plus
+-- the upgrade, for selling.
+Shop.BuyUpgrade = function(run, pn, id)
+	local RunState = Roguelike.RunState
+	local player, shop = shop_of(run, pn)
+	if shop.upgraded then return false, "upgraded" end
+	local target = Shop.UpgradeTarget(run, pn, id)
+	if not target then return false, "no upgrade" end
+	local price = Shop.UpgradePrice(player)
+	local old_paid = 0
+	for _, e in ipairs(player.powerups) do if e.id == id then old_paid = e.paid end end
+	if not RunState.SpendCoins(player, price) then return false, "coins" end
+	assert(Roguelike.Powerups.Upgrade(player, id, target, old_paid + price))
+	shop.upgraded = target
+	bought(player)
+	return true, target
 end
 
 Shop.BuyBreak = function(run, pn)

@@ -44,7 +44,7 @@ local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s
 -- -----------------------------------------------------------------------
 -- what's shown
 
--- The row of items. Each item: { kind = "powerup" | "heal" | "curse" |
+-- The row of items. Each item: { kind = "powerup" | "heal" | "upgrade" | "curse" |
 -- "deal" | "reroll" | "leave", group = "powerups" | "services" |
 -- "actions", name, price (nil for leave and deal), and by kind: slot, id,
 -- short, rarity, sold, empty (powerup); curse (curse id); reward (deal:
@@ -67,6 +67,11 @@ ShopView.Items = function(run, pn)
 	items[#items + 1] = { kind = "heal", group = "services",
 		name = "Heal " .. RunState.HeartText(player.lifebar, Shop.HealHearts(player)),
 		price = Shop.Price(player, Shop.BasePrices.heal) }
+	-- Upgrade: while a held common can become an uncommon, or once used here
+	if shop and (shop.upgraded or Shop.CanUpgradeAny(run, pn)) then
+		items[#items + 1] = { kind = "upgrade", group = "services", name = "Upgrade a common",
+			price = Shop.UpgradePrice(player), sold = shop.upgraded and true or nil }
+	end
 	for _, c in ipairs(player.curses) do
 		-- a curse taken in this shop's deal can't be removed here
 		if not Shop.JustTaken(shop, c.id) then
@@ -163,6 +168,23 @@ ShopView.Detail = function(view, run, pn)
 		end
 	end
 
+	if view.row == "held" and view.upgrade then
+		local p = Powerups.Get(it.id)
+		local target = Roguelike.Shop.UpgradeTarget(run, pn, it.id)
+		d.title, d.text = p.name, Powerups.Text(it.id, player.lifebar)
+		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. Roguelike.Themes.Card(player, it.id).name .. " " .. DOT .. " YOURS"
+		d.button = view.confirmUpgrade == it.id and "UPGRADE AGAIN" or "UPGRADE"
+		if not target then
+			d.after, d.afterWarn, d.buttonOff = p.rarity == "common" and "Nothing left in its theme" or "Only commons can be upgraded", true, true
+			return d
+		end
+		local q = Powerups.Get(target)
+		d.text = "Becomes " .. q.name .. ": " .. Powerups.Text(target, player.lifebar)
+		afford(Roguelike.Shop.UpgradePrice(player))
+		if not d.afterWarn then d.after = "Becomes " .. q.name end
+		return d
+	end
+
 	if view.row == "held" then
 		local p = Powerups.Get(it.id)
 		d.title, d.text = p.name, Powerups.Text(it.id, player_of(run, pn).lifebar)
@@ -203,6 +225,15 @@ ShopView.Detail = function(view, run, pn)
 			if #player.powerups >= RunState.MaxPowerups then
 				d.after, d.afterWarn = "Your slots are full: sell one first", true
 			end
+		end
+	elseif it.kind == "upgrade" then
+		d.title, d.tag, d.button = "Upgrade", "SERVICE " .. DOT .. " ONCE PER SHOP", "UPGRADE"
+		if it.sold then
+			d.text = "Done: you got " .. Powerups.Get(player.shop.upgraded).name .. " here."
+			d.after, d.buttonOff, d.price = "Once per shop", true, nil
+		else
+			d.text = "Turn one of your commons into an uncommon of the same theme. You see what it becomes before paying."
+			afford(it.price)
 		end
 	elseif it.kind == "heal" then
 		local hearts = Roguelike.Shop.HealHearts(player)
@@ -307,6 +338,8 @@ local reasons = {
 	["just taken"] = "You just took that curse: it can't be removed in this shop.",
 	taken = "You already took this deal.",
 	["no deal"] = "There's no deal here.",
+	upgraded = "You already upgraded in this shop.",
+	["no upgrade"] = "That one can't be upgraded.",
 }
 
 local buy = function(view, run, pn, it)
@@ -321,6 +354,18 @@ local buy = function(view, run, pn, it)
 			return nil
 		end
 		if ok then say(view, "You bought " .. it.name .. "."); view.sound = "buy" end
+	elseif it.kind == "upgrade" then
+		if it.sold then ok, reason = false, "upgraded"
+		elseif player_of(run, pn).coins < it.price then ok, reason = false, "coins"
+		else
+			-- pick the common next, starting on the first one that can
+			view.row, view.upgrade, view.swapFor, view.heldIndex = "held", true, nil, 1
+			for i, h in ipairs(ShopView.Held(run, pn)) do
+				if Roguelike.Shop.UpgradeTarget(run, pn, h.id) then view.heldIndex = i; break end
+			end
+			say(view, "Pick one of your commons to upgrade.")
+			return nil
+		end
 	elseif it.kind == "heal" then
 		local before = player_of(run, pn).life
 		ok, reason = Shop.BuyHeal(run, pn)
@@ -383,10 +428,38 @@ local sell = function(view, run, pn)
 	return { go = "save" }
 end
 
+-- Upgrade the highlighted common: Start twice, like selling.
+local upgrade = function(view, run, pn)
+	local Shop, Powerups = Roguelike.Shop, Roguelike.Powerups
+	local it = ShopView.Held(run, pn)[view.heldIndex]
+	if not it then return nil end
+	local target = Shop.UpgradeTarget(run, pn, it.id)
+	if not target then
+		say(view, Powerups.Get(it.id).rarity == "common" and "Nothing left to upgrade it to." or "Only commons can be upgraded.", true)
+		return nil
+	end
+	if view.confirmUpgrade ~= it.id then
+		view.confirmUpgrade = it.id
+		say(view, ("Press Start again to turn %s into %s for %d coins."):format(it.name, Powerups.Get(target).name, Shop.UpgradePrice(player_of(run, pn))))
+		return nil
+	end
+	view.confirmUpgrade = nil
+	local ok, reason = Shop.BuyUpgrade(run, pn, it.id)
+	if not ok then
+		say(view, reasons[reason] or ("You can't upgrade that (" .. tostring(reason) .. ")."), true)
+		return nil
+	end
+	view.upgrade, view.row = nil, "shop"
+	say(view, ("%s became %s."):format(it.name, Powerups.Get(target).name))
+	view.sound = "buy"
+	clamp(view, run, pn)
+	return { go = "save" }
+end
+
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back"
 ShopView.Input = function(view, run, pn, button)
 	if button == "Back" then
-		view.confirmSell, view.swapFor = nil, nil
+		view.confirmSell, view.swapFor, view.upgrade, view.confirmUpgrade = nil, nil, nil, nil
 		if view.confirm == "quit" then
 			view.confirm = nil
 			return { go = "quit" }
@@ -420,9 +493,9 @@ ShopView.Input = function(view, run, pn, button)
 		if view.row == "held" then
 			view.heldIndex = view.heldIndex + d
 		else
-			view.index, view.swapFor = view.index + d, nil
+			view.index, view.swapFor, view.upgrade = view.index + d, nil, nil
 		end
-		view.confirmSell = nil
+		view.confirmSell, view.confirmUpgrade = nil, nil
 		clamp(view, run, pn)
 		say(view, nil)
 	elseif button == "Down" then
@@ -432,10 +505,11 @@ ShopView.Input = function(view, run, pn, button)
 		end
 	elseif button == "Up" then
 		if view.row == "held" then
-			view.row, view.confirmSell, view.swapFor = "shop", nil, nil
+			view.row, view.confirmSell, view.swapFor, view.upgrade, view.confirmUpgrade = "shop", nil, nil, nil, nil
 			say(view, nil)
 		end
 	elseif button == "Start" then
+		if view.row == "held" and view.upgrade then return upgrade(view, run, pn) end
 		if view.row == "held" then return sell(view, run, pn) end
 		local it = ShopView.Items(run, pn)[view.index]
 		if it then return buy(view, run, pn, it) end

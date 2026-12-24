@@ -1342,6 +1342,22 @@ do
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopSwap") end
 	press("Start"); press("Start")
 	print("shop swap: " .. tostring(find("Message") and find("Message").text) .. " ; held " .. #dp.powerups)
+	-- Upgrade: the card, then a common, shown before paying
+	dp.coins = 200
+	open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+	local up_at
+	for i, it in ipairs(Roguelike.ShopView.Items(run, ds.pn)) do if it.kind == "upgrade" then up_at = i end end
+	for _ = 2, up_at or 1 do press("MenuRight") end
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopUpgradeCard") end
+	press("Start")
+	print("shop upgrade pick: " .. find("After").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopUpgrade") end
+	local before = {}
+	for _, e in ipairs(dp.powerups) do before[#before + 1] = e.id end
+	press("Start"); press("Start")
+	local after = {}
+	for _, e in ipairs(dp.powerups) do after[#after + 1] = e.id end
+	print("shop upgrade: " .. table.concat(before, ",") .. " -> " .. table.concat(after, ",") .. " ; coins " .. dp.coins)
 end
 -- a level up on the map
 do

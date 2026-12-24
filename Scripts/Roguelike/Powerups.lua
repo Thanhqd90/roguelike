@@ -149,6 +149,25 @@ Powerups.Sell = function(player, id)
 	return RunState.SellPowerup(player, id)
 end
 
+-- Turns a held power-up into another in the same slot (the shop's
+-- Upgrade). paid: what the new one counts as paid for selling. Returns
+-- true, or false and "not held" / "held" (the new one is already held).
+Powerups.Upgrade = function(player, old_id, new_id, paid)
+	local RunState = Roguelike.RunState
+	local index
+	for i, e in ipairs(player.powerups) do if e.id == old_id then index = i end end
+	if not index then return false, "not held" end
+	if RunState.HasPowerup(player, new_id) then return false, "held" end
+	undo(player, old_id)
+	table.remove(player.powerups, index)
+	local ok, reason = Powerups.Gain(player, new_id, paid)
+	if not ok then return false, reason end
+	-- back into the old one's place
+	local entry = table.remove(player.powerups)
+	table.insert(player.powerups, index, entry)
+	return true
+end
+
 -- Removes a power-up with no refund (a "once" power-up that fired). Spare
 -- Parts' power-ups are kept aside to come back after the next boss.
 Powerups.UseUp = function(player, id)

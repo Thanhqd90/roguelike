@@ -361,3 +361,59 @@ test("deals: coins rise after each boss like prices", function()
 	end
 	error("no coins deal found")
 end)
+
+-- -----------------------------------------------------------------------
+-- Upgrade
+
+local upgrade_shop = function(coins)
+	local run, p = new_run()
+	Shop.Open(run, "P1", "n1")
+	p.coins = coins or 200
+	return run, p
+end
+
+test("Upgrade turns a common into an uncommon of its theme, in the same slot", function()
+	local run, p = upgrade_shop()
+	Powerups.Gain(p, "Mender", 35)
+	Powerups.Gain(p, "Grip", 15)
+	local target = Shop.UpgradeTarget(run, "P1", "Grip")
+	ok(target)
+	eq(Powerups.Get(target).rarity, "uncommon")
+	eq(Powerups.Get(target).theme, "iron")
+	ok(target ~= "Mender", "not one already held")
+	eq(Shop.UpgradeTarget(run, "P1", "Grip"), target, "the same every time it's asked")
+	local ok_, got = Shop.BuyUpgrade(run, "P1", "Grip")
+	ok(ok_)
+	eq(got, target)
+	eq(p.coins, 140)
+	eq(p.powerups[2].id, target)
+	eq(p.powerups[2].paid, 75, "paid for the common plus the upgrade")
+	ok(not RunState.HasPowerup(p, "Grip"))
+	eq(p.shop.upgraded, target)
+end)
+
+test("Upgrade is once per shop, commons only, and needs the coins", function()
+	local run, p = upgrade_shop(59)
+	Powerups.Gain(p, "Grip", 0)
+	Powerups.Gain(p, "Interest", 0)
+	Powerups.Gain(p, "Mender", 0)
+	eq(Shop.UpgradePrice(p), 60)
+	eq(select(2, Shop.BuyUpgrade(run, "P1", "Grip")), "coins")
+	eq(p.coins, 59)
+	p.coins = 200
+	eq(select(2, Shop.BuyUpgrade(run, "P1", "Mender")), "no upgrade")
+	ok(Shop.BuyUpgrade(run, "P1", "Grip"))
+	eq(select(2, Shop.BuyUpgrade(run, "P1", "Interest")), "upgraded")
+	p.bossesBeaten = 1
+	eq(Shop.UpgradePrice(p), 69)
+end)
+
+test("Upgrade has nothing to offer once a theme's uncommons are all held", function()
+	local run, p = upgrade_shop()
+	Powerups.Gain(p, "Interest", 0)
+	ok(Shop.CanUpgradeAny(run, "P1"))
+	Powerups.Gain(p, "GradeInsurance", 0)
+	Powerups.Gain(p, "PiggyBank", 0)
+	eq(Shop.UpgradeTarget(run, "P1", "Interest"), nil)
+	eq(Shop.CanUpgradeAny(run, "P1"), false)
+end)

@@ -43,12 +43,11 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 - **Where should Gauge pressure show during songs?** (From Ready.) Pressure I is where every Gauge run starts, so the line would show from Pressure II, after the first boss: "Pressure II · losses x1.25, refill 15%". The side column's bottom is full on boss songs (helps and hurts lines, the curse line, the title plate), so a fourth line there would overlap in some boss fights. Options: (a) a small red tag just under Simply Love's lifebar, where Battery shows its hearts (best tied to the gauge, but I can't see Simply Love's own gameplay screen in the stand-in, so you'd need to check it doesn't sit on the score); (b) add it to the boss card's red "hurts" line on boss songs, and a side-column line on other songs; (c) leave it on the results screen only, as now. **Recommended: (a)**, with a screenshot from you to check.
 
-- **Late-run coin sink?** The simulator (docs/balance-sim.md) shows strong players finishing Standard with ~260 unspent coins once all 5 slots are full. Options: (a) after the second boss, shop rerolls only offer uncommons and rares; (b) a new shop service "Upgrade" (about 60 coins) that turns a held common into a random uncommon of the same theme; (c) leave it, since coins also buy heals. **Recommended: (b)**, it gives late coins a use and fits build themes. Needs your OK because it's a new shop service.
-
 ## Check in the game
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Upgrade (HASH5): hold a common power-up and visit a shop. An UP card (SERVICE, 60 coins, "Once per shop") sits after Heal. Start on it: the cursor drops to your power-ups, starting on a common, the row label says "Start twice on a common to upgrade it", and the panel says "Becomes <uncommon>" with what it does. Left/Right to another common shows a different target; an uncommon says "Only commons can be upgraded". Start twice: the common is replaced in the same slot, coins go down by 60, and the card says Done. A second shop offers it again. Selling the new one gives back half of what you paid for both.
 - [ ] Start power-up line (1b3a1624): start a new Roguelike run. Under the map, the message line says "You start with <name>: <what it does>" (names only with a loadout that gives a second one). Play a song and come back, or quit and continue: it doesn't show again.
 - [ ] Shop swap (deaa42e3): fill all 5 slots, then press Start on a power-up in the shop. The cursor drops to your power-ups and the message says "Pick one to sell for <name>"; the panel on the right says "Sells for 10, then buys <name>" (in red with how many coins short if you can't afford it). Start twice on one of yours: it's sold, the pick is bought, the message says "Sold X, bought Y." and the cursor goes back up. Up, or Left/Right on the shop row, forgets the pick.
 - [ ] Summary Back (7d6cb327): finish or lose a run; on the summary the bottom bar says BACK · Main menu, and Back takes you to the main menu as the same profile (before, it went to the title screen).
@@ -100,6 +99,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| HASH5 | Upgrade, a new shop service: once per shop, 60 coins, a held common becomes an uncommon of its theme. The simulator's strong players now end with ~65 coins instead of ~260. |
 | 1b3a1624 | The map names your free start power-up (and what it does) on a new run's first visit. |
 | 4fa32c62 | Simulator buying styles (saver, swapper): better builds, but 150-220 coins still left over at the end. |
 | deaa42e3 | Swap in the shop: with full slots, selling one buys your pick in the same step. |

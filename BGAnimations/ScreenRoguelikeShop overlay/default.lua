@@ -41,6 +41,10 @@ local RARITY = {
 local MAX_CARDS = 9
 local MAX_HELD = 5
 local MAX_HEARTS = 15
+-- top-bar hearts: the gap from one to the next, and the room they share
+local HEART_STEP, HEART_ROOM = 33, 300
+-- the top bar's line stops before "Shop closes"
+local LINE_END = 880
 local TIMER_BLOCKS = 10
 
 -- -----------------------------------------------------------------------
@@ -132,27 +136,32 @@ local top = Def.ActorFrame{
 	UI.Text{ font = "heading", size = 22, x = 32, y = 38, color = C.gold, text = "SHOP" },
 	UI.Icon{ Name = "Coin", name = "coin", x = 0, y = 38, size = 3 },
 	UI.Text{ Name = "Coins", font = "heading", size = 18, x = 0, y = 39 },
-	UI.Text{ Name = "Line", font = "body", size = 17, x = 0, y = 38, color = C.muted, maxwidth = 250 },
+	UI.Text{ Name = "Line", font = "body", size = 17, x = 0, y = 38, color = C.muted },
 	UI.Text{ font = "body", size = 17, x = 1001, y = 38, align = 1, color = C.muted, text = "Shop closes" },
 	UI.Text{ Name = "Time", font = "heading", size = 14, x = 1248, y = 39, align = 1, text = "0:45" },
 	RoguelikeShopRefreshMessageCommand = function(self)
 		local bar = shown.bar
+		-- the mock-up's 27 px hearts, 33 apart; closer and smaller if many
+		local count = math.min(bar.maxHearts, MAX_HEARTS)
+		local step = math.min(HEART_STEP, math.floor(HEART_ROOM / math.max(count, 1)))
 		for i = 1, MAX_HEARTS do
 			self:GetChild("Heart" .. i):visible(not bar.gauge and i <= bar.maxHearts):diffuse(i <= bar.hearts and C.red or hex("#3B2A3E"))
+				:x(UI.X(150 + (i - 1) * step + step / 2 - 3)):zoom(step / HEART_STEP)
 		end
-		local x = 150 + math.min(bar.maxHearts, MAX_HEARTS) * 22 + 16
+		local x = 150 + count * step + 10
 		local gauge = self:GetChild("Gauge")
 		gauge:visible(bar.gauge ~= nil)
 		if bar.gauge then x = 150 + UI.SetGauge(gauge, bar.gauge) + 16 end
 		self:GetChild("Coin"):x(UI.X(x + 12))
 		local coins = self:GetChild("Coins")
 		coins:x(UI.X(x + 32)):settext(tostring(bar.coins))
-		self:GetChild("Line"):x(UI.X(x + 32) + coins:GetZoomedWidth() + UI.P(18)):settext(bar.line)
+		local line_x = x + 32 + coins:GetZoomedWidth() / UI.S + 18
+		UI.Fit(self:GetChild("Line"):x(UI.X(line_x)), bar.line, { font = "body", size = 17, min = 14, width = LINE_END - line_x, cut = true })
 	end,
 }
 top[#top + 1] = UI.GaugeBar{ x = 150, y = 38 }
 for i = 1, MAX_HEARTS do
-	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 150 + (i - 1) * 22 + 9, y = 38, size = 2,
+	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 150 + (i - 1) * HEART_STEP + 13, y = 38, size = 3,
 		colors = { ["#"] = { 1, 1, 1, 1 } } }
 end
 for i = 1, TIMER_BLOCKS do

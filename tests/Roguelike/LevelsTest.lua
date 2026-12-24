@@ -72,9 +72,30 @@ test("levels: no +1 Max Heart at the cap, no Lucky Find while it's already on", 
 		local run, p = new_run(seed)
 		p.maxLife = RunState.Cap(p)
 		p.eliteRareBoost = true
+		p.thickSkin, p.focus = R.BossFight.ThickSkinMax, R.BossFight.FocusMax
 		Levels.Add(run, "P1", 40)
 		local choices = Rewards.Current(p).choices
 		eq(table.concat(choices, ","), "Heal,Coins")
+	end
+end)
+
+test("levels: Thick Skin and Focus stack up to 3 picks, then stop being offered", function()
+	local run, p = new_run(1)
+	eq(p.thickSkin, 0)
+	eq(p.focus, 0)
+	Levels.Apply(run, "P1", "ThickSkin")
+	Levels.Apply(run, "P1", "ThickSkin")
+	Levels.Apply(run, "P1", "Focus")
+	eq(p.thickSkin, 2)
+	eq(p.focus, 1)
+	local t = R.BossFight.Tweaks(p)
+	eq(t.lengthScale, 0.8)
+	eq(t.meterStart, 20)
+	eq(Levels.Describe(p, "ThickSkin").text, "Attacks last 10% shorter for the rest of the run. Stacks: 2 of 3 taken.")
+	eq(Levels.Describe(p, "Focus").text, "The counter meter starts each song 20% fuller, for the rest of the run. Stacks: 1 of 3 taken.")
+	Levels.Apply(run, "P1", "ThickSkin")
+	for level = 1, 30 do
+		for _, id in ipairs(Levels.Draw(run, "P1", level)) do ok(id ~= "ThickSkin", "Thick Skin at 3 picks") end
 	end
 end)
 

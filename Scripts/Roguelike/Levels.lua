@@ -78,6 +78,11 @@ Levels.Rewards = {
 	{ id = "Heal", available = function() return true end },
 	{ id = "Coins", available = function() return true end },
 	{ id = "Lucky", available = function(player) return not player.eliteRareBoost end },
+	-- these two stack for the rest of the run, up to BossFight's max picks
+	{ id = "ThickSkin",
+		available = function(player) return (player.thickSkin or 0) < Roguelike.BossFight.ThickSkinMax end },
+	{ id = "Focus",
+		available = function(player) return (player.focus or 0) < Roguelike.BossFight.FocusMax end },
 }
 
 Levels.ById = {}
@@ -105,6 +110,16 @@ Levels.Describe = function(player, id)
 		return { name = "+" .. c .. " Coins", short = "$", text = c .. " coins now, to spend in the next shop." }
 	elseif id == "Lucky" then
 		return { name = "Lucky Find", short = "LCK", text = "The next shop's power-ups have a " .. Roguelike.Shop.EliteRare .. "% chance to be rare." }
+	elseif id == "ThickSkin" then
+		local BossFight, n = Roguelike.BossFight, player.thickSkin or 0
+		return { name = "Thick Skin", short = "SKN",
+			text = ("Attacks last %d%% shorter for the rest of the run. Stacks: %d of %d taken."):format(
+				BossFight.ThickSkinCut, n, BossFight.ThickSkinMax) }
+	elseif id == "Focus" then
+		local BossFight, n = Roguelike.BossFight, player.focus or 0
+		return { name = "Focus", short = "FOC",
+			text = ("The counter meter starts each song %d%% fuller, for the rest of the run. Stacks: %d of %d taken."):format(
+				BossFight.FocusStart, n, BossFight.FocusMax) }
 	end
 	error("Levels: unknown reward '" .. tostring(id) .. "'")
 end
@@ -142,6 +157,10 @@ Levels.Apply = function(run, pn, id)
 		RunState.AddCoins(player, coins_of(player))
 	elseif id == "Lucky" then
 		player.eliteRareBoost = true
+	elseif id == "ThickSkin" then
+		player.thickSkin = (player.thickSkin or 0) + 1
+	elseif id == "Focus" then
+		player.focus = (player.focus or 0) + 1
 	else
 		error("Levels: unknown reward '" .. tostring(id) .. "'")
 	end

@@ -229,8 +229,10 @@ Every cleared song earns XP, and a full XP bar is a level up: the player picks 1
   | Heal | Heal 2 hearts | Heal 10% |
   | Coins | +30 coins, rising 15% after each boss like prices | Same |
   | Lucky Find | The next shop's power-ups have a 20% rare chance, like after an elite | Same |
+  | Thick Skin | Attacks last 10% shorter for the rest of the run; stacks up to 3 picks (30%) | Same |
+  | Focus | The counter meter starts each song 20% fuller for the rest of the run; stacks up to 3 picks (60%) | Same |
 
-  +1 Max Heart isn't offered at the cap, and Lucky Find isn't offered while it's already on.
+  +1 Max Heart isn't offered at the cap, Lucky Find isn't offered while it's already on, and Thick Skin and Focus stop being offered after 3 picks each. Thick Skin and Focus are the only rewards that last the whole run, so levelling up can build toward the attacks as well as toward survival.
 - **Where:** level ups wait in the same queue as power-up rewards, so the map's reward screen shows them first, with green LEVEL UP cards and no Skip. When its timer runs out, the highlighted reward is taken. The results screen shows the song's XP, the bar to the next level and a "Level up" chip.
 - **Not after the final boss:** the run is over, so its XP is counted but no reward is offered.
 - **Bosses still matter:** a boss pays the most XP, and each boss raises Gauge pressure and recharges armed power-ups, as before. Beating a boss no longer grows max life by itself.

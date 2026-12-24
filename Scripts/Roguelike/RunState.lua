@@ -203,6 +203,10 @@ RunState.New = function(options)
 			levelUps = 0,
 			-- XP toward the next level (Levels.lua); levelUps counts levels gained
 			xp = 0,
+			-- level-up picks that stack for the run (see BossFight.Tweaks):
+			-- each Thick Skin shortens attacks, each Focus fills the meter
+			thickSkin = 0,
+			focus = 0,
 			-- true from the moment a song starts until its result is in;
 			-- if a saved run is continued with this set, the song was
 			-- interrupted and costs a heart

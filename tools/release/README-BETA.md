@@ -22,7 +22,7 @@ Your normal Simply Love isn't changed. To go back, pick **Simply Love** in the s
 1. Join with your profile and choose **1 Player**.
 2. Pick **ITG** if it asks, then **Roguelike** (the third choice, after Regular and Marathon).
 3. Pick a style: **Roguelike** (shops, power-ups, curses, levels and bosses that attack mid-song) or **Song Path** (just the songs). A saved run shows as **Continue** at the top.
-4. On run setup, check **Lifebar** (Gauge or Battery, see below; Gauge is the default), **Difficulty** (the meter range songs come from) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run, except mods that take notes out (No Mines, Little, No Holds and the like), which are off in runs. Scores from run songs still count as your normal high scores. Back goes back to change the style.
+4. On run setup, check **Lifebar** (Gauge or Battery, see below; Gauge is the default), **Difficulty** (the meter range songs come from; every boss plays its top meter, and no song goes above it) and **Options** (your speed mod, noteskin and so on). Your mods stay the same for the whole run, except mods that take notes out (No Mines, Little, No Holds and the like), which are off in runs. Scores from run songs still count as your normal high scores. Back goes back to change the style.
 5. Pick **New Quick run** (5 songs and 2 bosses, about 17 minutes), **New Standard run** (10 songs and 3 bosses, about 35 minutes) or **Daily run** (today's Quick run, the same for everyone).
 
 Menus use the normal menu buttons: arrows to move, Start to choose, Back to go back.

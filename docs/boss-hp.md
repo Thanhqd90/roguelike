@@ -101,8 +101,29 @@ What this says:
 - **Knockouts land late:** at 70–80% of the song for a solid player, skipping about 1–2 attacks. That's why the reward (one rarity higher) matters: stopping attacks alone would feel small.
 - **The biggest unknown is how much harder attacks make a chart.** With attacks 1.5x harder instead of 2.5x, a solid player knocks out 62% of final bosses at 80%; at 4x, 17%. A playtest log of misses inside and outside attacks would settle this before the numbers are fixed.
 
+### Over whole runs
+
+`lua5.1 tools/sim/bosshp.lua run [runs]` plays 300 whole runs per mode and player with tools/sim/sim.lua (Battery, band 9–11, no heat) and fights each boss those runs reach, with the power-ups and curses the run holds by then. Three ways to set the share: flat (70% minis, 75% final), rising 65 / 70 / 75, and rising 60 / 70 / 80 (Quick runs use the first and last numbers).
+
+Knockout rate at each boss, among runs that reach it:
+
+| Player | Scheme | Standard: mini 1 | Standard: mini 2 | Standard: final | Quick: mini | Quick: final |
+|---|---|---|---|---|---|---|
+| Solid | flat 70 / 75 | 79% | 77% | 47% | 75% | 56% |
+| Solid | rising 65 / 70 / 75 | 86% | 77% | 47% | 84% | 56% |
+| Solid | rising 60 / 70 / 80 | 91% | 77% | 35% | 88% | 46% |
+| Casual | flat 70 / 75 | 35% | 20% | (rarely reached) | 31% | 13% |
+| Strong | any | 100% | 100% | 98–100% | 100% | 97–99% |
+
+What this says:
+
+- **The fight doesn't get easier through a run.** Every boss plays a chart at the top of the band, so at the same share the second mini boss is knocked out about as often as the first (79% vs 77%). Power-ups help but don't snowball: holding an attack power-up (Steady Eyes, Charged Up, Calm Waters, Thick Skin, Focus) lifts a solid player's knockout rate from 69% to 80%, and about 4 in 10 boss fights have one.
+- **Flat already rises.** The final boss throws more attacks and pairs them, so at 75% it's knocked out about half as often as a mini boss at 70%. A rising scheme mostly makes the first mini boss a gimme (86–91%) without changing the final.
+- **About one knockout a run** for a solid player (1.0 in Standard, 0.9 in Quick); strong players knock out every boss.
+- **Chosen: flat 70% / 75%.** Simpler to explain, and the step up at the final boss comes from its own attacks.
+
 ## Decided
 
-1. Mini bosses get a lower share than final bosses (started at 60% / 70%; see the simulator results).
+1. HP share: **70% for mini bosses, 75% for final bosses**, the same all run (see "Over whole runs"). To be retuned after a playtest log of misses inside and outside attacks.
 2. A knockout makes the boss's free power-up reward one rarity higher.
 3. A parry needs no Miss; Decents are fine.

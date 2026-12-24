@@ -2,6 +2,11 @@
 -- knocks out a mini boss or a final boss, and when.
 --
 --   lua5.1 tools/sim/bosshp.lua [fights]
+--   lua5.1 tools/sim/bosshp.lua run [runs]
+--
+-- The second form plays whole runs with tools/sim/sim.lua and fights each
+-- boss those runs reach, with the power-ups and curses the run holds by
+-- then, under a few ways of setting the HP share through the run.
 --
 -- Uses the game's own attack plans (BossFight.Plan) and the counter
 -- meter's rates (BossFight.Meter), on made-up boss songs: 1:35 to 3:20
@@ -88,7 +93,9 @@ for _, b in ipairs(Curses.Bosses) do
 end
 
 -- one made-up boss song: timing, taps (seconds), plan
-local song = function(i, role)
+-- opts (whole runs): { node, seed, tweaks, BossFight } from the run
+local song = function(i, role, opts)
+	opts = opts or {}
 	local length = uniform(95, 200)
 	local bpm = uniform(130, 190)
 	local nps = uniform(4.5, 8)
@@ -98,7 +105,8 @@ local song = function(i, role)
 	}
 	local ids = role == "mini" and minis or finals
 	local node = { id = "sim" .. i, kind = role == "mini" and "miniboss" or "boss", boss = ids[i % #ids + 1] }
-	local plan = BossFight.Plan(1000 + i, node, timing.toBeat(length), timing)
+	if opts.node then node = opts.node end
+	local plan = (opts.BossFight or BossFight).Plan(opts.seed or (1000 + i), node, timing.toBeat(length), timing, opts.tweaks)
 	-- taps: density changes every 8 seconds between half and one and a half
 	local taps, t = {}, 1.5
 	while t < length - 1.5 do
@@ -114,7 +122,8 @@ local song = function(i, role)
 	for _, a in ipairs(plan.attacks) do
 		attacks[#attacks + 1] = { start = timing.toSeconds(a.start), stop = timing.toSeconds(a.stop), paired = a.paired }
 	end
-	return { length = length, taps = taps, attacks = attacks, limit = timing.toSeconds(plan.limit), bpm = bpm }
+	return { length = length, taps = taps, attacks = attacks, limit = timing.toSeconds(plan.limit), bpm = bpm,
+		meterStart = plan.meterStart or 0, excellentFull = plan.excellentFull }
 end
 
 -- docs/boss-hp.md: the most damage a perfect player could deal
@@ -139,7 +148,7 @@ local fight = function(s, profile, share, role, enrage)
 	-- the attacks still to come, by start time
 	local queue = {}
 	for _, a in ipairs(s.attacks) do queue[#queue + 1] = { start = a.start, len = a.stop - a.start, paired = a.paired } end
-	local meter, damage, enraged, ko, parried = 0, 0, false, nil, 0
+	local meter, damage, enraged, ko, parried = s.meterStart or 0, 0, false, nil, 0
 	local active = {}
 	local nexta = 1
 
@@ -209,7 +218,9 @@ local fight = function(s, profile, share, role, enrage)
 		tick(t)
 		local j = judge(#active > 0 and attacked or base)
 		if j == "Miss" then for _, a in ipairs(active) do a.missed = true end end
-		meter = math.max(0, math.min(100, meter + BossFight.Meter[j]))
+		local gain = BossFight.Meter[j]
+		if j == "W2" and s.excellentFull then gain = BossFight.Meter.W1 end
+		meter = math.max(0, math.min(100, meter + gain))
 	end
 	tick(s.length + 1)
 	return { ko = ko and ko / s.length, share = damage / most, skipped = #queue - nexta + 1, attacks = #s.attacks, parried = parried }
@@ -219,6 +230,88 @@ local median = function(list)
 	if #list == 0 then return nil end
 	table.sort(list)
 	return list[math.floor((#list + 1) / 2)]
+end
+
+-- -----------------------------------------------------------------------
+-- whole runs
+
+if arg and arg[1] == "run" then
+	local RUNS = tonumber(arg[2]) or 300
+	SIM_LIBRARY = true
+	local sim = dofile(here .. "sim.lua")
+	-- the HP share for each boss of a run, in order
+	local SCHEMES = {
+		{ name = "flat 70 / 75", quick = { 0.70, 0.75 }, standard = { 0.70, 0.70, 0.75 } },
+		{ name = "rising 65 / 70 / 75", quick = { 0.65, 0.75 }, standard = { 0.65, 0.70, 0.75 } },
+		{ name = "rising 60 / 70 / 80", quick = { 0.60, 0.80 }, standard = { 0.60, 0.70, 0.80 } },
+	}
+	local SLOTS = { quick = { "mini (stage 3)", "final (stage 5)" },
+		standard = { "mini 1 (stage 4)", "mini 2 (stage 7)", "final (stage 10)" } }
+	local HELPS = { SteadyEyes = true, ChargedUp = true, CalmWaters = true, ThickSkin = true, Focus = true }
+	local by_name = {}
+	for _, pr in ipairs(PROFILES) do by_name[pr.name] = pr end
+
+	print(("Boss HP over whole runs: %d runs per mode and player, Battery, band 9-11, no heat; attacks %.1fx harder to play."):format(RUNS, ATTACK_HARDER))
+	for _, mode in ipairs({ "quick", "standard" }) do
+		print("")
+		print(("%s runs: knockout rate at each boss, among the runs that reach it"):format(mode == "quick" and "Quick" or "Standard"))
+		print("")
+		local head = "| Player | Scheme |"
+		local rule = "|---|---|"
+		for _, label in ipairs(SLOTS[mode]) do head = head .. " " .. label .. " |"; rule = rule .. "---|" end
+		print(head .. " Bosses knocked out per run |")
+		print(rule .. "---|")
+		local helped = {}
+		for _, sp in ipairs(sim.PROFILES) do
+			local profile = by_name[sp.name]
+			if profile then
+				local R2 = sim.load_modules()
+				-- the fights, made once and shared by every scheme
+				local fights = {}
+				for i = 1, RUNS do
+					local out = sim.play(R2, mode, 5000 + i, sp, false)
+					for k, b in ipairs(out.bosses) do
+						seed_state = 7000 + i * 31 + k
+						local role = b.node.kind == "miniboss" and "mini" or "final"
+						local sg = song(i, role, { node = b.node, seed = b.seed, tweaks = b.tweaks, BossFight = R2.BossFight })
+						local help = false
+						for _, id in ipairs(b.held) do if HELPS[id] then help = true end end
+						fights[#fights + 1] = { run = i, slot = k, role = role, song = sg, help = help }
+					end
+				end
+				for si, scheme in ipairs(SCHEMES) do
+					local reached, kos, per_run = {}, {}, 0
+					local h = { yes = { 0, 0 }, no = { 0, 0 } }
+					for fi, f in ipairs(fights) do
+						seed_state = 9000 + fi
+						local r = fight(f.song, profile, scheme[mode][f.slot], f.role, true)
+						reached[f.slot] = (reached[f.slot] or 0) + 1
+						if r.ko then kos[f.slot] = (kos[f.slot] or 0) + 1; per_run = per_run + 1 end
+						local bucket = f.help and h.yes or h.no
+						bucket[1], bucket[2] = bucket[1] + 1, bucket[2] + (r.ko and 1 or 0)
+					end
+					local row = ("| %s | %s |"):format(sp.name, scheme.name)
+					for k = 1, #SLOTS[mode] do
+						local n = reached[k] or 0
+						row = row .. (n > 0 and (" %d%% (%d%% reach) |"):format(math.floor((kos[k] or 0) / n * 100 + 0.5), math.floor(n / RUNS * 100 + 0.5)) or " - |")
+					end
+					print(row .. (" %.1f |"):format(per_run / RUNS))
+					if si == 1 then helped[#helped + 1] = { sp.name, h } end
+				end
+			end
+		end
+		print("")
+		print("With the flat scheme: knockout rate with and without an attack power-up held (Steady Eyes, Charged Up, Calm Waters, Thick Skin, Focus)")
+		print("")
+		print("| Player | Fights with one | KO with one | KO without |")
+		print("|---|---|---|---|")
+		for _, x in ipairs(helped) do
+			local h = x[2]
+			local pct = function(b) return b[1] > 0 and ("%d%%"):format(math.floor(b[2] / b[1] * 100 + 0.5)) or "-" end
+			print(("| %s | %d%% | %s | %s |"):format(x[1], math.floor(h.yes[1] / math.max(1, h.yes[1] + h.no[1]) * 100 + 0.5), pct(h.yes), pct(h.no)))
+		end
+	end
+	return
 end
 
 local SHARES = { mini = { 0.6, 0.7, 0.75, 0.8 }, final = { 0.7, 0.75, 0.8, 0.9 } }

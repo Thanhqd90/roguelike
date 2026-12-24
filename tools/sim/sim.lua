@@ -110,7 +110,7 @@ local play = function(R, mode, seed, profile, old_rules, style)
 	local pn = "P1"
 	local p = RunState.GetPlayer(run, pn)
 	local dice = rng(seed * 7919 + #profile.name)
-	local out = { bought = 0, free = 0, shops = 0, broke = 0, swaps = 0, upgrades = 0, atBoss = {}, start = #p.powerups }
+	local out = { bought = 0, free = 0, shops = 0, broke = 0, swaps = 0, upgrades = 0, atBoss = {}, bosses = {}, start = #p.powerups }
 
 	local take_rewards = function()
 		while Rewards.Current(p) do
@@ -210,7 +210,13 @@ local play = function(R, mode, seed, profile, old_rules, style)
 		local node = assert(Run.Go(run, pn, pick))
 		if node.kind == "shop" then shop()
 		elseif Map.IsSong(node) then
-			if Map.IsBoss(node) then out.atBoss[#out.atBoss + 1] = #p.powerups end
+			if Map.IsBoss(node) then
+				out.atBoss[#out.atBoss + 1] = #p.powerups
+				-- for tools/sim/bosshp.lua: the fight as this run has it
+				local held = {}
+				for _, e in ipairs(p.powerups) do held[#held + 1] = e.id end
+				out.bosses[#out.bosses + 1] = { node = node, seed = run.seed, tweaks = R.BossFight.Tweaks(p), held = held }
+			end
 			-- Phoenix: a run-ending fail plays the same song again
 			local report = song(node)
 			while report and report.replay and not p.outcome do report = song(node) end
@@ -253,6 +259,11 @@ local line = function(label, results)
 		avg(results, function(r) return r.free end),
 		table.concat(boss_cols, " / "),
 		math.floor(100 * avg(results, function(r) return r.shops > 0 and r.broke / r.shops or nil end) + 0.5))
+end
+
+-- tools/sim/bosshp.lua loads this file for its runs, without the report
+if SIM_LIBRARY then
+	return { load_modules = load_modules, play = play, PROFILES = PROFILES }
 end
 
 print(("Runs per row: %d. Battery, band %d-%d, elites on, no heat."):format(RUNS, FLOOR, CEILING))

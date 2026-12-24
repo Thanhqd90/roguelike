@@ -7,6 +7,7 @@
 --   elite      uncommon or better (25% rare per choice)
 --   miniboss   uncommon
 --   boss       rare
+-- A mini boss knocked out (BossFight's HP) draws rare instead.
 -- If a rarity runs out (the player holds them all, or they're locked), the
 -- choices fall back to the next rarity down.
 --
@@ -29,7 +30,8 @@ local FALLBACK = {
 	common = { "common", "uncommon", "rare" },
 }
 
-local rarity_for = function(kind, stream)
+local rarity_for = function(kind, stream, knockout)
+	if knockout and (kind == "miniboss" or kind == "boss") then return "rare" end
 	if kind == "elite" then
 		return stream:Chance(Rewards.EliteRareChance) and "rare" or "uncommon"
 	elseif kind == "miniboss" then
@@ -56,12 +58,12 @@ end
 
 -- Draw n power-ups for a reward. key makes the draw independent of every
 -- other reward, e.g. the map node's id.
-Rewards.Draw = function(run, pn, kind, key, n)
+Rewards.Draw = function(run, pn, kind, key, n, knockout)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
 	local stream = Roguelike.RunState.Stream(run, pn, "rewards", kind .. "/" .. key)
 	local chosen, out = {}, {}
 	for _ = 1, n do
-		for _, rarity in ipairs(FALLBACK[rarity_for(kind, stream)]) do
+		for _, rarity in ipairs(FALLBACK[rarity_for(kind, stream, knockout)]) do
 			local list = candidates(run, player, rarity, chosen)
 			if #list > 0 then
 				local id = stream:Pick(list)
@@ -79,13 +81,15 @@ end
 
 -- Queue a reward. Queuing the same kind and key twice does nothing.
 -- Returns the queued reward: { id, kind, choices = { power-up ids } }.
-Rewards.Offer = function(run, pn, kind, key)
+-- knockout: the boss was knocked out, so the draw is one rarity higher
+Rewards.Offer = function(run, pn, kind, key, knockout)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
 	local id = kind .. "/" .. key
 	for _, r in ipairs(player.rewards) do
 		if r.id == id then return r end
 	end
-	local reward = { id = id, kind = kind, choices = Rewards.Draw(run, pn, kind, key, Rewards.Choices) }
+	local reward = { id = id, kind = kind, knockout = knockout or nil,
+		choices = Rewards.Draw(run, pn, kind, key, Rewards.Choices, knockout) }
 	player.rewards[#player.rewards + 1] = reward
 	for _, c in ipairs(reward.choices) do Roguelike.Collection.See(player, "powerups", c) end
 	return reward

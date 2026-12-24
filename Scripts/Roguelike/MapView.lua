@@ -524,8 +524,10 @@ MapView.Reward = function(view, run, pn)
 	end
 	local skip = view.rewardIndex > #choices
 	-- an event's gift (the Mystery Box) is left behind for nothing
-	return { heading = reward.heading or headings[reward.kind] or "REWARD",
-		sub = reward.sub or ("Pick one power-up, or skip it for " .. Roguelike.Payout.SkipReward .. " coins."),
+	local heading = reward.heading or (reward.knockout and "KNOCKOUT REWARD") or headings[reward.kind] or "REWARD"
+	local sub = reward.sub or ((reward.knockout and "Knocked out, so they're rare. " or "")
+		.. "Pick one power-up, or skip it for " .. Roguelike.Payout.SkipReward .. " coins.")
+	return { heading = heading, sub = sub,
 		skipLabel = reward.noSkipCoins and "LEAVE IT" or nil,
 		choices = choices, index = (not skip) and view.rewardIndex or nil, skip = skip }
 end

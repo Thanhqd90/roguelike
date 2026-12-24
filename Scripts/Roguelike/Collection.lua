@@ -33,7 +33,7 @@ Roguelike = Roguelike or {}
 local Collection = {}
 
 Collection.Kinds = { "powerups", "bosses", "events", "curses" }
-local COUNTS = { "taken", "wins", "met", "beaten", "visited", "cursed" }
+local COUNTS = { "taken", "wins", "met", "beaten", "visited", "cursed", "knockouts" }
 
 -- The entries of a kind, in the order the collection shows them.
 Collection.Entries = function(kind)
@@ -158,6 +158,7 @@ Collection.Record = function(progress, run, pn)
 	for id in pairs(s.curses) do add(c.cursed, id) end
 	for _, b in ipairs(Roguelike.Run.Summary(run, pn).bossesBeaten) do
 		if b.id then add(c.beaten, b.id) end
+		if b.id and b.knockout then add(c.knockouts, b.id) end
 	end
 	return true
 end

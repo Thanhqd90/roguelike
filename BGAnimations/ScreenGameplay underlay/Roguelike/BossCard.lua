@@ -10,6 +10,10 @@
 --
 -- Events come from Gameplay.Update as RoguelikeBoss messages; the numbers
 -- are read from the fight every frame.
+--
+-- Bosses with HP (docs/boss-hp.md) add an HP bar under the name, an
+-- ENRAGED tag at half HP, the damage of each hit floating up, and a K.O.
+-- stamp over the portrait.
 -- -----------------------------------------------------------------------
 
 local session = ...
@@ -107,7 +111,12 @@ local BANNER = {
 	wait = { C.goldFill, C.gold, C.gold },
 	start = { color("#4A1E2A"), C.red, C.redText },
 	block = { color("#1E3A26"), C.green, C.green },
+	ko = { C.goldFill, C.gold, C.gold },
+	enrage = { color("#4A1E2A"), C.red, C.redText },
 }
+local has_hp = boss and playing.fight and playing.fight.hp
+-- the HP bar, in mock-up px
+local BX, BY, BW, BH = X + 138, 254, W - 158, 12
 
 local t = Def.ActorFrame{ Name = "RoguelikeBossCard" }
 
@@ -124,6 +133,20 @@ t[#t + 1] = UI.Panel{
 		if not look then
 			-- the attack ended or was dropped
 			if params.event == "end" or params.event == "drop" then self:visible(false) end
+			return
+		end
+		if params.event == "ko" or params.event == "enrage" then
+			local kicker, line = "K.O.", "Knocked out! No more attacks"
+			if params.event == "enrage" then
+				kicker = "ENRAGED"
+				line = node.kind == "miniboss" and "Attacks come faster" or "Attacks come in pairs"
+			end
+			UI.ColorPanel(self, look[1], look[2])
+			self:GetChild("Kicker"):settext(kicker):diffuse(look[3])
+			UI.Fit(self:GetChild("Line"), line, { font = "body", size = 18, min = 14, width = W - 124 })
+			self:visible(true):finishtweening():diffusealpha(0.25)
+				:linear(0.1):diffusealpha(1):linear(0.1):diffusealpha(0.25):linear(0.1):diffusealpha(1)
+			banner_clock = 3
 			return
 		end
 		local name = BossFight.Attacks[params.kind].name
@@ -177,7 +200,35 @@ if boss then
 	card[#card + 1] = UI.Panel{ x = X + 20, y = 176, w = 100, h = 100, fill = C.bg, border = color("#5D275D") }
 	card[#card + 1] = UI.Icon{ name = UI.Grids[boss.id] and boss.id or "skull", x = X + 70, y = 226, size = 7 }
 	card[#card + 1] = UI.Text{ font = "heading", size = 9, x = X + 138, y = 212, color = C.redText, text = kind_label }
-	card[#card + 1] = UI.Text{ font = "heading", size = 15, x = X + 138, y = 238, maxwidth = W - 150, text = boss.name }
+	card[#card + 1] = UI.Text{ font = "heading", size = 15, x = X + 138, y = has_hp and 234 or 238, maxwidth = W - 150, text = boss.name }
+	if has_hp then
+		-- the HP bar: red, emptying from the right
+		card[#card + 1] = UI.Quad{ x = BX, y = BY, w = BW, h = BH, color = C.bg }
+		card[#card + 1] = Def.Quad{ Name = "HPFill",
+			InitCommand = function(self)
+				self:halign(0):valign(0):xy(UI.X(BX), UI.Y(BY)):zoomto(UI.P(BW), UI.P(BH)):diffuse(C.red)
+			end }
+		card[#card + 1] = UI.Text{ Name = "HPText", font = "heading", size = 8, x = BX, y = 280, color = C.redText, text = "HP 100%" }
+		card[#card + 1] = UI.Text{ Name = "Enraged", font = "heading", size = 8, x = X + W - 20, y = 280, align = 1, color = C.red, text = "ENRAGED",
+			InitCommand = function(self) self:visible(false) end }
+		-- over the portrait once knocked out
+		card[#card + 1] = Def.Quad{ Name = "Dim",
+			InitCommand = function(self)
+				self:halign(0):valign(0):xy(UI.X(X + 24), UI.Y(180)):zoomto(UI.P(92), UI.P(92)):diffuse(C.bg):diffusealpha(0.7):visible(false)
+			end }
+		card[#card + 1] = UI.Text{ Name = "KO", font = "heading", size = 20, x = X + 70, y = 226, align = 0.5, color = C.gold, text = "K.O.",
+			InitCommand = function(self) self:visible(false) end }
+		-- each hit's damage floats up from the bar
+		card[#card + 1] = UI.Text{ Name = "Pop", font = "heading", size = 10, x = X + W - 20, y = 244, align = 1, color = C.text,
+			InitCommand = function(self) self:visible(false) end,
+			RoguelikeBossMessageCommand = function(self, params)
+				if params.event ~= "hit" then return end
+				local text = params.parry and ("PARRY -" .. params.amount) or ("-" .. params.amount)
+				self:settext(text):diffuse(params.parry and C.cyan or C.text):visible(true)
+					:finishtweening():y(UI.Y(244)):diffusealpha(1)
+					:linear(0.9):y(UI.Y(222)):diffusealpha(0)
+			end }
+	end
 	card[#card + 1] = UI.Quad{ x = X + 20, y = 296, w = W - 40, h = 96, color = C.bg }
 	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 34, y = 306, color = TAUNT_TEXT,
 		text = "\226\128\156" .. (boss.taunt or "") .. "\226\128\157",
@@ -202,7 +253,7 @@ t[#t + 1] = card
 dy = dy + extra
 local SEG, GAP = 10, 3
 local seg_w = (W - GAP * (SEG - 1)) / SEG
-local IDLE_NOTE = "Good steps fill it; it shortens the next attack"
+local IDLE_NOTE = has_hp and "Each attack spends it on the boss" or "Good steps fill it; it shortens the next attack"
 local meter = Def.ActorFrame{ Name = "Meter" }
 meter[#meter + 1] = UI.Text{ font = "heading", size = 9, x = X, y = 540 + dy, color = C.muted, text = "COUNTER" }
 meter[#meter + 1] = UI.Text{ Name = "Percent", font = "heading", size = 9, x = X + W, y = 540 + dy, align = 1, color = C.soft, text = "0%" }
@@ -233,10 +284,23 @@ t.InitCommand = function(self)
 		local fight = playing.fight
 		if not fight then return end
 		local s = BossFight.Status(fight, playing.others or 0)
-		local attacks = ("Attacks left: %d of %d \194\183 Effects %d/%d"):format(s.left, s.total, s.effects, BossFight.MaxEffects)
+		local attacks = s.ko and "Knocked out! No more attacks"
+			or ("Attacks left: %d of %d \194\183 Effects %d/%d"):format(s.left, s.total, s.effects, BossFight.MaxEffects)
 		if attacks ~= shown.attacks then
 			shown.attacks = attacks
 			frame:GetChild("Card"):GetChild("Attacks"):settext(attacks)
+		end
+		if has_hp and (s.hp ~= shown.hp or s.ko ~= shown.ko or s.enraged ~= shown.enraged) then
+			local c = frame:GetChild("Card")
+			local fill = c:GetChild("HPFill")
+			fill:zoomto(UI.P(BW * s.hp / 100), UI.P(BH))
+			-- a white flash on each hit
+			if shown.hp and s.hp < shown.hp then fill:finishtweening():diffuse(C.text):linear(0.25):diffuse(C.red) end
+			c:GetChild("HPText"):settext("HP " .. s.hp .. "%")
+			c:GetChild("Enraged"):visible(s.enraged and not s.ko or false)
+			c:GetChild("Dim"):visible(s.ko or false)
+			c:GetChild("KO"):visible(s.ko or false)
+			shown.hp, shown.ko, shown.enraged = s.hp, s.ko, s.enraged
 		end
 		if s.meter ~= shown.meter then
 			shown.meter = s.meter

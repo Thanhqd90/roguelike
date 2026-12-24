@@ -119,7 +119,9 @@ for i = 1, 40 do
 	local steps = {}
 	for d, diff in ipairs({ "Easy", "Medium", "Hard", "Challenge" }) do
 		local m = meters[(i + d * 3) % #meters + 1]
-		steps[#steps + 1] = { GetDifficulty = function() return "Difficulty_" .. diff end, GetMeter = function() return m end }
+		steps[#steps + 1] = { GetDifficulty = function() return "Difficulty_" .. diff end, GetMeter = function() return m end,
+			-- a tap count for boss HP: 60 a meter, as a chart might have
+			GetRadarValues = function() return { GetValue = function(_, cat) return cat == "RadarCategory_TapsAndHolds" and m * 60 or 0 end } end }
 	end
 	songs[i] = {
 		GetSongDir = function() return "/Songs/Club Fantastic Season 1/Song " .. i .. "/" end,
@@ -751,6 +753,19 @@ for step = 1, 30 do
 			end
 		end
 		print("banners: " .. table.concat(banners, " | "))
+		-- boss HP: the card enraged, then knocked out
+		local hpf = session.playing.fight
+		if hpf and hpf.hp then
+			print(("boss HP: %d of %d dealt, %d parried, enraged %s, HP line %s"):format(hpf.damage, hpf.hp, hpf.parried,
+				tostring(hpf.enraged ~= nil), find("HPText").text))
+			if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeBossHP") end
+			hpf.damage, hpf.ko = hpf.hp, SONG_BEAT
+			MESSAGEMAN:Broadcast("RoguelikeBoss", { event = "ko" })
+			card.update(card, 0.5)
+			print("boss knocked out: " .. find("Attacks").text .. " ; " .. find("HPText").text .. " ; K.O. shown " .. tostring(find("KO").shown ~= false)
+				.. " ; banner " .. find("Banner"):GetChild("Kicker").text .. " " .. find("Banner"):GetChild("Line").text)
+			if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeBossKO") end
+		end
 		print("card line: " .. find("Attacks").text .. " ; meter " .. find("Percent").text .. " ; note " .. find("Note").text)
 		print("after the song, mods back: Hidden " .. po.opts.Hidden .. " Sudden " .. po.opts.Sudden .. " Boost " .. po.opts.Boost
 			.. " Reverse " .. po.opts.Reverse .. " Tilt " .. po.opts.Tilt .. " Skew " .. po.opts.Skew .. " Drunk " .. po.opts.Drunk .. " Tornado " .. po.opts.Tornado)

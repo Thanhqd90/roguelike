@@ -316,7 +316,20 @@ Gameplay.Prepare = function(session)
 		end
 		local tweaks = BossFight.Tweaks(RunState.GetPlayer(session.run, session.pn))
 		local plan = BossFight.Plan(session.run.seed, session.playing.attackNode, song:GetLastBeat(), timing, tweaks)
-		session.playing.fight = BossFight.New(plan)
+		-- a boss's HP comes from the chart's tap count (docs/boss-hp.md), read
+		-- the way Simply Love reads it (SL-Helpers.lua); guessed if it can't be
+		local taps
+		local okRadar, value = pcall(function()
+			return steps:GetRadarValues(session.player):GetValue("RadarCategory_TapsAndHolds")
+		end)
+		if okRadar and type(value) == "number" and value > 0 then taps = value end
+		session.playing.fight = BossFight.New(plan, taps)
+		local fight = session.playing.fight
+		if fight.hp then
+			Trace(("[Roguelike] boss HP: %d (%s of the most damage %d); chart taps %s%s"):format(fight.hp,
+				tostring(plan.hpShare), math.floor(BossFight.MostDamage(plan, taps)), okRadar and tostring(value) or "unreadable",
+				fight.tapsGuessed and ", so guessed from the length" or ""))
+		end
 		local list = {}
 		for a in ivalues(plan.attacks) do list[#list + 1] = ("%s %d-%d"):format(a.kind, a.start, a.stop) end
 		Trace("[Roguelike] boss attacks (beats): " .. (#list > 0 and table.concat(list, ", ") or "none"))
@@ -453,16 +466,24 @@ Gameplay.Update = function(session)
 			check.option, tostring((po[check.option](po))), tostring((cur[check.option](cur)))))
 	end
 	for e in ivalues(BossFight.Update(fight, beat, playing.others)) do
+		local kind = e.attack and e.attack.kind
 		if e.type == "start" then
 			start_attack(po, e.attack)
 			local first = ATTACK_MODS[e.attack.kind][1][1]
 			if first ~= "speed" then playing.check = { at = position:GetMusicSeconds() + 1, option = first } end
 		elseif e.type == "end" then end_attack(po, e.attack) end
-		if e.type ~= "warn" then
-			Trace(("[Roguelike] boss attack %s: %s at beat %.1f%s"):format(e.type, e.attack.kind, beat,
-				(e.attack.cut or 0) > 0 and (", the meter cut " .. e.attack.cut .. "%") or ""))
+		if e.type == "hit" then
+			Trace(("[Roguelike] boss hit for %d%s at beat %.1f: %d of %d HP dealt"):format(e.amount,
+				e.parry and " (parry)" or "", beat, fight.damage, fight.hp))
+		elseif e.type == "ko" or e.type == "enrage" then
+			Trace(("[Roguelike] boss %s at beat %.1f"):format(e.type == "ko" and "knocked out" or "enraged", beat))
+		elseif e.type ~= "warn" then
+			Trace(("[Roguelike] boss attack %s: %s at beat %.1f%s%s"):format(e.type, tostring(kind), beat,
+				(e.attack.cut or 0) > 0 and (", the meter cut " .. e.attack.cut .. "%") or "",
+				e.parried and ", parried" or ""))
 		end
-		MESSAGEMAN:Broadcast("RoguelikeBoss", { event = e.type, kind = e.attack.kind, ready = e.ready, cut = e.attack.cut })
+		MESSAGEMAN:Broadcast("RoguelikeBoss", { event = e.type, kind = kind, ready = e.ready,
+			cut = e.attack and e.attack.cut, amount = e.amount, parry = e.parry, parried = e.parried })
 	end
 end
 
@@ -536,6 +557,7 @@ Gameplay.SongEnded = function(session)
 		endCombo = pss:GetCurrentCombo(),
 		attacks = playing.fight and playing.fight.landed or 0,
 		charged = playing.fight and playing.fight.charged or 0,
+		knockout = playing.fight and playing.fight.ko and true or nil,
 		failed = pss:GetFailed(),
 		lives = playing.lives,
 		startLives = playing.startLives,
@@ -556,6 +578,22 @@ Gameplay.SongEnded = function(session)
 			r.best or 0, Roguelike.Recovery.Goal, r.earned, r.points))
 	end
 	if note then Warn("Roguelike: " .. note) end
+	-- for tuning boss HP (tools/sim/bosshp.lua): how much harder attacks
+	-- make the chart, and how the fight went
+	local fight = playing.fight
+	if fight then
+		local line = function(t)
+			local n = 0
+			for _, k in ipairs({ "W1", "W2", "W3", "W4", "W5", "Miss" }) do n = n + (t[k] or 0) end
+			return ("%d taps (W1 %d, W2 %d, W3 %d, W4 %d, W5 %d, Miss %d)"):format(n, t.W1 or 0, t.W2 or 0,
+				t.W3 or 0, t.W4 or 0, t.W5 or 0, t.Miss or 0)
+		end
+		Trace("[Roguelike] attack log: during attacks " .. line(fight.inside) .. "; outside " .. line(fight.outside))
+		if fight.hp then
+			Trace(("[Roguelike] boss HP log: %d of %d dealt, %d of %d attacks parried, %s"):format(fight.damage, fight.hp,
+				fight.parried, fight.landed, fight.ko and ("knocked out at beat " .. math.floor(fight.ko)) or "not knocked out"))
+		end
+	end
 
 	local report = Roguelike.Run.SongFinished(session.run, session.pn, result)
 	session.lastReport = report

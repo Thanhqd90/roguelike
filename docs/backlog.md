@@ -41,14 +41,13 @@ Things the loop never does on its own:
 
 Questions the loop couldn't settle. Answer under the item (or move it back to Ready with the answer), and the loop picks it up.
 
-- **Boss HP: pick the HP shares (docs/boss-hp.md, "Simulator results").** Counter hits and parries deal damage, HP is worked out per song, enraged at half HP, a knockout stops attacks and makes the boss reward one rarity higher. 60% / 70% lets a solid player knock out 9 in 10 mini bosses and 6 in 10 final bosses; about 80% for both gives half and a third. Whole-run sim: the fight doesn't get easier through a run, so a flat 70% / 75% is recommended over a rising share; add a playtest log of misses inside and outside attacks, then retune. Not built yet.
-
 - **Where should Gauge pressure show during songs?** (From Ready.) Pressure I is where every Gauge run starts, so the line would show from Pressure II, after the first boss: "Pressure II · losses x1.25, refill 15%". The side column's bottom is full on boss songs (helps and hurts lines, the curse line, the title plate), so a fourth line there would overlap in some boss fights. Options: (a) a small red tag just under Simply Love's lifebar, where Battery shows its hearts (best tied to the gauge, but I can't see Simply Love's own gameplay screen in the stand-in, so you'd need to check it doesn't sit on the score); (b) add it to the boss card's red "hurts" line on boss songs, and a side-column line on other songs; (c) leave it on the results screen only, as now. **Recommended: (a)**, with a screenshot from you to check.
 
 ## Check in the game
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Boss HP (HASH1). Play a run to a mini boss. The boss card shows a red HP bar under the name with "HP 100%". When an attack starts with some meter, the bar drops, flashes white and "-N" floats up; finishing an attack with no Miss floats "PARRY -40" in cyan. At half HP a red ENRAGED tag shows and the banner says "Attacks come faster" (mini) or "in pairs" (final). Emptying it: gold K.O. over the portrait, banner "Knocked out! No more attacks", and no attacks for the rest of the song (the twist stays). The results heading says "MINI BOSS · KNOCKED OUT" and the reward is KNOCKOUT REWARD with 3 rares. The summary's bosses line adds K.O., and the collection's boss page counts K.O.s. Then send the log: the lines "boss HP: ... chart taps N" (N should be the chart's note count, not "unreadable"), "attack log" and "boss HP log" are for tuning.
 - [ ] Upgrade (f6a5e762): hold a common power-up and visit a shop. An UP card (SERVICE, 40 coins, "Once per shop") sits after Heal. Start on it: the cursor drops to your power-ups, starting on a common, the row label says "Start twice on a common to upgrade it", and the panel says "Becomes <uncommon>" with what it does. Left/Right to another common shows a different target; an uncommon says "Only commons can be upgraded". Start twice: the common is replaced in the same slot, coins go down by 40, and the card says Done. A second shop offers it again. Selling the new one gives back half of what you paid for both.
 - [ ] Start power-up line (1b3a1624): start a new Roguelike run. Under the map, the message line says "You start with <name>: <what it does>" (names only with a loadout that gives a second one). Play a song and come back, or quit and continue: it doesn't show again.
 - [ ] Shop swap (deaa42e3): fill all 5 slots, then press Start on a power-up in the shop. The cursor drops to your power-ups and the message says "Pick one to sell for <name>"; the panel on the right says "Sells for 10, then buys <name>" (in red with how many coins short if you can't afford it). Start twice on one of yours: it's sold, the pick is bought, the message says "Sold X, bought Y." and the cursor goes back up. Up, or Left/Right on the shop row, forgets the pick.
@@ -101,6 +100,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| HASH1 | Boss HP: counter hits and parries, HP from each song's plan and tap count (70% mini, 75% final), enraged at half HP, knockouts stop attacks and make a mini boss's reward rare; an attack log for tuning. |
 | f6a5e762 | Upgrade, a new shop service: once per shop, 40 coins (first tried at 60, then 45), a held common becomes an uncommon of its theme. The simulator's strong players now end with ~65 coins instead of ~260. |
 | 1b3a1624 | The map names your free start power-up (and what it does) on a new run's first visit. |
 | 4fa32c62 | Simulator buying styles (saver, swapper): better builds, but 150-220 coins still left over at the end. |

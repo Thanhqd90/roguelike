@@ -138,7 +138,7 @@ ResultsView.Summary = function(run, pn, report)
 	local stage = node and node.stage or player.stage
 	local heading = ("STAGE %d \194\183 %s"):format(stage, status)
 	if node and Map.IsBoss(node) and report.cleared then
-		heading = (node.kind == "boss" and "BOSS" or "MINI BOSS") .. " \194\183 BEATEN"
+		heading = (node.kind == "boss" and "BOSS" or "MINI BOSS") .. " \194\183 " .. (report.knockout and "KNOCKED OUT" or "BEATEN")
 	end
 
 	local earned = (report.payout and report.payout.coins or 0) + (report.interest or 0) + (report.extraCoins or 0)

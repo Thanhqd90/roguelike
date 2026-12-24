@@ -490,3 +490,162 @@ test("every attack kind has the mods it sets", function()
 		ok(BossFight.AttackMods[kind] and #BossFight.AttackMods[kind] > 0, kind)
 	end
 end)
+
+-- -----------------------------------------------------------------------
+-- boss HP (docs/boss-hp.md)
+
+-- a hand-made boss plan: attacks at beats 16, 48 and 80 (120 BPM, so 8,
+-- 24 and 40 seconds), 8 beats long
+local hp_plan = function(kind, more)
+	local plan = { limit = 300, seconds = 150, warnBeats = 4, hpShare = BossFight.HPShare[kind], bossKind = kind,
+		seed = 7, nodeId = "9-1", list = { "Drunk", "Tipsy", "Hidden" }, attacks = {} }
+	for i, b in ipairs({ 16, 48, 80 }) do
+		plan.attacks[i] = { kind = ({ "Drunk", "Tipsy", "Hidden" })[i], start = b, stop = b + 8, seconds = 4, at = b / 2 }
+	end
+	for _, a in ipairs(more or {}) do plan.attacks[#plan.attacks + 1] = a end
+	return plan
+end
+
+local step = function(fight, from, to, judge)
+	local events = {}
+	for beat = from, to, 0.5 do
+		if judge then judge(fight, beat) end
+		for _, e in ipairs(BossFight.Update(fight, beat, 0)) do e.beat = beat; events[#events + 1] = e end
+	end
+	return events
+end
+
+test("most damage: a full meter's worth of the notes before each attack, plus a parry each", function()
+	-- 900 taps in 150 s: 6 a second; 8 s before the first (48 notes), then
+	-- 16 s (96), then 16 s (96)
+	eq(BossFight.MostDamage(hp_plan("miniboss"), 900), 48 + 40 + 96 + 40 + 96 + 40)
+	-- more notes cap at 100 a stretch
+	eq(BossFight.MostDamage(hp_plan("miniboss"), 1800), 96 + 40 + 100 + 40 + 100 + 40)
+	-- no tap count: guessed at 6 a second
+	eq(BossFight.MostDamage(hp_plan("miniboss"), nil), BossFight.MostDamage(hp_plan("miniboss"), 900))
+end)
+
+test("only bosses have HP: 70% of the most damage for a mini boss, 75% for a final boss", function()
+	local mini = BossFight.New(hp_plan("miniboss"), 900)
+	eq(mini.hp, math.floor(0.70 * 360))
+	eq(mini.damage, 0)
+	ok(not mini.tapsGuessed)
+	local final = BossFight.New(hp_plan("boss"), 900)
+	eq(final.hp, math.floor(0.75 * 360))
+	ok(BossFight.New(hp_plan("boss")).tapsGuessed)
+	-- planned for real: a boss node has HP, a Hard song doesn't
+	ok(BossFight.New(BossFight.Plan(3, boss("Ghost", "miniboss"), 400)).hp)
+	ok(not BossFight.New(BossFight.Plan(3, { id = "2-1", kind = "song", tier = "hard" }, 400)).hp)
+	eq(BossFight.Status(BossFight.New(BossFight.Plan(3, { id = "2-1", kind = "song", tier = "hard" }, 400))).hp, nil)
+end)
+
+test("a counter hit: the meter an attack spends hits the boss", function()
+	local fight = BossFight.New(hp_plan("miniboss"), 900)
+	fight.meter = 62.5
+	local events = step(fight, 0, 16)
+	local hits = of_type(events, "hit")
+	eq(#hits, 1)
+	eq(hits[1].amount, 62)
+	eq(fight.damage, 62)
+	eq(BossFight.Status(fight).hp, math.ceil((fight.hp - 62) * 100 / fight.hp))
+	-- an empty meter deals nothing
+	local events2 = step(fight, 16.5, 47.5, function(f, b) if b < 40 then BossFight.Judge(f, "Miss") end end)
+	eq(#of_type(events2, "hit"), 0)
+end)
+
+test("a parry: an attack played through with no Miss deals 40; a Miss during it loses that", function()
+	local fight = BossFight.New(hp_plan("miniboss"), 900)
+	local events = step(fight, 0, 30)
+	local ends = of_type(events, "end")
+	eq(#ends, 1)
+	ok(ends[1].parried)
+	eq(fight.parried, 1)
+	eq(fight.damage, 40)
+	local hit = of_type(events, "hit")
+	ok(hit[#hit].parry)
+	-- the next attack: a Miss during it
+	local events2 = step(fight, 30.5, 60, function(f, b) if b == 50 then BossFight.Judge(f, "Miss") end end)
+	eq(#of_type(events2, "end"), 1)
+	ok(not of_type(events2, "end")[1].parried)
+	eq(fight.parried, 1)
+	eq(fight.damage, 40)
+	-- a Decent doesn't break a parry
+	local events3 = step(fight, 60.5, 100, function(f, b) if b == 82 then BossFight.Judge(f, "W5") end end)
+	ok(of_type(events3, "end")[1].parried)
+end)
+
+test("judgments are counted during attacks and outside them, for the log", function()
+	local fight = BossFight.New(hp_plan("miniboss"), 900)
+	step(fight, 0, 20, function(f, b)
+		if b == 10 then BossFight.Judge(f, "W1") end
+		if b == 18 then BossFight.Judge(f, "Miss"); BossFight.Judge(f, "W2") end
+	end)
+	eq(fight.outside.W1, 1)
+	eq(fight.inside.Miss, 1)
+	eq(fight.inside.W2, 1)
+end)
+
+test("a knockout: the attack that's on ends at once, and no more come", function()
+	local fight = BossFight.New(hp_plan("miniboss"), 900)
+	fight.hp = 50
+	fight.meter = 100
+	local events = step(fight, 0, 200)
+	eq(#of_type(events, "ko"), 1)
+	eq(of_type(events, "ko")[1].beat, 16)
+	local ends = of_type(events, "end")
+	eq(#ends, 1)
+	ok(ends[1].knockedOut)
+	eq(#of_type(events, "start"), 1)
+	eq(fight.ko, 16)
+	local s = BossFight.Status(fight)
+	eq(s.left, 0)
+	eq(s.hp, 0)
+	ok(s.ko)
+	-- a parry can knock out too
+	local f2 = BossFight.New(hp_plan("miniboss"), 900)
+	f2.hp = 40
+	step(f2, 0, 30)
+	eq(f2.ko, 24)
+end)
+
+test("enraged at half HP: a mini boss's attacks come closer, with more after them", function()
+	local plan = hp_plan("miniboss")
+	local fight = BossFight.New(plan, 900)
+	fight.hp = 200
+	fight.meter = 100
+	local events = step(fight, 0, 16)
+	eq(#of_type(events, "enrage"), 1)
+	ok(fight.enraged)
+	-- the next attack moved closer (48 -> 16 + 32 / 1.25 = 41.6, on a measure)
+	local a = plan.attacks
+	eq(a[2].start, 44)
+	ok(#a > 3, "more attacks after the old last one: " .. #a)
+	for i = 2, #a do
+		ok(a[i].start >= a[i - 1].stop + 4, "a measure between attacks")
+		ok(a[i].stop <= plan.limit, "inside the song")
+		ok(BossFight.Attacks[a[i].kind], "a known kind")
+	end
+	-- the same seed enrages the same way
+	local plan2 = hp_plan("miniboss")
+	local f2 = BossFight.New(plan2, 900)
+	f2.hp, f2.meter = 200, 100
+	step(f2, 0, 16)
+	eq(#plan2.attacks, #a)
+	eq(plan2.attacks[#a].kind, a[#a].kind)
+end)
+
+test("enraged at half HP: a final boss's attacks all come in pairs", function()
+	local plan = hp_plan("boss")
+	local fight = BossFight.New(plan, 900)
+	fight.hp = 200
+	fight.meter = 100
+	step(fight, 0, 16)
+	ok(fight.enraged)
+	-- attacks 2 and 3 each got a partner a measure later, ending with them
+	eq(#plan.attacks, 5)
+	eq(plan.attacks[3].start, 52)
+	ok(plan.attacks[3].paired)
+	eq(plan.attacks[3].stop, plan.attacks[2].stop)
+	ok(plan.attacks[3].kind ~= plan.attacks[2].kind)
+	ok(not BossFight.Clash(plan.attacks[3].kind, plan.attacks[2].kind))
+end)

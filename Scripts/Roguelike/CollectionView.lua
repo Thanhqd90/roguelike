@@ -151,8 +151,9 @@ CollectionView.Detail = function(view, progress, lifebar)
 		local names = {}
 		for _, a in ipairs(b.attacks) do names[#names + 1] = attack_name(a) end
 		d.hint = "Attacks: " .. table.concat(names, ", ") .. "."
-		local met, beaten = c.met[id] or 0, c.beaten[id] or 0
-		d.stats = met > 0 and ("Met " .. plural(met, "time") .. " " .. DOT .. " beaten " .. plural(beaten, "time"))
+		local met, beaten, kos = c.met[id] or 0, c.beaten[id] or 0, c.knockouts and c.knockouts[id] or 0
+		d.stats = met > 0 and ("Met " .. plural(met, "time") .. " " .. DOT .. " beaten " .. plural(beaten, "time")
+			.. (kos > 0 and (" " .. DOT .. " " .. kos .. " K.O.") or ""))
 			or "Met in the run you're playing."
 		return d
 	end

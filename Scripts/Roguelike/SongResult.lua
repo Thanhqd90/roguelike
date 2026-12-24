@@ -40,6 +40,7 @@ end
 --   maxCombo, endCombo
 --   attacks     attacks that hit the player (BossFight's landed count)
 --   charged     attacks met with the counter meter at least half full
+--   knockout    true if the boss was knocked out (BossFight's ko)
 --   failed      true if the engine failed the player
 --   lives       Battery lives the life meter showed at the end, or nil if
 --               it couldn't be read
@@ -103,6 +104,7 @@ SongResult.FromStats = function(stats)
 		shielded = shielded or nil,
 		attacks = stats.attacks or 0,
 		charged = stats.charged or 0,
+		knockout = stats.knockout and true or nil,
 	}
 	return result, note
 end

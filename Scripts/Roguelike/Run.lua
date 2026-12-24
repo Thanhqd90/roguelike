@@ -504,7 +504,10 @@ Run.SongFinished = function(run, pn, result)
 		lifeEnd = player.life,
 		-- misses in the song (Song Path's Clean Path)
 		misses = (result.counts or {}).Miss or 0,
+		-- a boss knocked out (docs/boss-hp.md); only a cleared song counts
+		knockout = (cleared and Map.IsBoss(node) and result.knockout) or nil,
 	}
+	report.knockout = record.knockout
 	player.history[#player.history + 1] = record
 	-- lifetime totals, in both modes (Lifetime.lua)
 	Roguelike.Lifetime.AddSong(player, { counts = result.counts, maxCombo = result.maxCombo,
@@ -675,7 +678,8 @@ Run.SongFinished = function(run, pn, result)
 			player.outcome = "won"
 			report.outcome = "won"
 		else
-			Roguelike.Rewards.Offer(run, pn, node.kind == "boss" and "boss" or "miniboss", node.id)
+			-- a knockout makes the reward one rarity higher
+			Roguelike.Rewards.Offer(run, pn, node.kind == "boss" and "boss" or "miniboss", node.id, record.knockout)
 		end
 	elseif node.kind == "elite" then
 		player.eliteRareBoost = true
@@ -737,7 +741,7 @@ Run.Summary = function(run, pn)
 		if h.cleared then
 			cleared = cleared + 1
 			if h.kind == "miniboss" or h.kind == "boss" then
-				bosses[#bosses + 1] = { id = h.boss, mini = h.kind == "miniboss" }
+				bosses[#bosses + 1] = { id = h.boss, mini = h.kind == "miniboss", knockout = h.knockout }
 			end
 		end
 	end

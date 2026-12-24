@@ -529,3 +529,46 @@ test("a picked final boss: the run keeps it and its final fight is that boss; So
 	ok(not pcall(R.Run.New, { seed = 1, mode = "quick", lifebar = "gauge", songListVersion = 1,
 		songs = T.songPool(), finalBoss = "Nobody" }), "an unknown boss is refused")
 end)
+
+test("a knocked-out mini boss: a rare reward, KNOCKED OUT on the results, K.O. on the summary and in the collection", function()
+	local run, p = new_run()
+	local report
+	repeat
+		T.passRewards(R, run, "P1")
+		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+		if Map.IsSong(node) then
+			local r = result(p)
+			-- a knockout only counts on a boss
+			r.knockout = true
+			report = Run.SongFinished(run, "P1", r)
+			if node.kind ~= "miniboss" then ok(not report.knockout, "not a boss: no knockout") end
+		end
+	until node.kind == "miniboss"
+	ok(report.knockout)
+	eq(p.history[#p.history].knockout, true)
+	local reward = p.rewards[#p.rewards]
+	eq(reward.kind, "miniboss")
+	ok(reward.knockout)
+	for _, id in ipairs(reward.choices) do eq(R.Powerups.Get(id).rarity, "rare") end
+	eq(R.ResultsView.Summary(run, "P1", report).heading, "MINI BOSS \194\183 KNOCKED OUT")
+	local bosses = Run.Summary(run, "P1").bossesBeaten
+	ok(bosses[1].knockout)
+	local progress = {}
+	p.outcome = "lost"
+	ok(R.Collection.Record(progress, run, "P1"))
+	eq(R.Collection.Of(progress).knockouts[bosses[1].id], 1)
+	eq(R.Collection.Of(progress).beaten[bosses[1].id], 1)
+end)
+
+test("a mini boss beaten without a knockout: an uncommon reward, BEATEN", function()
+	local run, p = new_run()
+	local report
+	repeat
+		T.passRewards(R, run, "P1")
+		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+		if Map.IsSong(node) then report = Run.SongFinished(run, "P1", result(p)) end
+	until node.kind == "miniboss"
+	ok(not report.knockout)
+	ok(not p.rewards[#p.rewards].knockout)
+	eq(R.ResultsView.Summary(run, "P1", report).heading, "MINI BOSS \194\183 BEATEN")
+end)

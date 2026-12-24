@@ -14,6 +14,8 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 - **Upgrade in the shop.** Once per shop, 40 coins: pick one of your commons and it becomes an uncommon of the same theme. You see what it becomes before you pay. Something to spend coins on once your slots are full.
 
+- **Boss HP.** Bosses and mini bosses now have an HP bar on their card. Every attack spends your counter meter on the boss, and playing an attack through without a Miss is a **parry** (40 damage). At half HP the boss gets **enraged**: a mini boss attacks more often, a final boss pairs its attacks. Empty the bar to **knock it out**: no more attacks for the rest of the song, and a knocked-out mini boss gives a rare reward instead of an uncommon one. HP is worked out from each song's length and notes, so short and long songs are equally fair. You still clear the song by surviving it, as before.
+
 ## Changed
 
 - **Cheaper power-ups:** common 15 coins, uncommon 35, rare 65 (were 20, 45 and 80). Prices still rise 15% after each boss.
@@ -27,4 +29,4 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 ## Tell us
 
-The main question for this version: does a full run now give you too many power-ups, still too few, or about right? Feedback goes to jellyslosh on Discord.
+The main questions for this version: does a full run now give you too many power-ups, still too few, or about right? And do boss knockouts feel earned: too easy, too hard, or about right? If you can, send the log file from a run with bosses (Logs/log.txt): it records how the fights went, for tuning. Feedback goes to jellyslosh on Discord.

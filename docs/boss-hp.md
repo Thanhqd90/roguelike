@@ -1,4 +1,4 @@
-# Boss HP (design, not built)
+# Boss HP
 
 Boss songs are mostly endured today: attacks happen to you, and the counter meter only shortens them. Boss HP lets you hit back. Good steps fill the counter meter, the meter hits the boss when an attack arrives, playing cleanly through an attack is a parry, and emptying the boss's HP before the song ends knocks it out.
 
@@ -12,7 +12,7 @@ Only mini bosses and bosses have HP. Hard songs and elites keep their attacks wi
   - Attacks stop: one that's on eases out at once, and no more are thrown. The boss's **twist stays** for the rest of the song: it's the song's rule, not an attack.
   - The card shows K.O.; the results heading says "MINI BOSS · KNOCKED OUT" or "BOSS · KNOCKED OUT".
   - The summary's boss rows add "K.O.", and each boss's collection page counts knockouts ("Knocked out 2 of 5 times").
-- **Knockout reward:** the boss's free power-up reward is drawn one rarity higher (uncommon becomes rare; a rare offer gets a third choice). No coins, so the economy stays as it is.
+- **Knockout reward:** a mini boss's free power-up reward is drawn as rares instead of uncommons, under the heading KNOCKOUT REWARD. (A final boss ends the run, so it has no reward.) No coins, so the economy stays as it is.
 - **No knockout is fine.** Surviving the song still clears it, as now. HP only adds an upside: nothing about clearing, hearts or coins changes.
 - **Second phase:** at half HP the boss is **enraged** (a red tag on the card). Its remaining attacks come 25% more often (mini bosses) or always in pairs (final bosses). Winning makes the fight harder, so a knockout matters more, and the extra attacks are more chances to parry.
 
@@ -27,7 +27,7 @@ HP isn't a fixed number. It's worked out when the boss song starts, from that so
 
 So a knockout always means "you played about two-thirds of the fight at your best", whether the song is 1:30 or 3:00 and whether the chart is sparse or dense: a longer or denser song has more damage to deal and more HP to match. The enraged phase's extra attacks aren't in the estimate: they're a bonus chance, not a requirement.
 
-The tap count from radar values is an engine call; per CLAUDE.md it gets a small in-game check before anything is built on it.
+The tap count comes from the steps' radar values, read the way Simply Love reads them (SL-Helpers.lua); if it can't be read, the game guesses 6 taps a second and the log says so.
 
 ## How hard (first guesses, tuned with the simulator)
 
@@ -120,10 +120,19 @@ What this says:
 - **The fight doesn't get easier through a run.** Every boss plays a chart at the top of the band, so at the same share the second mini boss is knocked out about as often as the first (79% vs 77%). Power-ups help but don't snowball: holding an attack power-up (Steady Eyes, Charged Up, Calm Waters, Thick Skin, Focus) lifts a solid player's knockout rate from 69% to 80%, and about 4 in 10 boss fights have one.
 - **Flat already rises.** The final boss throws more attacks and pairs them, so at 75% it's knocked out about half as often as a mini boss at 70%. A rising scheme mostly makes the first mini boss a gimme (86–91%) without changing the final.
 - **About one knockout a run** for a solid player (1.0 in Standard, 0.9 in Quick); strong players knock out every boss.
-- **Recommended: flat 70% / 75%.** Simpler to explain, and the step up at the final boss comes from its own attacks.
+- **Chosen: flat 70% / 75%.** Simpler to explain, and the step up at the final boss comes from its own attacks.
 
 ## Decided
 
-1. HP share: mini bosses lower than final bosses. Recommended **70% / 75%, the same all run** (see "Over whole runs"), to be retuned after a playtest log of misses inside and outside attacks.
-2. A knockout makes the boss's free power-up reward one rarity higher.
+1. HP share: **70% for mini bosses, 75% for final bosses, the same all run** (see "Over whole runs"), to be retuned from the playtest log.
+2. A knockout makes the mini boss's free power-up reward rare.
 3. A parry needs no Miss; Decents are fine.
+
+## The playtest log
+
+Every song with attacks writes two lines to the log when it ends, for retuning the shares with tools/sim/bosshp.lua:
+
+- `[Roguelike] attack log: during attacks N taps (W1 .., W2 .., W3 .., W4 .., W5 .., Miss ..); outside N taps (...)`: how much harder attacks make the chart (the simulator guesses Greats, Decents and Misses 2.5 times as often during attacks; set ATTACK_HARDER to the real figure).
+- `[Roguelike] boss HP log: D of H dealt, P of A attacks parried, knocked out at beat B` (bosses only).
+
+When the boss song starts, `[Roguelike] boss HP: H (share of the most damage M); chart taps T` shows the tap count read from the chart.

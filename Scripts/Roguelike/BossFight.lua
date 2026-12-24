@@ -19,6 +19,12 @@
 --   4. BossFight.Judge fills the counter meter from Fantastics,
 --      Excellents and Greats, at falling rates. Each
 --      attack spends it to run shorter, and it empties.
+--   5. Bosses and mini bosses have HP (docs/boss-hp.md): the meter an
+--      attack spends hits the boss (a counter hit), and an attack played
+--      through with no Miss hits it for 40 (a parry). At half HP the boss
+--      is enraged: a mini boss's remaining attacks come 25% more often, a
+--      final boss's come in pairs. At no HP it's knocked out: attacks
+--      stop, and the twist stays.
 --
 -- Power-ups, curses and level-up picks change the attacks through
 -- BossFight.Tweaks: shorter or longer, more or fewer, the strong list on
@@ -230,6 +236,15 @@ BossFight.MaxCut = 30
 -- charged (Lightning Rod).
 BossFight.ChargedAt = 50
 
+-- Boss HP (docs/boss-hp.md, tuned with tools/sim/bosshp.lua): the share
+-- of the most damage a perfect player could deal that knocks a boss out
+BossFight.HPShare = { miniboss = 0.70, boss = 0.75 }
+BossFight.Parry = 40          -- damage for an attack played with no Miss
+BossFight.EnrageAt = 0.5      -- share of HP dealt that enrages the boss
+BossFight.EnrageOften = 1.25  -- a mini boss's attacks, this much more often
+-- taps a second, when the chart's tap count can't be read
+BossFight.GuessTapsPerSecond = 6
+
 -- How much a meter cuts off an attack, in percent of its length.
 BossFight.CutFor = function(meter)
 	return floor(min(100, max(0, meter)) * BossFight.MaxCut / 100)
@@ -344,7 +359,10 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	timing = timing or STEADY
 
 	local plan = { attacks = {}, limit = max(0, lastBeat - 4), warnBeats = tweaks.warnBeats,
-		meterStart = tweaks.meterStart, excellentFull = tweaks.excellentFull }
+		meterStart = tweaks.meterStart, excellentFull = tweaks.excellentFull,
+		-- for boss HP and the enraged phase
+		seed = seed, nodeId = node.id, list = list, seconds = timing.toSeconds(lastBeat),
+		hpShare = node.boss and BossFight.HPShare[node.kind] or nil, bossKind = node.boss and node.kind or nil }
 	if not BossFight.Throws(node) then return plan end
 	local first = LEAD_MEASURES * 4
 	local last = (floor(lastBeat / 4) - TAIL_MEASURES) * 4
@@ -402,7 +420,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		local stop = floor(timing.toBeat(timing.toSeconds(start) + seconds) + 0.5)
 		stop = min(stop, slot_end, last)
 		if stop > start then
-			plan.attacks[#plan.attacks + 1] = { kind = kind, start = start, stop = stop, seconds = seconds }
+			plan.attacks[#plan.attacks + 1] = { kind = kind, start = start, stop = stop, seconds = seconds, at = timing.toSeconds(start) }
 			prev_stop = stop
 			-- a second attack a measure later, if this one pairs
 			if pair_chance > 0 and pair_rng:Chance(pair_chance) then
@@ -417,7 +435,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 					local stop2 = floor(timing.toBeat(timing.toSeconds(s2) + secs2) + 0.5)
 					stop2 = min(stop2, slot_end, last)
 					if stop2 > s2 then
-						plan.attacks[#plan.attacks + 1] = { kind = second, start = s2, stop = stop2, seconds = secs2, paired = true }
+						plan.attacks[#plan.attacks + 1] = { kind = second, start = s2, stop = stop2, seconds = secs2, paired = true, at = timing.toSeconds(s2) }
 						prev_stop = max(prev_stop, stop2)
 					end
 				end
@@ -428,8 +446,127 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 end
 
 -- The fight's state for one play of the song.
-BossFight.New = function(plan)
-	return { plan = plan, meter = plan.meterStart or 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0, charged = 0 }
+-- The most damage a perfect player could deal (docs/boss-hp.md): for each
+-- attack, a full meter's worth of the notes since the last one (at most
+-- 100), plus a parry. taps: the chart's tap count, or nil to guess it.
+BossFight.MostDamage = function(plan, taps)
+	local seconds = plan.seconds or 0
+	if seconds <= 0 then return 0 end
+	if not taps or taps <= 0 then taps = seconds * BossFight.GuessTapsPerSecond end
+	local total, prev = 0, 0
+	for _, a in ipairs(plan.attacks) do
+		local at = a.at or prev
+		total = total + min(100, taps * max(0, at - prev) / seconds) + BossFight.Parry
+		prev = at
+	end
+	return total
+end
+
+-- The fight's state for one play of the song. taps: the chart's tap
+-- count, for a boss's HP (nil: guessed from the song's length).
+BossFight.New = function(plan, taps)
+	local fight = { plan = plan, meter = plan.meterStart or 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0, charged = 0,
+		-- judgments during attacks and outside them, for the log
+		inside = {}, outside = {} }
+	if plan.hpShare and #plan.attacks > 0 then
+		fight.hp = max(1, floor(plan.hpShare * BossFight.MostDamage(plan, taps)))
+		fight.damage = 0
+		fight.parried = 0
+		fight.tapsGuessed = not (taps and taps > 0)
+	end
+	return fight
+end
+
+-- At half HP: a mini boss's attacks still to come move closer together,
+-- with more after them to the end; every final boss attack gets a partner.
+-- Attacks already warned about stay as they are.
+local enrage = function(fight, beat)
+	local plan = fight.plan
+	local attacks = plan.attacks
+	local Random = Roguelike.Random
+	local rng = Random.Wrap(Random.NewState(plan.seed or 0, "events/attacks/" .. tostring(plan.nodeId) .. "/enraged"))
+	local resolve = function(kind)
+		if kind == "Perspective" then return rng:Pick(BossFight.Perspectives) end
+		if kind == "Speed" then return rng:Pick(BossFight.Speeds) end
+		return kind
+	end
+	local first = fight.next
+	while fight.warned[first] do first = first + 1 end
+	local rest = {}
+	for i = first, #attacks do rest[#rest + 1] = attacks[i] end
+	for i = #attacks, first, -1 do attacks[i] = nil end
+	local prev_stop = beat
+	for i = 1, first - 1 do prev_stop = max(prev_stop, attacks[i].stop) end
+	for _, a in ipairs(fight.active) do prev_stop = max(prev_stop, a.stop) end
+	local measure = function(b) return math.ceil(b / 4) * 4 end
+
+	if plan.bossKind == "miniboss" then
+		-- the plan's spacing, before it changed
+		local all = {}
+		for i = 1, first - 1 do all[#all + 1] = attacks[i] end
+		for _, a in ipairs(rest) do all[#all + 1] = a end
+		local gap = #all > 1 and (all[#all].start - all[1].start) / (#all - 1) or 32
+		gap = gap / BossFight.EnrageOften
+		local last_start = beat
+		local len = all[#all] and (all[#all].stop - all[#all].start) or 16
+		local add = function(kind, length, seconds)
+			local start = measure(max(prev_stop + 4, beat + 4))
+			if start + length > plan.limit then return false end
+			attacks[#attacks + 1] = { kind = kind, start = start, stop = start + length, seconds = seconds }
+			prev_stop, last_start = start + length, start
+			return true
+		end
+		for _, a in ipairs(rest) do
+			local want = beat + (a.start - beat) / BossFight.EnrageOften
+			prev_stop = max(prev_stop, want - 4)
+			if not add(a.kind, a.stop - a.start, a.seconds) then break end
+		end
+		-- more at the same quicker spacing, to the end of the song
+		for _ = 1, 32 do
+			prev_stop = max(prev_stop, last_start + gap - 4)
+			local kind = resolve(rng:Pick(plan.list or { "Drunk" }))
+			if not add(kind, len, BossFight.SecondsOf(kind)) then break end
+		end
+	else
+		for k, a in ipairs(rest) do
+			attacks[#attacks + 1] = a
+			local next_one = rest[k + 1]
+			if not a.paired and not (next_one and next_one.paired) then
+				local second
+				for _ = 1, 8 do
+					local kind = resolve(rng:Pick(plan.list or { "Drunk" }))
+					if kind ~= a.kind and not BossFight.Clash(kind, a.kind) then second = kind; break end
+				end
+				local s2 = a.start + BossFight.PairGap
+				if second and s2 < a.stop then
+					attacks[#attacks + 1] = { kind = second, start = s2, stop = a.stop, seconds = a.seconds, paired = true }
+				end
+			end
+		end
+	end
+end
+
+-- Damage to the boss; adds "hit", "enrage" and "ko" events. A knockout
+-- ends the attacks that are on and throws no more.
+local hurt = function(fight, n, beat, events, attack, parry)
+	if not fight.hp or fight.ko or n <= 0 then return end
+	fight.damage = fight.damage + n
+	events[#events + 1] = { type = "hit", amount = n, parry = parry or nil, attack = attack }
+	if fight.damage >= fight.hp then
+		fight.ko = beat
+		for i = #fight.active, 1, -1 do
+			local a = table.remove(fight.active, i)
+			events[#events + 1] = { type = "end", attack = a, knockedOut = true }
+		end
+		-- after the ends, so the card's banner shows it last
+		events[#events + 1] = { type = "ko", attack = attack }
+		fight.next = #fight.plan.attacks + 1
+		fight.waiting = nil
+	elseif not fight.enraged and fight.damage >= fight.hp * BossFight.EnrageAt then
+		fight.enraged = beat
+		enrage(fight, beat)
+		events[#events + 1] = { type = "enrage", attack = attack }
+	end
 end
 
 -- What changes at this beat. others: how many visual effects that aren't
@@ -447,13 +584,17 @@ BossFight.Update = function(fight, beat, others)
 	-- attacks that have run their length
 	for i = #fight.active, 1, -1 do
 		local a = fight.active[i]
-		if beat >= a.stop then
+		if a and not fight.ko and beat >= a.stop then
 			table.remove(fight.active, i)
-			events[#events + 1] = { type = "end", attack = a }
+			events[#events + 1] = { type = "end", attack = a, parried = (fight.hp and not a.missed) or nil }
+			if fight.hp and not a.missed then
+				fight.parried = fight.parried + 1
+				hurt(fight, BossFight.Parry, beat, events, a, true)
+			end
 		end
 	end
 
-	while true do
+	while not fight.ko do
 		local planned = fight.plan.attacks[fight.next]
 		if not planned then break end
 		if not fight.warned[fight.next] then
@@ -481,12 +622,15 @@ BossFight.Update = function(fight, beat, others)
 			local a = { kind = planned.kind, start = beat, stop = beat + left, cut = cut }
 			-- met with the meter at least half full (Lightning Rod)
 			if fight.meter >= BossFight.ChargedAt then fight.charged = fight.charged + 1 end
+			local spent = floor(fight.meter)
 			fight.meter = 0
 			fight.active[#fight.active + 1] = a
 			fight.landed = fight.landed + 1
 			fight.next = fight.next + 1
 			fight.waiting = nil
 			events[#events + 1] = { type = "start", attack = a }
+			-- the meter it spent hits the boss
+			hurt(fight, spent, beat, events, a)
 		end
 	end
 	return events
@@ -494,13 +638,21 @@ end
 
 -- A tap judgment: "W1" to "W5" or "Miss". Returns the meter.
 BossFight.Judge = function(fight, judgment)
+	local during = #fight.active > 0
+	local tally = during and fight.inside or fight.outside
+	tally[judgment] = (tally[judgment] or 0) + 1
+	-- a Miss during an attack loses its parry
+	if judgment == "Miss" then
+		for _, a in ipairs(fight.active) do a.missed = true end
+	end
 	local change = BossFight.Meter[judgment]
 	if judgment == "W2" and fight.plan.excellentFull then change = BossFight.Meter.W1 end
 	if change then fight.meter = max(0, min(100, fight.meter + change)) end
 	return fight.meter
 end
 
--- For the boss card: { left, total, effects, meter, chips = { "FASTER", ... } }
+-- For the boss card: { left, total, effects, meter, chips = { "FASTER", ... },
+-- hp (percent left, or nil with no HP), enraged, ko }
 -- left counts attacks not yet thrown or blocked; chips are the plan's
 -- attack kinds in the order they first appear.
 BossFight.Status = function(fight, others)
@@ -519,6 +671,9 @@ BossFight.Status = function(fight, others)
 		-- whole percents for the card; the meter itself keeps fractions
 		meter = floor(fight.meter),
 		chips = chips,
+		hp = fight.hp and max(0, math.ceil((fight.hp - fight.damage) * 100 / fight.hp)) or nil,
+		enraged = fight.enraged and true or nil,
+		ko = fight.ko and true or nil,
 	}
 end
 

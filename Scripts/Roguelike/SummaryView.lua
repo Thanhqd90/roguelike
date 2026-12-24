@@ -104,7 +104,8 @@ SummaryView.Build = function(run, pn)
 
 	local bosses = {}
 	for _, b in ipairs(s.bossesBeaten) do
-		bosses[#bosses + 1] = b.id and (boss_name(b.id) .. (b.mini and " (mini)" or "")) or boss_name(nil, b.mini)
+		bosses[#bosses + 1] = (b.id and (boss_name(b.id) .. (b.mini and " (mini)" or "")) or boss_name(nil, b.mini))
+			.. (b.knockout and " K.O." or "")
 	end
 
 	local build = {}

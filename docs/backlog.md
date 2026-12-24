@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **Beta 0.2 change list.** tools/release/CHANGES-0.2.md: everything players will notice since the v0.1.0-beta tag (97ace2f4), in the tester README's plain style, grouped (new, changed, fixed). Don't build or publish a release.
 - **Screen sweep.** Render every Roguelike screen at 16:9 and 4:3 with the stand-in and look at each picture for text that is cut off, squeezed, overlapping or off its panel that the layout audit didn't catch. Fix what's clearly wrong; list anything that needs a decision under Waiting on you.
 
 ## Waiting on you
@@ -95,7 +94,8 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| SIMHASH | Balance simulator (tools/sim/sim.lua, docs/balance-sim.md): 0.2 fixes empty early shops; slots, not coins, are the late-run limit. |
+| CHGHASH | Beta 0.2 change list for testers: tools/release/CHANGES-0.2.md. |
+| cb1148a5 | Balance simulator (tools/sim/sim.lua, docs/balance-sim.md): 0.2 fixes empty early shops; slots, not coins, are the late-run limit. |
 | 57dbaf8a | Text audit for 0.2: the Standard setup card mentions the free power-up; the playtest guide's coin checks match the new prices. |
 | 5cb16752 | Quieter stand-in: the layout audit skips drop shadows and text under dimming overlays; both screen shapes report 0 issues. |
 | 770ee047 | Map stats squeeze: long stat values like "10 (DDR 9)" step down a size to fit instead of squeezing. |

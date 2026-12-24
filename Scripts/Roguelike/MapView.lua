@@ -89,16 +89,29 @@ local KIND_NAMES = {
 }
 local TIER_NAMES = { easy = "Easy", normal = "Normal", hard = "Hard", elite = "Elite" }
 
--- "Hard +30%", "Easy": a song's label and the bonus it pays.
-MapView.TierText = function(tier)
+-- Song Path: what clearing a song of this label heals, in life units, or
+-- nil in a full run (RunState.HeartAmounts.songsHealByTier)
+MapView.SongHeal = function(run, pn, tier)
+	if not (run and Roguelike.RunState.SongsOnly(run)) then return nil end
+	local RunState = Roguelike.RunState
+	local amounts = RunState.HeartAmounts
+	local hearts = (amounts.songsHealByTier or {})[tier] or amounts.songsHeal
+	return hearts * RunState.Lifebars[player_of(run, pn).lifebar].perHeart
+end
+
+-- "Hard +30%", "Easy": a song's label and the bonus it pays. On Song Path
+-- (run given), what it heals instead: "Hard +3 hearts", "Easy +5%".
+MapView.TierText = function(tier, run, pn)
 	local name = TIER_NAMES[tier]
 	if not name then return nil end
+	local heal = MapView.SongHeal(run, pn, tier)
+	if heal then return name .. " +" .. Roguelike.Run.HeartsText(player_of(run, pn), heal) end
 	local bonus = Roguelike.Payout.TierBonusPercent[tier] or 0
 	return bonus > 0 and (name .. " +" .. bonus .. "%") or name
 end
 
 -- The text in the node's box and the label under it.
-local node_face = function(node, state)
+local node_face = function(node, state, run, pn)
 	local text
 	if state == "visited" then
 		text = "X"
@@ -117,7 +130,7 @@ local node_face = function(node, state)
 	if state == "here" then
 		label = "You are here"
 	elseif state ~= "visited" and (node.kind == "song" or node.kind == "elite") then
-		label = MapView.TierText(node.tier) or label
+		label = MapView.TierText(node.tier, run, pn) or label
 	end
 	return text, label
 end
@@ -174,7 +187,7 @@ MapView.Layout = function(run, pn, show)
 		else
 			state = "ahead"
 		end
-		local text, label = node_face(node, state == "choice" and "ahead" or state)
+		local text, label = node_face(node, state == "choice" and "ahead" or state, run, pn)
 		if id == pos and state == "choice" then label = "Play again" end
 		local p = {
 			id = id, kind = node.kind, state = state, text = text, label = label,
@@ -285,7 +298,11 @@ MapView.Info = function(run, pn, id)
 	local tier = node.kind == "song" and TIER_NAMES[node.tier]
 	local heading = "STAGE " .. node.stage .. " " .. DOT .. " " .. (tier and tier:upper() or kinds[node.kind])
 	local bonus = Roguelike.Payout.TierBonusPercent[node.tier]
-	if bonus and bonus > 0 then heading = heading .. " " .. DOT .. " +" .. bonus .. "%" end
+	local heal = MapView.SongHeal(run, pn, node.tier)
+	if heal then
+		-- Song Path: what clearing it heals
+		heading = heading .. " " .. DOT .. " HEALS " .. Roguelike.Run.HeartsText(player_of(run, pn), heal):upper()
+	elseif bonus and bonus > 0 then heading = heading .. " " .. DOT .. " +" .. bonus .. "%" end
 	local color = (node.kind == "elite" or Map.IsBoss(node)) and "red" or "cyan"
 	local song = song_of(run, pn, node)
 	local vis = Roguelike.Run.Visibility(run, pn, id)

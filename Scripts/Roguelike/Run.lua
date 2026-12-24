@@ -533,7 +533,8 @@ Run.SongFinished = function(run, pn, result)
 
 	-- songs only: a clear heals, a boss grows max life, and that's all
 	if RunState.SongsOnly(run) then
-		report.healed = RunState.Heal(player, RunState.HeartAmounts.songsHeal)
+		local amounts = RunState.HeartAmounts
+		report.healed = RunState.Heal(player, (amounts.songsHealByTier or {})[node.tier] or amounts.songsHeal)
 		if report.healed > 0 then
 			report.fired[#report.fired + 1] = { id = "SongHeal",
 				text = ("Song cleared: +%s"):format(Run.HeartsText(player, report.healed)) }

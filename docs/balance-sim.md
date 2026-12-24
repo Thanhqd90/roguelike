@@ -85,3 +85,12 @@ What this says:
 - **Easy is always the best pick.** Hard songs cost more hearts and give nothing back in Song Path, so the safest choice wins most (solid: 57% Easy vs 40% Hard in Standard). Choosing is only about which songs you like.
 - **Roguelike runs are much harder than Song Path** for the same player: a solid player wins 14% of Standard Roguelike runs against 51–57% of Standard Song Path runs. For a casual mode, Standard may be harsh.
 - **Caveat: the heart model is a guess** (hearts lost per song grow with the meter, bosses cost 1.6 times as much). The run history players already save (history.json: each song's meter and hearts lost) would calibrate it.
+
+### What changed after it (2026-12-24)
+
+Two changes were picked from this, simulated old against new (400 runs a row, `OLD_RULES=1` gives the old rules):
+
+- **Song Path heals by label:** Easy 1 heart, Normal 2, Hard and bosses 3. Solid Standard Song Path now wins Easy 51%, any 53%, Hard 49%: the pick no longer decides the run. It doesn't fix the shape: Hard pickers still start 81–91% of songs at full hearts, and the first mini boss still ends most lost runs.
+- **Standard Roguelike starts with 5 hearts** (110% on Gauge). Solid players win 21% (was 14%), strong 91% (was 85%); casual players still almost never win (0%, but they reach stage 2.5 on average instead of 2.0).
+
+Not built yet, still options for the mini boss wall: a heal that lands on full hearts grows the cap instead, or an extra heal on the stage before each boss.

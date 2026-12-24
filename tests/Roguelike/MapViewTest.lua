@@ -821,3 +821,14 @@ test("a new run's first map says what it starts with, once", function()
 	p.powerups = {}
 	eq(MapView.New(run, "P1").message, nil)
 end)
+
+test("on Song Path, a song's label says what it heals, not a coin bonus", function()
+	eq(MapView.TierText("hard"), "Hard +30%")
+	local run = Run.New({ seed = 7, mode = "standard", lifebar = "battery", rules = "songs",
+		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
+	eq(MapView.TierText("easy", run, "P1"), "Easy +1 heart")
+	eq(MapView.TierText("hard", run, "P1"), "Hard +3 hearts")
+	local g = Run.New({ seed = 7, mode = "standard", lifebar = "gauge", rules = "songs",
+		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
+	eq(MapView.TierText("normal", g, "P1"), "Normal +10%")
+end)

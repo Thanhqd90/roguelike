@@ -56,7 +56,7 @@ test("levels: each reward does what it says", function()
 	local run, p = new_run()
 	RunState.Damage(p, 3)
 	Levels.Apply(run, "P1", "MaxHeart")
-	eq(p.maxLife, 5); eq(p.life, 2)
+	eq(p.maxLife, 6); eq(p.life, 3)
 	eq(Levels.ById.Heal, nil, "no Heal reward: rest stops and the shop heal")
 	local coins = p.coins
 	Levels.Apply(run, "P1", "Coins")
@@ -105,7 +105,7 @@ test("levels: a level up can't be skipped; taking one applies it", function()
 	local id = Rewards.Current(p).choices[1]
 	ok(Rewards.Take(run, "P1", 1))
 	eq(Rewards.Current(p), nil)
-	if id == "MaxHeart" then eq(p.maxLife, 5) end
+	if id == "MaxHeart" then eq(p.maxLife, 6) end
 end)
 
 test("levels: cards describe themselves on each lifebar", function()
@@ -116,7 +116,7 @@ test("levels: cards describe themselves on each lifebar", function()
 	eq(Levels.Describe(g, "MaxHeart").name, "+10% Max Gauge")
 	g.life = 800
 	Levels.Apply(grun, "P1", "MaxHeart")
-	eq(g.maxLife, 1100, "on Gauge a level-up grows the bar 10%")
+	eq(g.maxLife, 1200, "on Gauge a level-up grows the bar 10%")
 	eq(g.life, 900, "and the new part is full")
 	g.maxLife = 1500
 	ok(not R.RunState.GrowMaxLife(g), "the cap is still 150%")

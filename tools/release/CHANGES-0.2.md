@@ -22,6 +22,8 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 ## Changed
 
+- **Standard Roguelike runs start with an extra heart** (5 on Battery, 110% on Gauge). Quick runs and Song Path keep 4. A loadout still adds or takes hearts on top.
+- **Song Path heals by label:** clearing an Easy song heals 1 heart, Normal 2, Hard and bosses 3 (before, always 2). Hard songs now pay you back for the risk. The map's labels say what each song heals.
 - **Cheaper power-ups:** common 15 coins, uncommon 35, rare 65 (were 20, 45 and 80). Prices still rise 15% after each boss.
 - **Songs pay more,** about a quarter more at every score: 99% and up pays 22 coins (was 18), 96–97.99% pays 18 (was 14), below 88% pays 6 (was 5).
 - **Level-ups no longer offer a heal.** Rest stops and the shop's Heal still heal.
@@ -29,6 +31,7 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 ## Fixed
 
+- **Song Path's map labels** showed a coin bonus ("Hard +30%") even though Song Path has no coins; they now show what the song heals ("Hard +3 hearts").
 - **Back on the run summary** goes to the main menu, like every other screen, instead of the title screen.
 
 ## Tell us

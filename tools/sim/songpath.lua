@@ -14,6 +14,17 @@ local here = (arg and arg[0] or ""):match("^(.-)[^/\\]*$")
 local RUNS = tonumber(arg and arg[1]) or 300
 SIM_LIBRARY = true
 local sim = dofile(here .. "sim.lua")
+-- OLD_RULES=1: Song Path heals 2 for every song and Standard starts at 4
+-- hearts, as before Beta 0.2's changes
+local OLD = os.getenv("OLD_RULES")
+local load = function()
+	local R = sim.load_modules()
+	if OLD then
+		R.RunState.HeartAmounts.songsHealByTier = nil
+		R.RunState.Modes.standard.extraHearts = nil
+	end
+	return R
+end
 
 local by_meter = function(want_high)
 	return function(run, choices)
@@ -77,7 +88,7 @@ for _, mode in ipairs({ "quick", "standard" }) do
 	for _, profile in ipairs(sim.PROFILES) do
 		if profile.name ~= "solid, no losses" then
 			for _, style in ipairs(STYLES) do
-				local R = sim.load_modules()
+				local R = load()
 				local results = {}
 				for i = 1, RUNS do
 					results[i] = sim.play(R, mode, 3000 + i, profile, false, nil, { rules = "songs", pick = style.pick })
@@ -98,7 +109,7 @@ print("|---|---|---|---|---|---|---|---|")
 for _, mode in ipairs({ "quick", "standard" }) do
 	for _, profile in ipairs(sim.PROFILES) do
 		if profile.name ~= "solid, no losses" then
-			local R = sim.load_modules()
+			local R = load()
 			local results = {}
 			for i = 1, RUNS do results[i] = sim.play(R, mode, 3000 + i, profile, false) end
 			local s = summarize(results)

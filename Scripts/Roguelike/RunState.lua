@@ -33,7 +33,9 @@ RunState.MaxPowerups = 5
 --   standard  10 stages: mini bosses at 4 and 7, the boss at 10
 RunState.Modes = {
 	quick    = { stages = 5,  bosses = { [3] = "mini", [5] = "boss" },                 startCoins = 30 },
-	standard = { stages = 10, bosses = { [4] = "mini", [7] = "mini", [10] = "boss" }, startCoins = 0  },
+	-- extraHearts: max hearts on top of the lifebar's start (Gauge: 10% each,
+	-- like a max heart reward); full runs only, not Song Path
+	standard = { stages = 10, bosses = { [4] = "mini", [7] = "mini", [10] = "boss" }, startCoins = 0, extraHearts = 1 },
 }
 
 -- Battery starts at 4 hearts (max 8), like ITG's 4-life battery; level
@@ -103,7 +105,9 @@ RunState.HeartAmounts = {
 	phoenix       = 2,  -- Phoenix replays the song at this many hearts
 	tightBelt     = 1,  -- Tight Belt: max hearts taken
 	clutch        = 1,  -- the Clutch achievement: a boss beaten at this many hearts or fewer
-	songsHeal     = 2,  -- songs only: healed after each cleared song
+	songsHeal     = 2,  -- songs only: healed after each cleared song...
+	-- ...by the song's label: harder songs heal more, so a pick is a choice
+	songsHealByTier = { easy = 1, normal = 2, hard = 3, miniboss = 3, boss = 3 },
 	songsBoss     = 1,  -- songs only: max hearts gained (and filled) per boss beaten
 }
 
@@ -205,6 +209,8 @@ RunState.New = function(options)
 		players = {},
 	}
 
+	-- Standard's extra starting heart (full runs only)
+	local extra = options.rules ~= "songs" and (mode.extraHearts or 0) * bar.perHeart * RunState.GrowScale(options.lifebar) or 0
 	for _, pn in ipairs(options.players or { "P1" }) do
 		local streams = {}
 		for _, name in ipairs(RunState.StreamNames) do
@@ -215,8 +221,8 @@ RunState.New = function(options)
 			lifebar = options.lifebar,
 			-- the run's heat, for rules that only see the player
 			heat = heat,
-			life = bar.start,
-			maxLife = bar.start,
+			life = bar.start + extra,
+			maxLife = bar.start + extra,
 			coins = options.rules == "songs" and 0 or mode.startCoins,
 			-- list of { id = "Interest", paid = 20 }, in the order bought
 			powerups = {},

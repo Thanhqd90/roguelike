@@ -100,14 +100,14 @@ local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s
 -- the loadout row's right-hand text, by lifebar
 local LOADOUT_SHORT = {
 	battery = {
-		Standard = "4 hearts, normal prices",
-		Tank = "6 hearts, prices +20%",
-		Precision = "3 hearts, Plate Upgrade",
+		Standard = "Usual hearts and prices",
+		Tank = "+2 hearts, prices +20%",
+		Precision = "-1 heart, Plate Upgrade",
 	},
 	gauge = {
-		Standard = "100% gauge, normal prices",
-		Tank = "110% gauge, prices +20%",
-		Precision = "95% gauge, Plate Upgrade",
+		Standard = "Usual gauge and prices",
+		Tank = "+10% gauge, prices +20%",
+		Precision = "-5% gauge, Plate Upgrade",
 	},
 }
 
@@ -117,6 +117,12 @@ local with_heat = function(mode, text)
 	return h > 0 and (Roguelike.Heat.Label(h) .. " \194\183 " .. text:lower()) or text
 end
 
+-- Battery's starting hearts: 4, and 5 in a Roguelike Standard run
+local hearts_text = function()
+	if state.rules == "songs" then return "4 hearts" end
+	return "4 hearts (5 in Standard)"
+end
+
 local row_text = function(id)
 	if id == "quick" then
 		return "New Quick run", "5 songs \194\183 2 bosses", with_heat("quick", "About 17 minutes")
@@ -124,7 +130,7 @@ local row_text = function(id)
 		return "New Standard run", "10 songs \194\183 3 bosses", with_heat("standard", "About 35 minutes")
 	elseif id == "lifebar" then
 		return "Lifebar", Setup.LifebarNames[state.lifebar],
-			state.lifebar == "battery" and "4 hearts, 1 per mistake" or "The ITG lifebar, carried over"
+			state.lifebar == "battery" and (hearts_text() .. ", 1 per mistake") or "The ITG lifebar, carried over"
 	elseif id == "band" then
 		return "Difficulty", Setup.BandLabel(state), plural(Setup.BandCount(state), "chart")
 	elseif id == "songs" then
@@ -159,10 +165,11 @@ local info_text = function(id)
 		if state.rules == "songs" then
 			return "STANDARD RUN", "Ten songs: mini bosses on the fourth and seventh, and a boss on the tenth, from the top of the band.", "The full run."
 		end
-		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with no coins and a free power-up.", "The full run."
+		local extra = state.lifebar == "gauge" and "10% more gauge" or "an extra heart"
+		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with " .. extra .. ", no coins and a free power-up.", "The full run."
 	elseif id == "lifebar" then
 		if state.lifebar == "battery" then
-			return "LIFEBAR \194\183 BATTERY", "4 hearts to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
+			return "LIFEBAR \194\183 BATTERY", hearts_text() .. " to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
 				"Left, Right or Start switch to Gauge."
 		end
 		return "LIFEBAR \194\183 GAUGE", "The normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes misses drain more. The gentler choice.",
@@ -226,7 +233,7 @@ local default_message = function()
 	if #missing > 0 then return table.concat(missing, ", ") .. " isn't installed; runs use the rest.", false end
 	if state.saved then return "A new run replaces your saved run.", true end
 	if state.lifebar == "gauge" then return "Lifebar: Gauge. New runs start with a full bar.", false end
-	return "Lifebar: Battery, 4 hearts.", false
+	return "Lifebar: Battery, " .. hearts_text() .. ".", false
 end
 
 -- -----------------------------------------------------------------------

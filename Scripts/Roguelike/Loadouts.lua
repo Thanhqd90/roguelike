@@ -22,7 +22,7 @@ local floor = math.floor
 
 Loadouts.List = {
 	{ id = "Standard",  name = "Standard",  hearts = 0,
-		text = "4 hearts and normal prices.", gaugeText = "A full gauge and normal prices." },
+		text = "The usual hearts and normal prices.", gaugeText = "The usual gauge and normal prices." },
 	{ id = "Tank",      name = "Tank",      hearts = 2, priceUp = 20, achievement = "BossHunter",
 		text = "2 more hearts, but shop prices are 20% higher.", gaugeText = "10% more gauge, but shop prices are 20% higher." },
 	{ id = "Precision", name = "Precision", hearts = -1, powerup = "PlateUpgrade", achievement = "PrecisionRun",

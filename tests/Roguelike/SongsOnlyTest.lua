@@ -64,14 +64,15 @@ test("no power-ups, coins, curses or loadout, even in Quick", function()
 	ok(not RunState.SongsOnly(select(1, new_run(1, "quick", { rules = "full" }))))
 end)
 
-test("a cleared song heals 2 hearts, a boss adds a max heart, and nothing else happens", function()
+test("a cleared song heals by its label, a boss adds a max heart, and nothing else happens", function()
 	local run, p = new_run()
 	local reports = play_through(run, function(player, node)
+		if node.stage == 1 then node.tier = "normal" end
 		return result(player, { lost = node.stage == 1 and 3 or 0 })
 	end)
 	eq(p.outcome, "won")
 	eq(#reports, 10)
-	-- stage 1: 4 hearts, lost 3, healed 2
+	-- stage 1: 4 hearts, lost 3, a Normal song heals 2
 	eq(reports[1].lost, 3)
 	eq(reports[1].healed, 2)
 	eq(reports[1].payout, nil)
@@ -102,13 +103,29 @@ test("healing stops at max hearts, and a failed song ends the run", function()
 	eq(p.outcome, "lost")
 end)
 
-test("on Gauge, a clear heals 10% and a boss adds 5% max", function()
+test("Easy heals 1 heart, Normal 2, Hard 3", function()
+	for tier, heal in pairs({ easy = 1, normal = 2, hard = 3 }) do
+		local run, p = new_run(5, "quick")
+		p.life = 1
+		Run.Go(run, "P1", Run.Choices(run, "P1")[1]).tier = tier
+		eq(Run.SongFinished(run, "P1", result(p)).healed, heal, tier)
+	end
+end)
+
+test("on Gauge, a Normal clear heals 10%, a Hard one 15%", function()
 	local run, p = new_run(3, "quick", { lifebar = "gauge" })
 	p.life = 600
-	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1]).tier = "normal"
 	local r = Run.SongFinished(run, "P1", result(p))
 	eq(r.healed, 100)
 	eq(r.fired[1].text, "Song cleared: +10%")
+
+	run, p = new_run(3, "quick", { lifebar = "gauge" })
+	p.life = 600
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1]).tier = "hard"
+	r = Run.SongFinished(run, "P1", result(p))
+	eq(r.healed, 150)
+	eq(r.fired[1].text, "Song cleared: +15%")
 end)
 
 test("boss songs have no twist or attacks", function()

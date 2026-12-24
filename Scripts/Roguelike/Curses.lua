@@ -100,18 +100,20 @@ Curses.Any = function(player)
 	return #player.curses > 0
 end
 
--- The chance (0 to 1) that clearing this node casts a curse, or 0.
-Curses.ChanceFor = function(node)
+-- The chance (0 to 1) that clearing this node casts a curse, or 0. heat:
+-- the run's heat (Heat 3 doubles it).
+Curses.ChanceFor = function(node, heat)
 	if not node then return 0 end
-	if node.kind == "elite" then return Curses.CastChance.elite end
-	if node.kind == "song" then return Curses.CastChance[node.tier] or 0 end
-	return 0
+	local chance = 0
+	if node.kind == "elite" then chance = Curses.CastChance.elite
+	elseif node.kind == "song" then chance = Curses.CastChance[node.tier] or 0 end
+	return Roguelike.Heat.CurseChance(chance, heat)
 end
 
 -- After clearing a song: maybe cast a curse. Returns the curse's id, or
 -- nil. Never casts while the player holds one.
 Curses.Cast = function(run, pn, player, node)
-	local chance = Curses.ChanceFor(node)
+	local chance = Curses.ChanceFor(node, Roguelike.Heat.Of(player))
 	if chance <= 0 or Curses.Any(player) then return nil end
 	local stream = Roguelike.RunState.Stream(run, pn, "events", "curse/" .. tostring(node.id))
 	if not stream:Chance(chance) then return nil end

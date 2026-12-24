@@ -165,6 +165,10 @@ RunState.New = function(options)
 		"RunState.New: songListVersion must be a whole number from 0 to 999")
 	assert(slv > 0 or type(options.folders) == "table",
 		"RunState.New: a run on the player's own folders (version 0) needs its folder names")
+	-- heat (Heat.lua): 0 to Heat.Max; Song Path has none
+	local heat = options.rules == "songs" and 0 or (options.heat or 0)
+	assert(type(heat) == "number" and heat == floor(heat) and heat >= 0 and heat <= Roguelike.Heat.Max,
+		"RunState.New: heat must be a whole number from 0 to " .. Roguelike.Heat.Max)
 
 	local run = {
 		version = RunState.Version,
@@ -181,6 +185,7 @@ RunState.New = function(options)
 		loadout = options.rules == "songs" and "Standard" or options.loadout or "Standard",
 		-- nil for the full rules, "songs" for songs only
 		rules = options.rules == "songs" and "songs" or nil,
+		heat = heat,
 		-- the band at the start; it rises by 1 after each boss, see Band()
 		band = { floor = bf, ceiling = bc },
 		players = {},
@@ -194,6 +199,8 @@ RunState.New = function(options)
 
 		run.players[pn] = {
 			lifebar = options.lifebar,
+			-- the run's heat, for rules that only see the player
+			heat = heat,
 			life = bar.start,
 			maxLife = bar.start,
 			coins = options.rules == "songs" and 0 or mode.startCoins,

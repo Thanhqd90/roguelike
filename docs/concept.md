@@ -55,7 +55,7 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 | Power-ups        | 16 that change hearts, payouts, song choice or existing mods     | The rest of the list, combat power-ups                            |
 | Bosses           | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters                                   |
 | Curses           | 4                                                                | More                                                              |
-| Progression      | 10 achievements that unlock content, 2 loadouts                  | Heat levels, more achievements and loadouts                       |
+| Progression      | 10 achievements that unlock content, 2 loadouts, heat 1–5        | Heat 6–8, more achievements and loadouts                          |
 | Seeds and saving | Seeds, retry, quick save, continue                               | Daily seed                                                        |
 | Screens          | Run setup, options, map, shop, results, summary, achievements    | —                                                                 |
 | Other            | —                                                                | Versus, call and response                                         |
@@ -562,6 +562,7 @@ Unlocks add options, not raw power, as in Slay the Spire and Balatro. Permanent 
 - **Loadouts:** Tank (14 lives, prices +20%), Precision (starts with Precision Lens, 8 lives), Gambler (starts with All In and 30 currency).
 - **Version 1 loadouts:** Standard (4 hearts, normal prices), Tank (unlocked by Boss Hunter: 2 more hearts and a heart cap 2 higher, shop prices +20%) and Precision (unlocked by Precision Run: 1 fewer heart and a cap 1 lower, starts with a free Plate Upgrade, since Precision Lens comes later). Run setup has a Loadout row; Left and Right pick among the unlocked ones, and Retry and New Run on the summary keep it. Loadouts aren't part of the run code, like the difficulty band.
 - **Heat levels:** each win unlocks a harder tier that adds one rule, such as fewer starting lives, pricier shops or nastier boss twists, like Ascension in Slay the Spire.
+- **Version 1 heat (5 levels):** each level keeps the ones below it. 1: shops cost 15% more. 2: every song throws 1 more attack. 3: Hard songs and elites curse twice as often (30% and 80%). 4: start 1 heart lower (Gauge: at 90%); the maximum stays, so it can be healed back. 5: bosses' attacks last 25% longer, and rest stops heal 1 heart (Gauge: 5%). Quick and Standard each have their own ladder; winning a normal run at a mode's highest heat unlocks the next (seeded runs and retries don't). Song Path has no heat. Run setup's Heat row, under Loadout, chooses from 0 up to the highest either mode has unlocked and starts at the highest; a mode with less unlocked plays at its own highest, and the mode rows say which heat each would use. The map header, the run summary and retries carry the heat, the song panel lists "Heat N" with what hurts the attacks, and the summary pops up "Heat unlocked" after a win that unlocks one. Not in run codes yet.
 - **Run history:** past runs, best currency and furthest stage per mode and profile.
 
 ## Achievements

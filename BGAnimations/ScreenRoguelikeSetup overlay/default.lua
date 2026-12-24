@@ -47,6 +47,11 @@ if Game.Options.Close() then Game.Options.SaveToProfile(player) end
 local kept = Game.SetupKept
 Game.SetupKept = nil
 
+local heats = {}
+for _, mode in ipairs(Roguelike.Heat.Modes) do
+	heats[mode] = Roguelike.Heat.Unlocked(Game.SaveFile.Progress(player), mode)
+end
+
 local state
 local make_state = function(saved, keep)
 	state = Setup.New({
@@ -64,6 +69,10 @@ local make_state = function(saved, keep)
 		lifebar = (keep and keep.lifebar) or (saved and saved.lifebar),
 		-- the style picked on the style screen
 		rules = Game.SetupStyle or (keep and keep.rules) or (saved and saved.rules),
+		-- heat: each mode's highest unlocked; the highest to start with, or
+		-- the one chosen before the options or folder screen
+		heats = heats,
+		heat = keep and keep.heat,
 	})
 	if keep then
 		state.seed = keep.seed
@@ -102,11 +111,17 @@ local LOADOUT_SHORT = {
 	},
 }
 
+-- a mode row's right-hand text, led by the heat its run would use
+local with_heat = function(mode, text)
+	local h = Setup.HeatFor(state, mode)
+	return h > 0 and (Roguelike.Heat.Label(h) .. " \194\183 " .. text:lower()) or text
+end
+
 local row_text = function(id)
 	if id == "quick" then
-		return "New Quick run", "5 songs \194\183 2 bosses", "About 17 minutes"
+		return "New Quick run", "5 songs \194\183 2 bosses", with_heat("quick", "About 17 minutes")
 	elseif id == "standard" then
-		return "New Standard run", "10 songs \194\183 3 bosses", "About 35 minutes"
+		return "New Standard run", "10 songs \194\183 3 bosses", with_heat("standard", "About 35 minutes")
 	elseif id == "lifebar" then
 		return "Lifebar", Setup.LifebarNames[state.lifebar],
 			state.lifebar == "battery" and "4 hearts, 1 per mistake" or "The ITG lifebar, carried over"
@@ -119,6 +134,10 @@ local row_text = function(id)
 	elseif id == "loadout" then
 		local l = Roguelike.Loadouts.ById[Setup.Loadout(state)]
 		return "Loadout", l.name, #state.loadouts > 1 and LOADOUT_SHORT[state.lifebar][l.id] or "Unlock more with achievements"
+	elseif id == "heat" then
+		local right = Setup.MaxHeat(state) == 0 and "Win a run to unlock Heat 1"
+			or ("Quick up to %d \194\183 Standard up to %d"):format(state.heats.quick, state.heats.standard)
+		return "Heat", "Heat " .. state.heat, right
 	elseif id == "seed" then
 		local desc = state.editing and "Entering a seed" or (state.seed and "Same seed, same run" or "New one each run")
 		return "Seed", "", desc
@@ -169,6 +188,18 @@ local info_text = function(id)
 		local tip = #state.loadouts > 1 and "Left and Right choose. Retry keeps it."
 			or "Boss Hunter unlocks Tank; Precision Run unlocks Precision."
 		return "LOADOUT \194\183 " .. l.name:upper(), (state.lifebar == "gauge" and l.gaugeText) or l.text, tip
+	elseif id == "heat" then
+		if state.heat == 0 then
+			return "HEAT 0", "No extra rules. Each win at your highest heat unlocks the next, up to 5, for Quick and Standard separately; each level adds one rule.",
+				Setup.MaxHeat(state) > 0 and "Left and Right choose." or "Win a run to unlock Heat 1."
+		end
+		local tip = "Left and Right choose."
+		for _, mode in ipairs(Roguelike.Heat.Modes) do
+			if state.heats[mode] < state.heat then
+				tip = ("%s runs play at Heat %d, their highest."):format(Setup.ModeNames[mode], state.heats[mode])
+			end
+		end
+		return "HEAT " .. state.heat, Roguelike.Heat.Describe(state.heat, state.lifebar), tip
 	elseif id == "seed" then
 		if state.editing then
 			return "SEED", "Left and Right pick a slot, Up and Down change it. A keyboard can type it straight in.", "Start keeps it. Back keeps the seed you had."
@@ -210,7 +241,7 @@ local act = function(action)
 	end
 
 	if action.go == "achievements" then
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeAchievements"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -218,7 +249,7 @@ local act = function(action)
 	end
 
 	if action.go == "folders" then
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeFolders"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -232,7 +263,7 @@ local act = function(action)
 			state.message, state.warn = why, true
 			return
 		end
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenPlayerOptions"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -370,7 +401,7 @@ for i = 1, MAX_ROWS do
 				arrow_x = VALUE_X + (state.bandEnd == "low" and -BAND_GAP or BAND_GAP)
 			end
 			local spread = id == "band" and 28 or 62
-			local arrows = selected and (id == "band" or id == "lifebar" or (id == "loadout" and #state.loadouts > 1))
+			local arrows = selected and (id == "band" or id == "lifebar" or (id == "loadout" and #state.loadouts > 1) or (id == "heat" and Setup.MaxHeat(state) > 0))
 			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x - spread))
 			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x + spread))
 

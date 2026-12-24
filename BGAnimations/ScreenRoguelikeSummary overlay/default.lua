@@ -42,6 +42,19 @@ local date = ("%04d-%02d-%02d %02d:%02d"):format(Year(), MonthOfYear() + 1, DayO
 local in_history = Game.SaveFile.AddToHistory(player, run, SummaryView.HistoryEntry(run, pn, date))
 -- achievements this run earned (seeded runs, retries and guests earn none)
 local earned = Game.SaveFile.RecordAchievements(player, run, pn, date)
+-- the popups: each achievement, then a heat this win unlocked
+local popups = {}
+for _, id in ipairs(earned) do
+	local a = Roguelike.Achievements.ById[id]
+	-- power-up unlocks say what joined the pool; the rest say the goal
+	popups[#popups + 1] = { kicker = a.secret and "SECRET FOUND" or "ACHIEVEMENT EARNED", name = a.name,
+		line = a.powerups and ("New in shops: " .. a.unlocks) or a.goal }
+end
+if run.heatUnlocked then
+	popups[#popups + 1] = { kicker = "HEAT UNLOCKED",
+		name = ("%s \194\183 Heat %d"):format(Roguelike.Setup.ModeNames[run.mode] or run.mode, run.heatUnlocked),
+		line = "Adds: " .. Roguelike.Heat.Text(run.heatUnlocked, run.lifebar) }
+end
 
 -- -----------------------------------------------------------------------
 -- acting
@@ -102,7 +115,7 @@ local t = Def.ActorFrame{
 		MESSAGEMAN:Broadcast("RoguelikeSummaryRefresh")
 		-- the run's jingle, then a sparkle if it earned achievements
 		play(v.won and "won" or "over")
-		if #earned > 0 then self:sleep(v.won and 1.2 or 1.0):queuecommand("Trophy") end
+		if #popups > 0 then self:sleep(v.won and 1.2 or 1.0):queuecommand("Trophy") end
 	end,
 	TrophyCommand = function(self) play("trophy") end,
 	OffCommand = function(self)
@@ -238,27 +251,24 @@ t[#t + 1] = UI.Text{ font = "body", size = 16, x = 1236, y = 562, align = 1, col
 		end
 	end }
 
--- achievements earned: one popup at a time, every 3 seconds
-if #earned > 0 then
+-- achievements earned and heat unlocked: one popup at a time, every 3 seconds
+if #popups > 0 then
 	local shown_i, clock = 1, 0
 	local show = function(self)
-		local a = Roguelike.Achievements.ById[earned[shown_i]]
-		self:GetChild("Kicker"):settext((a.secret and "SECRET FOUND" or "ACHIEVEMENT EARNED")
-			.. (#earned > 1 and ("  " .. shown_i .. "/" .. #earned) or ""))
-		self:GetChild("Name"):settext(a.name)
-		-- power-up unlocks say what joined the pool; the rest say the goal
-		UI.Fit(self:GetChild("Line"), a.powerups and ("New in shops: " .. a.unlocks) or a.goal,
-			{ font = "body", size = 15, min = 12, width = 262 })
+		local p = popups[shown_i]
+		self:GetChild("Kicker"):settext(p.kicker .. (#popups > 1 and ("  " .. shown_i .. "/" .. #popups) or ""))
+		self:GetChild("Name"):settext(p.name)
+		UI.Fit(self:GetChild("Line"), p.line, { font = "body", size = 15, min = 12, width = 262 })
 	end
 	t[#t + 1] = Def.ActorFrame{
 		InitCommand = function(self)
-			if #earned > 1 then
+			if #popups > 1 then
 				local frame = self
 				self:SetUpdateFunction(function(_, delta)
 					clock = clock + delta
 					if clock >= 3 then
 						clock = 0
-						shown_i = shown_i % #earned + 1
+						shown_i = shown_i % #popups + 1
 						show(frame)
 					end
 				end)

@@ -174,9 +174,12 @@ BossFight.AmbushBeats = 1
 
 BossFight.Tweaks = function(player)
 	local RunState = Roguelike.RunState
-	local t = { lengthScale = 1, extraSeconds = 0, often = 1, fewer = 0, strong = false,
-		warnBeats = 4, meterStart = 0, excellentFree = false }
+	local t = { lengthScale = 1, extraSeconds = 0, often = 1, fewer = 0, more = 0, strong = false,
+		warnBeats = 4, meterStart = 0, excellentFree = false, bossScale = 1 }
 	if not player then return t end
+	-- heat: more attacks (2), and a boss's last longer (5)
+	t.more = Roguelike.Heat.MoreAttacks(player)
+	t.bossScale = Roguelike.Heat.BossScale(player)
 	local has = function(id) return RunState.HasPowerup(player, id) end
 	local cursed = function(id) return RunState.HasCurse(player, id) end
 	local cut = 0
@@ -212,6 +215,7 @@ BossFight.TweakNames = function(player)
 	end
 	stacks(player.thickSkin, "Thick Skin")
 	stacks(player.focus, "Focus")
+	if Roguelike.Heat.Has(player, 2) then out.hurts[#out.hurts + 1] = Roguelike.Heat.Label(Roguelike.Heat.Of(player)) end
 	for _, id in ipairs({ "Restless", "Lingering", "Ambush", "Escalation" }) do
 		if RunState.HasCurse(player, id) then out.hurts[#out.hurts + 1] = Roguelike.Curses.Get(id).name end
 	end
@@ -236,7 +240,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	local strong = kind_of == "hard" or kind_of == "elite" or tweaks.strong
 	local list = boss and boss.attacks
 		or (strong and BossFight.SongAttacks.strong or BossFight.SongAttacks.mild)
-	local scale = BossFight.LengthScale[kind_of] * tweaks.lengthScale
+	local scale = BossFight.LengthScale[kind_of] * tweaks.lengthScale * (node.boss and (tweaks.bossScale or 1) or 1)
 	local rng = Random.Wrap(Random.NewState(seed, "events/attacks/" .. tostring(node.id)))
 	timing = timing or STEADY
 
@@ -253,7 +257,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	local longest = BossFight.BaseSeconds.standard * scale + tweaks.extraSeconds + 0.5
 	local count = max(math.ceil(BossFight.MinAttacks[kind_of] * tweaks.often),
 		floor(duration * tweaks.often / BossFight.Spacing[kind_of]))
-	count = max(1, count - tweaks.fewer)
+	count = max(1, count - tweaks.fewer + (tweaks.more or 0))
 	local need = function(n)
 		local d = duration / n
 		local warn = timing.toSeconds(first + 4) - t0

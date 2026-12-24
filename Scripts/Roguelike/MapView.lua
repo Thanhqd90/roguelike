@@ -266,7 +266,7 @@ MapView.Info = function(run, pn, id)
 			foot = "You have " .. player_of(run, pn).coins .. " coins." }
 	end
 	if node.kind == "rest" then
-		local hearts = Roguelike.RunState.HeartText(player_of(run, pn).lifebar, Roguelike.RunState.HeartAmounts.restHeal)
+		local hearts = Roguelike.RunState.HeartText(player_of(run, pn).lifebar, Roguelike.Heat.RestHealFor(player_of(run, pn)))
 		return { heading = "REST STOP", title = "Rest stop", color = "green",
 			subtitle = "No song and no shop: a breather.",
 			foot = "Heal " .. hearts .. ", or pick a level-up reward." }
@@ -326,7 +326,7 @@ MapView.Info = function(run, pn, id)
 		info.foot = info.foot and (info.foot .. " " .. line .. ".") or (line .. ".")
 	end
 	-- the chance a clear curses the player (Hard songs and elites)
-	local chance = not Roguelike.RunState.SongsOnly(run) and Roguelike.Curses.ChanceFor(node) or 0
+	local chance = not Roguelike.RunState.SongsOnly(run) and Roguelike.Curses.ChanceFor(node, Roguelike.Heat.Of(run)) or 0
 	if chance > 0 then
 		info.curseChance = floor(chance * 100 + 0.5)
 		local line = info.curseChance .. "% chance a clear curses you"
@@ -403,7 +403,8 @@ MapView.TopBar = function(run, pn)
 			Roguelike.Levels.Needed(Roguelike.Levels.Level(player)))
 	return {
 		title = ((Roguelike.Setup and Roguelike.Setup.ModeNames[run.mode]) or run.mode):upper() .. " RUN",
-		subtitle = ("Stage %d of %d cleared %s %s %s %s"):format(cleared, stages, DOT, bar_name, DOT, last),
+		subtitle = ("Stage %d of %d cleared %s %s%s %s %s"):format(cleared, stages, DOT,
+			Roguelike.Heat.Of(run) > 0 and (Roguelike.Heat.Label(Roguelike.Heat.Of(run)) .. " " .. DOT .. " ") or "", bar_name, DOT, last),
 		songsOnly = songs_only or nil,
 		gauge = MapView.Gauge(player),
 		hearts = RunState.Hearts(player),
@@ -425,7 +426,7 @@ MapView.Reward = function(view, run, pn)
 	if not reward then return nil end
 	local choices = {}
 	if reward.kind == "rest" then
-		local hearts = Roguelike.RunState.HeartText(player.lifebar, Roguelike.RunState.HeartAmounts.restHeal)
+		local hearts = Roguelike.RunState.HeartText(player.lifebar, Roguelike.Heat.RestHealFor(player))
 		local texts = {
 			RestHeal = { "Rest", "Heal " .. hearts .. ", up to your max." },
 			RestLevel = { "Train", "Pick one level-up reward, without spending XP." },
@@ -833,7 +834,7 @@ local reward_input = function(view, run, pn, button)
 			Rewards.Take(run, pn, view.rewardIndex)
 			view.rewardIndex = 1
 			if id == "RestHeal" then
-				say(view, "You rest and heal " .. Roguelike.RunState.HeartText(player_of(run, pn).lifebar, Roguelike.RunState.HeartAmounts.restHeal) .. ".")
+				say(view, "You rest and heal " .. Roguelike.RunState.HeartText(player_of(run, pn).lifebar, Roguelike.Heat.RestHealFor(player_of(run, pn))) .. ".")
 				view.sound = "heal"
 			else
 				say(view, "Pick a level-up reward.")

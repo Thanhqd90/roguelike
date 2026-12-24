@@ -5,7 +5,8 @@
 -- Progress is kept per profile, in Roguelike/progress.json (the game layer
 -- reads and writes it):
 --   { version, runs, earned = { [id] = date }, new = { [id] = true },
---     wins = { battery = n, gauge = n }, bosses = { [bossId] = true } }
+--     wins = { battery = n, gauge = n }, bosses = { [bossId] = true },
+--     heat = { quick = n, standard = n } }  (see Heat.lua)
 --
 -- What counts: normal runs. Seeded runs (a typed seed or run code) and
 -- retries never count, and guests have no progress to add to.
@@ -129,7 +130,7 @@ for _, a in ipairs(Achievements.List) do Achievements.ById[a.id] = a end
 -- An empty progress record.
 Achievements.NewProgress = function()
 	return { version = Achievements.Version, runs = 0, earned = {}, new = {},
-		wins = { battery = 0, gauge = 0 }, bosses = {} }
+		wins = { battery = 0, gauge = 0 }, bosses = {}, heat = {} }
 end
 
 -- A progress record read from a file, filled in where it's missing.
@@ -169,6 +170,8 @@ Achievements.Record = function(progress, run, pn, date)
 		progress.wins[player.lifebar] = (progress.wins[player.lifebar] or 0) + 1
 	end
 	for _, b in ipairs(s.bossesBeaten) do progress.bosses[b.id] = true end
+	-- a win at the highest heat unlocks the next (kept on the run for the summary)
+	run.heatUnlocked = Roguelike.Heat.Record(progress, run, s.outcome == "won")
 
 	local earned = {}
 	for _, a in ipairs(Achievements.List) do

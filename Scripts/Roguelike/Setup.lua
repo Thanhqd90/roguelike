@@ -15,6 +15,10 @@
 --              opens the folder screen (see FoldersView.lua)
 --   loadout    the starting loadout; Left and Right pick among the
 --              unlocked ones (see Loadouts.lua); not shown for Song Path
+--   heat       the heat to play at (see Heat.lua); Left and Right choose
+--              from 0 up to the highest either mode has unlocked, and a
+--              mode's run starts at that or its own highest, if lower;
+--              not shown for Song Path
 --   seed       Random, or a seed the player entered; Start edits it
 --   options    Simply Love's options screen (speed mod, noteskin and the
 --              rest), which comes back here; there's none during a run
@@ -69,6 +73,9 @@ Setup.RulesNames = { full = "Roguelike", songs = "Song Path" }
 -- options.lifebar  "gauge" or "battery" to start on; default Gauge
 -- options.rules    the style, "full" (Roguelike) or "songs" (Song Path);
 --                  default full
+-- options.heats    the highest heat unlocked per mode: { quick = n,
+--                  standard = n }; default none
+-- options.heat     the heat wanted; default the highest unlocked
 
 Setup.New = function(options)
 	local saved = options.saved
@@ -87,6 +94,8 @@ Setup.New = function(options)
 		loadout = 1,
 		lifebar = options.lifebar == "battery" and "battery" or "gauge",
 		rules = options.rules == "songs" and "songs" or "full",
+		heats = { quick = 0, standard = 0 },
+		heat = 0,
 		seed = nil,      -- an 8-character seed code, or nil for random
 		editing = nil,   -- { slot = 1..8, chars = { "2", ... } } while entering a seed
 		confirm = nil,   -- the row waiting for a second Start
@@ -99,7 +108,29 @@ Setup.New = function(options)
 	for i, id in ipairs(state.loadouts) do
 		if id == options.loadout then state.loadout = i end
 	end
+	local Heat = Roguelike.Heat
+	for _, mode in ipairs(Heat.Modes) do
+		state.heats[mode] = math.max(0, math.min(Heat.Max, (options.heats and options.heats[mode]) or 0))
+	end
+	state.heat = math.max(0, math.min(Setup.MaxHeat(state), options.heat or Setup.MaxHeat(state)))
 	return state
+end
+
+-- -----------------------------------------------------------------------
+-- heat
+
+-- The highest heat either mode has unlocked: the Heat row's top.
+Setup.MaxHeat = function(state)
+	local top = 0
+	for _, h in pairs(state.heats) do top = math.max(top, h) end
+	return top
+end
+
+-- The heat a new run in this mode starts at: the one chosen, or the
+-- mode's highest if that's lower. Song Path has none.
+Setup.HeatFor = function(state, mode)
+	if state.rules == "songs" then return 0 end
+	return math.min(state.heat, state.heats[mode] or 0)
 end
 
 Setup.Rows = function(state)
@@ -109,7 +140,10 @@ Setup.Rows = function(state)
 	rows[#rows + 1] = "lifebar"
 	rows[#rows + 1] = "band"
 	rows[#rows + 1] = "songs"
-	if state.rules ~= "songs" then rows[#rows + 1] = "loadout" end
+	if state.rules ~= "songs" then
+		rows[#rows + 1] = "loadout"
+		rows[#rows + 1] = "heat"
+	end
 	rows[#rows + 1] = "seed"
 	rows[#rows + 1] = "options"
 	rows[#rows + 1] = "achievements"
@@ -302,7 +336,8 @@ local start_new = function(state, mode)
 	state.confirm = nil
 	local songs = state.rules == "songs"
 	return { go = "new", mode = mode, lifebar = state.lifebar, bandFloor = lo, bandCeiling = hi, seed = state.seed,
-		loadout = songs and "Standard" or Setup.Loadout(state), rules = songs and "songs" or nil }
+		loadout = songs and "Standard" or Setup.Loadout(state), rules = songs and "songs" or nil,
+		heat = Setup.HeatFor(state, mode) }
 end
 
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back"
@@ -355,6 +390,10 @@ Setup.Input = function(state, button)
 			state.loadout = (state.loadout - 1 + delta) % #state.loadouts + 1
 			state.confirm = nil
 			state.message = nil
+		elseif row == "heat" and Setup.MaxHeat(state) > 0 then
+			local delta = button == "Left" and -1 or 1
+			state.heat = (state.heat + delta) % (Setup.MaxHeat(state) + 1)
+			state.confirm, state.message = nil, nil
 		elseif row == "seed" and state.seed then
 			state.seed = nil
 			state.message, state.warn = "Runs will use a random seed.", false

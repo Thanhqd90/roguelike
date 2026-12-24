@@ -242,7 +242,7 @@ local function load(path)
 	return f()
 end
 SL_WideScale = SL_WideScale or function(a, b) return b end
-for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView" }) do
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
 RATES = {}
@@ -922,7 +922,7 @@ files[profile_dir .. "Roguelike/progress.json"] = Roguelike.Save.Encode(progress
 Roguelike.Game.Current = nil
 open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
 local function row_index(label)
-	for i = 1, 8 do
+	for i = 1, 11 do
 		local r = find("Row" .. i)
 		if r and r.shown and r:GetChild("Label").text == label then return i end
 	end
@@ -938,11 +938,32 @@ if NEXT_SCREEN == nil then press("Start") end
 local tp = Roguelike.Game.Current.run.players.P1
 print("tank run: next " .. tostring(NEXT_SCREEN) .. ", loadout " .. tostring(Roguelike.Game.Current.run.loadout)
 	.. ", hearts " .. Roguelike.RunState.Hearts(tp) .. "/" .. Roguelike.RunState.MaxHearts(tp) .. ", heal price " .. Roguelike.Shop.Price(tp, 20) .. ", power-ups " .. (tp.powerups[1] and tp.powerups[1].id or "none"))
+-- heat: Quick unlocked to 3 and Standard to 1; the Heat row, then a Quick run
+-- at the highest and its map
+progress.heat = { quick = 3, standard = 1 }
+files[profile_dir .. "Roguelike/progress.json"] = Roguelike.Save.Encode(progress)
+Roguelike.Game.Current, Roguelike.Game.SetupKept = nil, nil
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+for _ = 1, row_index("Heat") - 1 do press("MenuDown") end
+press("MenuLeft")
+local hr = find("Row" .. row_index("Heat"))
+print("heat row after Left from the highest: " .. hr:GetChild("Value").text .. " | " .. hr:GetChild("Desc").text .. " ; help " .. find("InfoTitle").text
+	.. " / " .. find("InfoBody").text .. " / " .. find("InfoTip").text)
+print("standard row with heat: " .. find("Row2"):GetChild("Desc").text)
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSetupHeat") end
+for _ = 1, row_index("Heat") - 1 do press("MenuUp") end
+NEXT_SCREEN = nil
+press("Start")
+if NEXT_SCREEN == nil then press("Start") end
+print("heat run: heat " .. tostring(Roguelike.Game.Current.run.heat) .. ", heal price " .. Roguelike.Shop.Price(Roguelike.Game.Current.run.players.P1, 20))
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapHeat") end
+print("map header with heat: " .. tostring(find("Subtitle") and find("Subtitle").text))
 -- folders: Songs row, the folder screen, a pick of Long Pack at 3:00, then a run on it
 Roguelike.Game.SetupKept = nil
 open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
 local function idx(label)
-	for i = 1, 9 do
+	for i = 1, 11 do
 		local r = find("Row" .. i)
 		if r and r.shown and r:GetChild("Label").text == label then return i end
 	end

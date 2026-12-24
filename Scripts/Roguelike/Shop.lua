@@ -75,10 +75,10 @@ local floor = math.floor
 
 -- The base price, raised after each boss and by the loadout (Tank: +20%).
 -- A price after the rise per boss and the percent changes: a loadout's
--- priceUp, the Tax curse and Bargain.
+-- priceUp, heat, the Tax curse and Bargain.
 Shop.PricePercent = function(player)
 	local RunState = Roguelike.RunState
-	local pct = 100 + (player.priceUp or 0)
+	local pct = 100 + (player.priceUp or 0) + Roguelike.Heat.PriceUp(player)
 	if RunState.HasCurse(player, "Tax") then pct = pct + Roguelike.Curses.TaxPercent end
 	if RunState.HasPowerup(player, "Bargain") then pct = pct - Shop.BargainPercent end
 	return pct

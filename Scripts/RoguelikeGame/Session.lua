@@ -111,6 +111,7 @@ Session.New = function(options, pool)
 		bandCeiling = options.bandCeiling,
 		loadout = options.loadout,
 		rules = options.rules,
+		heat = options.heat,
 		songs = pool,
 		players = { Session.Key(player) },
 		-- a chosen seed (typed, or a retry) doesn't count toward achievements,

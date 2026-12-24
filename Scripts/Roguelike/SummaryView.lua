@@ -118,7 +118,8 @@ SummaryView.Build = function(run, pn)
 		won = won,
 		kicker = kicker,
 		title = won and "RUN WON!" or "RUN OVER",
-		subtitle = ("%s \194\183 %s \194\183 %d stages"):format(SummaryView.ModeNames[run.mode] or run.mode,
+		subtitle = ("%s \194\183 %s%s \194\183 %d stages"):format(SummaryView.ModeNames[run.mode] or run.mode,
+			(run.heat or 0) > 0 and (Roguelike.Heat.Label(run.heat) .. " \194\183 ") or "",
 			SummaryView.LifebarNames[run.lifebar] or run.lifebar, stages)
 			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or "")
 			.. (songs_only and " \194\183 Song Path" or ""),
@@ -157,6 +158,7 @@ SummaryView.HistoryEntry = function(run, pn, date)
 		mode = run.mode,
 		lifebar = run.lifebar,
 		rules = run.rules,
+		heat = run.heat,
 		band = { floor = run.band.floor, ceiling = run.band.ceiling },
 		outcome = s.outcome,
 		stagesCleared = s.stagesCleared,
@@ -218,6 +220,7 @@ SummaryView.NextRun = function(run, choice)
 		seed = choice == "retry" and Roguelike.Seed.Encode(run.seed) or nil,
 		loadout = run.loadout,
 		rules = run.rules,
+		heat = run.heat,
 		-- the same folders and length limit as this run
 		spec = Roguelike.Folders.RunSpec(run),
 	}

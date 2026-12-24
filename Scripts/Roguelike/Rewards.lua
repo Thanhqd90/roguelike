@@ -118,7 +118,7 @@ Rewards.Take = function(run, pn, i, sell)
 	if reward.kind == "rest" then
 		table.remove(player.rewards, 1)
 		if id == "RestHeal" then
-			Roguelike.RunState.Heal(player, Roguelike.RunState.HeartAmounts.restHeal)
+			Roguelike.RunState.Heal(player, Roguelike.Heat.RestHealFor(player))
 		else
 			-- a level-up reward with no level: drawn from its own stream
 			local key = "rest/" .. tostring(reward.node)

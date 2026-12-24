@@ -77,6 +77,10 @@ Run.New = function(options)
 	-- the loadout: hearts, prices and any starting power-up
 	assert(Roguelike.Loadouts.ById[run.loadout], "Run.New: unknown loadout '" .. tostring(run.loadout) .. "'")
 	for _, player in pairs(run.players) do Roguelike.Loadouts.Apply(player, run.loadout) end
+	-- Heat 4: start lower (the maximum stays, so it can be healed back)
+	for _, player in pairs(run.players) do
+		player.life = math.max(1, player.life - Roguelike.Heat.StartCut(player))
+	end
 
 	-- Quick starts with one common power-up, so a build still forms
 	if run.mode == "quick" and not songs_only then

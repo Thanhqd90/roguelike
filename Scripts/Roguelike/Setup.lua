@@ -7,6 +7,8 @@
 -- Rows, top to bottom:
 --   quick      start a new Quick run
 --   standard   start a new Standard run
+--   daily      start today's daily run (see Daily.lua); only for the
+--              Roguelike style, when the screen passes options.daily
 --   lifebar    Battery (hearts) or Gauge (the ITG lifebar); Left, Right or
 --              Start switch it
 --   band       the difficulty band, its lowest and highest meter; Left
@@ -76,6 +78,8 @@ Setup.RulesNames = { full = "Roguelike", songs = "Song Path" }
 -- options.heats    the highest heat unlocked per mode: { quick = n,
 --                  standard = n }; default none
 -- options.heat     the heat wanted; default the highest unlocked
+-- options.daily    today's daily run: { key = "2026-12-23", first = true
+--                  if today's counted try is unused }, or nil for no row
 
 Setup.New = function(options)
 	local saved = options.saved
@@ -96,6 +100,7 @@ Setup.New = function(options)
 		rules = options.rules == "songs" and "songs" or "full",
 		heats = { quick = 0, standard = 0 },
 		heat = 0,
+		daily = options.daily,
 		seed = nil,      -- an 8-character seed code, or nil for random
 		editing = nil,   -- { slot = 1..8, chars = { "2", ... } } while entering a seed
 		confirm = nil,   -- the row waiting for a second Start
@@ -137,6 +142,7 @@ Setup.Rows = function(state)
 	local rows = {}
 	rows[#rows + 1] = "quick"
 	rows[#rows + 1] = "standard"
+	if state.daily and state.rules ~= "songs" then rows[#rows + 1] = "daily" end
 	rows[#rows + 1] = "lifebar"
 	rows[#rows + 1] = "band"
 	rows[#rows + 1] = "songs"
@@ -334,6 +340,9 @@ local start_new = function(state, mode)
 	end
 	local lo, hi = Setup.Band(state)
 	state.confirm = nil
+	if mode == "daily" then
+		return Roguelike.Daily.Options(state.daily.key, state.daily.first, lo, hi)
+	end
 	local songs = state.rules == "songs"
 	return { go = "new", mode = mode, lifebar = state.lifebar, bandFloor = lo, bandCeiling = hi, seed = state.seed,
 		loadout = songs and "Standard" or Setup.Loadout(state), rules = songs and "songs" or nil,
@@ -402,7 +411,7 @@ Setup.Input = function(state, button)
 			state.confirm, state.message = nil, nil
 		end
 	elseif button == "Start" then
-		if row == "quick" or row == "standard" then
+		if row == "quick" or row == "standard" or row == "daily" then
 			return start_new(state, row)
 		elseif row == "lifebar" then
 			state.lifebar = state.lifebar == "battery" and "gauge" or "battery"

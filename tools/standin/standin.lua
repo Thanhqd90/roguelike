@@ -38,6 +38,8 @@ function Warn(s) print("WARN " .. s) end
 PLAYER_1, PLAYER_2 = "PlayerNumber_P1", "PlayerNumber_P2"
 PlayerNumber = { PLAYER_1, PLAYER_2 }
 function Year() return 2026 end
+-- every part of the clock reads 2026, so the stand-in's random seeds (and
+-- the runs they make) stay the same; the daily's key is "2026-2027-2026"
 MonthOfYear, DayOfMonth, Hour, Minute, Second = Year, Year, Year, Year, Year
 function GetTimeSinceStart() return 12.5 end
 
@@ -242,7 +244,7 @@ local function load(path)
 	return f()
 end
 SL_WideScale = SL_WideScale or function(a, b) return b end
-for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat" }) do
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
 RATES = {}
@@ -389,7 +391,8 @@ do
 		local high, al, ar = kid(band, "High"), kid(row, "ArrowL"), kid(row, "ArrowR")
 		return low.text .. "-" .. high.text .. " arrows " .. tostring(al.px) .. "/" .. tostring(ar.px)
 	end
-	press("MenuDown", "MenuDown")
+	-- down to the Lifebar row (Daily sits above it)
+	press("MenuDown", "MenuDown", "MenuDown")
 	local a = show()
 	press("MenuRight")
 	local b = show()
@@ -959,6 +962,28 @@ print("heat run: heat " .. tostring(Roguelike.Game.Current.run.heat) .. ", heal 
 open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
 if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapHeat") end
 print("map header with heat: " .. tostring(find("Subtitle") and find("Subtitle").text))
+-- the daily: the first try counts, a second is practice
+for _, try in ipairs({ "first", "second" }) do
+	Roguelike.Game.Current, Roguelike.Game.SetupKept = nil, nil
+	open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+	local di = row_index("Daily run")
+	local dr = find("Row" .. di)
+	for _ = 1, di - 1 do press("MenuDown") end
+	print("daily row (" .. try .. "): " .. dr:GetChild("Value").text .. " | " .. dr:GetChild("Desc").text
+		.. " ; help " .. find("InfoTitle").text .. " / " .. find("InfoTip").text)
+	if SNAPSHOT and try == "first" then SNAPSHOT(ROOT, "RoguelikeSetupDaily") end
+	NEXT_SCREEN = nil
+	press("Start")
+	if NEXT_SCREEN == nil then press("Start") end
+	local dr_run = Roguelike.Game.Current.run
+	local dprog = Roguelike.Save.Decode(files[profile_dir .. "Roguelike/progress.json"])
+	print("daily run (" .. try .. "): next " .. tostring(NEXT_SCREEN) .. ", daily " .. tostring(dr_run.daily)
+		.. ", practice " .. tostring(dr_run.dailyPractice) .. ", seeded " .. tostring(dr_run.seeded)
+		.. ", mode " .. dr_run.mode .. ", lifebar " .. dr_run.lifebar .. ", loadout " .. dr_run.loadout .. ", heat " .. tostring(dr_run.heat)
+		.. ", seed " .. Roguelike.Seed.Format(Roguelike.Seed.Encode(dr_run.seed)) .. ", days played " .. tostring(dprog.daily and dprog.daily.runs))
+end
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapDaily") end
 -- folders: Songs row, the folder screen, a pick of Long Pack at 3:00, then a run on it
 Roguelike.Game.SetupKept = nil
 open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")

@@ -56,7 +56,7 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 | Bosses           | 3 characters, one twist each, telegraphed attacks, counter meter | Tug-of-war bar, more characters                                   |
 | Curses           | 4                                                                | More                                                              |
 | Progression      | 10 achievements that unlock content, 2 loadouts, heat 1–5        | Heat 6–8, more achievements and loadouts                          |
-| Seeds and saving | Seeds, retry, quick save, continue                               | Daily seed                                                        |
+| Seeds and saving | Seeds, retry, quick save, continue, daily run                    | Daily Regular, seed races                                         |
 | Screens          | Run setup, options, map, shop, results, summary, achievements    | —                                                                 |
 | Other            | —                                                                | Versus, call and response                                         |
 
@@ -109,7 +109,7 @@ A run is a chain of stages broken up by bosses. Stages count songs only; the sho
 | Endless  | No limit | A boss every 5 stages                               | Until you fail | First Long win           |
 
 - **Quick** is a full run in miniature. It starts with 30 currency and one common power-up, so a build still forms before the mini boss on stage 3.
-- **Standard** is the default mode and the one the daily seed uses.
+- **Standard** is the default mode. (The daily run turned out Quick: see Daily seed under Player experience.)
 - **Long** gives builds room to grow and has the highest payouts per boss.
 - **Endless** raises the band by 1 after every boss, and every third boss adds a permanent curse. A run’s score is stages cleared.
 - Each mode has its own heat levels and best-run record.
@@ -143,7 +143,7 @@ What that means here:
 
 - **Time budget per stage:** about 2 minutes of song plus about 1 minute of map, results and shop. At least 60% of a run should be spent dancing.
 - **Quick (5 stages):** about 17 minutes, an arcade credit with a build attached.
-- **Standard (10 stages):** about 35 minutes, the default and the daily seed’s mode. Its first stretch is 3 songs then the mini boss, so there's room to build up; the next two are 2 songs and a boss each.
+- **Standard (10 stages):** about 35 minutes, the default mode. Its first stretch is 3 songs then the mini boss, so there's room to build up; the next two are 2 songs and a boss each.
 - **A build by the middle:** in Standard, the mini bosses on stages 4 and 7 each pay a power-up, so the build is in place for the last stretch, and the hardest songs come at the end, when the build pays off.
 - **Map screen limit:** the map shows 7 columns, so a stretch holds at most 3 songs (song, shop, song, shop, song, shop, boss).
 - **No wasted runs:** even a run lost on stage 2 counts toward achievements and records the power-ups it showed in a collection, so short sessions still move the player forward.
@@ -610,6 +610,7 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 - **Fast menus:** map, shop and reward screens work with the standard menu buttons, in a few presses.
 - **Run summary:** the run ends on a screen with the seed, mode, build (power-ups, then Thick Skin and Focus with their stacks), total currency and what ended it, plus a song-by-song list of score, plate, hearts lost and currency earned. It’s ready to screenshot and share, and it’s saved to run history (the last 100 runs, in the profile’s `Roguelike/history.json`; guests’ runs aren’t saved). The first version shows four totals (coins earned, hearts left, best score, stages cleared), names bosses in the song list, and has no achievement popup yet.
 - **Daily seed:** a shared map and song list each day from the default pool, so friends can compare runs or race with Sync Start.
+- **Version 1 daily run:** run setup's Daily row (Roguelike style only, under the mode rows) starts today's run: a Quick run from the starter list with Gauge, the Standard loadout and no heat, drawing from every power-up like a typed seed, at the player's own band. Friends at the same band play the exact same run; at other bands, the same map, shops and bosses with their own songs. The seed comes from the date alone. Only the first daily run of the day counts toward achievements and heat; the try is used when it starts, so quitting doesn't give another, and later tries and retries are practice. The map title says DAILY RUN, and the summary says "Daily Dec 23 first try" or "practice". progress.json keeps the last day played and how many days have had a counted try (for Daily Regular later).
 - **First run:** a fixed-seed tutorial run that introduces lives, the shop and one boss.
 - **Shop timer:** the shop closes after 45 seconds by default (30, 45, 60, 90 seconds or off in options). A visible countdown keeps runs moving; when time runs out, the shop closes and nothing is bought automatically. Map and reward screens have their own 15-second timer; when the map’s runs out, it takes the highlighted path.
 - **Break Time:** a shop item that buys a 60-second break before the next song, for 15 currency, up to 3 minutes at once. The break screen shows a countdown and the next song’s BPM and meter, and players can skip it at any time.

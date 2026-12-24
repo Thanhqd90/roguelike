@@ -402,7 +402,7 @@ MapView.TopBar = function(run, pn)
 		or ("Level %d (%d/%d XP)"):format(Roguelike.Levels.Level(player), player.xp or 0,
 			Roguelike.Levels.Needed(Roguelike.Levels.Level(player)))
 	return {
-		title = ((Roguelike.Setup and Roguelike.Setup.ModeNames[run.mode]) or run.mode):upper() .. " RUN",
+		title = run.daily and "DAILY RUN" or (((Roguelike.Setup and Roguelike.Setup.ModeNames[run.mode]) or run.mode):upper() .. " RUN"),
 		subtitle = ("Stage %d of %d cleared %s %s%s %s %s"):format(cleared, stages, DOT,
 			Roguelike.Heat.Of(run) > 0 and (Roguelike.Heat.Label(Roguelike.Heat.Of(run)) .. " " .. DOT .. " ") or "", bar_name, DOT, last),
 		songsOnly = songs_only or nil,

@@ -115,8 +115,9 @@ Session.New = function(options, pool)
 		songs = pool,
 		players = { Session.Key(player) },
 		-- a chosen seed (typed, or a retry) doesn't count toward achievements,
-		-- and draws from every power-up so a shared seed plays the same for all
-		seeded = options.seed ~= nil,
+		-- and draws from every power-up so a shared seed plays the same for
+		-- all; the daily's first try is a chosen seed that counts
+		seeded = options.seed ~= nil and not (options.daily and options.dailyFirst),
 		powerupPool = not options.seed and Roguelike.Achievements.PowerupPool(
 			Roguelike.Game.SaveFile.Progress(player)) or nil,
 		-- elites are on from the first run
@@ -124,6 +125,19 @@ Session.New = function(options, pool)
 	})
 	if run.map.missing > 0 then
 		return nil, "The band doesn't have enough songs for this map. Pick a wider or lower band."
+	end
+	-- the daily: use today's counted try, if this is it (so quitting
+	-- doesn't give another), or mark the run as practice
+	if options.daily then
+		run.daily = options.daily
+		local first = false
+		if options.dailyFirst then
+			local progress = Roguelike.Game.SaveFile.Progress(player)
+			first = Roguelike.Daily.Start(progress, options.daily)
+			if first then Roguelike.Game.SaveFile.WriteProgress(player, progress) end
+		end
+		run.dailyPractice = not first or nil
+		if not first then run.seeded = true end
 	end
 	local session = begin(player, run)
 	Roguelike.Game.SaveFile.Write(player, run)

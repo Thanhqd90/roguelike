@@ -52,6 +52,11 @@ for _, mode in ipairs(Roguelike.Heat.Modes) do
 	heats[mode] = Roguelike.Heat.Unlocked(Game.SaveFile.Progress(player), mode)
 end
 
+-- today's daily run, and whether its counted try is still unused
+local Daily = Roguelike.Daily
+local today = Daily.Key(Year(), MonthOfYear() + 1, DayOfMonth())
+local daily = { key = today, first = not guest and Daily.FirstTry(Game.SaveFile.Progress(player), today) }
+
 local state
 local make_state = function(saved, keep)
 	state = Setup.New({
@@ -73,6 +78,7 @@ local make_state = function(saved, keep)
 		-- the one chosen before the options or folder screen
 		heats = heats,
 		heat = keep and keep.heat,
+		daily = daily,
 	})
 	if keep then
 		state.seed = keep.seed
@@ -122,6 +128,9 @@ local row_text = function(id)
 		return "New Quick run", "5 songs \194\183 2 bosses", with_heat("quick", "About 17 minutes")
 	elseif id == "standard" then
 		return "New Standard run", "10 songs \194\183 3 bosses", with_heat("standard", "About 35 minutes")
+	elseif id == "daily" then
+		return "Daily run", Daily.Label(today) .. " \194\183 Quick",
+			guest and "Guests play for practice" or (daily.first and "First try counts" or "Played today: practice")
 	elseif id == "lifebar" then
 		return "Lifebar", Setup.LifebarNames[state.lifebar],
 			state.lifebar == "battery" and "4 hearts, 1 per mistake" or "The ITG lifebar, carried over"
@@ -161,6 +170,11 @@ local info_text = function(id)
 			return "STANDARD RUN", "Ten songs: mini bosses on the fourth and seventh, and a boss on the tenth, from the top of the band.", "The full run."
 		end
 		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with no coins.", "The full run."
+	elseif id == "daily" then
+		return "DAILY RUN \194\183 " .. Daily.Label(today):upper(),
+			"Today's seed, the same for everyone: a Quick run from the starter list with Gauge, the Standard loadout and no heat, at your band. Friends at the same band play the exact same run.",
+			daily.first and "Only your first try today counts toward achievements and heat."
+				or "You've played today's: more tries are practice and don't count."
 	elseif id == "lifebar" then
 		if state.lifebar == "battery" then
 			return "LIFEBAR \194\183 BATTERY", "4 hearts to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
@@ -270,7 +284,13 @@ local act = function(action)
 		return
 	end
 
-	local session, reason = Game.Session.New(action, pool)
+	-- the daily draws from the starter list, whatever folders are picked
+	local run_pool = pool
+	if action.daily then
+		action.spec = Folders.Spec(Folders.Default(), installed)
+		run_pool = Game.Songs.Cached(action.spec)
+	end
+	local session, reason = Game.Session.New(action, run_pool)
 	if not session then
 		play("invalid")
 		state.message, state.warn = reason, true

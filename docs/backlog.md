@@ -36,11 +36,12 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **Gauge pressure in songs.** On Gauge runs, a line in the side column during songs says the pressure, in the curse line's style but red: "Pressure II · losses x1.3, refill 40%". Only from Pressure I up (none before the first boss). Moves the idea out of Ideas.
 
 ## Waiting on you
 
 Questions the loop couldn't settle. Answer under the item (or move it back to Ready with the answer), and the loop picks it up.
+
+- **Where should Gauge pressure show during songs?** (From Ready.) Pressure I is where every Gauge run starts, so the line would show from Pressure II, after the first boss: "Pressure II · losses x1.25, refill 15%". The side column's bottom is full on boss songs (helps and hurts lines, the curse line, the title plate), so a fourth line there would overlap in some boss fights. Options: (a) a small red tag just under Simply Love's lifebar, where Battery shows its hearts (best tied to the gauge, but I can't see Simply Love's own gameplay screen in the stand-in, so you'd need to check it doesn't sit on the score); (b) add it to the boss card's red "hurts" line on boss songs, and a side-column line on other songs; (c) leave it on the results screen only, as now. **Recommended: (a)**, with a screenshot from you to check.
 
 - **Late-run coin sink?** The simulator (docs/balance-sim.md) shows strong players finishing Standard with ~260 unspent coins once all 5 slots are full. Options: (a) after the second boss, shop rerolls only offer uncommons and rares; (b) a new shop service "Upgrade" (about 60 coins) that turns a held common into a random uncommon of the same theme; (c) leave it, since coins also buy heals. **Recommended: (b)**, it gives late coins a use and fits build themes. Needs your OK because it's a new shop service.
 
@@ -48,7 +49,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
-- [ ] Start power-up line (HASH4): start a new Roguelike run. Under the map, the message line says "You start with <name>: <what it does>" (names only with a loadout that gives a second one). Play a song and come back, or quit and continue: it doesn't show again.
+- [ ] Start power-up line (1b3a1624): start a new Roguelike run. Under the map, the message line says "You start with <name>: <what it does>" (names only with a loadout that gives a second one). Play a song and come back, or quit and continue: it doesn't show again.
 - [ ] Shop swap (deaa42e3): fill all 5 slots, then press Start on a power-up in the shop. The cursor drops to your power-ups and the message says "Pick one to sell for <name>"; the panel on the right says "Sells for 10, then buys <name>" (in red with how many coins short if you can't afford it). Start twice on one of yours: it's sold, the pick is bought, the message says "Sold X, bought Y." and the cursor goes back up. Up, or Left/Right on the shop row, forgets the pick.
 - [ ] Summary Back (7d6cb327): finish or lose a run; on the summary the bottom bar says BACK · Main menu, and Back takes you to the main menu as the same profile (before, it went to the title screen).
 - [ ] More power-ups and visible curses (923b0046). Start a Standard run: you should hold one free common power-up from the start (it sells for 10). Shop prices are 15 / 35 / 65 for common / uncommon / rare before any boss, and a song pays about a quarter more (97% FEC on an Easy Battery song: 29 coins). Get cursed (take a shop Deal, or clear Hard songs until one curses you): the map's and shop's top bars should show a purple CURSED box with its name and time left, in place of the "POWER-UPS n/5" label on the map; during the next song a purple "Cursed: … songs left" line sits above your name at the bottom of the side column; and when a song casts a curse, its results screen shows a purple CURSED card under the timing. Tell me if a full run now gives too many or still too few power-ups.
@@ -99,7 +100,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| HASH4 | The map names your free start power-up (and what it does) on a new run's first visit. |
+| 1b3a1624 | The map names your free start power-up (and what it does) on a new run's first visit. |
 | 4fa32c62 | Simulator buying styles (saver, swapper): better builds, but 150-220 coins still left over at the end. |
 | deaa42e3 | Swap in the shop: with full slots, selling one buys your pick in the same step. |
 | 2d60abf2 | Tests for the curse chip, the in-song curse line, the shop's chip and the results card (4 new tests). |

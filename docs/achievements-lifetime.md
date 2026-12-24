@@ -66,6 +66,7 @@ A run at meters 9–11 has about 450 notes a song, so a Quick run is about 2,300
   - run setup's top bar: "Player 1 · Tester · *Metronome*"
   - the map's top bar, next to the run name
   - the run summary, under RUN WON / RUN OVER
+  - during songs, a name plate at the bottom of the side column ("Tester  METRONOME"), under the boss card and counter meter
 
   Normal Simply Love screens don't show it.
 - Titles are kept per profile in `Roguelike/progress.json`, next to the rest of the progress.

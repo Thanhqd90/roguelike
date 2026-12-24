@@ -766,3 +766,26 @@ test("Tinker 3: swapping shows 2 songs to pick from, and Keep or Back leaves the
 	eq(Run.Song(run, "P1", id).title, second)
 	eq(Run.SwapsLeft(run, "P1"), 0)
 end)
+
+test("after a song is chosen, Start within the moment asks for the options", function()
+	local view = {}
+	eq(MapView.OptionsWindow(view), nil)
+	eq(MapView.OptionsInput(view, "Start"), nil, "nothing while it isn't open")
+	MapView.OpenOptionsWindow(view)
+	eq(MapView.OptionsWindow(view), MapView.OptionsSeconds)
+	eq(MapView.OptionsInput(view, "Down"), nil)
+	eq(MapView.OptionsInput(view, "Back"), nil, "Back doesn't cancel the song")
+	eq(MapView.OptionsTick(view, 0.5), nil)
+	T.same(MapView.OptionsInput(view, "Start"), { go = "options" })
+	eq(MapView.OptionsWindow(view), nil)
+	eq(MapView.OptionsTick(view, 5), nil, "closed: no song from the tick")
+end)
+
+test("without a second Start, the song plays when the moment is over", function()
+	local view = { message = "Power-ups put away.", warn = true }
+	MapView.OpenOptionsWindow(view)
+	eq(view.message, nil)
+	eq(MapView.OptionsTick(view, MapView.OptionsSeconds - 0.1), nil)
+	T.same(MapView.OptionsTick(view, 0.2), { go = "song" })
+	eq(MapView.OptionsWindow(view), nil)
+end)

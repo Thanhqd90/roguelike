@@ -32,6 +32,13 @@ if session.playing.attackNode then
 	t[#t + 1] = LoadActor("BossCard.lua", session)
 end
 
+-- the player's worn title (Titles.lua), with their name; guests have none
+do
+	local Game = Roguelike.Game
+	local title = Game.SaveFile.Path(session.player) and Roguelike.Titles.Worn(Game.SaveFile.Progress(session.player))
+	if title then t[#t + 1] = LoadActor("TitlePlate.lua", session, title) end
+end
+
 -- quitting now would end the run: warn while Back or Start is held
 if Roguelike.RunState.InterruptWouldEnd(Roguelike.RunState.GetPlayer(session.run, session.pn)) then
 	t[#t + 1] = LoadActor("PauseWarning.lua", session)

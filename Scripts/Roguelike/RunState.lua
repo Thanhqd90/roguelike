@@ -484,8 +484,8 @@ end
 -- start / maxLife: at 150% max, a Miss takes a smaller slice of the bar
 -- and the same share of the starting bar. Decents take 2%
 -- (SongLifeRules.gauge). Pressure multiplies every loss by its drain and
--- every gain by its refill percentage. options.noRefill (Tornado's Drain
--- twist) stops every gain; options.rules replaces SongLifeRules.gauge
+-- every gain by its refill percentage. options.halfHeal (Tornado's Drain
+-- twist) halves every gain; options.rules replaces SongLifeRules.gauge
 -- (RunState.LifeRules: Brittle, Soft Step, Grip).
 -- Returns { start = the bar's starting level (0 to 1), values = { W1 = ...,
 -- ... }, pressure = RunState.GaugePressure(player) }.
@@ -501,7 +501,7 @@ RunState.GaugeSong = function(player, base, options)
 		if v < 0 then
 			v = v * pressure.drain * scale
 		elseif v > 0 then
-			v = options.noRefill and 0 or v * pressure.refill / 100 * scale
+			v = v * pressure.refill / 100 * scale * (options.halfHeal and 0.5 or 1)
 		end
 		values[k] = v
 	end

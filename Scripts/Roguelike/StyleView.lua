@@ -10,7 +10,7 @@
 --   full          Roguelike: run setup for a full run
 --   songs         Song Path: run setup for just the songs (rules "songs")
 --   daily         today's daily run (Daily.lua), started right away at the
---                 band last used; with a saved run it asks first
+--                 band last used
 --   achievements  the achievements screen
 --   collection    the collection screen
 --   mods          Simply Love's options screen (speed mod, noteskin...)
@@ -130,9 +130,18 @@ StyleView.Row = function(view, i)
 	return out
 end
 
--- The help panel for the highlighted row: heading, text, and a tip or nil.
+-- The help for the highlighted row: heading, text, a tip or nil, and
+-- true when the tip is a warning (a new run would replace the saved one).
 StyleView.Help = function(view)
 	local id = StyleView.Rows(view)[view.index]
+	if view.saved and (id == "full" or id == "songs" or id == "daily") then
+		local heading, text = StyleView.HelpFor(view, id)
+		return heading, text, "Starting a new run replaces your saved run.", true
+	end
+	return StyleView.HelpFor(view, id)
+end
+
+StyleView.HelpFor = function(view, id)
 	if id == "continue" then
 		return "CONTINUE", "Pick up your saved run where you left it.",
 			"A song you left partway restarts, and costs hearts."
@@ -151,7 +160,7 @@ StyleView.Help = function(view)
 	elseif id == "collection" then
 		return "COLLECTION", "Every power-up, boss, event and curse you've come across, and how often.", nil
 	elseif id == "mods" then
-		return "MODS", "Set your scroll speed, noteskin, Mini and the rest. They stay as you set them for the whole run; there's no options screen during a run.", nil
+		return "MODS", "Set your scroll speed, noteskin, Mini and the rest. During a run, press Start again just after picking a song to change them.", nil
 	elseif id == "profile" then
 		return "SWITCH PROFILE", "Back to profile select, to play as someone else.", nil
 	end
@@ -181,7 +190,8 @@ end
 --   { go = "achievements" }, { go = "collection" }, { go = "mods" },
 --   { go = "profile" }                open that screen
 --   { go = "leave" }                  back to the title menu
--- otherwise nil. With a saved run, the daily asks for a second Start.
+-- otherwise nil. A new run or the daily replaces a saved run without
+-- asking: the menu says so while one of them is highlighted.
 StyleView.Input = function(view, button)
 	local rows = StyleView.Rows(view)
 	if button == "Back" then
@@ -200,11 +210,6 @@ StyleView.Input = function(view, button)
 		view.confirm, view.message = nil, nil
 	elseif button == "Start" then
 		local row = rows[view.index]
-		if row == "daily" and view.saved and view.confirm ~= "daily" then
-			view.confirm = "daily"
-			view.message, view.warn = "This ends your saved run. Press Start again to play today's daily.", true
-			return nil
-		end
 		view.confirm = nil
 		if row == "continue" then return { go = "continue" } end
 		if row == "full" or row == "songs" then return { go = "setup", rules = row } end

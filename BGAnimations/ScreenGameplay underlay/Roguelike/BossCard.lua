@@ -42,7 +42,7 @@ local twist_text = function()
 	if not twist then return "None" end
 	if twist.rate then return ("%s %sx"):format(twist.name, tostring(twist.rate)) end
 	if twist.hiddenFinalSeconds then return ("%s, final %d s"):format(twist.name, twist.hiddenFinalSeconds) end
-	if twist.noRefill then return twist.name .. ", no healing" end
+	if twist.halfHeal then return twist.name .. ", half healing" end
 	if twist.brittle then return twist.name .. (session.run.lifebar == "gauge" and ", Greats drain" or ", Greats cost") end
 	if twist.turn then
 		local turn = playing.mods and playing.mods.turn
@@ -202,7 +202,7 @@ t[#t + 1] = card
 dy = dy + extra
 local SEG, GAP = 10, 3
 local seg_w = (W - GAP * (SEG - 1)) / SEG
-local IDLE_NOTE = "Fantastics fill it; it shortens the next attack"
+local IDLE_NOTE = "Good steps fill it; it shortens the next attack"
 local meter = Def.ActorFrame{ Name = "Meter" }
 meter[#meter + 1] = UI.Text{ font = "heading", size = 9, x = X, y = 540 + dy, color = C.muted, text = "COUNTER" }
 meter[#meter + 1] = UI.Text{ Name = "Percent", font = "heading", size = 9, x = X + W, y = 540 + dy, align = 1, color = C.soft, text = "0%" }

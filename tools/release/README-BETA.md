@@ -20,7 +20,7 @@ Your normal Simply Love isn't changed. To go back, pick **Simply Love** in the s
 ## Start a run
 
 1. On the title menu, pick **Play**, then your profile.
-2. The main menu: **Roguelike** (shops, power-ups, curses, levels and bosses that attack mid-song), **Song Path** (just the songs), **Daily run** (today's Quick run, the same for everyone; it starts right away), **Achievements**, **Collection** and **Mods** (your speed mod, noteskin and so on). A saved run shows as **Continue** at the top. Your mods stay the same for the whole run, except mods that take notes out (No Mines, Little, No Holds and the like), which are off in runs. Scores from run songs still count as your normal high scores.
+2. The main menu: **Roguelike** (shops, power-ups, curses, levels and bosses that attack mid-song), **Song Path** (just the songs), **Daily run** (today's Quick run, the same for everyone; it starts right away), **Achievements**, **Collection** and **Mods** (your speed mod, noteskin and so on). A saved run shows as **Continue** at the top. To change mods during a run, press Start again right after picking a song on the map (as on the normal song wheel). Mods that take notes out (No Mines, Little, No Holds and the like) are off in runs. Scores from run songs still count as your normal high scores.
 3. Roguelike and Song Path open run setup: check **Lifebar** (Gauge or Battery, see below; Gauge is the default) and **Difficulty** (the meter range songs come from; every boss plays its top meter, and no song goes above it). Back goes back to the main menu.
 4. Pick **New Quick run** (5 songs and 2 bosses, about 17 minutes) or **New Standard run** (10 songs and 3 bosses, about 35 minutes).
 

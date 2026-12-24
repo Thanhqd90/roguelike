@@ -1,7 +1,9 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: the run map. Choose the next node; songs go to gameplay, and
 -- every song is followed by the shop (ScreenRoguelikeShop). A waiting
--- reward is picked here too.
+-- reward is picked here too. After a song is chosen, Start again within
+-- a moment opens Simply Love's options screen, which comes back here and
+-- goes straight on to the song (MapView.OptionsWindow).
 -- The screen's logic is Scripts/Roguelike/MapView.lua; this file draws
 -- it, passes it button presses and the timer, and acts on what it asks.
 --
@@ -31,6 +33,12 @@ Game.Gameplay.Settle(session)
 session.inSong = nil
 
 local run, pn, player = session.run, session.pn, session.player
+
+-- back from the options screen, opened for the chosen song: put Simply
+-- Love's settings back, save the mods, and play the song
+local play_now = Game.PlayAfterOptions
+Game.PlayAfterOptions = nil
+if Game.Options.Close() then Game.Options.SaveToProfile(player) end
 -- the profile's worn title, beside the run's name (Titles.lua)
 local worn_title = Game.SaveFile.Path(player) and Roguelike.Titles.Worn(Game.SaveFile.Progress(player)) or nil
 local view = MapView.New(run, pn, (Game.Songs.Cached(Roguelike.Folders.RunSpec(run))))
@@ -107,11 +115,29 @@ end
 
 local save = function() Game.SaveFile.Write(player, run) end
 
-local act = function(action)
+local act
+act = function(action)
 	if not action then return end
 	if action.go == "save" then
 		save()
 	elseif action.go == "play" then
+		-- a moment to press Start again for the options first
+		save()
+		MapView.OpenOptionsWindow(view)
+	elseif action.go == "options" then
+		local record = Roguelike.Run.Song(run, pn)
+		local ok, reason = false, "not on a song"
+		if record then ok, reason = Game.Options.Open(player, { record }, record.meter - 1, "ScreenRoguelikeMap") end
+		if not ok then
+			-- no options screen: play the song anyway
+			Trace("[Roguelike] options before the song: " .. tostring(reason))
+			act({ go = "song" })
+			return
+		end
+		Game.PlayAfterOptions = true
+		leaving = true
+		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenPlayerOptions"):StartTransitioningScreen("SM_GoToNextScreen")
+	elseif action.go == "song" then
 		local ok, reason = Game.Gameplay.Prepare(session)
 		if not ok then
 			view.message, view.warn = "This song can't be played: " .. tostring(reason) .. ".", true
@@ -165,6 +191,16 @@ local input = function(event)
 	if event.PlayerNumber ~= player then return false end
 	local button = BUTTONS[event.GameButton]
 	if not button then return false end
+	-- a song chosen: only Start (for the options) does anything
+	if MapView.OptionsWindow(view) then
+		if event.type ~= "InputEventType_FirstPress" then return false end
+		local action = MapView.OptionsInput(view, button)
+		if action then
+			Game.Sound.Play("select")
+			act(action)
+		end
+		return false
+	end
 	if event.type == "InputEventType_Repeat" and button ~= "Left" and button ~= "Right" then return false end
 	local before = view.message
 	local action = MapView.Input(view, run, pn, button)
@@ -186,6 +222,15 @@ local update = function(self, delta)
 			Game.Sound.Menu(view, nil, action, before)
 			if not leaving then refresh() end
 		end
+	end
+	-- a song chosen: the moment for the options, then the song
+	if MapView.OptionsWindow(view) then
+		local action = MapView.OptionsTick(view, delta)
+		local left = MapView.OptionsWindow(view)
+		local bar = self:GetChild("OptionsWindow")
+		if bar then bar:GetChild("Fill"):zoomtowidth(UI.P(472) * (left and (left / MapView.OptionsSeconds) or 0)) end
+		if action then act(action) end
+		return
 	end
 	local before = view.message
 	local action = MapView.Tick(view, run, pn, delta)
@@ -213,7 +258,8 @@ local t = Def.ActorFrame{
 		refresh()
 		-- a shop left open (save and quit inside it) comes back first
 		if shown.mode == "shop" then act({ go = "shop" })
-		elseif shown.mode == "over" then act({ go = "end" }) end
+		elseif shown.mode == "over" then act({ go = "end" })
+		elseif play_now then act({ go = "song" }) end
 	end,
 	OffCommand = function(self)
 		for p in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(p, false) end
@@ -710,6 +756,7 @@ local prompt = function(mode, items, level, selling)
 			if show and mode == "reward" then
 				show = (view.swap ~= nil) == (selling or false)
 			end
+			if MapView.OptionsWindow(view) then show = false end
 			self:visible(show)
 		end,
 		UI.PromptBar(items),
@@ -745,6 +792,33 @@ t[#t + 1] = prompt("over", {
 	{ keys = { "START" }, label = "Run summary" },
 })
 
+-- after a song is chosen: Start again for the options, with a bar that
+-- runs out as the moment does
+t[#t + 1] = Def.ActorFrame{
+	Name = "OptionsWindow",
+	InitCommand = function(self) self:visible(false) end,
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local open = MapView.OptionsWindow(view) ~= nil
+		self:visible(open)
+		if open then
+			local song = Roguelike.Run.Song(run, pn)
+			self:GetChild("Song"):settext(song and song.title or "")
+		end
+	end,
+	UI.Panel{ x = 240, y = 300, w = 520, h = 124, fill = C.panel, border = C.gold },
+	UI.Text{ font = "heading", size = 16, x = 500, y = 336, align = 0.5, color = C.gold, text = "PRESS START FOR OPTIONS" },
+	UI.Text{ Name = "Song", font = "body", size = 18, x = 500, y = 368, align = 0.5, color = C.text, maxwidth = 480 },
+	UI.Quad{ x = 264, y = 396, w = 472, h = 8, color = C.key },
+	UI.Quad{ Name = "Fill", x = 264, y = 396, w = 472, h = 8, color = C.gold },
+}
+t[#t + 1] = Def.ActorFrame{
+	InitCommand = function(self) self:visible(false) end,
+	RoguelikeMapRefreshMessageCommand = function(self) self:visible(MapView.OptionsWindow(view) ~= nil) end,
+	UI.PromptBar({
+		{ keys = { "START" }, label = "Options before the song" },
+	}),
+}
+
 if DEV then
 	t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1060, y = 692, align = 1, color = C.redText,
 		text = "DEV: hold SELECT or F9 to clear a song" }
@@ -752,7 +826,7 @@ end
 
 t[#t + 1] = Def.ActorFrame{
 	Name = "Timer",
-	RoguelikeMapRefreshMessageCommand = function(self) self:visible(shown.mode ~= "over") end,
+	RoguelikeMapRefreshMessageCommand = function(self) self:visible(shown.mode ~= "over" and MapView.OptionsWindow(view) == nil) end,
 	UI.Text{ font = "body", size = 17, x = 1192, y = 692, align = 1, color = C.muted, text = "Choose within" },
 	UI.Text{ Name = "Time", font = "heading", size = 12, x = 1248, y = 693, align = 1 },
 }

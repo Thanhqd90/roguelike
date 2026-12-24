@@ -202,7 +202,7 @@ On Gauge, each boss you pass makes misses drain more and good hits refill less, 
 | After the second boss         | 1.5×            | 10%                       |
 | Endless, each boss after that | +0.25× more     | 5 points less, down to 0% |
 
-- **Losses** are Misses, Decents, hit mines and dropped holds; all of them drain more. Tornado's Drain twist stops refill entirely for its song.
+- **Losses** are Misses, Decents, hit mines and dropped holds; all of them drain more. Tornado's Drain twist halves refill for its song.
 - **Shown on screen:** the map's top bar shows the pressure level (Gauge · Pressure II), and the results after a boss show the step up as a chip ("Pressure II: losses x1.25, refill 15%"), so the change is never a surprise. A label on the in-song lifebar comes later.
 - **A full bar is your max:** in the song, the bar's full mark stands for the player's max life. At 120% max, each loss is scaled down so it still costs the same share of the starting bar: a bigger max feels like a bigger health pool, like Battery's extra hearts.
 - **Between songs** the run screens show the gauge as a bar as wide as the max, filled to the current life, with the percentage (73%).
@@ -398,7 +398,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Comfort Pick    | Selection | Uncommon | Once: play any song from your past runs at this meter          |
 | Boss Bane       | Selection | Rare     | Removes the next boss’s twist                                  |
 | Steady Eyes     | Combat    | Common   | Attacks in your songs last 25% shorter                         |
-| Charged Up      | Combat    | Uncommon | Counter meter starts each song half full; Excellents don't drain it |
+| Charged Up      | Combat    | Uncommon | Counter meter starts each song half full; Excellents fill it as much as Fantastics |
 | Thrill Seeker   | Scoring   | Uncommon | Each attack played through adds +5% pay, up to +25%            |
 | Calm Waters     | Combat    | Rare     | Every song throws 1 fewer attack, bosses too                   |
 | Stun            | Combat    | Uncommon | Once: the boss skips its next attack                           |
@@ -494,7 +494,7 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 | Boss | Attacks | Twist |
 | --- | --- | --- |
 | Ghost | Hidden, Sudden, Dark, Fade (arrows half see-through), Vanish (arrows vanish midway and reappear near the receptors) | Blackout: Hidden for the final 12 seconds |
-| Tornado | Drunk, Tornado, Tipsy, Zigzag, Scatter (each arrow at its own speed) | Drain: no healing (none after the song on Battery) |
+| Tornado | Drunk, Tornado, Tipsy, Zigzag, Scatter (each arrow at its own speed) | Drain: half healing (half, rounded up, after the song on Battery) |
 | DJ Rewind | Speed up or slow down 10%, Boost, Brake, Reverse, perspective, Boomerang (arrows fly past, then come back) | Tempo: song rate 1.1× |
 | The Perfectionist | Mini (arrows shrink), Blink, Pulse (arrows grow and shrink) | Brittle: Greats cost a heart |
 | Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse, Split, Alternate, Cross (the middle columns scroll the other way) | Mirror: the chart is mirrored |
@@ -541,7 +541,7 @@ Bosses fight back during the song, like Guitar Hero’s Battle Mode.
 
 - **Attacks:** short modifier bursts in the spirit of ITG’s old marathon courses, starting on a measure line and lasting a set number of seconds whatever the BPM. Each kind has its own base length: calm ones 8 seconds (Hidden, Sudden, Dark, Drunk, Tipsy, Wave, Bumpy, Beat, Expand, Mini, Boost, Brake, Fade, Zigzag, Pulse, the 10% speed change), medium ones 6 (Tornado, Blink, Twirl, Vanish, Scatter, Boomerang, Hallway, Distant, Incoming) and disorienting ones 5 (Reverse, Invert, Split, Alternate, Cross, Dizzy, Confusion). The song scales that: ×0.75 on Easy, ×0.875 Normal, ×1 Hard, ×1.125 elites and mini bosses, ×1.25 bosses, give or take half a second.
 - **Warning:** an icon shows each attack one measure before it lands, and no more than 3 visual effects (curses, twists and attacks together) are active at once; an attack that would make a fourth waits its turn.
-- **Counter meter:** each Fantastic adds 1% (100 in a row fill it), an Excellent takes 1% off and a Great or worse 10%. The meter is spent on each attack as it lands, cutting its length by up to 30%: a full meter takes 30% off, a half-full one 15%. It goes back to 0 either way. Attacks are never blocked outright (playtesting: blocks and big cuts made attacks too easy to skip, and half off still felt too short).
+- **Counter meter:** each Fantastic adds 1% (100 in a row fill it), an Excellent 0.5% and a Great 0.25%; a Decent takes 5% off and a Miss 10%. The meter is spent on each attack as it lands, cutting its length by up to 30%: a full meter takes 30% off, a half-full one 15%. It goes back to 0 either way. Attacks are never blocked outright (playtesting: blocks and big cuts made attacks too easy to skip, and half off still felt too short).
 - **How often:** about one attack every 30 seconds on Easy songs, 24 on Normal, 18 on Hard, 14 on elites, 15 from mini bosses and 12 from bosses, with at least 2, 3, 4, 5, 4 and 5 when the song has room. Each attack gets a measure of warning, and they never overlap. Easy and Normal draw from a mild list (Hidden, Sudden, Drunk, Tipsy, Wave, Dark, Boost, Brake, Fade, Zigzag, Pulse); Hard and elites add the 10% speed change, Expand, Bumpy, Beat, Mini, Blink, Tornado, Vanish, Scatter, Boomerang and Cross; bosses use their own. The song details on the map say how often, and non-boss songs get a short card (label, attacks left, chips) with the counter meter. Not in Songs only.
 - **First version:** the plan comes from the run's seed and the boss node, so a seed always throws the same attacks at the same beats, spread across the song with none in the first 4 or last 2 measures. The speed change works on whatever kind of speed mod the player uses. An attack that never finds room before the end is dropped. The boss card from the Boss mock-up sits on the side away from the player's notefield, with the warning above it and the counter meter below; Simply Love keeps its own score, lifebar and song progress, so the mock-up's left panel isn't drawn. Each boss has a pixel portrait and a taunt.
 - **How it’s built:** attacks are timed modifiers, the same technique ITG’s Marathon mode used for its scripted distortions.
@@ -559,7 +559,7 @@ Boss fights add a tug-of-war bar that starts in the middle. Good hits pull it to
 | ------------- | -------------------------------------------------------------------------------- |
 | Wall          | Chart from band +2                                                               |
 | Blackout      | Hidden for the final 12 seconds                                                  |
-| Drain         | No healing: none during the song on Gauge, and on Battery (which never refills mid-song) no power-up heals after it |
+| Drain         | Half healing: the gauge refills at half its rate during the song, and on Battery (which never refills mid-song) power-ups heal half, rounded up, after it |
 | Perfectionist | Decents cost 2 hearts                                                            |
 | Tempo         | Song rate 1.1×                                                                   |
 | Back to Back  | Two songs in a row with no shop between                                          |
@@ -613,7 +613,7 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 
 **Version 1 ships 10 of these:** First Steps, Mini Menace, Champion, Untouchable, Clutch, Precision Run, Quad Squad, Hoarder, Both Bars and Boss Hunter, plus 2 secrets. In version 1, Boss Hunter unlocks the Tank loadout, since Boss Bane comes later, and asks for 5 different bosses of the 7 rather than all of them, since a Standard run meets only 3. A new profile's shops draw from 10 power-ups: Extra Life, Full Combo Heal, Grip, Mine Sweeper, Reroll, Vampire, Bargain, Grade Insurance, Streak Fever and Plate Upgrade.
 
-- **Lifetime ladders, Song Path goals and titles:** see docs/achievements-lifetime.md. Every song finished in either mode adds to six lifetime totals (Fantastics, notes hit, songs cleared, bosses beaten, best combo, and a secret Misses ladder), each with tiers that earn titles. Song Path runs have their own 7 goals. A profile wears one title, picked on the achievements screen, shown on run setup, the map and the run summary.
+- **Lifetime ladders, Song Path goals and titles:** see docs/achievements-lifetime.md. Every song finished in either mode adds to six lifetime totals (Fantastics, notes hit, songs cleared, bosses beaten, best combo, and a secret Misses ladder), each with tiers that earn titles. Song Path runs have their own 7 goals. A profile wears one title, picked on the achievements screen, shown on run setup, the map, the run summary and under the side column during songs.
 - **Secret achievements:** a few stay hidden as “???” with a vague hint until earned. Version 1 has two, each unlocking a profile title: **Window Shopper**, win a run without buying anything in a shop (rerolling is only looking) (hint: “Some shops are just for looking.”), and **By a Thread**, beat the final boss with exactly 1 heart left (hint: “Hang on until the very end.”). Secrets don't count toward the “N of 10 earned” total.
 - **What counts:** normal runs and daily runs. Seeded runs and retries never count, the same rule as unlocks.
 - **Popups:** an earned achievement appears as a small pixel badge on the song results or run summary screen, never during a song.
@@ -658,7 +658,7 @@ Every run screen uses the standard menu buttons, like Simply Love's own menus: t
 
 ### Mod menu before the run
 
-The main menu has a Mods row that opens one short options screen, starting from the settings saved in the profile. It shows only the essentials, in plain words. There is no options screen during a run: mods stay as the player set them for the whole run.
+The main menu has a Mods row that opens one short options screen, starting from the settings saved in the profile. It shows only the essentials, in plain words. During a run, the same screen opens between songs: just after choosing a song on the map, "Press START for options" shows for 1.5 seconds (as on Simply Love's song wheel), and a second Start opens it for that song. Leaving it, by Start or Back, plays the song. It opens before the run's own mods (curses, boss twists) are put on, so those never show there or get saved as the player's.
 
 | Option           | Default                       | Why it’s here                                                                                             |
 | ---------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |

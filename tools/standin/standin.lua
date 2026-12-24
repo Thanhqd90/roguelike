@@ -285,11 +285,20 @@ local function start_screen()
 	run(ROOT, "OnCommand")
 end
 
+-- After a song is chosen on the map, the screen waits a moment for a
+-- second Start (the options). press waits it out, so the song starts,
+-- unless OPTIONS_WINDOW_KEPT is set to check the moment itself.
+OPTIONS_WINDOW_KEPT = false
 local function press(...)
 	for i = 1, select("#", ...) do
 		local b = select(i, ...)
 		for _, cb in ipairs(callbacks) do
 			cb({ PlayerNumber = PLAYER_1, GameButton = b, type = "InputEventType_FirstPress", DeviceInput = { button = "DeviceButton_" .. b } })
+		end
+		if not OPTIONS_WINDOW_KEPT then
+			for _, a in ipairs(all) do
+				if a.name == "OptionsWindow" and a.shown then UPDATE(ROOT, Roguelike.MapView.OptionsSeconds + 0.1) break end
+			end
 		end
 	end
 end
@@ -310,14 +319,14 @@ end
 local function row_index(label)
 	for i = 1, 12 do
 		local r = find("Row" .. i)
-		if r and r.shown and r:GetChild("Label").text == label then return i end
+		if r and r.shown and r:GetChild("Label").text:upper() == label:upper() then return i end
 	end
 end
 
 -- on the main menu, from where the cursor starts (Continue, else the
 -- style picked last) down to the row labeled label
 local function menu_to(label)
-	local start = find("Row1"):GetChild("Label").text == "Continue" and 1
+	local start = find("Row1"):GetChild("Label").text:upper() == "CONTINUE" and 1
 		or row_index(Roguelike.Game.Session.Style() == "songs" and "Song Path" or "Roguelike")
 	for _ = 1, row_index(label) - start do press("MenuDown") end
 end
@@ -440,9 +449,12 @@ print("back on the main menu: after " .. SL.Global.ScreenAfter.PlayerOptions .. 
 	.. ", back goes to " .. Branch.BackOutOfPlayerOptions() .. ", first choice " .. tostring(Roguelike.Game.Options.FirstChoice()))
 print("main menu rows: " .. table.concat(row_texts(), " ; "))
 if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMainMenu") end
+-- the mods as saved, on setup's YOUR MODS panel
+open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
 local mods = {}
 for i = 1, 9 do mods[#mods + 1] = find("ModLabel" .. i).text .. " " .. find("ModValue" .. i).text end
 print("your mods: " .. table.concat(mods, " | ") .. " ; profile saves " .. SAVES)
+open("BGAnimations/ScreenRoguelikeStyle overlay/default.lua")
 NEXT_SCREEN = nil
 press("Start")
 print("Start right after coming back: next " .. tostring(NEXT_SCREEN))
@@ -468,8 +480,25 @@ print("after Down, info: " .. info())
 tick(1.2)
 print("timer after 1.2 s: " .. find("Timer"):GetChild("Time").text)
 
--- choose a song: Prepare and go to gameplay
+-- choose a song: a moment to press Start again for the options
+OPTIONS_WINDOW_KEPT = true
+NEXT_SCREEN = nil
 press("Start")
+assert(find("OptionsWindow").shown, "no options moment after choosing a song")
+print("options moment: " .. tostring(find("OptionsWindow"):GetChild("Song").text) .. ", timer shown " .. tostring(find("Timer").shown) .. ", next " .. tostring(NEXT_SCREEN))
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapOptionsMoment") end
+tick(0.5)
+press("Start")
+print("options before the song: next " .. tostring(NEXT_SCREEN) .. ", first choice " .. tostring(Roguelike.Game.Options.FirstChoice())
+	.. ", back goes to " .. Branch.BackOutOfPlayerOptions() .. ", song " .. tostring(CURRENT_SONG and CURRENT_SONG:GetDisplayMainTitle()))
+assert(NEXT_SCREEN == "ScreenPlayerOptions")
+assert(Branch.BackOutOfPlayerOptions() == "ScreenRoguelikeMap")
+OPTIONS_WINDOW_KEPT = false
+-- back on the map: the song plays straight away
+NEXT_SCREEN = nil
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+print("back from the options: next " .. tostring(NEXT_SCREEN) .. ", options still open " .. tostring(Roguelike.Game.Options.IsOpen()))
+assert(NEXT_SCREEN == "ScreenGameplay")
 print("rate while the song plays: preferred " .. tostring(RATES.ModsLevel_Preferred) .. ", current " .. tostring(RATES.ModsLevel_Current) .. ", SL " .. SL.Global.ActiveModifiers.MusicRate)
 print("after choosing: next " .. tostring(NEXT_SCREEN) .. ", transitions " .. table.concat(transitions, ", ") .. ", life type " .. po.life .. " x" .. po.lives)
 local session = Roguelike.Game.Current
@@ -621,9 +650,10 @@ for step = 1, 30 do
 	elseif NEXT_SCREEN and session.playing and session.playing.bossNode then
 		-- the boss song: load the underlay with its boss card and play it out
 		local real = LoadActor
-		LoadActor = function(path, a)
+		LoadActor = function(path, a, b)
 			if path == "BossCard.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/BossCard.lua"))(a) end
 			if path == "PauseWarning.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/PauseWarning.lua"))(a) end
+			if path == "TitlePlate.lua" then return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/TitlePlate.lua"))(a, b) end
 			-- like the engine from a tail call: a relative path out of the folder fails
 			if path:sub(1, 3) == "../" then error("LoadActor: can't resolve " .. path) end
 			local full = path:match("^/Themes/Simply Love Roguelike/(.*)$")
@@ -633,7 +663,14 @@ for step = 1, 30 do
 		local rp = Roguelike.RunState.GetPlayer(session.run, session.pn)
 		local saved_life = rp.life
 		rp.life = 2
+		-- a worn title, for the name plate under the boss card
+		local pkey = profile_dir .. "Roguelike/progress.json"
+		local saved_progress = files[pkey]
+		local wpr = Roguelike.Achievements.Normalize(saved_progress and Roguelike.Save.Decode(saved_progress) or nil)
+		wpr.earned.Untouchable, wpr.title = "2026-12-24", "Untouchable"
+		files[pkey] = Roguelike.Save.Encode(wpr)
 		local def = assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/default.lua"))()
+		files[pkey] = saved_progress
 		-- the hearts come from Simply Love's lifebar file, as in the game
 		local lm = assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/PerPlayer/LifeMeter/default.lua"))(PLAYER_1)
 		print("lifebar file gives the hearts: " .. tostring(lm ~= nil and lm.Name == "RoguelikeHearts"))
@@ -645,6 +682,8 @@ for step = 1, 30 do
 		run(ROOT, "InitCommand")
 		run(ROOT, "OnCommand")
 		if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeGameplay") end
+		local plate = find("TitlePlate")
+		print("name plate in the song: " .. tostring(plate and (plate:GetChild("Name").text .. " / " .. plate:GetChild("Title").text)))
 		local warn = find("PauseWarning")
 		if warn then
 			local cb = callbacks[#callbacks]
@@ -1017,7 +1056,7 @@ for _, try in ipairs({ "first", "second" }) do
 	local dr = find("Row" .. row_index("Daily run"))
 	menu_to("Daily run")
 	print("daily row (" .. try .. "): " .. dr:GetChild("Value").text .. " | " .. dr:GetChild("Desc").text
-		.. " ; help " .. find("InfoTitle").text .. " / " .. find("InfoTip").text)
+		.. " ; help " .. find("Message").text .. " / " .. find("Tip").text)
 	if SNAPSHOT and try == "first" then SNAPSHOT(ROOT, "RoguelikeMainMenuDaily") end
 	NEXT_SCREEN = nil
 	press("Start")

@@ -25,11 +25,11 @@
 -- Entering a seed works on a pad: Left and Right move between the 8
 -- slots, Up and Down change the character, Start keeps it and Back goes
 -- back up to the list without changing the seed. Left or Right on the
--- Seed row goes back to a random seed. Starting a new run while one is
--- saved asks first, since there's one run per profile.
+-- Seed row goes back to a random seed. Starting a new run replaces a
+-- saved one (one run per profile): picking Roguelike or Song Path on the
+-- main menu over Continue already says so, so it doesn't ask again.
 --
--- Back on the list goes back to the main menu (a new run waiting for
--- its second Start is cancelled first).
+-- Back on the list goes back to the main menu.
 --
 -- The screen passes each button press to Setup.Input and draws the state;
 -- Input returns what to do when the screen has to act (continue, start a
@@ -322,12 +322,6 @@ local start_new = function(state, mode)
 		state.warn = true
 		return nil
 	end
-	if state.saved and state.confirm ~= mode then
-		state.confirm = mode
-		state.message = "This ends your saved run. Press Start again to begin a new one."
-		state.warn = true
-		return nil
-	end
 	local lo, hi = Setup.Band(state)
 	state.confirm = nil
 	local songs = state.rules == "songs"
@@ -363,11 +357,6 @@ Setup.Input = function(state, button)
 	local row = rows[state.index]
 
 	if button == "Back" then
-		-- Back cancels a new run waiting for its second Start first
-		if state.confirm then
-			state.confirm, state.message = nil, nil
-			return nil
-		end
 		return { go = "back" }
 	end
 

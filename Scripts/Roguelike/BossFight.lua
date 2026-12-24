@@ -16,7 +16,8 @@
 --   3. No more than 3 visual effects (curses, the twist and attacks
 --      together) are on at once: an attack that would make a fourth waits
 --      for room, and is dropped if it would run past the song's end.
---   4. BossFight.Judge fills the counter meter from Fantastics. Each
+--   4. BossFight.Judge fills the counter meter from Fantastics,
+--      Excellents and Greats, at falling rates. Each
 --      attack spends it to run shorter, and it empties.
 --
 -- Power-ups, curses and level-up picks change the attacks through
@@ -216,12 +217,13 @@ BossFight.MaxEffects = 3
 BossFight.PairChance = 0.5
 BossFight.PairGap = 4  -- beats from the first attack's start to the second's
 
--- The counter meter, 0 to 100: what each judgment adds. 100 Fantastics
--- fill it; an Excellent takes 1 off and a Great or worse a chunk. When an
+-- The counter meter, 0 to 100: what each judgment adds. Every judgment
+-- that keeps the combo fills it, the better the more: 100 Fantastics fill
+-- it, or 200 Excellents. A Decent or a Miss knocks a chunk off. When an
 -- attack arrives the meter is spent on it, cutting its length by up to
 -- MaxCut percent (a full meter takes 30% off, a half-full one 15%), and
 -- goes back to 0. Attacks are never blocked outright.
-BossFight.Meter = { W1 = 1, W2 = -1, W3 = -10, W4 = -10, W5 = -10, Miss = -10 }
+BossFight.Meter = { W1 = 1, W2 = 0.5, W3 = 0.25, W4 = -5, W5 = -5, Miss = -10 }
 BossFight.MaxCut = 30
 
 -- An attack that arrives with the meter at least this full counts as
@@ -252,7 +254,7 @@ local STEADY = {
 --   warnBeats      beats of warning before each attack (Ambush)
 --   meterStart     the counter meter at the start of each song (Charged
 --                  Up, Focus)
---   excellentFree  Excellents don't drain the meter (Charged Up)
+--   excellentFull  Excellents fill the meter as much as Fantastics (Charged Up)
 --   chaser         attacks added to Hard songs and elites (Storm Chaser)
 BossFight.SteadyEyesCut = 25     -- percent off attack lengths
 BossFight.ThickSkinCut = 10      -- percent off per pick...
@@ -268,7 +270,7 @@ BossFight.AmbushBeats = 1
 BossFight.Tweaks = function(player)
 	local RunState = Roguelike.RunState
 	local t = { lengthScale = 1, extraSeconds = 0, often = 1, fewer = 0, more = 0, strong = false,
-		warnBeats = 4, meterStart = 0, excellentFree = false, bossScale = 1, chaser = 0, scout = 0 }
+		warnBeats = 4, meterStart = 0, excellentFull = false, bossScale = 1, chaser = 0, scout = 0 }
 	if not player then return t end
 	-- Boss Scout (Events.lua): fewer attacks from the next boss only
 	t.scout = player.bossScout or 0
@@ -285,7 +287,7 @@ BossFight.Tweaks = function(player)
 	if has("StormChaser") then t.chaser = 1 end
 	if has("ChargedUp") then
 		t.meterStart = BossFight.ChargedUpStart
-		t.excellentFree = true
+		t.excellentFull = true
 	end
 	t.meterStart = min(100, t.meterStart + BossFight.FocusStart * min(BossFight.FocusMax, player.focus or 0))
 	if cursed("Restless") then t.often = BossFight.RestlessOften end
@@ -327,7 +329,7 @@ end
 --   tweaks: from BossFight.Tweaks; default none
 -- Returns { attacks = { { kind, start, stop, seconds } ... } (beats, in
 --           order), limit = the beat no attack may run past, warnBeats,
---           meterStart, excellentFree }
+--           meterStart, excellentFull }
 BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	local Random = Roguelike.Random
 	local boss = node.boss and Roguelike.Curses.BossById[node.boss]
@@ -342,7 +344,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	timing = timing or STEADY
 
 	local plan = { attacks = {}, limit = max(0, lastBeat - 4), warnBeats = tweaks.warnBeats,
-		meterStart = tweaks.meterStart, excellentFree = tweaks.excellentFree }
+		meterStart = tweaks.meterStart, excellentFull = tweaks.excellentFull }
 	if not BossFight.Throws(node) then return plan end
 	local first = LEAD_MEASURES * 4
 	local last = (floor(lastBeat / 4) - TAIL_MEASURES) * 4
@@ -493,7 +495,7 @@ end
 -- A tap judgment: "W1" to "W5" or "Miss". Returns the meter.
 BossFight.Judge = function(fight, judgment)
 	local change = BossFight.Meter[judgment]
-	if judgment == "W2" and fight.plan.excellentFree then change = 0 end
+	if judgment == "W2" and fight.plan.excellentFull then change = BossFight.Meter.W1 end
 	if change then fight.meter = max(0, min(100, fight.meter + change)) end
 	return fight.meter
 end
@@ -514,7 +516,8 @@ BossFight.Status = function(fight, others)
 		left = total - fight.next + 1,
 		total = total,
 		effects = min(BossFight.MaxEffects, (others or 0) + #fight.active),
-		meter = fight.meter,
+		-- whole percents for the card; the meter itself keeps fractions
+		meter = floor(fight.meter),
 		chips = chips,
 	}
 end

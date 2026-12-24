@@ -202,6 +202,7 @@ end
 local default_message = function()
 	if guest then return "Playing as a guest: this run can't be saved.", true end
 	if #missing > 0 then return table.concat(missing, ", ") .. " isn't installed; runs use the rest.", false end
+	if state.saved then return "A new run replaces your saved run.", true end
 	if state.lifebar == "gauge" then return "Lifebar: Gauge. New runs start with a full bar.", false end
 	return "Lifebar: Battery, 4 hearts.", false
 end

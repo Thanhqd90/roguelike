@@ -154,16 +154,24 @@ test("a full counter meter cuts 30% off the next attack, never blocks it, and em
 	eq(fight.meter, 0)
 end)
 
-test("the meter: Fantastics fill it, Greats and worse knock it down", function()
+test("the meter: Fantastics, Excellents and Greats fill it, Decents and Misses knock it down", function()
 	local fight = BossFight.New({ attacks = {}, limit = 0 })
 	for _ = 1, 20 do BossFight.Judge(fight, "W1") end
 	eq(fight.meter, 20)
 	BossFight.Judge(fight, "W2")
-	eq(fight.meter, 19)
+	eq(fight.meter, 20.5)
+	BossFight.Judge(fight, "W3")
+	eq(fight.meter, 20.75)
+	eq(BossFight.Status(fight).meter, 20, "the card shows whole percents")
 	BossFight.Judge(fight, "Miss")
-	eq(fight.meter, 9)
+	eq(fight.meter, 10.75)
 	BossFight.Judge(fight, "W4")
+	eq(fight.meter, 5.75)
+	BossFight.Judge(fight, "Miss")
 	eq(fight.meter, 0)
+	for _ = 1, 200 do BossFight.Judge(fight, "W2") end
+	eq(fight.meter, 100, "200 Excellents fill it")
+	fight.meter = 0
 	for _ = 1, 99 do BossFight.Judge(fight, "W1") end
 	eq(fight.meter, 99, "100 Fantastics to fill it")
 	BossFight.Judge(fight, "W1")
@@ -331,7 +339,7 @@ test("Tweaks: what each power-up, curse and level-up pick changes", function()
 	eq(BossFight.Tweaks(player_with({ "CalmWaters" })).fewer, 1)
 	local charged = BossFight.Tweaks(player_with({ "ChargedUp" }, nil, { focus = 1 }))
 	eq(charged.meterStart, 70)
-	eq(charged.excellentFree, true)
+	eq(charged.excellentFull, true)
 	eq(BossFight.Tweaks(player_with({ "ChargedUp" }, nil, { focus = 9 })).meterStart, 100)
 	eq(BossFight.Tweaks(player_with(nil, { "Restless" })).often, 1.25)
 	eq(BossFight.Tweaks(player_with(nil, { "Lingering" })).extraSeconds, 2)
@@ -381,17 +389,17 @@ test("Ambush warns 1 beat ahead; Charged Up starts the meter and spares Excellen
 	ok(#warns > 0)
 	for i, w in ipairs(warns) do eq(starts[i].beat - w.beat, 1) end
 
-	local charged = BossFight.Plan(3, boss("Ghost", "miniboss"), 400, nil, tweaks({ meterStart = 50, excellentFree = true }))
+	local charged = BossFight.Plan(3, boss("Ghost", "miniboss"), 400, nil, tweaks({ meterStart = 50, excellentFull = true }))
 	local fight = BossFight.New(charged)
 	eq(fight.meter, 50)
-	eq(BossFight.Judge(fight, "W2"), 50)
-	eq(BossFight.Judge(fight, "W1"), 51)
-	eq(BossFight.Judge(fight, "W3"), 41)
-	-- without it, an Excellent still takes 1 off
+	eq(BossFight.Judge(fight, "W2"), 51)
+	eq(BossFight.Judge(fight, "W1"), 52)
+	eq(BossFight.Judge(fight, "W3"), 52.25)
+	-- without it, an Excellent adds half
 	local plain = BossFight.New(BossFight.Plan(3, boss("Ghost", "miniboss"), 400))
 	eq(plain.meter, 0)
 	plain.meter = 10
-	eq(BossFight.Judge(plain, "W2"), 9)
+	eq(BossFight.Judge(plain, "W2"), 10.5)
 end)
 
 test("TweakNames: what the side panel lists as helping and hurting", function()

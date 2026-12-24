@@ -1138,5 +1138,44 @@ MapView.Tick = function(view, run, pn, seconds)
 	return choose(view, run, pn, true)
 end
 
+-- -----------------------------------------------------------------------
+-- after a song is chosen: as on Simply Love's song wheel, a moment to
+-- press Start again for the options screen before the song. The screen
+-- opens it when an action says { go = "play" }, and plays the song when
+-- it says { go = "song" }.
+
+MapView.OptionsSeconds = 1.5
+
+MapView.OpenOptionsWindow = function(view)
+	view.starting = MapView.OptionsSeconds
+	view.confirm = nil
+	say(view, nil)
+end
+
+-- Seconds left in the moment, or nil when it isn't open.
+MapView.OptionsWindow = function(view)
+	return view.starting
+end
+
+-- While it's open, Start returns { go = "options" }; other buttons do
+-- nothing.
+MapView.OptionsInput = function(view, button)
+	if not view.starting then return nil end
+	if button == "Start" then
+		view.starting = nil
+		return { go = "options" }
+	end
+	return nil
+end
+
+-- While it's open: { go = "song" } once the moment is over, else nil.
+MapView.OptionsTick = function(view, seconds)
+	if not view.starting then return nil end
+	view.starting = view.starting - seconds
+	if view.starting > 0 then return nil end
+	view.starting = nil
+	return { go = "song" }
+end
+
 Roguelike.MapView = MapView
 return MapView

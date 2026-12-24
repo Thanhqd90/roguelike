@@ -340,7 +340,7 @@ test("a boss song carries its twist; other songs don't", function()
 		local mods = Run.SongMods(run, "P1")
 		eq(mods.twist, R.Curses.TwistFor(boss).id)
 		if boss == "Ghost" then eq(mods.hiddenFinalSeconds, 12) end
-		if boss == "Tornado" then eq(mods.noRefill, true) end
+		if boss == "Tornado" then eq(mods.halfHeal, true) end
 		if boss == "DJRewind" then T.near(mods.rate, 1.1, 1e-9) end
 		if boss == "Perfectionist" then eq(mods.brittle, true); eq(mods.lifeRules.W3, 1) end
 		if boss == "MirrorTwins" then eq(mods.turn, "Mirror") end
@@ -473,15 +473,16 @@ local boss_report = function(bossId, lifebar)
 	error("no seed with boss " .. bossId)
 end
 
-test("Drain on Battery: no healing after the boss song", function()
+test("Drain on Battery: half the healing after the boss song, rounded up", function()
+	local plain = boss_report("Ghost")
 	local report = boss_report("Tornado")
-	eq(report.healed, 0)
+	ok(plain.healed >= 1, "Vampire heals after other bosses: " .. tostring(plain.healed))
+	eq(report.healed, math.ceil(plain.healed / 2))
 	local drained = false
 	for _, f in ipairs(report.fired) do
-		ok(f.id ~= "Vampire", "Vampire doesn't fire")
 		if f.id == "Drain" then drained = true end
 	end
-	ok(drained, "Drain shows as fired")
+	eq(drained, report.healed < plain.healed, "Drain shows as fired when it took something")
 end)
 
 test("other bosses still heal after the song", function()

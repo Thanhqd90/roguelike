@@ -81,20 +81,20 @@ test("main menu: the daily plays the last run's band with the fixed rules", func
 	ok(why:find("needs 30 charts"), why)
 end)
 
-test("main menu: with a saved run, the daily asks first", function()
+test("main menu: with a saved run, the daily starts on the first Start, warned in the help", function()
 	local run = Run.New({ seed = 12345, mode = "quick", lifebar = "battery", songListVersion = 1, songs = T.songPool() })
 	local v = menu({ saved = run })
 	eq(StyleView.Rows(v)[4], "daily")
 	v.index = 4
-	eq(StyleView.Input(v, "Start"), nil)
-	ok(v.message:find("ends your saved run"), v.message)
-	eq(v.warn, true)
+	local _, _, tip, warn = StyleView.Help(v)
+	ok(tip:find("replaces your saved run"), tip)
+	eq(warn, true)
 	T.same(StyleView.Input(v, "Start"), { go = "daily" })
-	-- moving away cancels the question
-	v.index = 4
-	StyleView.Input(v, "Start")
-	StyleView.Input(v, "Down")
-	eq(v.confirm, nil)
+	-- no warning without a saved run
+	local plain = menu()
+	plain.index = 3
+	local _, _, tip2, warn2 = StyleView.Help(plain)
+	ok(not warn2, tostring(tip2))
 end)
 
 test("a daily's summary says which day and whether it counted; a retry is practice", function()

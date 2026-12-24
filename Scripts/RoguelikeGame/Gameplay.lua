@@ -255,7 +255,7 @@ Gameplay.Prepare = function(session)
 	if session.ownRate == nil then session.ownRate = SL.Global.ActiveModifiers.MusicRate or 1 end
 	set_rate(mods.rate or 1)
 	if session.run.lifebar == "gauge" then
-		local g = RunState.GaugeSong(p, gauge_base(), { noRefill = mods.noRefill, rules = mods.lifeRules })
+		local g = RunState.GaugeSong(p, gauge_base(), { halfHeal = mods.halfHeal, rules = mods.lifeRules })
 		gauge_apply(g.values)
 		po:LifeSetting("LifeType_Bar")
 		po:DrainSetting("DrainType_Normal")

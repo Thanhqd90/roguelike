@@ -2,7 +2,8 @@
 -- Roguelike: the main menu, the first screen after the title menu's Play
 -- and profile select (docs/start-flow.md). Continue a saved run, set up a
 -- Roguelike or Song Path run, play today's daily, or open achievements,
--- the collection, mods or profile select. The menu's logic is
+-- the collection, mods or profile select, on centered cards like the
+-- style screen it grew from. The menu's logic is
 -- Scripts/Roguelike/StyleView.lua; this file draws it and passes it the
 -- player's button presses. (The screen keeps its first name,
 -- ScreenRoguelikeStyle.)
@@ -65,10 +66,12 @@ local view = View.New({
 
 local blocked = Game.Session.Blocked()
 
-local MAX_ROWS = 8
-local ROW_TOP, ROW_H, ROW_GAP = 122, 50, 5
-local ROW_X, ROW_W = 40, 748
-local row_y = function(i) return ROW_TOP + (i - 1) * (ROW_H + ROW_GAP) end
+-- the cards, centered; the help box sits under the last one
+local MAX_CARDS = 8
+-- (46 high: eight cards and the help box's three lines fit above the prompt bar)
+local CARD_X, CARD_W, CARD_H, CARD_GAP = 240, 800, 46, 6
+local CARD_TOP = 136
+local card_y = function(i) return CARD_TOP + (i - 1) * (CARD_H + CARD_GAP) end
 
 -- -----------------------------------------------------------------------
 -- acting on the menu
@@ -177,11 +180,14 @@ local input = function(event)
 	return false
 end
 
-local default_message = function()
-	if blocked then return blocked, true end
-	if guest then return "Playing as a guest: runs and progress aren't saved.", true end
-	if view.saved then return "You have a run in progress: Continue picks it up.", false end
-	return "New here? Pick Roguelike, then a Quick run.", false
+-- the help box's two lines: a refusal or question if there is one,
+-- otherwise what the highlighted card does and a tip
+local help_lines = function()
+	if view.message then return view.message, view.warn, nil, false end
+	if blocked then return blocked, true, nil, false end
+	local _, text, tip, tip_warn = View.Help(view)
+	if guest and not tip then tip, tip_warn = "Playing as a guest: runs and progress aren't saved.", true end
+	return text, false, tip, tip_warn
 end
 
 -- -----------------------------------------------------------------------
@@ -209,11 +215,12 @@ t[#t + 1] = UI.TopBar({
 		not guest and progress or nil),
 })
 
-t[#t + 1] = UI.Text{ font = "heading", size = 12, x = 36, y = 107, color = C.muted, text = "MAIN MENU" }
+t[#t + 1] = UI.Text{ font = "heading", size = 12, x = CARD_X, y = 118, color = C.muted, text = "WHAT WOULD YOU LIKE TO DO?" }
 
--- the rows: the label and its value on top, a line under them
-for i = 1, MAX_ROWS do
-	local y = row_y(i)
+-- the cards: an arrow on the chosen one, the name and its value on top,
+-- a line under them
+for i = 1, MAX_CARDS do
+	local y = card_y(i)
 	t[#t + 1] = Def.ActorFrame{
 		Name = "Row" .. i,
 		RoguelikeStyleRefreshMessageCommand = function(self)
@@ -221,88 +228,40 @@ for i = 1, MAX_ROWS do
 			self:visible(r ~= nil)
 			if not r then return end
 			local sel = r.selected
-			UI.ColorPanel(self:GetChild("Panel"), sel and C.goldFill or C.panel, sel and C.gold or nil)
-			self:GetChild("Label"):settext(r.label):diffuse(sel and C.gold or (r.id == "continue" and C.green or C.text))
-			UI.Fit(self:GetChild("Value"), r.value or "", { font = "body", size = 18, min = 14, width = 400 })
-				:diffuse(sel and C.gold or C.text)
-			UI.Fit(self:GetChild("Desc"), r.desc or "", { font = "body", size = 16, min = 13, width = 700 })
+			UI.ColorPanel(self:GetChild("Panel"), sel and C.goldFill or C.panel, sel and C.gold or C.border)
+			self:GetChild("Label"):settext(r.label:upper()):diffuse(sel and C.gold or (r.id == "continue" and C.green or C.text))
+			UI.Fit(self:GetChild("Value"), r.value or "", { font = "body", size = 17, min = 14, width = 420 })
+				:diffuse(sel and C.goldText or C.text)
+			UI.Fit(self:GetChild("Desc"), r.desc or "", { font = "body", size = 16, min = 13, width = CARD_W - 80 })
 				:diffuse(sel and C.goldText or C.muted)
+			self:GetChild("Arrow"):visible(sel):diffuse(C.gold)
 		end,
-		UI.Panel{ Name = "Panel", x = ROW_X, y = y, w = ROW_W, h = ROW_H, fill = C.panel, border = C.gold },
-		UI.Text{ Name = "Label", font = "semibold", size = 21, x = 58, y = y + 17, maxwidth = 300 },
-		UI.Text{ Name = "Value", font = "body", size = 18, x = 770, y = y + 17, align = 1, maxwidth = 400 },
-		UI.Text{ Name = "Desc", font = "body", size = 16, x = 58, y = y + 37, maxwidth = 700, color = C.muted },
+		UI.Panel{ Name = "Panel", x = CARD_X, y = y, w = CARD_W, h = CARD_H, fill = C.panel, border = C.border },
+		UI.Icon{ Name = "Arrow", name = "arrow", x = CARD_X + 28, y = y + CARD_H / 2, size = 2, rot = 90 },
+		UI.Text{ Name = "Label", font = "heading", size = 15, x = CARD_X + 56, y = y + 15, maxwidth = 320 },
+		UI.Text{ Name = "Value", font = "body", size = 17, x = CARD_X + CARD_W - 24, y = y + 15, align = 1, maxwidth = 420 },
+		UI.Text{ Name = "Desc", font = "body", size = 16, x = CARD_X + 56, y = y + 33, maxwidth = CARD_W - 80 },
 	}
 end
 
--- the message box under the rows
+-- the help box under the cards
 t[#t + 1] = Def.ActorFrame{
 	RoguelikeStyleRefreshMessageCommand = function(self)
-		local rows = #View.Rows(view)
-		self:GetChild("Box"):y(UI.Y(row_y(rows + 1) + 4) - UI.Y(0))
-		local text, w = view.message, view.warn
-		if not text then text, w = default_message() end
-		self:GetChild("Box"):GetChild("Message"):settext(text):diffuse(w and C.redText or C.soft)
+		local box = self:GetChild("Box")
+		box:y(UI.Y(card_y(#View.Rows(view) + 1) + 6) - UI.Y(0))
+		local text, warn, tip, tip_warn = help_lines()
+		box:GetChild("Message"):settext(text or ""):diffuse(warn and C.redText or C.soft)
+		box:GetChild("Tip"):settext(tip or ""):diffuse(tip_warn and C.redText or C.green)
 	end,
 	Def.ActorFrame{
 		Name = "Box",
-		UI.Panel{ x = ROW_X, y = 0, w = ROW_W, h = 56, fill = C.bar, border = C.panel },
-		UI.Text{ Name = "Message", font = "body", size = 16, x = 56, y = 28, color = C.soft,
+		UI.Text{ Name = "Message", font = "body", size = 16, x = CARD_X, y = 8, color = C.soft,
 			InitCommand = function(self)
-				self:wrapwidthpixels(UI.P(716) / UI.Zoom("body", 16)):maxheight(UI.P(46) / UI.Zoom("body", 16))
+				self:valign(0):wrapwidthpixels(UI.P(CARD_W) / UI.Zoom("body", 16)):maxheight(UI.P(40) / UI.Zoom("body", 16))
 			end },
+		UI.Text{ Name = "Tip", font = "body", size = 16, x = CARD_X, y = 56, color = C.green, maxwidth = CARD_W },
 	},
 }
-
--- the help panel on the right
-t[#t + 1] = UI.Panel{
-	x = 828, y = 106, w = 408, h = 220, fill = C.panel, border = C.border,
-	UI.Text{ Name = "InfoTitle", font = "heading", size = 13, x = 846, y = 132, color = C.gold, maxwidth = 372,
-		RoguelikeStyleRefreshMessageCommand = function(self)
-			self:settext((View.Help(view)))
-		end },
-	UI.Text{ Name = "InfoBody", font = "body", size = 18, x = 846, y = 148, color = color("#E4EAF0"),
-		InitCommand = function(self)
-			self:valign(0):wrapwidthpixels(UI.P(372) / UI.Zoom("body", 18)):vertspacing(2)
-				:maxheight(UI.P(124) / UI.Zoom("body", 18))
-		end,
-		RoguelikeStyleRefreshMessageCommand = function(self)
-			local _, body = View.Help(view)
-			self:settext(body)
-		end },
-	UI.Text{ Name = "InfoTip", font = "body", size = 16, x = 846, y = 316, color = C.green,
-		InitCommand = function(self)
-			self:valign(1):wrapwidthpixels(UI.P(372) / UI.Zoom("body", 16)):maxheight(UI.P(40) / UI.Zoom("body", 16))
-		end,
-		RoguelikeStyleRefreshMessageCommand = function(self)
-			local _, _, tip = View.Help(view)
-			self:settext(tip or "")
-		end },
-}
-
--- your mods, under the help panel, so they can be checked without
--- opening the options
-local MOD_ROWS = 10
-local mods_panel = UI.Panel{
-	x = 828, y = 356, w = 408, h = 284, fill = C.bar, border = C.panel,
-	UI.Text{ font = "heading", size = 12, x = 846, y = 382, color = C.muted, text = "YOUR MODS" },
-	UI.Text{ font = "body", size = 15, x = 1218, y = 382, align = 1, color = C.muted, maxwidth = 220,
-		text = guest and "Guest: not saved" or "Saved to your profile" },
-}
-for i = 1, MOD_ROWS do
-	local y = 412 + (i - 1) * 24
-	mods_panel[#mods_panel + 1] = UI.Text{ Name = "ModLabel" .. i, font = "body", size = 17, x = 846, y = y, color = C.muted, maxwidth = 124 }
-	mods_panel[#mods_panel + 1] = UI.Text{ Name = "ModValue" .. i, font = "body", size = 17, x = 1218, y = y, align = 1, maxwidth = 236 }
-end
-mods_panel.OnCommand = function(self)
-	local lines = Game.Options.Lines(player)
-	for i = 1, MOD_ROWS do
-		local line = lines[i]
-		self:GetChild("ModLabel" .. i):settext(line and line[1] or "")
-		self:GetChild("ModValue" .. i):settext(line and line[2] or "")
-	end
-end
-t[#t + 1] = mods_panel
 
 t[#t + 1] = UI.PromptBar({
 	{ keys = { "up", "down" }, label = "Choose" },

@@ -38,7 +38,7 @@ Powerups.List = {
 	{ id = "Reroll",         name = "Reroll",          short = "RR",  rarity = "common",   theme = "tinker", text = "Once: swap the next song for another at the same meter.", once = true },
 	-- attacks: see BossFight.Tweaks
 	{ id = "SteadyEyes",     name = "Steady Eyes",     short = "EYE", rarity = "common",   theme = "storm",  text = "Attacks in your songs last 25% shorter." },
-	{ id = "ChargedUp",      name = "Charged Up",      short = "CHG", rarity = "uncommon", theme = "storm",  text = "The counter meter starts each song half full, and Excellents don't drain it." },
+	{ id = "ChargedUp",      name = "Charged Up",      short = "CHG", rarity = "uncommon", theme = "storm",  text = "The counter meter starts each song half full, and Excellents fill it as much as Fantastics it." },
 	{ id = "CalmWaters",     name = "Calm Waters",     short = "CLM", rarity = "rare",     theme = "tinker", text = "Every song throws 1 fewer attack, bosses too." },
 	{ id = "ThrillSeeker",   name = "Thrill Seeker",   short = "THR", rarity = "uncommon",theme = "storm",  text = "Each attack you play through adds +5% to the song's pay, up to +25%." },
 	-- build themes: see Themes.lua

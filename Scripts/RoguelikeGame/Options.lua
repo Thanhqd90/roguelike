@@ -1,21 +1,22 @@
 -- -----------------------------------------------------------------------
 -- Roguelike game layer: Simply Love's options screen, opened from the main
--- menu's Mods row (or run setup). There is no options screen during a run, so
--- the player's mods stay as they set them here for the whole run.
+-- menu's Mods row, or on the map by pressing Start again just after
+-- choosing a song (then it goes on to that song, its chart selected).
 --
 -- While it's open (Options.IsOpen):
 --   - leaving it, by Start or by Back, comes back to the screen that opened
---     it (the main menu, ScreenRoguelikeStyle, or run setup):
+--     it (the main menu, ScreenRoguelikeStyle, or the map):
 --     SL.Global.ScreenAfter points there, Branch.BackOutOfPlayerOptions
 --     goes there, and the "what comes next" row offers Run Setup instead
---     of Gameplay (Scripts/SL-PlayerOptions.lua)
+--     of Gameplay (Scripts/SL-PlayerOptions.lua); from the map, Play the
+--     Song (the map plays it on its return)
 --   - Choose a Different Song is hidden (by locking the music wheel)
 --   - the Song Speed and Stepchart rows are hidden (metrics.ini): the run
 --     picks the charts and sets the song speed itself
 --   - a chart from the run's songs is selected, since the screen shows
 --     scroll speeds for the selected song
 --
--- The main menu and run setup call Options.Close when they load, which puts Simply Love's
+-- The main menu, run setup and the map call Options.Close when they load, which puts Simply Love's
 -- settings back, and then saves the player's mods to their profile so a
 -- change sticks even if no song is played this session.
 --
@@ -47,7 +48,7 @@ end
 
 -- The screen the options screen goes back to while open, and the name
 -- its "what comes next" row gives it (Languages: ScreenPlayerOptions).
-local BACK_NAMES = { ScreenRoguelikeStyle = "Main Menu", ScreenRoguelikeSetup = "Run Setup" }
+local BACK_NAMES = { ScreenRoguelikeStyle = "Main Menu", ScreenRoguelikeSetup = "Run Setup", ScreenRoguelikeMap = "Run Song" }
 local back_to = "ScreenRoguelikeSetup"
 
 -- Get ready to go to ScreenPlayerOptions. player: PLAYER_1 or PLAYER_2;

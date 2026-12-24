@@ -80,6 +80,26 @@ test("every path plays one song per stage, in order", function()
 	end
 end)
 
+test("a rest stop or event beside a shop is a choice from every song before it", function()
+	local checked = 0
+	for seed = 1, 80 do
+		for _, mode in ipairs({ "quick", "standard" }) do
+			local map = generate(seed, mode)
+			for c, ids in ipairs(map.columns) do
+				if #ids == 2 and map.nodes[ids[1]].kind == "shop" then
+					for _, from in ipairs(map.columns[c - 1]) do
+						local next = {}
+						for _, n in ipairs(map.nodes[from].next) do next[n] = true end
+						ok(next[ids[1]] and next[ids[2]], mode .. " seed " .. seed .. ": " .. from .. " should reach the shop and " .. ids[2])
+						checked = checked + 1
+					end
+				end
+			end
+		end
+	end
+	ok(checked > 50, "enough side nodes to check: " .. checked)
+end)
+
 test("every song leads to the shop (or a rest stop or event beside it), and on to the next songs", function()
 	local rests, events, sides, shop_cols = 0, 0, 0, 0
 	for seed = 1, 80 do

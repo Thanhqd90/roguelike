@@ -158,7 +158,7 @@ end
 -- and on a boss song, from its twist:
 --   twist:              the twist's id
 --   hiddenFinalSeconds: Hidden for this many seconds at the end (Blackout)
---   noRefill:           no healing during the song (Drain)
+--   halfHeal:           healing at half the rate during the song (Drain)
 --   turn:               "Mirror", "Left" or "Right" (Mirror, Turned)
 --   tipsy:              Tipsy for the whole song (Undertow)
 --   dark:               Dark for the whole song (Interference)
@@ -182,7 +182,7 @@ Run.SongMods = function(run, pn)
 		mods.twist = twist.id
 		mods.rate = mods.rate * (twist.rate or 1)
 		mods.hiddenFinalSeconds = twist.hiddenFinalSeconds
-		mods.noRefill = twist.noRefill or false
+		mods.halfHeal = twist.halfHeal or false
 		mods.tipsy = twist.tipsy
 		-- Interference and High Wire (a Drunk curse already wobbles the arrows)
 		mods.dark = twist.dark
@@ -601,13 +601,10 @@ Run.SongFinished = function(run, pn, result)
 		report.fired[#report.fired + 1] = { id = "Hoard", text = "HOARD 2: +" .. hoard }
 	end
 
-	-- heals; Battery never refills mid-song, so Drain stops the healing
-	-- after the song instead
+	-- heals; Battery never refills mid-song, so Drain halves the healing
+	-- after the song instead (rounded up)
 	local twist = Map.IsBoss(node) and Roguelike.Curses.TwistFor(node.boss)
-	if twist and twist.noRefill and player.lifebar == "battery" then
-		report.healed = 0
-		report.fired[#report.fired + 1] = { id = "Drain", text = "Drain: no healing after the song" }
-	elseif RunState.HasCurse(player, "HeavyHeart") then
+	if RunState.HasCurse(player, "HeavyHeart") then
 		report.healed = 0
 		local hearts = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo, attacks = result.attacks })
 		if hearts > 0 then
@@ -615,8 +612,12 @@ Run.SongFinished = function(run, pn, result)
 		end
 	else
 		local hearts, healers = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo, attacks = result.attacks })
-		report.healed = RunState.Heal(player, hearts)
+		local halved = twist and twist.halfHeal and player.lifebar == "battery" and math.ceil(hearts / 2) or hearts
+		report.healed = RunState.Heal(player, halved)
 		for _, f in ipairs(healers) do report.fired[#report.fired + 1] = f end
+		if halved < hearts then
+			report.fired[#report.fired + 1] = { id = "Drain", text = "Drain: half healing after the song" }
+		end
 	end
 
 	-- interest, on what's saved after the payout

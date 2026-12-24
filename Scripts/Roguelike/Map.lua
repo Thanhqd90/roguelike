@@ -357,6 +357,12 @@ Map.Generate = function(options)
 		local links = {}
 		for c = 1, #cols - 1 do
 			links[c] = offer and link_all(cols[c], cols[c + 1]) or link(stream, cols[c], cols[c + 1])
+			-- a shop with a rest stop or event beside it: every song before
+			-- it reaches both, so the side node is always a choice (linked
+			-- after the usual draws, so a seed's other choices stay the same)
+			if not offer and cols[c + 1].kind == "shop" and #cols[c + 1].nodes > 1 then
+				links[c] = link_all(cols[c], cols[c + 1])
+			end
 		end
 
 		local first_column = #map.columns + 1

@@ -30,6 +30,7 @@ if not (session and session.run and RunState.GetPlayer(session.run, session.pn).
 end
 
 local run, pn, player = session.run, session.pn, session.player
+local worn_title = Game.SaveFile.Path(player) and Roguelike.Titles.Worn(Game.SaveFile.Progress(player)) or nil
 local v = SummaryView.Build(run, pn)
 local view = SummaryView.New()
 local leaving = false
@@ -48,7 +49,16 @@ for _, id in ipairs(earned) do
 	local a = Roguelike.Achievements.ById[id]
 	-- power-up unlocks say what joined the pool; the rest say the goal
 	popups[#popups + 1] = { kicker = a.secret and "SECRET FOUND" or "ACHIEVEMENT EARNED", name = a.name,
-		line = a.powerups and ("New in shops: " .. a.unlocks) or a.goal }
+		line = a.powerups and ("New in shops: " .. a.unlocks) or (a.title and ("New title: " .. a.title)) or a.goal }
+end
+-- lifetime tiers this run reached, each with its title (Lifetime.lua)
+for _, r in ipairs(run.tiersReached or {}) do
+	local l = Roguelike.Lifetime.ById[r.ladder]
+	local tier = l and l.tiers[r.tier]
+	if tier then
+		popups[#popups + 1] = { kicker = ("LIFETIME \194\183 %s %s"):format(l.name:upper(), Roguelike.Lifetime.Roman(r.tier)),
+			name = tier[2], line = ("%s %s: a new title to wear"):format(Roguelike.Lifetime.Number(tier[1]), l.short) }
+	end
 end
 if run.heatUnlocked then
 	popups[#popups + 1] = { kicker = "HEAT UNLOCKED",
@@ -131,7 +141,9 @@ t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 40, y = 38, color = v.won a
 t[#t + 1] = UI.Text{ font = "heading", size = 32, x = 44, y = 76, color = shadow_color, text = v.title }
 t[#t + 1] = UI.Text{ font = "heading", size = 32, x = 40, y = 72, color = title_color, text = v.title }
 t[#t + 1] = UI.Text{ font = "body", size = 18, x = 40, y = 108, color = C.soft, maxwidth = 820,
-	text = v.subtitle .. (v.endedBy and (" \194\183 " .. v.endedBy) or "") }
+	text = v.subtitle .. (v.endedBy and (" \194\183 " .. v.endedBy) or "")
+		-- the profile's worn title (Titles.lua)
+		.. (worn_title and (" \194\183 Title: " .. worn_title) or "") }
 t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 1240, y = 54, align = 1, color = C.muted, text = "SEED" }
 t[#t + 1] = UI.Text{ font = "heading", size = 16, x = 1240, y = 78, align = 1, text = v.seed }
 t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1240, y = 104, align = 1, color = C.muted, text = "Run code " .. v.runCode }

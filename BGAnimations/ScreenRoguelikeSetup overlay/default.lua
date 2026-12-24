@@ -387,7 +387,9 @@ local profile_name = guest and "guest" or PROFILEMAN:GetPlayerName(player)
 t[#t + 1] = UI.TopBar({
 	title = state.rules == "songs" and "SONG PATH" or "ROGUELIKE",
 	subtitleX = 236,
-	subtitle = (player == PLAYER_1 and "Player 1" or "Player 2") .. " \194\183 " .. profile_name,
+	-- Roguelike: the profile's worn title after its name (Titles.lua)
+	subtitle = Roguelike.Titles.Append((player == PLAYER_1 and "Player 1" or "Player 2") .. " \194\183 " .. profile_name,
+		not guest and Game.SaveFile.Progress(player) or nil),
 	tag = plural(#pool, "chart"),
 })
 

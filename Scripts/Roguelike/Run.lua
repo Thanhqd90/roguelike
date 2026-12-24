@@ -117,6 +117,15 @@ Run.Go = function(run, pn, id)
 	end
 	if not ok then return nil, "not next" end
 
+	-- Song Path's High Road: was a song at a higher meter on offer?
+	local picked = Roguelike.Map.Node(run.map, id)
+	if Roguelike.Map.IsSong(picked) then
+		for _, other_id in ipairs(Run.Choices(run, pn)) do
+			local other = Roguelike.Map.Node(run.map, other_id)
+			if Roguelike.Map.IsSong(other) and (other.meter or 0) > (picked.meter or 0) then player.tookEasier = true end
+		end
+	end
+
 	Roguelike.Shop.Close(run, pn)
 	player.position = id
 	player.path = player.path or {}
@@ -485,8 +494,13 @@ Run.SongFinished = function(run, pn, result)
 		cleared = cleared, lost = report.lost, healed = 0, coins = 0,
 		-- life when the song ended, before any healing (Clutch)
 		lifeEnd = player.life,
+		-- misses in the song (Song Path's Clean Path)
+		misses = (result.counts or {}).Miss or 0,
 	}
 	player.history[#player.history + 1] = record
+	-- lifetime totals, in both modes (Lifetime.lua)
+	Roguelike.Lifetime.AddSong(player, { counts = result.counts, maxCombo = result.maxCombo,
+		cleared = cleared, boss = Map.IsBoss(node) })
 
 	if not cleared then
 		if RunState.HasPowerup(player, "Phoenix") then

@@ -244,7 +244,7 @@ local function load(path)
 	return f()
 end
 SL_WideScale = SL_WideScale or function(a, b) return b end
-for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView" }) do
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
 RATES = {}
@@ -835,6 +835,9 @@ FINISHED.run.seeded, FINISHED.run.achievements = nil, nil
 files[profile_dir .. "Roguelike/progress.json"] = nil
 -- a second achievement to earn, so the popup cycles
 FINISHED.run.players.P1.coins = 300
+-- lifetime totals waiting to be added (progress.json was just cleared), so
+-- the summary shows tier popups and the Lifetime page has tiers to wear
+FINISHED.run.players.P1.lifetimeNew = { fantastics = 12000, notes = 14000, cleared = 12, bosses = 6, bestCombo = 520, misses = 30 }
 UPDATE = nil
 print("finished run was seeded by the typed seed: " .. tostring(FINISHED.run.seeded))
 open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
@@ -859,10 +862,20 @@ end
 print("achievements: " .. ach_texts())
 press("MenuDown", "MenuRight", "MenuRight", "MenuRight")
 print("on Boss Hunter: count " .. find("Count").text .. ", unlocks " .. find("What").text)
+-- the other pages: Up onto the tabs, Right to Song Path, then Lifetime
+press("MenuUp", "MenuUp", "MenuRight", "MenuDown")
+print("song path page: " .. find("DetailName").text:gsub("\n", " ") .. " | " .. find("TitleLine").text)
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeAchievementsSongPath") end
+press("MenuUp", "MenuRight", "MenuDown")
+print("lifetime page: " .. find("DetailName").text:gsub("\n", " ") .. " | " .. find("DetailGoal").text .. " | " .. find("Count").text)
+-- wear the Fantastics title if a tier is reached, else Start says no
+press("Start")
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeAchievementsLifetime") end
 NEXT_SCREEN = nil
 press("Back")
 local prog2 = Roguelike.Save.Decode(files[profile_dir .. "Roguelike/progress.json"])
-print("back to " .. tostring(NEXT_SCREEN) .. ", new marks left " .. tostring(next(prog2.new)))
+print("back to " .. tostring(NEXT_SCREEN) .. ", new marks left " .. tostring(next(prog2.new))
+	.. ", lifetime fantastics " .. tostring(prog2.lifetime and prog2.lifetime.fantastics) .. ", title " .. tostring(prog2.title))
 
 -- the collection: filled in by the runs above
 open("BGAnimations/ScreenRoguelikeCollection overlay/default.lua")
@@ -1295,6 +1308,18 @@ do
 	print("themes reward: " .. table.concat(themes, " | "))
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapThemeReward") end
 end
+-- a worn title (Titles.lua): shown on run setup and the map's top bar
+do
+	local key = profile_dir .. "Roguelike/progress.json"
+	local pr = Roguelike.Achievements.Normalize(files[key] and Roguelike.Save.Decode(files[key]) or nil)
+	pr.earned.Untouchable, pr.title = "2026-12-24", "Untouchable"
+	files[key] = Roguelike.Save.Encode(pr)
+	open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+	local sub
+	for _, a in ipairs(all) do if a.text and a.text:find("Player 1", 1, true) then sub = a.text end end
+	print("setup with a title: " .. tostring(sub))
+end
+
 -- events: a "?" node on the map, then the Merchant's panel (one card too
 -- dear), Blood Bank, and the Mystery Box's prize
 do
@@ -1327,7 +1352,7 @@ do
 	if not linked then here.next[#here.next + 1] = ev.id end
 	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
 	local info = Roguelike.MapView.Info(run, es.pn, ev.id)
-	print("events map: " .. info.heading .. " / " .. info.title .. " / " .. info.subtitle)
+	print("events map: " .. info.heading .. " / " .. info.title .. " / " .. info.subtitle .. " | worn title " .. tostring(find("Worn") and find("Worn").text))
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapEventNode") end
 
 	local cards = function()

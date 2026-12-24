@@ -52,11 +52,14 @@ end
 SaveFile.Write = function(player, run)
 	local path = SaveFile.Path(player)
 	if not path then return false, "no profile" end
-	-- what the run has seen joins the profile's collection first, so the
-	-- run saves with its sightings marked as merged (Collection.lua)
-	if Roguelike.Collection.Pending(run) then
+	-- what the run has seen joins the profile's collection, and the songs
+	-- it finished join the lifetime totals, first, so the run saves with
+	-- them marked as merged (Collection.lua, Lifetime.lua)
+	if Roguelike.Collection.Pending(run) or Roguelike.Lifetime.Pending(run) then
 		local progress = SaveFile.Progress(player)
-		if Roguelike.Collection.Merge(progress, run) then SaveFile.WriteProgress(player, progress) end
+		local seen = Roguelike.Collection.Merge(progress, run)
+		local played = Roguelike.Lifetime.Merge(progress, run)
+		if seen or played then SaveFile.WriteProgress(player, progress) end
 	end
 	if not write_text(path, Roguelike.Save.Write(run)) then
 		Warn("Roguelike: couldn't write " .. path)
@@ -173,6 +176,10 @@ SaveFile.RecordAchievements = function(player, run, pn, date)
 	local progress = SaveFile.Progress(player)
 	-- every Roguelike run adds to the collection, seeded ones too
 	Roguelike.Collection.Record(progress, run, pn)
+	-- every run adds to the lifetime totals, in both modes; tiers reached
+	-- since the last summary are kept on the run for its popups
+	Roguelike.Lifetime.Merge(progress, run)
+	run.tiersReached = Roguelike.Lifetime.Announce(progress)
 	local earned = Roguelike.Achievements.Record(progress, run, pn, date)
 	if not SaveFile.WriteProgress(player, progress) then return {} end
 	run.achievements = earned

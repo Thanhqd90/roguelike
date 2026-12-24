@@ -1,15 +1,21 @@
 -- -----------------------------------------------------------------------
--- Roguelike achievements: the 10 version-1 goals, checked when a run ends
--- (won or lost), and the player's progress toward them.
+-- Roguelike achievements: one-run goals checked when a run ends (won or
+-- lost), and the player's progress toward them. Two groups: "roguelike"
+-- (the 10 version-1 goals and 2 secrets, for full runs) and "songpath"
+-- (Song Path runs). The lifetime ladders are in Lifetime.lua; titles
+-- earned from both are in Titles.lua.
 --
 -- Progress is kept per profile, in Roguelike/progress.json (the game layer
 -- reads and writes it):
 --   { version, runs, earned = { [id] = date }, new = { [id] = true },
 --     wins = { battery = n, gauge = n }, bosses = { [bossId] = true },
 --     heat = { quick = n, standard = n } }  (see Heat.lua)
+--   songPathRuns = n, title = the worn title's id (Titles.lua),
+--   lifetime (Lifetime.lua), collection (Collection.lua)
 --
 -- What counts: normal runs. Seeded runs (a typed seed or run code) and
--- retries never count, and guests have no progress to add to.
+-- retries never count, and guests have no progress to add to. A full run
+-- checks only the roguelike goals; a Song Path run only the songpath ones.
 --
 -- Unlocks: power-ups. A new profile's runs draw from Achievements.BasePool
 -- (10 power-ups); First Steps, Mini Menace, Clutch and Hoarder add the
@@ -40,7 +46,7 @@ Achievements.List = {
 		end },
 	{ id = "Champion", name = "Champion", goal = "Win a Standard run.", unlocks = "Long mode",
 		check = function(run, player, s) return s.outcome == "won" and run.mode == "standard" end },
-	{ id = "Untouchable", name = "Untouchable", goal = "Win a run without losing a heart.", unlocks = "Profile title",
+	{ id = "Untouchable", name = "Untouchable", goal = "Win a run without losing a heart.", unlocks = "Title: Untouchable", title = "Untouchable",
 		check = function(run, player, s)
 			if s.outcome ~= "won" or (player.interrupts or 0) > 0 then return false end
 			for _, h in ipairs(player.history) do
@@ -69,7 +75,7 @@ Achievements.List = {
 			end
 			return #player.history > 0
 		end },
-	{ id = "QuadSquad", name = "Quad Squad", goal = "Quad 3 songs in one run.", unlocks = "Profile title",
+	{ id = "QuadSquad", name = "Quad Squad", goal = "Quad 3 songs in one run.", unlocks = "Title: Quad Squad", title = "Quad Squad",
 		check = function(run, player)
 			local n = 0
 			for _, h in ipairs(player.history) do
@@ -80,7 +86,7 @@ Achievements.List = {
 	{ id = "Hoarder", name = "Hoarder", goal = "End a run with 300 or more coins.", unlocks = "Interest",
 		powerups = { "Interest" },
 		check = function(run, player) return player.coins >= 300 end },
-	{ id = "BothBars", name = "Both Bars", goal = "Win once with Battery and once with Gauge.", unlocks = "Profile title",
+	{ id = "BothBars", name = "Both Bars", goal = "Win once with Battery and once with Gauge.", unlocks = "Title: Ambidextrous", title = "Ambidextrous",
 		progress = function(progress)
 			local n = 0
 			if (progress.wins.battery or 0) > 0 then n = n + 1 end
@@ -98,10 +104,10 @@ Achievements.List = {
 
 	-- secrets: shown as "???" with only the hint until earned
 	{ id = "WindowShopper", name = "Window Shopper", secret = true, hint = "Some shops are just for looking.",
-		goal = "Win a run without buying anything in a shop.", unlocks = "Profile title",
+		goal = "Win a run without buying anything in a shop.", unlocks = "Title: Window Shopper", title = "Window Shopper",
 		check = function(run, player, s) return s.outcome == "won" and (player.shopBuys or 0) == 0 end },
 	{ id = "ByAThread", name = "By a Thread", secret = true, hint = "Hang on until the very end.",
-		goal = "Beat the final boss with exactly 1 heart left.", unlocks = "Profile title",
+		goal = "Beat the final boss with exactly 1 heart left.", unlocks = "Title: Hanging On", title = "Hanging On",
 		check = function(run, player, s)
 			-- the hearts the boss song ended on, before any healing
 			local last = player.history[#player.history]
@@ -109,7 +115,55 @@ Achievements.List = {
 			return s.outcome == "won" and last ~= nil and last.lifeEnd ~= nil
 				and last.lifeEnd > 0 and last.lifeEnd <= per
 		end },
+
+	-- Song Path: earned only in Song Path runs, each with a title
+	{ id = "PathFinder", group = "songpath", name = "Path Finder", goal = "Win a Song Path run.",
+		unlocks = "Title: Wayfarer", title = "Wayfarer",
+		check = function(run, player, s) return s.outcome == "won" end },
+	{ id = "LongWayRound", group = "songpath", name = "Long Way Round", goal = "Win a Standard Song Path run.",
+		unlocks = "Title: Pathmaker", title = "Pathmaker",
+		check = function(run, player, s) return s.outcome == "won" and run.mode == "standard" end },
+	{ id = "CleanPath", group = "songpath", name = "Clean Path", goal = "Win a Song Path run with no misses in any song.",
+		unlocks = "Title: Spotless", title = "Spotless",
+		check = function(run, player, s)
+			if s.outcome ~= "won" then return false end
+			for _, h in ipairs(player.history) do
+				if h.misses ~= 0 then return false end
+			end
+			return #player.history > 0
+		end },
+	{ id = "GoldenPath", group = "songpath", name = "Golden Path",
+		goal = "Win a Song Path run with every song at Full Excellent Combo or better.",
+		unlocks = "Title: Golden", title = "Golden",
+		check = function(run, player, s)
+			if s.outcome ~= "won" then return false end
+			for _, h in ipairs(player.history) do
+				if not (h.cleared and (h.plate == "quad" or h.plate == "fec")) then return false end
+			end
+			return #player.history > 0
+		end },
+	{ id = "HighRoad", group = "songpath", name = "High Road",
+		goal = "Win a Song Path run taking the hardest song offered at every stage.",
+		unlocks = "Title: Climber", title = "Climber",
+		check = function(run, player, s) return s.outcome == "won" and not player.tookEasier end },
+	{ id = "NoSecondGuess", group = "songpath", name = "No Second Guess",
+		goal = "Win a Song Path run without using its free reroll.",
+		unlocks = "Title: Decisive", title = "Decisive",
+		check = function(run, player, s) return s.outcome == "won" and (player.rerollsUsed or 0) == 0 end },
+	{ id = "SteadyPace", group = "songpath", name = "Steady Pace", secret = true, hint = "Not too fast, not too slow.",
+		goal = "Win a Song Path run with every song between 90% and 95%.", unlocks = "Title: Even Keel", title = "Even Keel",
+		check = function(run, player, s)
+			if s.outcome ~= "won" then return false end
+			for _, h in ipairs(player.history) do
+				if not (h.score and h.score >= 0.90 and h.score <= 0.95) then return false end
+			end
+			return #player.history > 0
+		end },
 }
+
+-- The group an achievement belongs to: "roguelike" or "songpath".
+Achievements.Group = function(a) return a.group or "roguelike" end
+Achievements.Groups = { "roguelike", "songpath" }
 
 -- The power-ups a new profile's runs draw from.
 Achievements.BasePool = {
@@ -120,10 +174,19 @@ Achievements.BasePool = {
 	"CleanSweep", "LightningRod", "StormChaser", "PiggyBank", "SpareParts",
 }
 
-Achievements.Secrets = 0
-Achievements.Goals = 0
+-- Goals and Secrets count every group; GroupGoals and GroupSecrets one each.
+Achievements.Secrets, Achievements.Goals = 0, 0
+Achievements.GroupGoals, Achievements.GroupSecrets = {}, {}
+for _, g in ipairs(Achievements.Groups) do Achievements.GroupGoals[g], Achievements.GroupSecrets[g] = 0, 0 end
 for _, a in ipairs(Achievements.List) do
-	if a.secret then Achievements.Secrets = Achievements.Secrets + 1 else Achievements.Goals = Achievements.Goals + 1 end
+	local g = Achievements.Group(a)
+	if a.secret then
+		Achievements.Secrets = Achievements.Secrets + 1
+		Achievements.GroupSecrets[g] = Achievements.GroupSecrets[g] + 1
+	else
+		Achievements.Goals = Achievements.Goals + 1
+		Achievements.GroupGoals[g] = Achievements.GroupGoals[g] + 1
+	end
 end
 
 Achievements.ById = {}
@@ -132,7 +195,7 @@ for _, a in ipairs(Achievements.List) do Achievements.ById[a.id] = a end
 -- An empty progress record.
 Achievements.NewProgress = function()
 	return { version = Achievements.Version, runs = 0, earned = {}, new = {},
-		wins = { battery = 0, gauge = 0 }, bosses = {}, heat = {} }
+		wins = { battery = 0, gauge = 0 }, bosses = {}, heat = {}, songPathRuns = 0 }
 end
 
 -- A progress record read from a file, filled in where it's missing.
@@ -162,22 +225,26 @@ Achievements.Record = function(progress, run, pn, date)
 	local player = RunState.GetPlayer(run, pn)
 	assert(player.outcome, "Achievements.Record: the run hasn't ended")
 	if run.seeded then return {}, "seeded" end
-	-- songs-only runs have no shops or power-ups, which most goals are about
-	if Roguelike.RunState.SongsOnly(run) then return {}, "songs only" end
 
 	progress = Achievements.Normalize(progress)
 	local s = Roguelike.Run.Summary(run, pn)
-	progress.runs = progress.runs + 1
-	if s.outcome == "won" then
-		progress.wins[player.lifebar] = (progress.wins[player.lifebar] or 0) + 1
+	-- Song Path runs have no shops or power-ups: they check their own goals
+	local group = Roguelike.RunState.SongsOnly(run) and "songpath" or "roguelike"
+	if group == "songpath" then
+		progress.songPathRuns = progress.songPathRuns + 1
+	else
+		progress.runs = progress.runs + 1
+		if s.outcome == "won" then
+			progress.wins[player.lifebar] = (progress.wins[player.lifebar] or 0) + 1
+		end
+		for _, b in ipairs(s.bossesBeaten) do progress.bosses[b.id] = true end
+		-- a win at the highest heat unlocks the next (kept on the run for the summary)
+		run.heatUnlocked = Roguelike.Heat.Record(progress, run, s.outcome == "won")
 	end
-	for _, b in ipairs(s.bossesBeaten) do progress.bosses[b.id] = true end
-	-- a win at the highest heat unlocks the next (kept on the run for the summary)
-	run.heatUnlocked = Roguelike.Heat.Record(progress, run, s.outcome == "won")
 
 	local earned = {}
 	for _, a in ipairs(Achievements.List) do
-		if not progress.earned[a.id] then
+		if not progress.earned[a.id] and Achievements.Group(a) == group then
 			local got
 			if a.progress then
 				local n, total = a.progress(progress)
@@ -195,11 +262,13 @@ Achievements.Record = function(progress, run, pn, date)
 	return earned
 end
 
--- How many of the non-secret achievements are earned.
-Achievements.EarnedCount = function(progress)
+-- How many of the non-secret achievements are earned, in one group or
+-- (group nil) in all.
+Achievements.EarnedCount = function(progress, group)
 	local n = 0
 	for _, a in ipairs(Achievements.List) do
-		if not a.secret and progress and progress.earned and progress.earned[a.id] then n = n + 1 end
+		if not a.secret and (group == nil or Achievements.Group(a) == group)
+		and progress and progress.earned and progress.earned[a.id] then n = n + 1 end
 	end
 	return n
 end

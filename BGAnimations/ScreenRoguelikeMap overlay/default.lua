@@ -31,6 +31,8 @@ Game.Gameplay.Settle(session)
 session.inSong = nil
 
 local run, pn, player = session.run, session.pn, session.player
+-- the profile's worn title, beside the run's name (Titles.lua)
+local worn_title = Game.SaveFile.Path(player) and Roguelike.Titles.Worn(Game.SaveFile.Progress(player)) or nil
 local view = MapView.New(run, pn, (Game.Songs.Cached(Roguelike.Folders.RunSpec(run))))
 local leaving = false
 
@@ -351,6 +353,7 @@ local top = Def.ActorFrame{
 	Def.Quad{ InitCommand = function(self) self:halign(0):valign(0):zoomto(_screen.w, UI.Y(72)):diffuse(C.bar) end },
 	Def.Quad{ InitCommand = function(self) self:halign(0):valign(0):y(UI.Y(72)):zoomto(_screen.w, UI.P(4)):diffuse(C.divider) end },
 	UI.Text{ Name = "Title", font = "heading", size = 16, x = 32, y = 26, color = C.gold },
+	UI.Text{ Name = "Worn", font = "body", size = 15, x = 32, y = 27, color = C.cyan },
 	-- stops short of the hearts at x 384
 	UI.Text{ Name = "Subtitle", font = "body", size = 16, x = 32, y = 52, color = C.muted, maxwidth = 336 },
 	UI.Icon{ Name = "Coin", name = "coin", x = 0, y = 38, size = 3 },
@@ -359,6 +362,14 @@ local top = Def.ActorFrame{
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local bar = MapView.TopBar(run, pn)
 		self:GetChild("Title"):settext(bar.title)
+		-- the worn title after the run's name, stopping short of the hearts
+		local worn = self:GetChild("Worn")
+		worn:visible(worn_title ~= nil)
+		if worn_title then
+			local x = 32 + self:GetChild("Title"):GetZoomedWidth() / UI.S + 12
+			worn:x(UI.X(x))
+			UI.Fit(worn, worn_title, { font = "body", size = 15, min = 11, width = 376 - x })
+		end
 		UI.Fit(self:GetChild("Subtitle"), bar.subtitle, { font = "body", size = 16, min = 13, width = 336 })
 		-- the mock-up's 27 px hearts, 33 apart; closer and smaller if there
 		-- are too many to fit before the coins

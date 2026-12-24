@@ -11,7 +11,7 @@ local progress = function()
 	return p
 end
 
-test("tiles: the 10 achievements, then the secrets", function()
+test("tiles: the first page has the 10 achievements, then the secrets", function()
 	local tiles = View.Tiles(progress())
 	eq(#tiles, 12)
 	eq(tiles[1].name, "First Steps")
@@ -21,7 +21,7 @@ test("tiles: the 10 achievements, then the secrets", function()
 	ok(not tiles[4].earned)
 	ok(tiles[11].secret)
 	eq(tiles[12].name, "???")
-	eq(View.Heading(progress()), "2 of 10 earned \194\183 2 secrets")
+	eq(View.Heading(progress()), "2 of 16 earned \194\183 3 secrets \194\183 0 of 22 tiers")
 end)
 
 test("the arrows move through a 6-wide grid", function()

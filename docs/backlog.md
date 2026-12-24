@@ -47,7 +47,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
-- [ ] Upgrade (f6a5e762): hold a common power-up and visit a shop. An UP card (SERVICE, 45 coins, "Once per shop") sits after Heal. Start on it: the cursor drops to your power-ups, starting on a common, the row label says "Start twice on a common to upgrade it", and the panel says "Becomes <uncommon>" with what it does. Left/Right to another common shows a different target; an uncommon says "Only commons can be upgraded". Start twice: the common is replaced in the same slot, coins go down by 45, and the card says Done. A second shop offers it again. Selling the new one gives back half of what you paid for both.
+- [ ] Upgrade (f6a5e762): hold a common power-up and visit a shop. An UP card (SERVICE, 40 coins, "Once per shop") sits after Heal. Start on it: the cursor drops to your power-ups, starting on a common, the row label says "Start twice on a common to upgrade it", and the panel says "Becomes <uncommon>" with what it does. Left/Right to another common shows a different target; an uncommon says "Only commons can be upgraded". Start twice: the common is replaced in the same slot, coins go down by 40, and the card says Done. A second shop offers it again. Selling the new one gives back half of what you paid for both.
 - [ ] Start power-up line (1b3a1624): start a new Roguelike run. Under the map, the message line says "You start with <name>: <what it does>" (names only with a loadout that gives a second one). Play a song and come back, or quit and continue: it doesn't show again.
 - [ ] Shop swap (deaa42e3): fill all 5 slots, then press Start on a power-up in the shop. The cursor drops to your power-ups and the message says "Pick one to sell for <name>"; the panel on the right says "Sells for 10, then buys <name>" (in red with how many coins short if you can't afford it). Start twice on one of yours: it's sold, the pick is bought, the message says "Sold X, bought Y." and the cursor goes back up. Up, or Left/Right on the shop row, forgets the pick.
 - [ ] Summary Back (7d6cb327): finish or lose a run; on the summary the bottom bar says BACK · Main menu, and Back takes you to the main menu as the same profile (before, it went to the title screen).
@@ -99,7 +99,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| f6a5e762 | Upgrade, a new shop service: once per shop, 45 coins (first tried at 60), a held common becomes an uncommon of its theme. The simulator's strong players now end with ~65 coins instead of ~260. |
+| f6a5e762 | Upgrade, a new shop service: once per shop, 40 coins (first tried at 60, then 45), a held common becomes an uncommon of its theme. The simulator's strong players now end with ~65 coins instead of ~260. |
 | 1b3a1624 | The map names your free start power-up (and what it does) on a new run's first visit. |
 | 4fa32c62 | Simulator buying styles (saver, swapper): better builds, but 150-220 coins still left over at the end. |
 | deaa42e3 | Swap in the shop: with full slots, selling one buys your pick in the same step. |

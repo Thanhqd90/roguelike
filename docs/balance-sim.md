@@ -9,21 +9,21 @@ The heart losses are a guess, not measured play, so trust the coin and power-up 
 | Mode · player · rules | Won | Stages | Coins earned | Coins left | Start | Bought | Free | Held at each boss | Shops with no buy |
 |---|---|---|---|---|---|---|---|---|---|
 | quick · casual · 0.1 | 1% | 1.8 | 20 | 18 | 1.0 | 1.2 | 0.3 | 2.7 / 4.4 | 39% |
-| quick · casual · 0.2 | 1% | 1.8 | 25 | 17 | 1.0 | 1.7 | 0.2 | 3.4 / 5.0 | 15% |
+| quick · casual · 0.2 | 1% | 1.8 | 25 | 16 | 1.0 | 1.7 | 0.2 | 3.4 / 5.0 | 15% |
 | quick · solid · 0.1 | 28% | 3.1 | 54 | 35 | 1.0 | 2.3 | 0.7 | 3.5 / 4.8 | 14% |
 | quick · solid · 0.2 | 30% | 3.2 | 70 | 33 | 1.0 | 2.9 | 0.5 | 4.1 / 5.0 | 5% |
 | quick · strong · 0.1 | 87% | 4.8 | 107 | 90 | 1.0 | 2.9 | 1.0 | 4.0 / 5.0 | 3% |
-| quick · strong · 0.2 | 89% | 4.8 | 133 | 71 | 1.0 | 3.4 | 0.5 | 4.6 / 5.0 | 1% |
+| quick · strong · 0.2 | 89% | 4.8 | 133 | 73 | 1.0 | 3.4 | 0.5 | 4.6 / 5.0 | 1% |
 | quick · solid, no losses · 0.1 | 100% | 5.0 | 98 | 87 | 1.0 | 3.0 | 1.1 | 3.9 / 5.0 | 3% |
-| quick · solid, no losses · 0.2 | 100% | 5.0 | 123 | 65 | 1.0 | 3.4 | 0.7 | 4.5 / 5.0 | 1% |
+| quick · solid, no losses · 0.2 | 100% | 5.0 | 123 | 68 | 1.0 | 3.4 | 0.7 | 4.5 / 5.0 | 1% |
 | standard · casual · 0.1 | 0% | 1.9 | 20 | 10 | 0.0 | 0.5 | 0.2 | 1.2 / 3.3 / 5.0 | 83% |
 | standard · casual · 0.2 | 0% | 2.0 | 27 | 9 | 1.0 | 1.1 | 0.2 | 3.2 / 5.0 / 5.0 | 49% |
 | standard · solid · 0.1 | 11% | 4.2 | 70 | 31 | 0.0 | 1.6 | 0.8 | 1.9 / 4.5 / 4.9 | 57% |
-| standard · solid · 0.2 | 14% | 4.6 | 102 | 27 | 1.0 | 2.6 | 0.5 | 4.3 / 5.0 / 5.0 | 14% |
+| standard · solid · 0.2 | 15% | 4.6 | 102 | 27 | 1.0 | 2.6 | 0.5 | 4.3 / 5.0 / 5.0 | 14% |
 | standard · strong · 0.1 | 78% | 8.9 | 204 | 170 | 0.0 | 3.4 | 1.5 | 3.2 / 5.0 / 5.0 | 12% |
-| standard · strong · 0.2 | 84% | 9.3 | 259 | 82 | 1.0 | 3.5 | 0.5 | 4.9 / 5.0 / 5.0 | 2% |
+| standard · strong · 0.2 | 85% | 9.3 | 259 | 95 | 1.0 | 3.5 | 0.5 | 4.9 / 5.0 / 5.0 | 2% |
 | standard · solid, no losses · 0.1 | 100% | 10.0 | 196 | 176 | 0.0 | 3.5 | 1.7 | 2.6 / 5.0 / 5.0 | 17% |
-| standard · solid, no losses · 0.2 | 100% | 10.0 | 246 | 67 | 1.0 | 3.6 | 0.8 | 4.8 / 5.0 / 5.0 | 2% |
+| standard · solid, no losses · 0.2 | 100% | 10.0 | 245 | 79 | 1.0 | 3.5 | 0.8 | 4.8 / 5.0 / 5.0 | 2% |
 
 Columns: **Coins earned** is song pay and interest (Coins left also counts start coins, skipped rewards and Second Wind). **Start** is power-ups held at the start. **Bought** and **Free** are power-ups bought in shops and taken from elite and boss rewards. **Held at each boss** is power-ups held going into each boss fight, for runs that got there. **Shops with no buy** is the share of shops where nothing was bought while a slot was open.
 
@@ -33,21 +33,21 @@ The same runs on Standard with Beta 0.2's rules and three ways of buying: **gree
 
 | Player · style | Won | Coins left | Bought | Swaps | Upgrades | Held at the end | Uncommon or rare at the end |
 |---|---|---|---|---|---|---|---|
-| solid · greedy | 14% | 27 | 2.6 | 0.0 | 0.8 | 4.1 | 1.4 |
-| solid · saver | 12% | 37 | 1.5 | 0.0 | 0.3 | 3.3 | 1.7 |
-| solid · swapper | 14% | 26 | 3.2 | 0.6 | 0.4 | 4.1 | 1.5 |
-| strong · greedy | 84% | 82 | 3.5 | 0.0 | 3.3 | 5.0 | 4.1 |
-| strong · saver | 81% | 126 | 2.4 | 0.0 | 1.7 | 4.8 | 4.5 |
-| strong · swapper | 85% | 91 | 5.4 | 1.9 | 1.7 | 5.0 | 4.4 |
-| solid, no losses · greedy | 100% | 67 | 3.6 | 0.0 | 3.6 | 4.9 | 4.3 |
-| solid, no losses · saver | 100% | 114 | 2.5 | 0.0 | 1.8 | 4.9 | 4.8 |
-| solid, no losses · swapper | 100% | 75 | 5.6 | 2.1 | 1.8 | 4.9 | 4.6 |
+| solid · greedy | 15% | 27 | 2.6 | 0.0 | 0.9 | 4.0 | 1.4 |
+| solid · saver | 12% | 38 | 1.5 | 0.0 | 0.3 | 3.3 | 1.7 |
+| solid · swapper | 15% | 26 | 3.2 | 0.5 | 0.5 | 4.1 | 1.6 |
+| strong · greedy | 85% | 95 | 3.5 | 0.0 | 3.5 | 5.0 | 4.3 |
+| strong · saver | 81% | 137 | 2.4 | 0.0 | 1.7 | 4.8 | 4.5 |
+| strong · swapper | 86% | 99 | 5.3 | 1.8 | 1.9 | 5.0 | 4.5 |
+| solid, no losses · greedy | 100% | 79 | 3.5 | 0.0 | 3.8 | 4.9 | 4.5 |
+| solid, no losses · saver | 100% | 125 | 2.5 | 0.0 | 1.8 | 5.0 | 4.8 |
+| solid, no losses · swapper | 100% | 81 | 5.6 | 2.0 | 2.0 | 4.9 | 4.6 |
 
 ## What it says
 
 1. **Early shops work now.** On Standard a solid player bought nothing in 57% of shops in 0.1; in 0.2 it's 14%. The free start power-up plus cheaper commons means a build starts on stage 1 instead of stage 3 or 4.
 2. **Slots fill before the money runs out.** A player who buys the cheapest thing every time has all 5 slots full by the second boss even in 0.1, and nearly full by the first in 0.2.
-3. **Upgrade gives late coins a use.** Without it, a strong player ended a Standard run with about 260 coins unspent. With it (45 coins), about 80–125, and their build ends with 4 or more uncommons and rares instead of 1. At 40 or 50 the leftover coins barely change (a cheaper Upgrade just runs out of commons to turn sooner); what changes is how much of the build ends up uncommon or rare. It was first tried at 60.
+3. **Upgrade gives late coins a use.** Without it, a strong player ended a Standard run with about 260 coins unspent. With it (40 coins), about 95–135, and their build ends with 4 or more uncommons and rares instead of 1. At 40 or 50 the leftover coins barely change (a cheaper Upgrade just runs out of commons to turn sooner); what changes is how much of the build ends up uncommon or rare. It was first tried at 60, then 45.
 4. **Free rewards still go to waste late** when slots are full, unless the player sells one on the spot (Free drops from about 1.7 to 0.8 a run on Standard).
 
 ## Questions for you

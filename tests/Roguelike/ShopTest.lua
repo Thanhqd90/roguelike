@@ -385,27 +385,27 @@ test("Upgrade turns a common into an uncommon of its theme, in the same slot", f
 	local ok_, got = Shop.BuyUpgrade(run, "P1", "Grip")
 	ok(ok_)
 	eq(got, target)
-	eq(p.coins, 155)
+	eq(p.coins, 160)
 	eq(p.powerups[2].id, target)
-	eq(p.powerups[2].paid, 60, "paid for the common plus the upgrade")
+	eq(p.powerups[2].paid, 55, "paid for the common plus the upgrade")
 	ok(not RunState.HasPowerup(p, "Grip"))
 	eq(p.shop.upgraded, target)
 end)
 
 test("Upgrade is once per shop, commons only, and needs the coins", function()
-	local run, p = upgrade_shop(44)
+	local run, p = upgrade_shop(39)
 	Powerups.Gain(p, "Grip", 0)
 	Powerups.Gain(p, "Interest", 0)
 	Powerups.Gain(p, "Mender", 0)
-	eq(Shop.UpgradePrice(p), 45)
+	eq(Shop.UpgradePrice(p), 40)
 	eq(select(2, Shop.BuyUpgrade(run, "P1", "Grip")), "coins")
-	eq(p.coins, 44)
+	eq(p.coins, 39)
 	p.coins = 200
 	eq(select(2, Shop.BuyUpgrade(run, "P1", "Mender")), "no upgrade")
 	ok(Shop.BuyUpgrade(run, "P1", "Grip"))
 	eq(select(2, Shop.BuyUpgrade(run, "P1", "Interest")), "upgraded")
 	p.bossesBeaten = 1
-	eq(Shop.UpgradePrice(p), 52)  -- 51.75
+	eq(Shop.UpgradePrice(p), 46)
 end)
 
 test("Upgrade has nothing to offer once a theme's uncommons are all held", function()

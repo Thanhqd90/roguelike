@@ -1,7 +1,7 @@
 local T, sandbox = ...
 local R = sandbox()
-local Daily, Seed, Setup, SummaryView, Run, Achievements =
-	R.Daily, R.Seed, R.Setup, R.SummaryView, R.Run, R.Achievements
+local Daily, Seed, StyleView, SummaryView, Run, Achievements =
+	R.Daily, R.Seed, R.StyleView, R.SummaryView, R.Run, R.Achievements
 local test, eq, ok = T.test, T.eq, T.ok
 
 test("a day's key, label and seed", function()
@@ -44,25 +44,27 @@ test("the daily's options: fixed rules, today's seed, the player's band", functi
 end)
 
 local COUNTS = { [9] = 18, [10] = 14, [11] = 17 }
-local new_setup = function(extra)
-	local o = { pn = "P1", counts = COUNTS }
+local menu = function(extra)
+	local o = { pn = "P1", daily = { key = "2026-12-23", label = "Dec 23", first = true } }
 	for k, v in pairs(extra or {}) do o[k] = v end
-	return Setup.New(o)
+	return StyleView.New(o)
 end
 
-test("setup: a Daily row under the modes for Roguelike, none for Song Path", function()
-	local s = new_setup({ daily = { key = "2026-12-23", first = true } })
-	eq(Setup.Rows(s)[3], "daily")
-	local songs = new_setup({ rules = "songs", daily = { key = "2026-12-23", first = true } })
-	for _, r in ipairs(Setup.Rows(songs)) do ok(r ~= "daily", "no daily in Song Path") end
-	for _, r in ipairs(Setup.Rows(new_setup())) do ok(r ~= "daily", "none without today's date") end
+test("main menu: a Daily row under the two styles, none without today's date", function()
+	local v = menu()
+	eq(StyleView.Rows(v)[3], "daily")
+	eq(StyleView.Row(v, 3).value, "Dec 23 \194\183 Quick")
+	eq(StyleView.Row(v, 3).desc, "First try counts")
+	v.index = 3
+	T.same(StyleView.Input(v, "Start"), { go = "daily" })
+	for _, r in ipairs(StyleView.Rows(StyleView.New({ pn = "P1" }))) do ok(r ~= "daily") end
+	eq(StyleView.Row(menu({ daily = { key = "2026-12-23", first = false } }), 3).desc, "Played today: practice")
+	eq(StyleView.Row(menu({ daily = { key = "2026-12-23", guest = true } }), 3).desc, "Guests play for practice")
 end)
 
-test("setup: Start on Daily starts it with the fixed rules, whatever is picked", function()
-	local s = new_setup({ daily = { key = "2026-12-23", first = false }, lifebar = "battery",
-		loadouts = { "Standard", "Tank" }, loadout = "Tank", heats = { quick = 3 } })
-	s.index = 3
-	local a = Setup.Input(s, "Start")
+test("main menu: the daily plays the last run's band with the fixed rules", function()
+	local v = menu({ daily = { key = "2026-12-23", first = false } })
+	local a = StyleView.DailyRun(v, { floor = 9, ceiling = 11 }, COUNTS)
 	eq(a.go, "new")
 	eq(a.daily, "2026-12-23")
 	eq(a.dailyFirst, false)
@@ -71,6 +73,28 @@ test("setup: Start on Daily starts it with the fixed rules, whatever is picked",
 	eq(a.heat, 0)
 	eq(a.bandFloor, 9)
 	eq(a.bandCeiling, 11)
+	-- no last band: setup's default, fitted to the charts there are
+	ok(StyleView.DailyRun(v, nil, COUNTS))
+	-- too few charts in the band
+	local none, why = StyleView.DailyRun(v, { floor = 9, ceiling = 11 }, { [9] = 5, [10] = 5, [11] = 5 })
+	eq(none, nil)
+	ok(why:find("needs 30 charts"), why)
+end)
+
+test("main menu: with a saved run, the daily asks first", function()
+	local run = Run.New({ seed = 12345, mode = "quick", lifebar = "battery", songListVersion = 1, songs = T.songPool() })
+	local v = menu({ saved = run })
+	eq(StyleView.Rows(v)[4], "daily")
+	v.index = 4
+	eq(StyleView.Input(v, "Start"), nil)
+	ok(v.message:find("ends your saved run"), v.message)
+	eq(v.warn, true)
+	T.same(StyleView.Input(v, "Start"), { go = "daily" })
+	-- moving away cancels the question
+	v.index = 4
+	StyleView.Input(v, "Start")
+	StyleView.Input(v, "Down")
+	eq(v.confirm, nil)
 end)
 
 test("a daily's summary says which day and whether it counted; a retry is practice", function()

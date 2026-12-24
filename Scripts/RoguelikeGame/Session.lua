@@ -139,6 +139,8 @@ Session.New = function(options, pool)
 		run.dailyPractice = not first or nil
 		if not first then run.seeded = true end
 	end
+	-- the band of a normal new run, for the daily run on the main menu
+	if not options.daily then Roguelike.Game.SaveFile.WriteBand(player, options.bandFloor, options.bandCeiling) end
 	local session = begin(player, run)
 	Roguelike.Game.SaveFile.Write(player, run)
 	return session

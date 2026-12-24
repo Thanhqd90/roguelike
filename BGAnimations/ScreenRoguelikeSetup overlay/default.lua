@@ -1,14 +1,13 @@
 -- -----------------------------------------------------------------------
--- Roguelike: the run setup screen, opened from the style screen once the
+-- Roguelike: the run setup screen, opened from the main menu once the
 -- player has picked Roguelike or Song Path (Game.SetupStyle). Start a new
 -- Quick or Standard run in a difficulty band, with a random or entered
 -- seed. The menu's logic is Scripts/Roguelike/Setup.lua; this file draws
 -- it and passes it the player's button presses.
 --
--- Starting a run goes on to the map; Back goes back to the style screen,
--- where saved runs are continued. The Options row opens Simply Love's
--- options screen, which comes back here (see
--- Scripts/RoguelikeGame/Options.lua).
+-- Starting a run goes on to the map; Back goes back to the main menu,
+-- where saved runs are continued and the daily run, achievements, the
+-- collection and mods are.
 -- -----------------------------------------------------------------------
 
 local Setup, Seed = Roguelike.Setup, Roguelike.Seed
@@ -41,9 +40,7 @@ if #pool == 0 then
 		or "No songs in the chosen folders: pick others on the Songs row."
 end
 
--- back from the options screen: put Simply Love's settings back, and keep
--- the band, seed and row the player had
-if Game.Options.Close() then Game.Options.SaveToProfile(player) end
+-- back from the folder screen: keep the band, seed and row the player had
 local kept = Game.SetupKept
 Game.SetupKept = nil
 
@@ -51,11 +48,6 @@ local heats = {}
 for _, mode in ipairs(Roguelike.Heat.Modes) do
 	heats[mode] = Roguelike.Heat.Unlocked(Game.SaveFile.Progress(player), mode)
 end
-
--- today's daily run, and whether its counted try is still unused
-local Daily = Roguelike.Daily
-local today = Daily.Key(Year(), MonthOfYear() + 1, DayOfMonth())
-local daily = { key = today, first = not guest and Daily.FirstTry(Game.SaveFile.Progress(player), today) }
 
 local state
 local make_state = function(saved, keep)
@@ -75,10 +67,9 @@ local make_state = function(saved, keep)
 		-- the style picked on the style screen
 		rules = Game.SetupStyle or (keep and keep.rules) or (saved and saved.rules),
 		-- heat: each mode's highest unlocked; the highest to start with, or
-		-- the one chosen before the options or folder screen
+		-- the one chosen before the folder screen
 		heats = heats,
 		heat = keep and keep.heat,
-		daily = daily,
 	})
 	if keep then
 		state.seed = keep.seed
@@ -89,8 +80,8 @@ end
 make_state(Game.SaveFile.Read(player) or (guest and Game.Current and Game.Current.run) or nil, kept)
 if kept then state.index = math.min(kept.index, #Setup.Rows(state)) end
 
-local MAX_ROWS = 12
-local ROW_TOP, ROW_H, ROW_GAP = 122, 34, 4 -- 34: twelve rows and the message box fit above the prompt bar
+local MAX_ROWS = 8
+local ROW_TOP, ROW_H, ROW_GAP = 122, 36, 4
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
 -- the band's low and high meters sit this far either side of VALUE_X
@@ -128,9 +119,6 @@ local row_text = function(id)
 		return "New Quick run", "5 songs \194\183 2 bosses", with_heat("quick", "About 17 minutes")
 	elseif id == "standard" then
 		return "New Standard run", "10 songs \194\183 3 bosses", with_heat("standard", "About 35 minutes")
-	elseif id == "daily" then
-		return "Daily run", Daily.Label(today) .. " \194\183 Quick",
-			guest and "Guests play for practice" or (daily.first and "First try counts" or "Played today: practice")
 	elseif id == "lifebar" then
 		return "Lifebar", Setup.LifebarNames[state.lifebar],
 			state.lifebar == "battery" and "4 hearts, 1 per mistake" or "The ITG lifebar, carried over"
@@ -150,17 +138,6 @@ local row_text = function(id)
 	elseif id == "seed" then
 		local desc = state.editing and "Entering a seed" or (state.seed and "Same seed, same run" or "New one each run")
 		return "Seed", "", desc
-	elseif id == "options" then
-		return "Options", "Change your mods", "Kept for the whole run"
-	elseif id == "achievements" then
-		local p = Game.SaveFile.Progress(player)
-		return "Achievements", ("%d of %d earned"):format(Roguelike.Achievements.EarnedCount(p), Roguelike.Achievements.Goals),
-			guest and "Guests don't earn them" or "Goals that unlock more"
-	elseif id == "collection" then
-		local p = Game.SaveFile.Progress(player)
-		local seen, total = Roguelike.Collection.Count(p)
-		return "Collection", ("%d of %d seen"):format(seen, total),
-			guest and "Guests don't keep one" or "Everything you've met"
 	end
 end
 
@@ -175,11 +152,6 @@ local info_text = function(id)
 			return "STANDARD RUN", "Ten songs: mini bosses on the fourth and seventh, and a boss on the tenth, from the top of the band.", "The full run."
 		end
 		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with no coins.", "The full run."
-	elseif id == "daily" then
-		return "DAILY RUN \194\183 " .. Daily.Label(today):upper(),
-			"Today's seed, the same for everyone: a Quick run from the starter list with Gauge, the Standard loadout and no heat, at your band. Friends at the same band play the exact same run.",
-			daily.first and "Only your first try today counts toward achievements and heat."
-				or "You've played today's: more tries are practice and don't count."
 	elseif id == "lifebar" then
 		if state.lifebar == "battery" then
 			return "LIFEBAR \194\183 BATTERY", "4 hearts to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
@@ -224,15 +196,6 @@ local info_text = function(id)
 			return "SEED", "Left and Right pick a slot, Up and Down change it. A keyboard can type it straight in.", "Start keeps it. Back keeps the seed you had."
 		end
 		return "SEED", "The same seed gives the same map, shops and rewards, so friends can race the same run.", state.seed and "Press Start to change it, or Left or Right to go back to Random." or "Press Start to enter a seed."
-	elseif id == "options" then
-		return "OPTIONS", "Set your scroll speed, noteskin, Mini and the rest. They stay as you set them for the whole run; there's no options screen during a run.",
-			"Song speed is set by the run."
-	elseif id == "achievements" then
-		return "ACHIEVEMENTS", "Goals to chase across runs, from finishing your first run to beating every boss.",
-			"Normal runs count. Seeded runs and retries don't."
-	elseif id == "collection" then
-		return "COLLECTION", "Every power-up, boss, event and curse you've come across in your runs, and how often.",
-			"Every Roguelike run adds to it, seeded and daily ones too."
 	end
 end
 
@@ -262,17 +225,6 @@ local act = function(action)
 		return
 	end
 
-	if action.go == "achievements" or action.go == "collection" then
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat }
-		play("start")
-		leaving = true
-		-- the collection words hearts the way the chosen lifebar does
-		Game.CollectionLifebar = state.lifebar
-		local screen = action.go == "achievements" and "ScreenRoguelikeAchievements" or "ScreenRoguelikeCollection"
-		SCREENMAN:GetTopScreen():SetNextScreenName(screen):StartTransitioningScreen("SM_GoToNextScreen")
-		return
-	end
-
 	if action.go == "folders" then
 		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat }
 		play("start")
@@ -281,27 +233,7 @@ local act = function(action)
 		return
 	end
 
-	if action.go == "options" then
-		local done, why = Game.Options.Open(player, pool, state.floor)
-		if not done then
-			play("invalid")
-			state.message, state.warn = why, true
-			return
-		end
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat }
-		play("start")
-		leaving = true
-		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenPlayerOptions"):StartTransitioningScreen("SM_GoToNextScreen")
-		return
-	end
-
-	-- the daily draws from the starter list, whatever folders are picked
-	local run_pool = pool
-	if action.daily then
-		action.spec = Folders.Spec(Folders.Default(), installed)
-		run_pool = Game.Songs.Cached(action.spec)
-	end
-	local session, reason = Game.Session.New(action, run_pool)
+	local session, reason = Game.Session.New(action, pool)
 	if not session then
 		play("invalid")
 		state.message, state.warn = reason, true

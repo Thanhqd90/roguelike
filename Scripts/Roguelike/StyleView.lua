@@ -1,18 +1,24 @@
 -- -----------------------------------------------------------------------
--- Roguelike: the style screen, the first screen after picking Roguelike
--- in Select Mode. It asks what kind of run to play before run setup shows
--- that run's options.
+-- Roguelike: the main menu, the first screen after the title menu's Play
+-- and profile select (docs/start-flow.md). Everything a player does with
+-- their profile starts here. (The screen is still ScreenRoguelikeStyle:
+-- it began as the style screen that asked Roguelike or Song Path.)
 --
 -- Rows, top to bottom:
---   continue   only when the profile has a saved run that isn't over;
---              Start continues it, whatever its style
---   full       Roguelike: shops, power-ups, curses, levels and bosses that
---              attack mid-song
---   songs      Song Path: just the songs (internally rules "songs")
+--   continue      only when the profile has a saved run that isn't over;
+--                 Start continues it, whatever its style
+--   full          Roguelike: run setup for a full run
+--   songs         Song Path: run setup for just the songs (rules "songs")
+--   daily         today's daily run (Daily.lua), started right away at the
+--                 band last used; with a saved run it asks first
+--   achievements  the achievements screen
+--   collection    the collection screen
+--   mods          Simply Love's options screen (speed mod, noteskin...)
+--   profile       back to profile select; only when the screen allows it
 --
--- Start on a style opens run setup for it. The cursor starts on Continue
--- when there is a saved run, else on the style picked last. Back asks
--- first; a second Back leaves for Select Mode.
+-- The cursor starts on Continue when there is a saved run, else on the
+-- style picked last. Back asks first; a second Back leaves for the title
+-- menu.
 --
 -- The screen passes each button press to StyleView.Input and draws the
 -- view; Input returns what to do when the screen has to act, otherwise
@@ -27,22 +33,32 @@ local StyleView = {}
 
 StyleView.Styles = { "full", "songs" }
 
+local DOT = "\194\183"
+
 StyleView.Text = {
 	full = {
 		name = "Roguelike",
 		line = "Shops, power-ups, curses and levels, and bosses that attack mid-song.",
+		short = "Shops, power-ups and bosses",
 	},
 	songs = {
 		name = "Song Path",
 		line = "Just the songs: pick your way through stages and bosses. No shops or effects.",
+		short = "Just the songs",
 	},
 }
 
--- options.saved    the profile's saved run, or nil
--- options.pn       the run's player key, such as "P1"
--- options.last     the style picked last, "full" or "songs"; default full
--- options.message  a line to show when the screen opens, or nil
--- options.warn     true when message is a warning
+-- options.saved     the profile's saved run, or nil
+-- options.pn        the run's player key, such as "P1"
+-- options.last      the style picked last, "full" or "songs"; default full
+-- options.message   a line to show when the screen opens, or nil
+-- options.warn      true when message is a warning
+-- options.daily     today's daily: { key, label ("Dec 24"), first = true if
+--                   today's counted try is unused, guest }, or nil for no row
+-- options.counts    { achievements = "4 of 16 earned", collection = "28 of
+--                   58 seen" } for those rows' values
+-- options.mods      a few words for the Mods row, such as "M650 · cel"
+-- options.profile   the profile's name, when Switch profile is offered
 StyleView.New = function(options)
 	local saved = options.saved
 	if saved and saved.players[options.pn] == nil then saved = nil end
@@ -50,6 +66,10 @@ StyleView.New = function(options)
 	local view = {
 		saved = saved,
 		pn = options.pn,
+		daily = options.daily,
+		counts = options.counts or {},
+		mods = options.mods,
+		profile = options.profile,
 		confirm = nil,
 		message = options.message,
 		warn = options.warn or false,
@@ -67,12 +87,15 @@ StyleView.Rows = function(view)
 	local rows = {}
 	if view.saved then rows[#rows + 1] = "continue" end
 	for _, style in ipairs(StyleView.Styles) do rows[#rows + 1] = style end
+	if view.daily then rows[#rows + 1] = "daily" end
+	rows[#rows + 1] = "achievements"
+	rows[#rows + 1] = "collection"
+	rows[#rows + 1] = "mods"
+	if view.profile then rows[#rows + 1] = "profile" end
 	return rows
 end
 
 -- What row i shows: { id, label, value, desc, selected }
---   continue: value is the saved run in a few words, desc its life
---   a style:  value is empty, desc says what it is
 StyleView.Row = function(view, i)
 	local id = StyleView.Rows(view)[i]
 	if not id then return nil end
@@ -81,24 +104,84 @@ StyleView.Row = function(view, i)
 		local Setup = Roguelike.Setup
 		local s = Setup.SavedSummary({ saved = view.saved, pn = view.pn })
 		out.label = "Continue"
-		out.value = ("%s \194\183 %s \194\183 Stage %d of %d"):format(
-			Setup.RulesNames[s.songsOnly and "songs" or "full"], s.mode,
+		out.value = ("%s %s %s %s Stage %d of %d"):format(
+			Setup.RulesNames[s.songsOnly and "songs" or "full"], DOT, s.mode, DOT,
 			math.min(s.stage + 1, s.stages), s.stages)
-		out.desc = s.songsOnly and s.life or (s.life .. " \194\183 " .. s.coins .. (s.coins == 1 and " coin" or " coins"))
-		if s.interrupted then out.desc = out.desc .. " \194\183 song restarts" end
-	else
+		out.desc = s.songsOnly and s.life or (s.life .. " " .. DOT .. " " .. s.coins .. (s.coins == 1 and " coin" or " coins"))
+		if s.interrupted then out.desc = out.desc .. " " .. DOT .. " song restarts" end
+	elseif id == "full" or id == "songs" then
 		out.label = StyleView.Text[id].name
 		out.value = ""
 		out.desc = StyleView.Text[id].line
+	elseif id == "daily" then
+		local d = view.daily
+		out.label = "Daily run"
+		out.value = (d.label or d.key) .. " " .. DOT .. " Quick"
+		out.desc = d.guest and "Guests play for practice" or (d.first and "First try counts" or "Played today: practice")
+	elseif id == "achievements" then
+		out.label, out.value, out.desc = "Achievements", view.counts.achievements or "", "Goals, lifetime totals, titles"
+	elseif id == "collection" then
+		out.label, out.value, out.desc = "Collection", view.counts.collection or "", "Everything you've met"
+	elseif id == "mods" then
+		out.label, out.value, out.desc = "Mods", view.mods or "", "Speed, noteskin, Mini and more"
+	elseif id == "profile" then
+		out.label, out.value, out.desc = "Switch profile", view.profile or "", "Play as someone else"
 	end
 	return out
+end
+
+-- The help panel for the highlighted row: heading, text, and a tip or nil.
+StyleView.Help = function(view)
+	local id = StyleView.Rows(view)[view.index]
+	if id == "continue" then
+		return "CONTINUE", "Pick up your saved run where you left it.",
+			"A song you left partway restarts, and costs hearts."
+	elseif id == "full" then
+		return "ROGUELIKE", StyleView.Text.full.line .. " Next: pick Quick or Standard, the difficulty and the songs.",
+			"Win to unlock heat levels and more power-ups."
+	elseif id == "songs" then
+		return "SONG PATH", StyleView.Text.songs.line .. " Next: pick Quick or Standard, the difficulty and the songs.",
+			"Song Path has achievements of its own."
+	elseif id == "daily" then
+		return "DAILY RUN", "Today's Quick run, the same for everyone: the starter list, Gauge and fixed rules, at the difficulty you last played.",
+			"Friends on the same difficulty play the exact same songs."
+	elseif id == "achievements" then
+		return "ACHIEVEMENTS", "Goals for Roguelike and Song Path runs, lifetime totals that grow with every song, and the titles they earn.",
+			"Wear a title from there: it shows on your runs."
+	elseif id == "collection" then
+		return "COLLECTION", "Every power-up, boss, event and curse you've come across, and how often.", nil
+	elseif id == "mods" then
+		return "MODS", "Set your scroll speed, noteskin, Mini and the rest. They stay as you set them for the whole run; there's no options screen during a run.", nil
+	elseif id == "profile" then
+		return "SWITCH PROFILE", "Back to profile select, to play as someone else.", nil
+	end
+	return "", "", nil
+end
+
+-- The options for today's daily run (for Session.New), at the band of the
+-- player's last new run, { floor, ceiling }, or Setup's default band when
+-- there's none. counts: charts per meter in the starter list. Returns the
+-- options, or nil and a reason when the band has too few charts.
+StyleView.DailyRun = function(view, band, counts)
+	local Setup = Roguelike.Setup
+	local s = Setup.New({ counts = counts, floor = band and band.floor, ceiling = band and band.ceiling })
+	local lo, hi = Setup.Band(s)
+	local n = Setup.BandCount(s)
+	if n < Setup.MinCharts then
+		return nil, ("The daily needs %d charts at meters %s in the starter list, and there are %d. Start a run at another difficulty first: the daily uses the last one."):format(
+			Setup.MinCharts, Setup.BandLabel(s), n)
+	end
+	return Roguelike.Daily.Options(view.daily.key, view.daily.first, lo, hi)
 end
 
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back". Returns
 --   { go = "continue" }               continue the saved run
 --   { go = "setup", rules = style }   run setup for "full" or "songs"
---   { go = "leave" }                  back to Select Mode
--- otherwise nil.
+--   { go = "daily" }                  start today's daily run
+--   { go = "achievements" }, { go = "collection" }, { go = "mods" },
+--   { go = "profile" }                open that screen
+--   { go = "leave" }                  back to the title menu
+-- otherwise nil. With a saved run, the daily asks for a second Start.
 StyleView.Input = function(view, button)
 	local rows = StyleView.Rows(view)
 	if button == "Back" then
@@ -107,20 +190,28 @@ StyleView.Input = function(view, button)
 			return { go = "leave" }
 		end
 		view.confirm = "back"
-		view.message, view.warn = "Press Back again to go back to Select Mode.", false
+		view.message, view.warn = "Press Back again to go back to the title menu.", false
 		return nil
 	end
-	-- any other button cancels a Back waiting for its second press
-	if view.confirm == "back" then view.confirm, view.message = nil, nil end
 
-	if button == "Up" or button == "Down" or button == "Left" or button == "Right" then
-		local delta = (button == "Up" or button == "Left") and -1 or 1
+	if button == "Up" or button == "Down" then
+		local delta = button == "Up" and -1 or 1
 		view.index = (view.index - 1 + delta) % #rows + 1
-		view.message = nil
+		view.confirm, view.message = nil, nil
 	elseif button == "Start" then
 		local row = rows[view.index]
+		if row == "daily" and view.saved and view.confirm ~= "daily" then
+			view.confirm = "daily"
+			view.message, view.warn = "This ends your saved run. Press Start again to play today's daily.", true
+			return nil
+		end
+		view.confirm = nil
 		if row == "continue" then return { go = "continue" } end
-		return { go = "setup", rules = row }
+		if row == "full" or row == "songs" then return { go = "setup", rules = row } end
+		return { go = row }
+	else
+		-- Left and Right do nothing, but cancel a waiting second press
+		if view.confirm then view.confirm, view.message = nil, nil end
 	end
 	return nil
 end

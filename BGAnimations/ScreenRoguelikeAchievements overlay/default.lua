@@ -42,7 +42,7 @@ local leave = function()
 		Game.SaveFile.WriteProgress(player, View.Seen(progress))
 	end
 	Game.Sound.Play("back")
-	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSetup"):StartTransitioningScreen("SM_GoToNextScreen")
+	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeStyle"):StartTransitioningScreen("SM_GoToNextScreen")
 end
 
 local BUTTONS = {

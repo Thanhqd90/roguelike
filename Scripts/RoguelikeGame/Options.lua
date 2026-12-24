@@ -1,10 +1,11 @@
 -- -----------------------------------------------------------------------
--- Roguelike game layer: Simply Love's options screen, opened from the run
--- setup screen's Options row. There is no options screen during a run, so
+-- Roguelike game layer: Simply Love's options screen, opened from the main
+-- menu's Mods row (or run setup). There is no options screen during a run, so
 -- the player's mods stay as they set them here for the whole run.
 --
 -- While it's open (Options.IsOpen):
---   - leaving it, by Start or by Back, comes back to run setup:
+--   - leaving it, by Start or by Back, comes back to the screen that opened
+--     it (the main menu, ScreenRoguelikeStyle, or run setup):
 --     SL.Global.ScreenAfter points there, Branch.BackOutOfPlayerOptions
 --     goes there, and the "what comes next" row offers Run Setup instead
 --     of Gameplay (Scripts/SL-PlayerOptions.lua)
@@ -14,7 +15,7 @@
 --   - a chart from the run's songs is selected, since the screen shows
 --     scroll speeds for the selected song
 --
--- Run setup calls Options.Close when it loads, which puts Simply Love's
+-- The main menu and run setup call Options.Close when they load, which puts Simply Love's
 -- settings back, and then saves the player's mods to their profile so a
 -- change sticks even if no song is played this session.
 --
@@ -44,10 +45,15 @@ local pick_chart = function(pool, floor)
 	return best
 end
 
+-- The screen the options screen goes back to while open, and the name
+-- its "what comes next" row gives it (Languages: ScreenPlayerOptions).
+local BACK_NAMES = { ScreenRoguelikeStyle = "Main Menu", ScreenRoguelikeSetup = "Run Setup" }
+local back_to = "ScreenRoguelikeSetup"
+
 -- Get ready to go to ScreenPlayerOptions. player: PLAYER_1 or PLAYER_2;
--- floor: the band floor shown on setup. Returns true, or false and a
--- reason.
-Options.Open = function(player, pool, floor)
+-- floor: a band floor for the preview chart; back: the screen to come
+-- back to, default run setup. Returns true, or false and a reason.
+Options.Open = function(player, pool, floor, back)
 	local record = pick_chart(pool, floor)
 	if not record then return false, "No songs to preview options with." end
 	local song, steps = Roguelike.Game.Songs.Find(record.id)
@@ -63,11 +69,12 @@ Options.Open = function(player, pool, floor)
 			locked = SL.Global.MusicWheelLocked,
 		}
 	end
+	back_to = BACK_NAMES[back] and back or "ScreenRoguelikeSetup"
 	GAMESTATE:SetCurrentSong(song)
 	GAMESTATE:SetCurrentSteps(player, steps)
-	SL.Global.ScreenAfter.PlayerOptions = "ScreenRoguelikeSetup"
-	SL.Global.ScreenAfter.PlayerOptions2 = "ScreenRoguelikeSetup"
-	SL.Global.ScreenAfter.PlayerOptions3 = "ScreenRoguelikeSetup"
+	SL.Global.ScreenAfter.PlayerOptions = back_to
+	SL.Global.ScreenAfter.PlayerOptions2 = back_to
+	SL.Global.ScreenAfter.PlayerOptions3 = back_to
 	SL.Global.MusicWheelLocked = true
 	return true
 end
@@ -107,18 +114,18 @@ end
 -- For Simply Love's "what comes next" row: the first choice's name and
 -- the screen it goes to, or nil outside the run's options.
 Options.FirstChoice = function()
-	if saved then return "Run Setup" end
+	if saved then return BACK_NAMES[back_to] end
 	return nil
 end
 Options.FirstScreen = function()
-	if saved then return "ScreenRoguelikeSetup" end
+	if saved then return back_to end
 	return nil
 end
 
--- Back on the options screen goes to run setup while it's open there.
+-- Back on the options screen goes back while it's open from a run screen.
 local back_out = Branch.BackOutOfPlayerOptions
 Branch.BackOutOfPlayerOptions = function(...)
-	if saved then return "ScreenRoguelikeSetup" end
+	if saved then return back_to end
 	return back_out(...)
 end
 

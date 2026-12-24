@@ -101,8 +101,8 @@ local settings_path = function(player)
 	return path and path:gsub("run%.json$", "settings.json") or nil
 end
 
--- The settings file: { folders = choice, style = "full" or "songs" }, or
--- an empty table when there's none.
+-- The settings file: { folders = choice, style = "full" or "songs",
+-- band = { floor, ceiling } }, or an empty table when there's none.
 local read_settings = function(player)
 	local path = settings_path(player)
 	if not path or not FILEMAN:DoesFileExist(path) then return {} end
@@ -145,6 +145,18 @@ end
 
 SaveFile.WriteStyle = function(player, style)
 	return write_setting(player, "style", style == "songs" and "songs" or "full")
+end
+
+-- The band of the player's last new run, { floor = n, ceiling = n }, or
+-- nil before their first; the daily run on the main menu uses it.
+SaveFile.Band = function(player)
+	local band = read_settings(player).band
+	if type(band) ~= "table" or type(band.floor) ~= "number" or type(band.ceiling) ~= "number" then return nil end
+	return { floor = band.floor, ceiling = band.ceiling }
+end
+
+SaveFile.WriteBand = function(player, floor, ceiling)
+	return write_setting(player, "band", { floor = floor, ceiling = ceiling })
 end
 
 -- The player's achievement progress (see Achievements.lua); an empty

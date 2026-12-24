@@ -1,14 +1,13 @@
 -- -----------------------------------------------------------------------
--- Roguelike run setup: the menu for a new run, opened from the style
--- screen (StyleView.lua) once the player has picked Roguelike or Song
--- Path. The style is fixed here; Back goes back to change it. Continuing
--- a saved run happens on the style screen.
+-- Roguelike run setup: the settings for a new run, opened from the main
+-- menu (StyleView.lua) once the player has picked Roguelike or Song Path.
+-- The style is fixed here; Back goes back to change it. Continuing a
+-- saved run, the daily run, achievements, the collection and mods are on
+-- the main menu.
 --
 -- Rows, top to bottom:
 --   quick      start a new Quick run
 --   standard   start a new Standard run
---   daily      start today's daily run (see Daily.lua); only for the
---              Roguelike style, when the screen passes options.daily
 --   lifebar    Battery (hearts) or Gauge (the ITG lifebar); Left, Right or
 --              Start switch it
 --   band       the difficulty band, its lowest and highest meter; Left
@@ -22,11 +21,6 @@
 --              mode's run starts at that or its own highest, if lower;
 --              not shown for Song Path
 --   seed       Random, or a seed the player entered; Start edits it
---   options    Simply Love's options screen (speed mod, noteskin and the
---              rest), which comes back here; there's none during a run
---   achievements  the achievements screen, which comes back here
---   collection    the collection screen (CollectionView.lua), which comes
---                 back here
 --
 -- Entering a seed works on a pad: Left and Right move between the 8
 -- slots, Up and Down change the character, Start keeps it and Back goes
@@ -34,7 +28,7 @@
 -- Seed row goes back to a random seed. Starting a new run while one is
 -- saved asks first, since there's one run per profile.
 --
--- Back on the list goes back to the style screen (a new run waiting for
+-- Back on the list goes back to the main menu (a new run waiting for
 -- its second Start is cancelled first).
 --
 -- The screen passes each button press to Setup.Input and draws the state;
@@ -80,8 +74,6 @@ Setup.RulesNames = { full = "Roguelike", songs = "Song Path" }
 -- options.heats    the highest heat unlocked per mode: { quick = n,
 --                  standard = n }; default none
 -- options.heat     the heat wanted; default the highest unlocked
--- options.daily    today's daily run: { key = "2026-12-23", first = true
---                  if today's counted try is unused }, or nil for no row
 
 Setup.New = function(options)
 	local saved = options.saved
@@ -102,7 +94,6 @@ Setup.New = function(options)
 		rules = options.rules == "songs" and "songs" or "full",
 		heats = { quick = 0, standard = 0 },
 		heat = 0,
-		daily = options.daily,
 		seed = nil,      -- an 8-character seed code, or nil for random
 		editing = nil,   -- { slot = 1..8, chars = { "2", ... } } while entering a seed
 		confirm = nil,   -- the row waiting for a second Start
@@ -144,7 +135,6 @@ Setup.Rows = function(state)
 	local rows = {}
 	rows[#rows + 1] = "quick"
 	rows[#rows + 1] = "standard"
-	if state.daily and state.rules ~= "songs" then rows[#rows + 1] = "daily" end
 	rows[#rows + 1] = "lifebar"
 	rows[#rows + 1] = "band"
 	rows[#rows + 1] = "songs"
@@ -153,9 +143,6 @@ Setup.Rows = function(state)
 		rows[#rows + 1] = "heat"
 	end
 	rows[#rows + 1] = "seed"
-	rows[#rows + 1] = "options"
-	rows[#rows + 1] = "achievements"
-	rows[#rows + 1] = "collection"
 	return rows
 end
 
@@ -343,9 +330,6 @@ local start_new = function(state, mode)
 	end
 	local lo, hi = Setup.Band(state)
 	state.confirm = nil
-	if mode == "daily" then
-		return Roguelike.Daily.Options(state.daily.key, state.daily.first, lo, hi)
-	end
 	local songs = state.rules == "songs"
 	return { go = "new", mode = mode, lifebar = state.lifebar, bandFloor = lo, bandCeiling = hi, seed = state.seed,
 		loadout = songs and "Standard" or Setup.Loadout(state), rules = songs and "songs" or nil,
@@ -414,7 +398,7 @@ Setup.Input = function(state, button)
 			state.confirm, state.message = nil, nil
 		end
 	elseif button == "Start" then
-		if row == "quick" or row == "standard" or row == "daily" then
+		if row == "quick" or row == "standard" then
 			return start_new(state, row)
 		elseif row == "lifebar" then
 			state.lifebar = state.lifebar == "battery" and "gauge" or "battery"
@@ -426,12 +410,6 @@ Setup.Input = function(state, button)
 			start_editing(state)
 		elseif row == "songs" then
 			return { go = "folders" }
-		elseif row == "options" then
-			return { go = "options" }
-		elseif row == "achievements" then
-			return { go = "achievements" }
-		elseif row == "collection" then
-			return { go = "collection" }
 		end
 	end
 	return nil

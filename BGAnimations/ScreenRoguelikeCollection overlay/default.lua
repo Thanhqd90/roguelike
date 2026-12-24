@@ -35,7 +35,7 @@ local leave = function()
 	if leaving then return end
 	leaving = true
 	Game.Sound.Play("back")
-	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSetup"):StartTransitioningScreen("SM_GoToNextScreen")
+	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeStyle"):StartTransitioningScreen("SM_GoToNextScreen")
 end
 
 local BUTTONS = {

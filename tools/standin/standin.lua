@@ -270,6 +270,8 @@ GAUGE_METER = { life = 0.5 }
 function GAUGE_METER:GetLife() return self.life end
 PLAYER_ACTOR = { SetLife = function(_, v) GAUGE_METER.life = v end }
 Branch = { GameplayScreen = function() return "ScreenGameplay" end, BackOutOfPlayerOptions = function() return "ScreenSelectMusic" end }
+-- the operator allows profile select, so the main menu offers Switch profile
+ThemePrefs = ThemePrefs or { Get = function(name) return name == "AllowScreenSelectProfile" end }
 for _, m in ipairs({ "Gameplay", "Options", "SaveFile", "Session", "Songs", "UI", "Sound" }) do
 	load("Scripts/RoguelikeGame/" .. m .. ".lua")
 end
@@ -303,6 +305,21 @@ end
 
 local function find(name)
 	for _, a in ipairs(all) do if a.name == name then return a end end
+end
+
+local function row_index(label)
+	for i = 1, 12 do
+		local r = find("Row" .. i)
+		if r and r.shown and r:GetChild("Label").text == label then return i end
+	end
+end
+
+-- on the main menu, from where the cursor starts (Continue, else the
+-- style picked last) down to the row labeled label
+local function menu_to(label)
+	local start = find("Row1"):GetChild("Label").text == "Continue" and 1
+		or row_index(Roguelike.Game.Session.Style() == "songs" and "Song Path" or "Roguelike")
+	for _ = 1, row_index(label) - start do press("MenuDown") end
 end
 
 local function row_texts()
@@ -391,7 +408,7 @@ do
 		local high, al, ar = kid(band, "High"), kid(row, "ArrowL"), kid(row, "ArrowR")
 		return low.text .. "-" .. high.text .. " arrows " .. tostring(al.px) .. "/" .. tostring(ar.px)
 	end
-	-- down to the Lifebar row (Daily sits above it)
+	-- down to the Difficulty row
 	press("MenuDown", "MenuDown", "MenuDown")
 	local a = show()
 	press("MenuRight")
@@ -402,28 +419,34 @@ do
 	press("Start", "MenuLeft", "Start", "MenuLeft", "MenuLeft")
 end
 Roguelike.Game.SetupKept = nil
--- setup: the Options row goes to Simply Love's options and comes back
+-- setup: a seed typed in (the Seed row is last, so Up from the top)
 open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
-press("MenuRight", "MenuUp", "MenuUp", "MenuUp", "MenuUp", "Start")
+press("MenuUp", "Start")
 type_keys("7", "F", "3", "K", "9", "2", "Q", "D")
-press("Start", "MenuDown")
+press("Start")
 print("setup rows: " .. table.concat(row_texts(), " ; "))
+-- the main menu's Mods row goes to Simply Love's options and comes back
+open("BGAnimations/ScreenRoguelikeStyle overlay/default.lua")
+menu_to("Mods")
 NEXT_SCREEN = nil
 press("Start")
 print("options: next " .. tostring(NEXT_SCREEN) .. ", after " .. SL.Global.ScreenAfter.PlayerOptions .. ", wheel locked " .. tostring(SL.Global.MusicWheelLocked)
 	.. ", back goes to " .. Branch.BackOutOfPlayerOptions() .. ", first choice " .. tostring(Roguelike.Game.Options.FirstChoice())
 	.. ", song " .. tostring(CURRENT_SONG and CURRENT_SONG:GetDisplayMainTitle()))
 assert(NEXT_SCREEN == "ScreenPlayerOptions")
-open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
-print("back on setup: after " .. SL.Global.ScreenAfter.PlayerOptions .. ", wheel locked " .. tostring(SL.Global.MusicWheelLocked)
+assert(Branch.BackOutOfPlayerOptions() == "ScreenRoguelikeStyle")
+open("BGAnimations/ScreenRoguelikeStyle overlay/default.lua")
+print("back on the main menu: after " .. SL.Global.ScreenAfter.PlayerOptions .. ", wheel locked " .. tostring(SL.Global.MusicWheelLocked)
 	.. ", back goes to " .. Branch.BackOutOfPlayerOptions() .. ", first choice " .. tostring(Roguelike.Game.Options.FirstChoice()))
-print("kept rows: " .. table.concat(row_texts(), " ; "))
+print("main menu rows: " .. table.concat(row_texts(), " ; "))
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMainMenu") end
 local mods = {}
 for i = 1, 9 do mods[#mods + 1] = find("ModLabel" .. i).text .. " " .. find("ModValue" .. i).text end
 print("your mods: " .. table.concat(mods, " | ") .. " ; profile saves " .. SAVES)
 NEXT_SCREEN = nil
 press("Start")
 print("Start right after coming back: next " .. tostring(NEXT_SCREEN))
+assert(NEXT_SCREEN == "ScreenRoguelikeSetup")
 Roguelike.Game.Options.Close()
 -- the main run plays Battery, to check the hearts; Gauge has its own run below
 Roguelike.Game.SetupKept = { lifebar = "battery", index = 1 }
@@ -760,10 +783,10 @@ print("transitions: " .. table.concat(transitions, ", "))
 -- the style screen: Continue on top with the saved run's style
 local function style_rows()
 	local out = {}
-	for i = 1, 3 do
-		local c = find("Card" .. i)
+	for i = 1, 8 do
+		local c = find("Row" .. i)
 		if c and c.shown ~= false then
-			out[#out + 1] = c:GetChild("Label").text .. " | " .. (c:GetChild("Value").shown ~= false and c:GetChild("Value").text or "") .. " | " .. c:GetChild("Desc").text
+			out[#out + 1] = c:GetChild("Label").text .. " | " .. c:GetChild("Value").text .. " | " .. c:GetChild("Desc").text
 		end
 	end
 	return table.concat(out, " ; ")
@@ -851,8 +874,13 @@ table.sort(got)
 print("progress: runs " .. prog.runs .. ", earned " .. table.concat(got, ","))
 if UPDATE then tick(3.1) end
 print("popup after 3 s: " .. find("Kicker").text .. " / " .. find("Name").text)
-open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
-print("setup rows: " .. table.concat(row_texts(), " ; "))
+open("BGAnimations/ScreenRoguelikeStyle overlay/default.lua")
+print("main menu rows: " .. style_rows())
+menu_to("Achievements")
+NEXT_SCREEN = nil
+press("Start")
+print("main menu Achievements: next " .. tostring(NEXT_SCREEN))
+assert(NEXT_SCREEN == "ScreenRoguelikeAchievements")
 open("BGAnimations/ScreenRoguelikeAchievements overlay/default.lua")
 local function ach_texts()
 	local out = {}
@@ -950,12 +978,6 @@ progress.earned.BossHunter = "d"
 files[profile_dir .. "Roguelike/progress.json"] = Roguelike.Save.Encode(progress)
 Roguelike.Game.Current = nil
 open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
-local function row_index(label)
-	for i = 1, 11 do
-		local r = find("Row" .. i)
-		if r and r.shown and r:GetChild("Label").text == label then return i end
-	end
-end
 for _ = 1, row_index("Loadout") - 1 do press("MenuDown") end
 press("MenuRight")
 local lr = find("Row" .. row_index("Loadout"))
@@ -991,13 +1013,12 @@ print("map header with heat: " .. tostring(find("Subtitle") and find("Subtitle")
 -- the daily: the first try counts, a second is practice
 for _, try in ipairs({ "first", "second" }) do
 	Roguelike.Game.Current, Roguelike.Game.SetupKept = nil, nil
-	open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
-	local di = row_index("Daily run")
-	local dr = find("Row" .. di)
-	for _ = 1, di - 1 do press("MenuDown") end
+	open("BGAnimations/ScreenRoguelikeStyle overlay/default.lua")
+	local dr = find("Row" .. row_index("Daily run"))
+	menu_to("Daily run")
 	print("daily row (" .. try .. "): " .. dr:GetChild("Value").text .. " | " .. dr:GetChild("Desc").text
 		.. " ; help " .. find("InfoTitle").text .. " / " .. find("InfoTip").text)
-	if SNAPSHOT and try == "first" then SNAPSHOT(ROOT, "RoguelikeSetupDaily") end
+	if SNAPSHOT and try == "first" then SNAPSHOT(ROOT, "RoguelikeMainMenuDaily") end
 	NEXT_SCREEN = nil
 	press("Start")
 	if NEXT_SCREEN == nil then press("Start") end

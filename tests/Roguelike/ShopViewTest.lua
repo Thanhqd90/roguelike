@@ -94,14 +94,13 @@ test("buying with full slots moves to your power-ups to sell one", function()
 	ok(view.message:find("again"))
 	ok(RunState.HasPowerup(player, first))
 	local coins = player.coins
+	local pick = ShopView.Items(run, "P1")[1]
 	T.same(press(view, run, "Start"), { go = "save" })
 	ok(not RunState.HasPowerup(player, first))
-	eq(player.coins, coins + 10)  -- half of 20
-	eq(view.sound, "sell")
-	-- back up, and now the buy goes through
-	press(view, run, "Up")
+	-- half of 20 back, and the pick bought with it (a swap)
+	eq(player.coins, coins + 10 - pick.price)
+	eq(view.sound, "buy")
 	eq(view.row, "shop")
-	T.same(press(view, run, "Start"), { go = "save" })
 	eq(#player.powerups, 5)
 end)
 
@@ -334,4 +333,54 @@ test("the shop's top bar carries the curse chip", function()
 	eq(ShopView.TopBar(run, "P1").curse, nil)
 	player.curses = { { id = "Brittle", songsLeft = 2 } }
 	eq(ShopView.TopBar(run, "P1").curse.text, "Brittle \194\183 2 left")
+end)
+
+-- fills the 5 slots with power-ups the shop doesn't offer
+local fill_slots = function(run, player)
+	local offered = {}
+	for _, it in ipairs(ShopView.Items(run, "P1")) do if it.id then offered[it.id] = true end end
+	local n = 0
+	for _, p in ipairs(Powerups.List) do
+		if n < 5 and not offered[p.id] and p.id ~= "GlassCannon" and p.id ~= "ExtraLife" then
+			Powerups.Gain(player, p.id, 20); n = n + 1
+		end
+	end
+end
+
+test("with full slots, selling one buys the pick: a swap", function()
+	local run, player, view = at_shop(500)
+	fill_slots(run, player)
+	local pick = ShopView.Items(run, "P1")[1]
+	press(view, run, "Start")
+	eq(view.row, "held")
+	ok(view.message:find(pick.name, 1, true))
+	local first = player.powerups[1].id
+	ok(ShopView.Detail(view, run, "P1").after:find("then buys " .. pick.name, 1, true))
+	press(view, run, "Start", "Start")
+	ok(not RunState.HasPowerup(player, first))
+	ok(RunState.HasPowerup(player, pick.id))
+	eq(#player.powerups, 5)
+	eq(view.message, ("Sold %s, bought %s."):format(Powerups.Get(first).name, pick.name))
+	eq(view.row, "shop")
+	eq(view.swapFor, nil)
+end)
+
+test("a swap is forgotten back on the shop row, and short coins only sell", function()
+	local run, player, view = at_shop(500)
+	fill_slots(run, player)
+	press(view, run, "Start", "Up")
+	eq(view.swapFor, nil)
+	-- a plain sell from the held row buys nothing
+	press(view, run, "Down", "Start", "Start")
+	eq(#player.powerups, 4)
+
+	run, player, view = at_shop(0)
+	fill_slots(run, player)
+	local pick = ShopView.Items(run, "P1")[1]
+	press(view, run, "Start")
+	ok(ShopView.Detail(view, run, "P1").afterWarn)
+	press(view, run, "Start", "Start")
+	eq(#player.powerups, 4)
+	ok(not RunState.HasPowerup(player, pick.id))
+	eq(view.warn, true)
 end)

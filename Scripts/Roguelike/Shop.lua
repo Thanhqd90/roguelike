@@ -275,6 +275,13 @@ local shop_of = function(run, pn)
 	return player, player.shop
 end
 
+-- The power-up on offer in a shop slot that can still be bought, or nil.
+Shop.Offer = function(player, slot)
+	local offer = player.shop and player.shop.offers[slot]
+	if not offer or offer.sold then return nil end
+	return offer
+end
+
 -- Count a purchase (Window Shopper). Rerolls aren't purchases: they only
 -- change what's on offer.
 local bought = function(player)

@@ -392,7 +392,7 @@ t[#t + 1] = UI.Panel{
 			coin:x(left + UI.P(12))
 			price:x(left + UI.P(34))
 		end
-		self:GetChild("After"):settext(d.after or ""):diffuse(d.afterWarn and C.redText or C.muted)
+		UI.Fit(self:GetChild("After"), d.after or "", { font = "body", size = 17, min = 13, width = 290 }):diffuse(d.afterWarn and C.redText or C.muted)
 		local off = d.buttonOff
 		self:GetChild("Button"):diffuse(off and C.key or C.gold)
 		self:GetChild("ButtonShadow"):diffuse(off and C.keyShadow or C.goldShadow)

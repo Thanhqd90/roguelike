@@ -350,7 +350,7 @@ The shop shows little, so every reroll is a real decision, as in Balatro, where 
 - **Rarity odds per slot:** 70% common, 25% uncommon, 5% rare. Each shop without a rare adds 3 points to the rare odds until one appears.
 - **Lucky encounters:** beating an elite raises the next shop’s rare odds to 20%. Elite rewards are uncommon or better, and boss rewards are rare.
 - **One of each:** a player can’t hold two of the same power-up, and the shop never offers one they hold.
-- **Selling:** returns half the price paid, rounded up (Piggy Bank returns all of it, plus the interest saved in it). Power-ups received free (rewards, and Quick’s starting power-up) sell for 10 coins, the same as skipping a reward, so taking a reward just to sell it never beats skipping.
+- **Selling:** returns half the price paid, rounded up (Piggy Bank returns all of it, plus the interest saved in it). Power-ups received free (rewards, and the starting power-up) sell for 10 coins, the same as skipping a reward, so taking a reward just to sell it never beats skipping.
 
 ## Power-ups
 
@@ -653,7 +653,7 @@ Every run screen uses the standard menu buttons, like Simply Love's own menus: t
 
 - **Input grace period:** each screen ignores input for its first second, so stepping off after a song doesn't trigger anything.
 - **One row:** the 2 power-ups, then the services, then Reroll with its current price, then Leave Shop, all in one row.
-- **Full slots:** buying a sixth power-up is refused, and the cursor moves down to your power-ups with a note to sell one first. There's no separate replace screen.
+- **Full slots:** buying a sixth power-up moves the cursor down to your power-ups with a note to sell one for it. Selling one then buys the picked power-up in the same step (a swap) if the refund covers it; the panel says so before the second Start ("Sells for 10, then buys Mender", or how many coins short). Going back up to the shop or moving to another card forgets the pick. There's no separate replace screen.
 - **Save and quit in the shop:** the shop stays open in the save, so Continue returns to the same shop with the same stock, timer reset.
 - **On-screen prompts:** keycaps in the bottom bar show what each button does on every screen.
 - **Build and stats:** the map's view of the run's build no longer opens with Down, which now moves; its button is chosen when the view is built.

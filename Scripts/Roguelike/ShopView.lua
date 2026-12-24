@@ -172,6 +172,14 @@ ShopView.Detail = function(view, run, pn)
 		d.theme = { text = card.line .. (warn and (" " .. DOT .. " " .. warn) or ""), color = card.color, warn = warn ~= nil }
 		d.price = it.sell
 		d.after = "Sells for " .. it.sell .. " coins"
+		-- a swap waiting: selling this buys the shop pick
+		local want = view.swapFor and Roguelike.Shop.Offer(player, view.swapFor)
+		if want then
+			d.after = ("Sells for %d, then buys %s"):format(it.sell, Powerups.Get(want.id).name)
+			if coins + it.sell < want.price then
+				d.after, d.afterWarn = ("Sells for %d: still %d short of %s"):format(it.sell, want.price - coins - it.sell, Powerups.Get(want.id).name), true
+			end
+		end
 		d.button = view.confirmSell == it.id and "SELL AGAIN" or "SELL"
 		return d
 	end
@@ -307,8 +315,9 @@ local buy = function(view, run, pn, it)
 	if it.kind == "powerup" then
 		if it.empty then ok, reason = false, "empty" else ok, reason = Shop.BuyPowerup(run, pn, it.slot) end
 		if not ok and reason == "full" then
-			view.row, view.heldIndex = "held", 1
-			say(view, "Your 5 power-up slots are full. Pick one to sell, then buy.", true)
+			-- remember the pick: selling one buys it (a swap)
+			view.row, view.heldIndex, view.swapFor = "held", 1, it.slot
+			say(view, "Your 5 power-up slots are full. Pick one to sell for " .. it.name .. ".", true)
 			return nil
 		end
 		if ok then say(view, "You bought " .. it.name .. "."); view.sound = "buy" end
@@ -355,6 +364,21 @@ local sell = function(view, run, pn)
 	local refund = Roguelike.Powerups.Sell(player_of(run, pn), it.id)
 	say(view, ("You sold %s for %d coins."):format(it.name, refund or 0))
 	view.sound = "sell"
+	-- a swap: buy the shop pick with the refund
+	local slot = view.swapFor
+	view.swapFor = nil
+	local want = slot and Roguelike.Shop.Offer(player_of(run, pn), slot)
+	if want then
+		local name = Roguelike.Powerups.Get(want.id).name
+		local ok, reason = Roguelike.Shop.BuyPowerup(run, pn, slot)
+		if ok then
+			say(view, ("Sold %s, bought %s."):format(it.name, name))
+			view.sound = "buy"
+			view.row = "shop"
+		elseif reason == "coins" then
+			say(view, ("You sold %s for %d coins, but %s costs %d."):format(it.name, refund or 0, name, want.price), true)
+		end
+	end
 	clamp(view, run, pn)
 	return { go = "save" }
 end
@@ -362,7 +386,7 @@ end
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back"
 ShopView.Input = function(view, run, pn, button)
 	if button == "Back" then
-		view.confirmSell = nil
+		view.confirmSell, view.swapFor = nil, nil
 		if view.confirm == "quit" then
 			view.confirm = nil
 			return { go = "quit" }
@@ -396,7 +420,7 @@ ShopView.Input = function(view, run, pn, button)
 		if view.row == "held" then
 			view.heldIndex = view.heldIndex + d
 		else
-			view.index = view.index + d
+			view.index, view.swapFor = view.index + d, nil
 		end
 		view.confirmSell = nil
 		clamp(view, run, pn)
@@ -408,7 +432,7 @@ ShopView.Input = function(view, run, pn, button)
 		end
 	elseif button == "Up" then
 		if view.row == "held" then
-			view.row, view.confirmSell = "shop", nil
+			view.row, view.confirmSell, view.swapFor = "shop", nil, nil
 			say(view, nil)
 		end
 	elseif button == "Start" then

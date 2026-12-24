@@ -10,6 +10,8 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
   - a purple line beside the notes during songs says the same ("Cursed: Hidden · 2 songs left");
   - the results screen of the song that cursed you shows a purple **CURSED** card with what the curse does.
 
+- **Swap in the shop.** With all 5 slots full, pick the power-up you want, then sell one of yours: the shop buys your pick with the refund in the same step.
+
 ## Changed
 
 - **Cheaper power-ups:** common 15 coins, uncommon 35, rare 65 (were 20, 45 and 80). Prices still rise 15% after each boss.

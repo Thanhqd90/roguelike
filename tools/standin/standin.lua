@@ -1327,6 +1327,21 @@ do
 	for _ = 1, 6 do press("MenuRight") end
 	press("Start")
 	print("deal taken: coins +" .. (dp.coins - coins) .. ", Tight Belt " .. tostring(Roguelike.RunState.HasCurse(dp, "TightBelt")) .. ", deal card " .. find("Card7"):GetChild("Extra").text)
+	-- full slots: picking a power-up waits for a sale, then buys it (a swap)
+	local offered = {}
+	for _, o in ipairs(dp.shop.offers) do if o then offered[o.id] = true end end
+	for _, pw in ipairs(Roguelike.Powerups.List) do
+		if #dp.powerups < 5 and not offered[pw.id] and pw.id ~= "ExtraLife" and not Roguelike.RunState.HasPowerup(dp, pw.id) then
+			Roguelike.Powerups.Gain(dp, pw.id, 20)
+		end
+	end
+	dp.coins = 12
+	open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+	press("Start")
+	print("shop swap waiting: " .. find("After").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopSwap") end
+	press("Start"); press("Start")
+	print("shop swap: " .. tostring(find("Message") and find("Message").text) .. " ; held " .. #dp.powerups)
 end
 -- a level up on the map
 do

@@ -120,17 +120,49 @@ test("history keeps the newest run first and caps its length", function()
 	eq(back[1].runCode, e.runCode)
 end)
 
-test("menu: arrows move, Start picks, Back goes to the title", function()
+test("menu: a 2 by 2 grid (Retry, New Run / View Map, Main Menu); Back goes to the main menu", function()
 	local view = SummaryView.New()
 	eq(SummaryView.Selected(view), "retry")
-	SummaryView.Input(view, "Down")
+	SummaryView.Input(view, "Right")
 	eq(SummaryView.Selected(view), "new")
 	SummaryView.Input(view, "Down")
+	eq(SummaryView.Selected(view), "menu")
+	SummaryView.Input(view, "Left")
+	eq(SummaryView.Selected(view), "map")
+	eq(SummaryView.Input(view, "Start").go, "map")
+	SummaryView.Input(view, "Up")
 	eq(SummaryView.Selected(view), "retry")
 	SummaryView.Input(view, "Up")
-	eq(SummaryView.Input(view, "Start").go, "new")
+	eq(SummaryView.Selected(view), "map", "Up from the top row wraps")
+	for _, id in ipairs(SummaryView.Choices) do ok(SummaryView.ChoiceNames[id] and SummaryView.ChoiceHelp[id], id) end
 	eq(SummaryView.Input(view, "Back").go, "menu")
 	eq(SummaryView.Input(view, "Select"), nil)
+end)
+
+test("looking back at a finished run's map: Left and Right turn the stretches, Start goes back", function()
+	local run, player = new_run("standard")
+	play(run, clean())
+	local MapView = R.MapView
+	local view = MapView.New(run, "P1")
+	MapView.StartViewing(view, run, "P1")
+	local last = #run.map.stretches
+	eq(view.stretch, last)
+	eq(MapView.Layout(run, "P1", view.stretch).stretch, last)
+	MapView.Input(view, run, "P1", "Left")
+	eq(view.stretch, last - 1)
+	eq(view.message, ("Stretch %d of %d \194\183 your path is marked"):format(last - 1, last))
+	local layout = MapView.Layout(run, "P1", view.stretch)
+	eq(layout.stretch, last - 1)
+	-- the path through it shows as visited, the rest as passed
+	local visited = 0
+	for _, n in ipairs(layout.nodes) do
+		ok(n.state == "visited" or n.state == "passed", n.state)
+		if n.state == "visited" then visited = visited + 1 end
+	end
+	ok(visited > 0)
+	for _ = 1, 5 do MapView.Input(view, run, "P1", "Left") end
+	eq(view.stretch, 1)
+	T.same(MapView.Input(view, run, "P1", "Start"), { go = "end" })
 end)
 
 test("retry keeps the seed, new run doesn't", function()

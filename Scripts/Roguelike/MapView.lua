@@ -135,7 +135,9 @@ end
 -- Link state: "path" (taken), "choice" (from here to a choice), "past" or
 -- "ahead"; the screen colors the link to the highlighted choice.
 
-MapView.Layout = function(run, pn)
+-- show: a stretch to show instead of the one being chosen in (looking
+-- back over a finished run's map)
+MapView.Layout = function(run, pn, show)
 	local map, player = run.map, player_of(run, pn)
 	local pos = player.position
 	local here = pos and map.nodes[pos] or nil
@@ -149,7 +151,7 @@ MapView.Layout = function(run, pn)
 	local choice_set = {}
 	for _, id in ipairs(choices) do choice_set[id] = true end
 
-	local target = (choices[1] and map.nodes[choices[1]].stretch) or (here and here.stretch) or 1
+	local target = show or (choices[1] and map.nodes[choices[1]].stretch) or (here and here.stretch) or 1
 	local st = map.stretches[target]
 	local K = st.bossColumn - st.firstColumn + 1
 	local first_slot = MapView.Slots - K + 1
@@ -190,7 +192,7 @@ MapView.Layout = function(run, pn)
 
 	-- behind it, in the free slots: the node the player is on and the
 	-- path that led there
-	if here and here.stretch ~= target then
+	if here and here.stretch ~= target and not show then
 		local slot = first_slot - 1
 		local column = here.column
 		while slot >= 1 and column >= 1 do
@@ -561,6 +563,21 @@ end
 
 -- view: what the screen remembers between presses.
 -- pool: the run's song pool, for the Difficulty Dial and Reroll
+-- From the run summary: look back over a finished run's map, starting on
+-- the stretch it ended in.
+MapView.StartViewing = function(view, run, pn)
+	local player = player_of(run, pn)
+	local here = player.position and run.map.nodes[player.position]
+	view.viewing = true
+	view.stretch = here and here.stretch or #run.map.stretches
+	view.message = MapView.ViewLine(view, run)
+end
+
+-- "Stretch 2 of 3 · your path is marked", for the message line
+MapView.ViewLine = function(view, run)
+	return ("Stretch %d of %d \194\183 your path is marked"):format(view.stretch, #run.map.stretches)
+end
+
 MapView.New = function(run, pn, pool)
 	local view = { index = 1, rewardIndex = 1, lastCard = 1, confirm = nil,
 		message = nil, warn = false, timer = MapView.Seconds, pool = pool or {} }
@@ -1065,6 +1082,16 @@ MapView.Input = function(view, run, pn, button)
 
 	if mode == "over" then
 		if button == "Start" or button == "Back" then return { go = "end" } end
+		-- looking back over the map: Left and Right turn the stretches
+		if view.viewing and (button == "Left" or button == "Right") then
+			local n = #run.map.stretches
+			local to = math.max(1, math.min(n, view.stretch + (button == "Left" and -1 or 1)))
+			if to ~= view.stretch then
+				view.stretch = to
+				view.sound = "move"
+			end
+			view.message = MapView.ViewLine(view, run)
+		end
 		return nil
 	end
 	if mode == "shop" then return { go = "shop" } end

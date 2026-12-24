@@ -846,6 +846,28 @@ local hist = Roguelike.Save.Decode(files[hist_path])
 print("history entries: " .. #hist .. ", outcome " .. tostring(hist[1].outcome) .. ", date " .. tostring(hist[1].date))
 open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
 print("history after showing it again: " .. #Roguelike.Save.Decode(files[hist_path]))
+-- View Map: the finished run's map, stretch by stretch, then back
+NEXT_SCREEN = nil
+press("MenuDown")
+press("Start")
+print("summary View Map goes to " .. tostring(NEXT_SCREEN) .. ", viewing " .. tostring(Roguelike.Game.Current.viewMap))
+NEXT_SCREEN = nil
+open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+local function message_line()
+	for _, a in ipairs(all) do
+		if a.text and a.text:match("^Stretch %d") then return a.text end
+	end
+	return "none"
+end
+print("viewing the map: " .. message_line() .. ", sent on to " .. tostring(NEXT_SCREEN))
+press("MenuLeft")
+print("after Left: " .. message_line())
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapViewing") end
+press("Start")
+print("Start goes back to " .. tostring(NEXT_SCREEN) .. ", viewing " .. tostring(Roguelike.Game.Current.viewMap))
+open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSummaryChoices") end
+print("history after coming back from the map: " .. #Roguelike.Save.Decode(files[hist_path]))
 NEXT_SCREEN = nil
 press("Back")
 print("summary Back goes to " .. tostring(NEXT_SCREEN))

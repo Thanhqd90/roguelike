@@ -4,8 +4,9 @@
 -- a song-by-song table, from Scripts/Roguelike/SummaryView.lua. The run is
 -- added to the profile's run history when the screen opens.
 --
--- Up/Down choose Retry Same Seed or New Run, Start starts it, Back goes
--- to the title.
+-- The arrows choose in a 2 by 2 grid: Retry Same Seed, New Run, View Map
+-- (the finished run's map, stretch by stretch) and Main Menu. Start picks
+-- one; Back goes to the main menu.
 --
 -- Layout follows docs/ui/mockups/Summary.dc.html, without the achievement
 -- popup (achievements aren't built yet).
@@ -80,6 +81,14 @@ local act = function(action)
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeStyle"):StartTransitioningScreen("SM_GoToNextScreen")
+		return
+	end
+	-- the finished run's map, to look back over; Start there comes back here
+	if action.go == "map" then
+		play("start")
+		leaving = true
+		session.viewMap = true
+		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeMap"):StartTransitioningScreen("SM_GoToNextScreen")
 		return
 	end
 	local options = SummaryView.NextRun(run, action.go)
@@ -225,7 +234,8 @@ end
 -- the song table
 local COLS = { n = 452, song = 498, score = 786, plate = 899, hearts = 1059, earned = 1227 }
 local TABLE_X, TABLE_W = 438, 802
-local row_h = #v.rows > 7 and 34 or 42
+-- rows shrink with more songs, so the table ends above the choices
+local row_h = (#v.rows > 10 and 30) or (#v.rows > 7 and 34) or 42
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.n, y = 150, color = C.muted, text = "#" }
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.song, y = 150, color = C.muted, text = "SONG" }
 t[#t + 1] = UI.Text{ font = "heading", size = 8, x = COLS.score, y = 150, color = C.muted, text = "SCORE" }
@@ -274,12 +284,13 @@ t[#t + 1] = UI.Text{ font = "heading", size = 10, x = COLS.song, y = total_y + 2
 t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.hearts, y = total_y + 20, color = hearts_color(v.total.heartsSign), text = v.total.hearts }
 t[#t + 1] = UI.Text{ font = "heading", size = 12, x = COLS.earned, y = total_y + 21, align = 1, color = C.gold, text = v.songsOnly and "" or v.total.earned }
 
--- the two choices
+-- the four choices, 2 by 2
 local choices = Def.ActorFrame{}
 for i, id in ipairs(SummaryView.Choices) do
-	local x = 820 + (i - 1) * 216
-	choices[#choices + 1] = UI.Panel{ Name = "Choice" .. i, x = x, y = 586, w = 200, h = 44, fill = C.panel, border = C.border,
-		UI.Text{ Name = "Label", font = "heading", size = 10, x = x + 100, y = 608, align = 0.5, text = SummaryView.ChoiceNames[id] },
+	local x = 820 + ((i - 1) % 2) * 216
+	local y = 552 + math.floor((i - 1) / 2) * 46
+	choices[#choices + 1] = UI.Panel{ Name = "Choice" .. i, x = x, y = y, w = 200, h = 38, fill = C.panel, border = C.border,
+		UI.Text{ Name = "Label", font = "heading", size = 10, x = x + 100, y = y + 19, align = 0.5, text = SummaryView.ChoiceNames[id] },
 		RoguelikeSummaryRefreshMessageCommand = function(self)
 			local on = view.index == i
 			UI.ColorPanel(self, on and C.goldFill or C.panel, on and C.gold or C.border)
@@ -288,15 +299,14 @@ for i, id in ipairs(SummaryView.Choices) do
 	}
 end
 t[#t + 1] = choices
-t[#t + 1] = UI.Text{ font = "body", size = 16, x = 1236, y = 562, align = 1, color = C.muted,
-	text = "Retry plays the same map, songs and shop rolls again.",
+-- what the chosen one does, under the choices
+t[#t + 1] = UI.Text{ font = "body", size = 16, x = 1236, y = 650, align = 1, color = C.muted, maxwidth = 416,
+	text = SummaryView.ChoiceHelp.retry,
 	RoguelikeSummaryRefreshMessageCommand = function(self)
 		if message then
 			self:settext(message):diffuse(warn and C.redText or C.muted)
-		elseif view.index == 1 then
-			self:settext("Retry plays the same map, songs and shop rolls again."):diffuse(C.muted)
 		else
-			self:settext("A new run: same mode and difficulty, a fresh seed."):diffuse(C.muted)
+			self:settext(SummaryView.ChoiceHelp[SummaryView.Selected(view)]):diffuse(C.muted)
 		end
 	end }
 
@@ -335,8 +345,8 @@ end
 
 -- prompt bar
 t[#t + 1] = UI.PromptBar({
-	{ keys = { "up", "down" }, label = "Choose" },
-	{ keys = { "START" }, label = "Start run" },
+	{ keys = { "left", "right", "up", "down" }, label = "Choose" },
+	{ keys = { "START" }, label = "Pick" },
 	{ keys = { "BACK" }, label = "Main menu" },
 })
 t[#t + 1] = UI.Text{ font = "body", size = 17, x = 1248, y = 692, align = 1, color = C.muted,

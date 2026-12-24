@@ -43,6 +43,9 @@ if Game.Options.Close() then Game.Options.SaveToProfile(player) end
 local worn_title = Game.SaveFile.Path(player) and Roguelike.Titles.Worn(Game.SaveFile.Progress(player)) or nil
 local view = MapView.New(run, pn, (Game.Songs.Cached(Roguelike.Folders.RunSpec(run))))
 local leaving = false
+-- Roguelike: from the run summary's View Map, a finished run's map to look
+-- back over (Left and Right turn the stretches, Start goes back)
+if session.viewMap and RunState.GetPlayer(run, pn).outcome then MapView.StartViewing(view, run, pn) end
 
 -- Dev shortcut: in a dev copy (one with Save/Roguelike-dev.txt), holding
 -- Select or F9 for a second credits the highlighted song as cleared
@@ -95,12 +98,13 @@ local CHIP_W = 124
 local shown = {}
 local refresh = function()
 	MapView.Refresh(view, run, pn)
-	shown.layout = MapView.Layout(run, pn)
+	shown.layout = MapView.Layout(run, pn, view.viewing and view.stretch or nil)
 	shown.highlighted = MapView.Highlighted(view, run, pn)
 	shown.reroll = MapView.RerollCard(view, run, pn)
 	shown.mode = MapView.Mode(run, pn)
 	-- the before-the-song panel is part of the map, drawn as its own mode
 	if shown.mode == "map" and view.prep then shown.mode = "prep" end
+	if shown.mode == "over" and view.viewing then shown.mode = "viewing" end
 	shown.prepRows = view.prep and MapView.PrepRows(view, run, pn) or {}
 	-- a level up's fanfare, once, when its panel opens
 	local reward = shown.mode == "reward" and Roguelike.Rewards.Current(Roguelike.RunState.GetPlayer(run, pn)) or nil
@@ -153,6 +157,7 @@ act = function(action)
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeShop"):StartTransitioningScreen("SM_GoToNextScreen")
 	elseif action.go == "end" then
+		session.viewMap = nil
 		save()
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSummary"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -280,7 +285,11 @@ for y = 116, 660, 40 do
 end
 t[#t + 1] = grid
 
-t[#t + 1] = UI.Text{ font = "heading", size = 12, x = 32, y = 104, color = C.muted, text = "CHOOSE YOUR PATH" }
+t[#t + 1] = UI.Text{ font = "heading", size = 12, x = 32, y = 104, color = C.muted, text = "CHOOSE YOUR PATH",
+	-- Roguelike: looking back over a finished run
+	RoguelikeMapRefreshMessageCommand = function(self)
+		self:settext(shown.mode == "viewing" and "YOUR RUN'S MAP" or "CHOOSE YOUR PATH")
+	end }
 -- the theme bonuses that are on (Themes.lua)
 t[#t + 1] = UI.Text{ font = "heading", size = 10, x = 868, y = 105, align = 1, color = C.gold, maxwidth = 560,
 	RoguelikeMapRefreshMessageCommand = function(self)
@@ -500,6 +509,11 @@ t[#t + 1] = UI.Panel{
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local on_card = shown.reroll and shown.reroll.selected
 		local id = shown.highlighted or run.players[pn].position
+		-- looking back over the map: the boss of the stretch shown
+		if shown.mode == "viewing" then
+			local st = run.map.stretches[shown.layout.stretch]
+			id = st and run.map.columns[st.bossColumn][1] or id
+		end
 		self:visible(id ~= nil or on_card)
 		if not (id or on_card) then return end
 		local info = on_card and MapView.RerollInfo(run, pn) or MapView.Info(run, pn, id)
@@ -733,7 +747,7 @@ t[#t + 1] = Def.ActorFrame{
 	InitCommand = function(self) self:visible(false) end,
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local outcome = RunState.GetPlayer(run, pn).outcome
-		self:visible(outcome ~= nil)
+		self:visible(outcome ~= nil and not view.viewing)
 		if not outcome then return end
 		local bar = MapView.TopBar(run, pn)
 		self:GetChild("Title"):settext(outcome == "won" and "RUN WON" or "RUN OVER")
@@ -798,6 +812,10 @@ t[#t + 1] = prompt("prep", {
 t[#t + 1] = prompt("over", {
 	{ keys = { "START" }, label = "Run summary" },
 })
+t[#t + 1] = prompt("viewing", {
+	{ keys = { "left", "right" }, label = "Stretches" },
+	{ keys = { "START" }, label = "Run summary" },
+})
 
 -- after a song is chosen: Start again for the options, with a bar that
 -- runs out as the moment does
@@ -833,7 +851,7 @@ end
 
 t[#t + 1] = Def.ActorFrame{
 	Name = "Timer",
-	RoguelikeMapRefreshMessageCommand = function(self) self:visible(shown.mode ~= "over" and MapView.OptionsWindow(view) == nil) end,
+	RoguelikeMapRefreshMessageCommand = function(self) self:visible(shown.mode ~= "over" and shown.mode ~= "viewing" and MapView.OptionsWindow(view) == nil) end,
 	UI.Text{ font = "body", size = 17, x = 1192, y = 692, align = 1, color = C.muted, text = "Choose within" },
 	UI.Text{ Name = "Time", font = "heading", size = 12, x = 1248, y = 693, align = 1 },
 }

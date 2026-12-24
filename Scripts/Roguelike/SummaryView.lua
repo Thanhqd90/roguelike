@@ -226,8 +226,15 @@ end
 -- -----------------------------------------------------------------------
 -- the screen's choices
 
-SummaryView.Choices = { "retry", "new" }
-SummaryView.ChoiceNames = { retry = "RETRY SAME SEED", new = "NEW RUN" }
+-- a 2 by 2 grid: Retry and New Run, then View Map and Main Menu
+SummaryView.Choices = { "retry", "new", "map", "menu" }
+SummaryView.ChoiceNames = { retry = "RETRY SAME SEED", new = "NEW RUN", map = "VIEW MAP", menu = "MAIN MENU" }
+SummaryView.ChoiceHelp = {
+	retry = "Retry plays the same map, songs and shop rolls again.",
+	new = "A new run: same mode and difficulty, a fresh seed.",
+	map = "Look back over this run's map, stretch by stretch.",
+	menu = "Back to the main menu.",
+}
 
 SummaryView.New = function()
 	return { index = 1 }
@@ -238,14 +245,17 @@ SummaryView.Selected = function(view)
 end
 
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back". Returns
--- { go = "retry" | "new" | "menu" } or nil.
+-- { go = "retry" | "new" | "map" | "menu" } or nil.
 SummaryView.Input = function(view, button)
-	local n = #SummaryView.Choices
-	if button == "Up" or button == "Left" then
-		view.index = (view.index - 2) % n + 1
-	elseif button == "Down" or button == "Right" then
-		view.index = view.index % n + 1
-	elseif button == "Start" then
+	-- the grid: 1 2 / 3 4
+	local col, row = (view.index - 1) % 2, math.floor((view.index - 1) / 2)
+	if button == "Left" or button == "Right" then
+		col = 1 - col
+	elseif button == "Up" or button == "Down" then
+		row = 1 - row
+	end
+	view.index = row * 2 + col + 1
+	if button == "Start" then
 		return { go = SummaryView.Selected(view) }
 	elseif button == "Back" then
 		return { go = "menu" }

@@ -18,6 +18,8 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 - **Three new achievements,** each with a title: **Heavy Hitter** (knock out a final boss), **Sweep** (win a Standard run knocking out every boss) and **Riposte** (parry 10 attacks in one boss song).
 
+- **Look back at your map.** The run summary has two new buttons: **View Map** shows the run's map with your path marked (Left and Right go through its stretches), and **Main Menu**.
+
 ## Changed
 
 - **Cheaper power-ups:** common 15 coins, uncommon 35, rare 65 (were 20, 45 and 80). Prices still rise 15% after each boss.

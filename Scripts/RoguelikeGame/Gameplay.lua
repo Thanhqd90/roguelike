@@ -535,6 +535,7 @@ Gameplay.SongEnded = function(session)
 		maxCombo = pss:MaxCombo(),
 		endCombo = pss:GetCurrentCombo(),
 		attacks = playing.fight and playing.fight.landed or 0,
+		charged = playing.fight and playing.fight.charged or 0,
 		failed = pss:GetFailed(),
 		lives = playing.lives,
 		startLives = playing.startLives,

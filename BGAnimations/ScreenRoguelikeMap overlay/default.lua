@@ -223,6 +223,12 @@ end
 t[#t + 1] = grid
 
 t[#t + 1] = UI.Text{ font = "heading", size = 12, x = 32, y = 104, color = C.muted, text = "CHOOSE YOUR PATH" }
+-- the theme bonuses that are on (Themes.lua)
+t[#t + 1] = UI.Text{ font = "heading", size = 10, x = 868, y = 105, align = 1, color = C.gold, maxwidth = 560,
+	RoguelikeMapRefreshMessageCommand = function(self)
+		local build = Roguelike.Themes.BarText(run.players[pn])
+		self:visible(build ~= nil and shown.mode == "map"):settext(build or "")
+	end }
 
 -- -----------------------------------------------------------------------
 -- links: dashed lines, 4 px wide, 8 on and 8 off, in one actor
@@ -515,6 +521,9 @@ local reward = Def.ActorFrame{
 				card:GetChild("Rarity"):settext(RARITY_LABEL[c.rarity] or c.rarity:upper()):diffuse(RARITY_TEXT[c.rarity])
 				card:GetChild("Name"):settext(c.name)
 				card:GetChild("Text"):settext(c.text)
+				-- a power-up's build theme, at the bottom
+				card:GetChild("Theme"):visible(c.theme ~= nil):settext(c.theme or "")
+					:diffuse(C[c.themeColor] or C.soft)
 			end
 		end
 		local skip = self:GetChild("Skip")
@@ -541,8 +550,9 @@ for i = 1, 3 do
 		UI.Text{ Name = "Name", font = "heading", size = 13, x = x + 16, y = y + 52, maxwidth = 208 },
 		UI.Text{ Name = "Text", font = "body", size = 17, x = x + 16, y = y + 76,
 			InitCommand = function(self)
-				self:valign(0):wrapwidthpixels(UI.P(208) / UI.Zoom("body", 17)):maxheight(UI.P(160) / UI.Zoom("body", 17))
+				self:valign(0):wrapwidthpixels(UI.P(208) / UI.Zoom("body", 17)):maxheight(UI.P(134) / UI.Zoom("body", 17))
 			end },
+		UI.Text{ Name = "Theme", font = "heading", size = 9, x = x + 16, y = y + 228, maxwidth = 208 },
 	}
 end
 t[#t + 1] = reward
@@ -604,6 +614,8 @@ local prep = Def.ActorFrame{
 		local top = 330 - (#rows * 56) / 2
 		local song = Roguelike.Run.Song(run, pn, view.prep.node)
 		self:GetChild("Song"):settext(song and song.title or "")
+		-- Tinker 3: picking between two songs
+		self:GetChild("Heading"):settext(view.prep.pick and "PICK A SONG" or "BEFORE THE SONG")
 		for i = 1, PREP_ROWS do
 			local row = self:GetChild("Row" .. i)
 			local r = rows[i]
@@ -625,7 +637,7 @@ local prep = Def.ActorFrame{
 		self:GetChild("Note"):settext(sel and sel.note or ""):y(UI.Y(top + #rows * 56 + 6))
 	end,
 	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
-	UI.Text{ font = "heading", size = 12, x = 450, y = 130, align = 0.5, color = C.gold, text = "BEFORE THE SONG" },
+	UI.Text{ Name = "Heading", font = "heading", size = 12, x = 450, y = 130, align = 0.5, color = C.gold, text = "BEFORE THE SONG" },
 	UI.Text{ Name = "Song", font = "body", size = 19, x = 450, y = 160, align = 0.5, color = C.soft, maxwidth = 760 },
 	UI.Text{ Name = "Note", font = "body", size = 17, x = 450, y = 500, align = 0.5, color = C.muted, maxwidth = 780 },
 }

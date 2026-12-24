@@ -39,6 +39,7 @@ end
 --   letGo       dropped holds and rolls
 --   maxCombo, endCombo
 --   attacks     attacks that hit the player (BossFight's landed count)
+--   charged     attacks met with the counter meter at least half full
 --   failed      true if the engine failed the player
 --   lives       Battery lives the life meter showed at the end, or nil if
 --               it couldn't be read
@@ -101,6 +102,7 @@ SongResult.FromStats = function(stats)
 		meter = stats.meter,
 		shielded = shielded or nil,
 		attacks = stats.attacks or 0,
+		charged = stats.charged or 0,
 	}
 	return result, note
 end

@@ -325,6 +325,7 @@ MapView.Info = function(run, pn, id)
 		info.attackEvery = floor(BossFight.Spacing[kind] / tweaks.often + 0.5)
 		local line = "Attacks about every " .. info.attackEvery .. " s"
 		if tweaks.strong and (kind == "easy" or kind == "normal") then line = line .. ", strong ones" end
+		if tweaks.chaser > 0 and (kind == "hard" or kind == "elite") then line = line .. ", 1 more from Storm Chaser" end
 		-- final bosses stack attacks (BossFight.PairChance)
 		if kind == "boss" and node.boss then
 			local b = Roguelike.Curses.BossById[node.boss]
@@ -423,12 +424,15 @@ MapView.TopBar = function(run, pn)
 		coins = player.coins,
 		powerups = powerups,
 		slots = RunState.MaxPowerups or 5,
+		-- theme bonuses on: "IRON 2/3 · STORM 3/3", or nil
+		build = Roguelike.Themes.BarText(player),
 	}
 end
 
 -- -----------------------------------------------------------------------
 -- the reward panel: { heading, sub (the line under it), choices = list
--- of { id, name, rarity, text }, index (a card), skip = true when Skip is
+-- of { id, name, rarity, text, theme ("IRON 1 → 2: heals +1", power-ups
+-- only), themeColor }, index (a card), skip = true when Skip is
 -- selected, noSkip = true for a level up, which can't be skipped }
 
 MapView.Reward = function(view, run, pn)
@@ -461,7 +465,9 @@ MapView.Reward = function(view, run, pn)
 	local headings = { elite = "ELITE REWARD", miniboss = "MINI BOSS REWARD", boss = "BOSS REWARD" }
 	for i, id in ipairs(reward.choices) do
 		local p = Roguelike.Powerups.Get(id)
-		choices[i] = { id = id, name = p.name, rarity = p.rarity, text = Roguelike.Powerups.Text(id, player.lifebar) }
+		local theme = Roguelike.Themes.Card(player, id)
+		choices[i] = { id = id, name = p.name, rarity = p.rarity, text = Roguelike.Powerups.Text(id, player.lifebar),
+			theme = theme.line, themeColor = theme.color }
 	end
 	local skip = view.rewardIndex > #choices
 	return { heading = headings[reward.kind] or "REWARD",
@@ -471,7 +477,7 @@ end
 
 -- Slots full: the power-ups the player could sell to make room for the
 -- reward they picked. { heading, sub, items = list of { id, name, rarity,
--- price }, index } or nil when not choosing.
+-- price, warn }, index } or nil when not choosing.
 MapView.Swap = function(view, run, pn)
 	if not view.swap then return nil end
 	local player = player_of(run, pn)
@@ -482,11 +488,15 @@ MapView.Swap = function(view, run, pn)
 	for i, entry in ipairs(player.powerups) do
 		local p = Roguelike.Powerups.Get(entry.id)
 		items[i] = { id = entry.id, name = p.name, rarity = p.rarity, text = Roguelike.Powerups.Text(entry.id, player.lifebar),
-			price = Roguelike.RunState.SellPrice(entry.paid) }
+			price = Roguelike.Powerups.SellValue(player, entry.id),
+			-- selling it would switch a theme bonus off
+			warn = Roguelike.Themes.SellWarning(player, entry.id) }
 	end
+	local index = max(1, min(#items, view.swap.index))
+	local warn = items[index] and items[index].warn
 	return { heading = "YOUR SLOTS ARE FULL",
-		sub = "Sell one to make room for " .. wanted.name .. ".",
-		items = items, index = max(1, min(#items, view.swap.index)) }
+		sub = "Sell one to make room for " .. wanted.name .. "." .. (warn and (" " .. warn) or ""),
+		items = items, index = index }
 end
 
 -- -----------------------------------------------------------------------
@@ -589,7 +599,17 @@ local prep_ids = function(run, pn)
 	for _, entry in ipairs(player_of(run, pn).powerups) do
 		if MapView.PrepIds[entry.id] then out[#out + 1] = entry.id end
 	end
+	-- Tinker 2's free swap sits after the power-ups
+	if Roguelike.Themes.FreeSwaps(player_of(run, pn)) > 0 then out[#out + 1] = "Swap" end
 	return out
+end
+
+-- what a song swap's pick rows say about a song
+local song_note = function(song)
+	local parts = { "Meter " .. tostring(song.meter) }
+	if song.artist and song.artist ~= "" then parts[#parts + 1] = song.artist end
+	if song.pack and song.pack ~= "" then parts[#parts + 1] = song.pack end
+	return table.concat(parts, " " .. DOT .. " ")
 end
 
 local DIAL_TEXT = { up = "One chart up (+50% pay)", down = "One chart down" }
@@ -601,24 +621,45 @@ MapView.PrepRows = function(view, run, pn)
 	local prep = view.prep
 	if not prep then return {} end
 	local player = player_of(run, pn)
+	-- Tinker 3: a swap offers 2 songs; pick one, or keep the song
+	if prep.pick then
+		local rows = {}
+		for i, song in ipairs(prep.pick.songs) do
+			rows[i] = { id = "pick", pick = i, name = "Take", state = song.title, note = song_note(song), on = false, dim = false }
+		end
+		local now = Run.Song(run, pn, prep.node)
+		rows[#rows + 1] = { id = "keep", name = "Keep", state = now and now.title or "",
+			note = "Keep this song. The swap isn't used.", on = false, dim = false }
+		return rows
+	end
 	local can_change = Run.CanChangeSong(run, prep.node)
 	local rows = {}
 	for _, id in ipairs(prep_ids(run, pn)) do
-		local p = Powerups.Get(id)
-		local row = { id = id, name = p.name, note = Powerups.Text(id, player.lifebar), on = false, dim = false }
-		if id ~= "Reroll" and player.spent[id] then
+		local row
+		if id == "Swap" then
+			row = { id = id, name = "Free swap", on = false, dim = false,
+				note = "TINKER 2: a different song at the same meter. One per stretch." }
+		else
+			local p = Powerups.Get(id)
+			row = { id = id, name = p.name, note = Powerups.Text(id, player.lifebar), on = false, dim = false }
+		end
+		if id == "Swap" and Run.SwapsLeft(run, pn) < 1 then
 			row.state, row.dim = "Recharging", true
 			row.note = "Used this stretch. Ready again after the next boss."
-		elseif (id == "DifficultyDial" or id == "Reroll") and not can_change then
+		elseif id ~= "Reroll" and id ~= "Swap" and player.spent[id] then
+			row.state, row.dim = "Recharging", true
+			row.note = "Used this stretch. Ready again after the next boss."
+		elseif (id == "DifficultyDial" or id == "Reroll" or id == "Swap") and not can_change then
 			row.state, row.dim = "Not on bosses", true
 			row.note = "A boss song can't be swapped or dialed."
 		elseif id == "DifficultyDial" then
 			local dir = player.armed.DifficultyDial
 			row.state, row.on = dir and DIAL_TEXT[dir] or "Off", dir ~= nil
 			row.note = "Start: off, one chart down, one chart up."
-		elseif id == "Reroll" then
-			row.state = prep.confirm == "Reroll" and "Press Start again" or "Swap this song"
-			row.note = "Once: a different song at the same meter."
+		elseif id == "Reroll" or id == "Swap" then
+			row.state = prep.confirm == id and "Press Start again" or "Swap this song"
+			if id == "Reroll" then row.note = "Once: a different song at the same meter." end
+			if Roguelike.Themes.SwapChoices(player) > 1 then row.note = row.note .. " TINKER 3: pick from 2." end
 		else
 			row.on = player.armed[id] == true
 			row.state = row.on and "Armed" or "Off"
@@ -662,6 +703,12 @@ local prep_input = function(view, run, pn, button)
 	local prep = view.prep
 	local rows = MapView.PrepRows(view, run, pn)
 	if button == "Back" then
+		if prep.pick then
+			prep.pick = nil
+			prep.index = #MapView.PrepRows(view, run, pn)
+			say(view, "Kept the song.")
+			return nil
+		end
 		close_prep(view, run, pn)
 		say(view, "Power-ups put away.")
 		return nil
@@ -677,24 +724,48 @@ local prep_input = function(view, run, pn, button)
 
 	local row = rows[prep.index]
 	if row.id == "play" then return prep_play(view, run, pn) end
+	if row.id == "keep" then
+		prep.pick = nil
+		prep.index = #MapView.PrepRows(view, run, pn)
+		say(view, "Kept the song.")
+		return nil
+	end
+	if row.id == "pick" then
+		local pick = prep.pick
+		local song = Run.TakeSwap(run, pn, prep.node, pick.songs[row.pick], pick.source)
+		prep.pick = nil
+		prep.index = #MapView.PrepRows(view, run, pn)
+		say(view, "Swapped in " .. song.title .. ".")
+		view.sound = "reroll"
+		return { go = "save" }
+	end
 	if row.dim then
 		say(view, row.note, true)
 		return nil
 	end
 	local player = player_of(run, pn)
-	if row.id == "Reroll" then
-		if prep.confirm ~= "Reroll" then
-			prep.confirm = "Reroll"
-			say(view, "Press Start again to swap this song. Reroll is used up.")
+	if row.id == "Reroll" or row.id == "Swap" then
+		if prep.confirm ~= row.id then
+			prep.confirm = row.id
+			say(view, row.id == "Reroll" and "Press Start again to swap this song. Reroll is used up."
+				or "Press Start again to swap this song. The free swap is back after the next boss.")
 			return nil
 		end
 		prep.confirm = nil
-		local song, reason = Run.UseReroll(run, pn, view.pool, prep.node)
-		if not song then
+		local options, reason = Run.SwapOptions(run, pn, view.pool, prep.node, row.id)
+		if not options then
 			say(view, "No other song at this meter to swap in (" .. tostring(reason) .. ").", true)
 			return nil
 		end
-		-- the Reroll row is gone; stay on Play
+		if #options > 1 then
+			-- Tinker 3: choose; nothing is used until a song is taken
+			prep.pick = { source = row.id, songs = options }
+			prep.index = 1
+			say(view, "Pick a song, or keep this one.")
+			return nil
+		end
+		local song = Run.TakeSwap(run, pn, prep.node, options[1], row.id)
+		-- the row is gone or recharging; stay on Play
 		prep.index = #MapView.PrepRows(view, run, pn)
 		say(view, "Swapped in " .. song.title .. ".")
 		view.sound = "reroll"

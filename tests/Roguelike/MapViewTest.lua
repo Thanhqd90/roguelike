@@ -719,3 +719,48 @@ test("the song details' attack estimate follows the player's curses", function()
 		ok(not MapView.Info(run, "P1", hard).foot:find("strong ones"), "Hard songs throw strong ones anyway")
 	end
 end)
+
+-- -----------------------------------------------------------------------
+-- build themes: Tinker's free swap, and picking from 2 (Themes.lua)
+
+test("Tinker 2 adds a free swap row, which recharges after a boss", function()
+	local run, player, view, pool = prep_run({ "MineSweeper", "CalmWaters" })
+	local id = MapView.Highlighted(view, run, "P1")
+	local before = Run.Song(run, "P1", id)
+	-- prep_run's groups hide the map's own copy of the song; take it out
+	for i = #pool, 1, -1 do if pool[i].id == before.id then table.remove(pool, i) end end
+	for i = 1, 3 do pool[#pool + 1] = { id = "Spare/" .. i, title = "Spare " .. i, meter = before.meter } end
+	press(view, run, "Start")
+	eq(row_ids(view, run), "MineSweeper,Swap,play")
+	press(view, run, "Up", "Start")
+	eq(Run.Song(run, "P1", id).id, before.id, "first Start only asks")
+	local action = press(view, run, "Start")
+	eq(action.go, "save")
+	ok(Run.Song(run, "P1", id).id ~= before.id)
+	local rows = MapView.PrepRows(view, run, "P1")
+	eq(rows[2].state, "Recharging")
+	ok(rows[2].dim)
+end)
+
+test("Tinker 3: swapping shows 2 songs to pick from, and Keep or Back leaves the song", function()
+	local run, player, view, pool = prep_run({ "MineSweeper", "CalmWaters", "SpareParts" })
+	local id = MapView.Highlighted(view, run, "P1")
+	local before = Run.Song(run, "P1", id)
+	for i = 1, 3 do pool[#pool + 1] = { id = "Spare/" .. i, title = "Spare " .. i, meter = before.meter } end
+	press(view, run, "Start", "Up", "Start", "Start")
+	eq(row_ids(view, run), "pick,pick,keep")
+	local rows = MapView.PrepRows(view, run, "P1")
+	ok(rows[1].state ~= rows[2].state, "two different songs")
+	eq(rows[3].state, before.title)
+	press(view, run, "Back")
+	eq(Run.Song(run, "P1", id).id, before.id, "Back keeps the song")
+	eq(Run.SwapsLeft(run, "P1"), 1, "and the swap isn't used")
+	ok(view.prep, "the panel stays open")
+	-- again, and take the second song
+	press(view, run, "Up", "Start", "Start")
+	local second = MapView.PrepRows(view, run, "P1")[2].state
+	local action = press(view, run, "Down", "Start")
+	eq(action.go, "save")
+	eq(Run.Song(run, "P1", id).title, second)
+	eq(Run.SwapsLeft(run, "P1"), 0)
+end)

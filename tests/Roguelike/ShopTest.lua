@@ -85,7 +85,7 @@ test("a shop runs out rather than repeat", function()
 	local run, p = new_run()
 	p.coins = 10000
 	local shop = Shop.Open(run, "P1", "1-2-3")
-	for _ = 1, 10 do Shop.Reroll(run, "P1") end
+	for _ = 1, 13 do Shop.Reroll(run, "P1") end
 	eq(shop.offers[1], false)
 	eq(shop.offers[2], false)
 end)

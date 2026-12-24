@@ -116,6 +116,8 @@ Achievements.BasePool = {
 	"ExtraLife", "FullComboHeal", "Grip", "MineSweeper", "Reroll",
 	"Vampire", "Bargain", "GradeInsurance", "StreakFever", "PlateUpgrade",
 	"SteadyEyes", "ChargedUp", "CalmWaters", "ThrillSeeker",
+	-- build themes (Themes.lua)
+	"CleanSweep", "LightningRod", "StormChaser", "PiggyBank", "SpareParts",
 }
 
 Achievements.Secrets = 0

@@ -11,12 +11,12 @@ end
 -- -----------------------------------------------------------------------
 -- catalog
 
-test("version 1 has 20 power-ups: 8 common, 8 uncommon, 4 rare", function()
-	eq(#Powerups.List, 20)
+test("there are 25 power-ups: 10 common, 11 uncommon, 4 rare", function()
+	eq(#Powerups.List, 25)
 	local n = { common = 0, uncommon = 0, rare = 0 }
 	for _, p in ipairs(Powerups.List) do n[p.rarity] = n[p.rarity] + 1 end
-	eq(n.common, 8)
-	eq(n.uncommon, 8)
+	eq(n.common, 10)
+	eq(n.uncommon, 11)
 	eq(n.rare, 4)
 end)
 

@@ -348,7 +348,7 @@ The shop shows little, so every reroll is a real decision, as in Balatro, where 
 - **Rarity odds per slot:** 70% common, 25% uncommon, 5% rare. Each shop without a rare adds 3 points to the rare odds until one appears.
 - **Lucky encounters:** beating an elite raises the next shop’s rare odds to 20%. Elite rewards are uncommon or better, and boss rewards are rare.
 - **One of each:** a player can’t hold two of the same power-up, and the shop never offers one they hold.
-- **Selling:** returns half the price paid, rounded up. Power-ups received free (rewards, and Quick’s starting power-up) sell for 10 coins, the same as skipping a reward, so taking a reward just to sell it never beats skipping.
+- **Selling:** returns half the price paid, rounded up (Piggy Bank returns all of it, plus the interest saved in it). Power-ups received free (rewards, and Quick’s starting power-up) sell for 10 coins, the same as skipping a reward, so taking a reward just to sell it never beats skipping.
 
 ## Power-ups
 
@@ -360,9 +360,9 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 - **Consumables:** marked “once”; they’re used up when they fire.
 - **Score integrity:** notes handled by an assist never count toward a plate.
 - **Hearts:** “life” in the effects below means one heart, so every power-up works on both lifebars.
-- **Only upsides:** no power-up trades a weakness for a bigger reward. Playtesting showed debuffs for a payout feel bad, so risk lives in the map's choices (Hard songs and elites, which can curse) and in shop deals instead.
+- **Only upsides:** no power-up trades a weakness for a bigger reward. Playtesting showed debuffs for a payout feel bad, so risk lives in the map's choices (Hard songs and elites, which can curse) and in shop deals instead. Storm Chaser is the one exception, on purpose: it makes Hard songs and elites throw 1 more attack for +20% pay, a choice for players who want attacks.
 - **Armed power-ups recharge:** Mine Sweeper and Difficulty Dial are armed before a song and can be used once per stretch between bosses. They recharge after each boss, so they stay useful all run without being used on every song.
-- **Before the song:** choosing a song on the map opens a small panel when the player holds Mine Sweeper, Difficulty Dial or Reroll. Start arms or uses the highlighted one (the dial cycles off, one chart down, one chart up; Reroll asks for a second Start), and Play enters the song. Back puts everything away and returns to the map. If the map timer runs out on the panel, the song starts with what's armed; from the map itself the timer skips the panel. Without those power-ups, Start plays straight away.
+- **Before the song:** choosing a song on the map opens a small panel when the player holds Mine Sweeper, Difficulty Dial or Reroll, or has TINKER 2's free swap. Start arms or uses the highlighted one (the dial cycles off, one chart down, one chart up; Reroll asks for a second Start), and Play enters the song. Back puts everything away and returns to the map. If the map timer runs out on the panel, the song starts with what's armed; from the map itself the timer skips the panel. Without those power-ups, Start plays straight away.
 - **Dialing down pays less:** a song dialed one chart lower pays as the next tier down (Hard and elites as Normal, Normal as Easy), so it trades coins for safety the way dialing up trades safety for +50%.
 - **Elites from the first run:** elite nodes are on the map from the start, as in Slay the Spire, since they're the map's main risky choice.
 - **Bosses can't be swapped:** Reroll and Difficulty Dial work on regular songs and elites, not boss songs, which are the stretch's planned fight. The dial picks the same song's chart one meter away if it has one, else another song at that meter, the same one every time for a seed.
@@ -402,11 +402,26 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Thrill Seeker   | Scoring   | Uncommon | Each attack played through adds +5% pay, up to +25%            |
 | Calm Waters     | Combat    | Rare     | Every song throws 1 fewer attack, bosses too                   |
 | Stun            | Combat    | Uncommon | Once: the boss skips its next attack                           |
-| Lightning Rod   | Combat    | Rare     | Each blocked attack heals 2 hearts                             |
+| Clean Sweep     | Scoring   | Common   | A song with no Misses pays +20%                                |
+| Lightning Rod   | Combat    | Common   | +2 coins per attack that arrives with the counter meter at least half full |
+| Storm Chaser    | Combat    | Uncommon | Hard songs and elites throw 1 more attack and pay +20%         |
+| Piggy Bank      | Scoring   | Uncommon | Sells for what you paid plus the interest earned while held    |
+| Spare Parts     | Selection | Uncommon | Used-up Reroll, Phoenix and Grade Insurance come back after each boss |
 
-**Version 1 power-ups (20):** Extra Life, Full Combo Heal, Grip, Mine Sweeper, Interest, Bargain, Reroll and Steady Eyes (common); Vampire, Mender, Soft Step, Difficulty Dial, Grade Insurance, Streak Fever, Charged Up and Thrill Seeker (uncommon); Shield, Phoenix, Plate Upgrade and Calm Waters (rare). Glass Cannon, Speed Demon, Blindfold, Clutch Bonus and Scout were cut: the first three traded a weakness for a reward, Clutch Bonus only paid when nearly dead, and Scout added little to what the map already shows.
+**Version 1 power-ups (25):** Extra Life, Full Combo Heal, Grip, Mine Sweeper, Interest, Bargain, Reroll, Steady Eyes, Clean Sweep and Lightning Rod (common); Vampire, Mender, Soft Step, Difficulty Dial, Grade Insurance, Streak Fever, Charged Up, Thrill Seeker, Storm Chaser, Piggy Bank and Spare Parts (uncommon); Shield, Phoenix, Plate Upgrade and Calm Waters (rare). Glass Cannon, Speed Demon, Blindfold, Clutch Bonus and Scout were cut: the first three traded a weakness for a reward, Clutch Bonus only paid when nearly dead, and Scout added little to what the map already shows.
 
 - **Attack power-ups:** Steady Eyes, Charged Up, Calm Waters and Thrill Seeker are the only ones that touch the attacks every song throws, so a run can build around them instead of only healing. Steady Eyes and the Thick Skin level-up pick add up, but attacks never shrink below 40% of their length. Thrill Seeker counts the attacks that actually hit (not ones dropped for lack of room) and adds to the percentage bonuses, so the payout caps still apply.
+- **Build themes:** every power-up belongs to one of five themes, and holding 2 or 3 of a theme switches on a bonus (Themes.lua; the reasoning is in docs/build-themes.md). Shop and reward cards show what taking one would switch on ("IRON 1 → 2: heals +1 heart"), the map and shop show the bonuses that are on ("IRON 2/3 · STORM 3/3"), and selling warns when it would switch one off. Shops stay fully random.
+
+  | Theme  | Power-ups | At 2 | At 3 |
+  | ------ | --------- | ---- | ---- |
+  | IRON   | Extra Life, Grip, Soft Step, Mender, Shield, Phoenix | Heals restore 1 more heart (rest stops, the shop, level-ups, Full Combo Heal, Vampire; not Mender) | The first heart lost in each song comes back after it |
+  | FLOW   | Full Combo Heal, Vampire, Streak Fever, Plate Upgrade, Clean Sweep | A song at 96% or more pays +10% | +1% pay per 20 max combo, up to +30% |
+  | STORM  | Steady Eyes, Charged Up, Thrill Seeker, Lightning Rod, Storm Chaser | A song with 3 or more attacks heals 1 heart after it | Boss and elite songs pay +25% |
+  | HOARD  | Interest, Bargain, Grade Insurance, Piggy Bank | +3 coins after every cleared song | Each shop puts one power-up on sale at half price |
+  | TINKER | Mine Sweeper, Reroll, Difficulty Dial, Calm Waters, Spare Parts | One free song swap per stretch | Song swaps offer 2 songs to choose from |
+
+  Percent bonuses add to the song's percentage bonuses, under the usual caps; coin bonuses (Hoard 2, Lightning Rod) are paid after the payout, like interest. No theme switches off or weakens boss twists.
 - **Shield on Battery:** the life meter gets one spare life for the song, and a SHIELD tag shows under the hearts until it's gone. **On Gauge:** the first 5% lost comes back after the song (it can't stop a fail mid-song).
 - **Soft Step and Brittle cancel:** holding Soft Step while the Brittle curse is on leaves Greats and Decents costing as normal. Soft Step does nothing on boss songs, so The Perfectionist's Brittle twist always bites (playtesting: Soft Step cancelled it).
 

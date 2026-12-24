@@ -120,10 +120,10 @@ Heat.BossScale = function(player)
 	return Heat.Has(player, 5) and Heat.BossLength or 1
 end
 
--- a rest stop's heal in hearts
+-- a rest stop's heal in hearts, with Iron 2's extra heart (Themes.lua)
 Heat.RestHealFor = function(player)
-	if Heat.Has(player, 5) then return Heat.RestHeal end
-	return Roguelike.RunState.HeartAmounts.restHeal
+	local n = Heat.Has(player, 5) and Heat.RestHeal or Roguelike.RunState.HeartAmounts.restHeal
+	return n + Roguelike.Themes.HealBonus(player, n)
 end
 
 -- -----------------------------------------------------------------------

@@ -264,10 +264,12 @@ local style_card = function(card, it, selected)
 	if it.kind == "reroll" then extra_text = "next: " .. it.next
 	elseif it.kind == "leave" then extra_text = "Press Start"
 	elseif it.kind == "deal" then extra_text = it.sold and "Taken" or it.reward
-	elseif it.sold then extra_text = "Bought" end
+	elseif it.sold then extra_text = "Bought"
+	-- Roguelike: Hoard 3's sale (Themes.lua)
+	elseif it.sale then extra_text = "Sale: half price" end
 	fit(extra, "body", 14, w - 12)
 	extra:settext(extra_text):xy(UI.P(cx), UI.P(it.kind == "leave" and h / 2 + 16 or 156))
-	extra:diffuse((it.kind == "deal" and not it.sold) and C.gold or C.muted)
+	extra:diffuse(((it.kind == "deal" or it.sale) and not it.sold) and C.gold or C.muted)
 
 	local has_price = it.price ~= nil and not it.sold
 	local price = card:GetChild("Price")
@@ -344,6 +346,8 @@ t[#t + 1] = UI.Panel{
 	UI.Text{ Name = "Text", font = "body", size = 21, x = 68, y = 437, color = hex("#E4EAF0"), maxwidth = 830 },
 	UI.Quad{ Name = "NoteBox", x = 68, y = 462, w = 10, h = 36, color = hex("#1E3A2A") },
 	UI.Text{ Name = "Note", font = "body", size = 18, x = 82, y = 480, color = hex("#D6F5C0"), maxwidth = 820 },
+	-- the power-up's build theme, where the note goes when there's none
+	UI.Text{ Name = "Theme", font = "heading", size = 10, x = 68, y = 482, maxwidth = 830 },
 	UI.Quad{ x = 930, y = 392, w = 4, h = 108, color = C.divider },
 	UI.Icon{ Name = "Coin", name = "coin", x = 0, y = 404, size = 3 },
 	UI.Text{ Name = "Price", font = "heading", size = 28, x = 0, y = 406 },
@@ -365,6 +369,12 @@ t[#t + 1] = UI.Panel{
 		note:visible(msg ~= nil):settext(msg or ""):diffuse(view.warn and C.redText or hex("#D6F5C0"))
 		box:visible(msg ~= nil):diffuse(view.warn and hex("#3A1A26") or hex("#1E3A2A"))
 		if msg then box:zoomto(note:GetZoomedWidth() + UI.P(28), UI.P(36)) end
+		local theme = d.theme
+		local theme_line = self:GetChild("Theme"):visible(msg == nil and theme ~= nil)
+		if theme then
+			UI.Fit(theme_line, theme.text, { font = "heading", size = 10, min = 8, width = 830 })
+				:diffuse(theme.warn and C.redText or (C[theme.color] or C.soft))
+		end
 
 		local price = self:GetChild("Price")
 		local coin = self:GetChild("Coin")
@@ -394,6 +404,11 @@ t[#t + 1] = UI.Panel{
 
 t[#t + 1] = UI.Text{ font = "body", size = 16, x = 36, y = 556, color = C.muted,
 	text = "YOUR POWER-UPS \194\183 Down, then Start twice to sell" }
+-- the theme bonuses that are on (Themes.lua)
+t[#t + 1] = UI.Text{ font = "heading", size = 10, x = 1244, y = 557, align = 1, color = C.gold, maxwidth = 560,
+	RoguelikeShopRefreshMessageCommand = function(self)
+		self:settext(Roguelike.Themes.BarText(run.players[pn]) or "")
+	end }
 
 for k = 1, MAX_HELD do
 	local x, y = 36 + (k - 1) * 244, 576

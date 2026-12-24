@@ -244,7 +244,7 @@ local function load(path)
 	return f()
 end
 SL_WideScale = SL_WideScale or function(a, b) return b end
-for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily" }) do
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
 RATES = {}
@@ -1225,6 +1225,62 @@ do
 		changed[#changed + 1] = before[id] .. " -> " .. Roguelike.Run.Song(ss.run, ss.pn, id).title
 	end
 	print("rerolled: " .. table.concat(changed, " ; ") .. " | card shown " .. tostring(card.shown) .. " | " .. tostring(find("Message").text))
+end
+-- build themes: a Hoard 3 shop with a sale, the build bar, Tinker 3's
+-- pick-from-2 panel and a reward card's theme line
+do
+	local bs = Roguelike.Game.Session.New({ mode = "standard", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
+		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+	local run, Run, Powerups = bs.run, Roguelike.Run, Roguelike.Powerups
+	local bp = Roguelike.RunState.GetPlayer(run, bs.pn)
+	local hold = function(ids)
+		bp.powerups = {}
+		for _, id in ipairs(ids) do Powerups.Gain(bp, id, 20) end
+	end
+	hold({ "Interest", "Bargain", "GradeInsurance", "MineSweeper", "CalmWaters" })
+	Run.Go(run, bs.pn, run.map.start[1])
+	Run.SongFinished(run, bs.pn, { score = 0.97, counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = bp.life })
+	Run.Go(run, bs.pn, Run.Choices(run, bs.pn)[1])
+	bp.coins = 120
+	Roguelike.Shop.Open(run, bs.pn, bp.position)
+	open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+	local cards = {}
+	for k = 1, 2 do
+		local c = find("Card" .. k)
+		cards[#cards + 1] = c:GetChild("Name").text .. " " .. c:GetChild("Price").text .. " (" .. c:GetChild("Extra").text .. ")"
+	end
+	print("themes shop: " .. table.concat(cards, " | ") .. " || build " .. Roguelike.Themes.BarText(bp))
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopThemes") end
+	Roguelike.Shop.Close(run, bs.pn)
+
+	-- back on the map with Tinker 3 and Iron 2
+	hold({ "MineSweeper", "CalmWaters", "SpareParts", "Grip", "Mender" })
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	print("themes map: build " .. tostring(Roguelike.Themes.BarText(bp)))
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapThemes") end
+	press("Start")
+	press("MenuUp", "Start", "Start")
+	local shown = {}
+	for k = 1, 5 do
+		local r = find("Row" .. k)
+		if r and r.shown ~= false and r:GetChild("State").text ~= "" then shown[#shown + 1] = r:GetChild("Name").text .. ":" .. r:GetChild("State").text end
+	end
+	print("themes pick: " .. find("Heading").text .. " | " .. table.concat(shown, " | "))
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapPick") end
+	press("Back", "Back")
+
+	-- an elite's reward, with theme lines on the cards
+	bp.rewards = {}
+	hold({ "Grip", "Mender" })
+	Roguelike.Rewards.Offer(run, bs.pn, "elite", "standin-elite")
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	local themes = {}
+	for k = 1, 3 do
+		local c = find("Card" .. k)
+		if c and c:GetChild("Theme") then themes[#themes + 1] = c:GetChild("Name").text .. ": " .. c:GetChild("Theme").text end
+	end
+	print("themes reward: " .. table.concat(themes, " | "))
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapThemeReward") end
 end
 do local c = {} for _, l in ipairs(log) do local n = type(l) == "string" and l:match("^sound (.+)$") if n then c[n] = (c[n] or 0) + 1 end end for n, k in pairs(c) do print("SOUND " .. n .. " x" .. k) end end
 print("SMOKE OK")

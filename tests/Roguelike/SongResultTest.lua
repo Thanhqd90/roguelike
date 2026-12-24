@@ -30,7 +30,7 @@ test("engine stats become a result for Run.SongFinished", function()
 	T.same(result, {
 		score = 0.9512,
 		counts = { W1 = 300, W2 = 50, W3 = 0, W4 = 1, W5 = 0, Miss = 1, HitMine = 0 },
-		maxCombo = 210, endCombo = 80, life = 8, failed = false, meter = 10, attacks = 0,
+		maxCombo = 210, endCombo = 80, life = 8, failed = false, meter = 10, attacks = 0, charged = 0,
 	})
 	eq(note, nil)
 end)

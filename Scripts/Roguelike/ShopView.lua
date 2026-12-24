@@ -59,13 +59,13 @@ ShopView.Items = function(run, pn)
 		if offer then
 			local p = Powerups.Get(offer.id)
 			items[#items + 1] = { kind = "powerup", group = "powerups", slot = slot, id = p.id,
-				name = p.name, short = p.short, rarity = p.rarity, price = offer.price, sold = offer.sold }
+				name = p.name, short = p.short, rarity = p.rarity, price = offer.price, sold = offer.sold, sale = offer.sale }
 		else
 			items[#items + 1] = { kind = "powerup", group = "powerups", slot = slot, empty = true, name = "Sold out" }
 		end
 	end
 	items[#items + 1] = { kind = "heal", group = "services",
-		name = "Heal " .. RunState.HeartText(player.lifebar, RunState.HeartAmounts.shopHeal),
+		name = "Heal " .. RunState.HeartText(player.lifebar, Shop.HealHearts(player)),
 		price = Shop.Price(player, Shop.BasePrices.heal) }
 	for _, c in ipairs(player.curses) do
 		-- a curse taken in this shop's deal can't be removed here
@@ -115,7 +115,7 @@ ShopView.Held = function(run, pn)
 	for i, entry in ipairs(player_of(run, pn).powerups) do
 		local p = Powerups.Get(entry.id)
 		out[i] = { id = p.id, name = p.name, short = p.short, rarity = p.rarity,
-			sell = RunState.SellPrice(entry.paid) }
+			sell = Powerups.SellValue(player_of(run, pn), entry.id) }
 	end
 	return out
 end
@@ -141,9 +141,10 @@ ShopView.Selected = function(view, run, pn)
 end
 
 -- The details panel for the highlighted thing: {
---   title, tag ("UNCOMMON · SCORING"), text, price (or nil), after
+--   title, tag ("UNCOMMON · IRON"), text, price (or nil), after
 --   ("33 left after buying"), afterWarn, button ("BUY", "SELL", ...),
---   buttonOff (true when it can't be done now) }
+--   buttonOff (true when it can't be done now),
+--   theme = { text ("IRON 1 → 2: heals +1"), color, warn } for power-ups }
 ShopView.Detail = function(view, run, pn)
 	local Powerups, RunState = Roguelike.Powerups, Roguelike.RunState
 	local player = player_of(run, pn)
@@ -164,7 +165,10 @@ ShopView.Detail = function(view, run, pn)
 	if view.row == "held" then
 		local p = Powerups.Get(it.id)
 		d.title, d.text = p.name, Powerups.Text(it.id, player_of(run, pn).lifebar)
-		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. p.type:upper() .. " " .. DOT .. " YOURS"
+		local card = Roguelike.Themes.Card(player, it.id)
+		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. card.name .. " " .. DOT .. " YOURS"
+		local warn = Roguelike.Themes.SellWarning(player, it.id)
+		d.theme = { text = card.line .. (warn and (" " .. DOT .. " " .. warn) or ""), color = card.color, warn = warn ~= nil }
 		d.price = it.sell
 		d.after = "Sells for " .. it.sell .. " coins"
 		d.button = view.confirmSell == it.id and "SELL AGAIN" or "SELL"
@@ -179,7 +183,9 @@ ShopView.Detail = function(view, run, pn)
 		end
 		local p = Powerups.Get(it.id)
 		d.title, d.text = p.name, Powerups.Text(it.id, player_of(run, pn).lifebar)
-		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. p.type:upper()
+		local card = Roguelike.Themes.Card(player, it.id)
+		d.tag = p.rarity:upper() .. " " .. DOT .. " " .. card.name .. (it.sale and (" " .. DOT .. " ON SALE") or "")
+		if not it.sold then d.theme = { text = card.line, color = card.color } end
 		d.button = "BUY"
 		if it.sold then
 			d.after, d.buttonOff, d.price = "You bought this", true, nil
@@ -190,7 +196,7 @@ ShopView.Detail = function(view, run, pn)
 			end
 		end
 	elseif it.kind == "heal" then
-		local hearts = RunState.HeartAmounts.shopHeal
+		local hearts = Roguelike.Shop.HealHearts(player)
 		d.title, d.tag = it.name, "SERVICE"
 		if player.lifebar == "gauge" then
 			local _, max_life = RunState.GaugePercent(player)
@@ -340,7 +346,8 @@ local sell = function(view, run, pn)
 	if not it then return nil end
 	if view.confirmSell ~= it.id then
 		view.confirmSell = it.id
-		say(view, ("Press Start again to sell %s for %d coins."):format(it.name, it.sell))
+		local warn = Roguelike.Themes.SellWarning(player_of(run, pn), it.id)
+		say(view, ("Press Start again to sell %s for %d coins."):format(it.name, it.sell) .. (warn and (" " .. warn) or ""), warn ~= nil)
 		return nil
 	end
 	view.confirmSell = nil

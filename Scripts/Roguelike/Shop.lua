@@ -88,6 +88,11 @@ Shop.Price = function(player, base)
 	return floor(base * Shop.PriceRise ^ player.bossesBeaten * Shop.PricePercent(player) / 100 + 0.5)
 end
 
+-- Hoard 3's sale price, rounded up.
+Shop.SalePrice = function(price)
+	return math.ceil(price * (100 - Roguelike.Themes.SalePercent) / 100)
+end
+
 Shop.PowerupPrice = function(player, id)
 	return Shop.Price(player, Shop.BasePrices[Roguelike.Powerups.Get(id).rarity])
 end
@@ -145,6 +150,21 @@ local fill = function(run, pn, player, shop)
 			if Powerups.Get(id).rarity == "rare" then shop.sawRare = true end
 		else
 			shop.offers[slot] = false
+		end
+	end
+
+	-- Hoard 3: one power-up on sale, from its own stream so the stock
+	-- above is the same with or without it
+	if Roguelike.Themes.HasSale(player) then
+		local slots = {}
+		for slot, offer in ipairs(shop.offers) do
+			if offer then slots[#slots + 1] = slot end
+		end
+		if #slots > 0 then
+			local sale = RunState.Stream(run, pn, "shop", "sale/" .. tostring(shop.node) .. "/" .. shop.rerolls)
+			local offer = shop.offers[sale:Pick(slots)]
+			offer.price = Shop.SalePrice(offer.price)
+			offer.sale = true
 		end
 	end
 end
@@ -275,12 +295,18 @@ Shop.BuyPowerup = function(run, pn, slot)
 	return bought(player)
 end
 
+-- The shop's heal in hearts, with Iron 2's extra heart (Themes.lua).
+Shop.HealHearts = function(player)
+	local n = Roguelike.RunState.HeartAmounts.shopHeal
+	return n + Roguelike.Themes.HealBonus(player, n)
+end
+
 Shop.BuyHeal = function(run, pn)
 	local RunState = Roguelike.RunState
 	local player = shop_of(run, pn)
 	if player.life >= player.maxLife then return false, "full life" end
 	if not RunState.SpendCoins(player, Shop.Price(player, Shop.BasePrices.heal)) then return false, "coins" end
-	RunState.Heal(player, RunState.HeartAmounts.shopHeal)
+	RunState.Heal(player, Shop.HealHearts(player))
 	return bought(player)
 end
 

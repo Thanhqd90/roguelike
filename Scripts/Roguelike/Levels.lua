@@ -88,6 +88,12 @@ Levels.Rewards = {
 Levels.ById = {}
 for _, r in ipairs(Levels.Rewards) do Levels.ById[r.id] = r end
 
+-- The Heal reward in hearts, with Iron 2's extra heart (Themes.lua).
+Levels.HealHearts = function(player)
+	local n = Roguelike.RunState.HeartAmounts.levelHeal
+	return n + Roguelike.Themes.HealBonus(player, n)
+end
+
 -- What a reward card shows: { name, short, text }.
 Levels.Describe = function(player, id)
 	local RunState = Roguelike.RunState
@@ -100,7 +106,7 @@ Levels.Describe = function(player, id)
 		end
 		return { name = "+" .. n .. " Max Heart", short = "MAX", text = "Your max grows by " .. n .. ", and the new heart is full." }
 	elseif id == "Heal" then
-		local n = RunState.HeartAmounts.levelHeal
+		local n = Levels.HealHearts(player)
 		if gauge then
 			return { name = "Heal " .. pct(n) .. "%", short = "HP", text = ("Heal %d%% of the gauge, up to your max."):format(pct(n)) }
 		end
@@ -152,7 +158,7 @@ Levels.Apply = function(run, pn, id)
 	if id == "MaxHeart" then
 		RunState.GrowMaxLife(player, RunState.HeartAmounts.levelUp)
 	elseif id == "Heal" then
-		RunState.Heal(player, RunState.HeartAmounts.levelHeal)
+		RunState.Heal(player, Levels.HealHearts(player))
 	elseif id == "Coins" then
 		RunState.AddCoins(player, coins_of(player))
 	elseif id == "Lucky" then

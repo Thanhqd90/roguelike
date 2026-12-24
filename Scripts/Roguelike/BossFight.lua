@@ -224,6 +224,10 @@ BossFight.PairGap = 4  -- beats from the first attack's start to the second's
 BossFight.Meter = { W1 = 1, W2 = -1, W3 = -10, W4 = -10, W5 = -10, Miss = -10 }
 BossFight.MaxCut = 30
 
+-- An attack that arrives with the meter at least this full counts as
+-- charged (Lightning Rod).
+BossFight.ChargedAt = 50
+
 -- How much a meter cuts off an attack, in percent of its length.
 BossFight.CutFor = function(meter)
 	return floor(min(100, max(0, meter)) * BossFight.MaxCut / 100)
@@ -248,6 +252,7 @@ local STEADY = {
 --   meterStart     the counter meter at the start of each song (Charged
 --                  Up, Focus)
 --   excellentFree  Excellents don't drain the meter (Charged Up)
+--   chaser         attacks added to Hard songs and elites (Storm Chaser)
 BossFight.SteadyEyesCut = 25     -- percent off attack lengths
 BossFight.ThickSkinCut = 10      -- percent off per pick...
 BossFight.ThickSkinMax = 3       -- ...up to this many picks
@@ -262,7 +267,7 @@ BossFight.AmbushBeats = 1
 BossFight.Tweaks = function(player)
 	local RunState = Roguelike.RunState
 	local t = { lengthScale = 1, extraSeconds = 0, often = 1, fewer = 0, more = 0, strong = false,
-		warnBeats = 4, meterStart = 0, excellentFree = false, bossScale = 1 }
+		warnBeats = 4, meterStart = 0, excellentFree = false, bossScale = 1, chaser = 0 }
 	if not player then return t end
 	-- heat: more attacks (2), and a boss's last longer (5)
 	t.more = Roguelike.Heat.MoreAttacks(player)
@@ -274,6 +279,7 @@ BossFight.Tweaks = function(player)
 	cut = cut + BossFight.ThickSkinCut * min(BossFight.ThickSkinMax, player.thickSkin or 0)
 	t.lengthScale = max(BossFight.MinLengthScale, (100 - cut) / 100)
 	if has("CalmWaters") then t.fewer = 1 end
+	if has("StormChaser") then t.chaser = 1 end
 	if has("ChargedUp") then
 		t.meterStart = BossFight.ChargedUpStart
 		t.excellentFree = true
@@ -302,6 +308,7 @@ BossFight.TweakNames = function(player)
 	end
 	stacks(player.thickSkin, "Thick Skin")
 	stacks(player.focus, "Focus")
+	if RunState.HasPowerup(player, "StormChaser") then out.hurts[#out.hurts + 1] = "Storm Chaser" end
 	if Roguelike.Heat.Has(player, 2) then out.hurts[#out.hurts + 1] = Roguelike.Heat.Label(Roguelike.Heat.Of(player)) end
 	for _, id in ipairs({ "Restless", "Lingering", "Ambush", "Escalation" }) do
 		if RunState.HasCurse(player, id) then out.hurts[#out.hurts + 1] = Roguelike.Curses.Get(id).name end
@@ -344,7 +351,8 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	local longest = BossFight.BaseSeconds.standard * scale + tweaks.extraSeconds + 0.5
 	local count = max(math.ceil(BossFight.MinAttacks[kind_of] * tweaks.often),
 		floor(duration * tweaks.often / BossFight.Spacing[kind_of]))
-	count = max(1, count - tweaks.fewer + (tweaks.more or 0))
+	local chased = (kind_of == "hard" or kind_of == "elite") and (tweaks.chaser or 0) or 0
+	count = max(1, count - tweaks.fewer + (tweaks.more or 0) + chased)
 	local need = function(n)
 		local d = duration / n
 		local warn = timing.toSeconds(first + 4) - t0
@@ -415,7 +423,7 @@ end
 
 -- The fight's state for one play of the song.
 BossFight.New = function(plan)
-	return { plan = plan, meter = plan.meterStart or 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0 }
+	return { plan = plan, meter = plan.meterStart or 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0, charged = 0 }
 end
 
 -- What changes at this beat. others: how many visual effects that aren't
@@ -465,6 +473,8 @@ BossFight.Update = function(fight, beat, others)
 			end
 		else
 			local a = { kind = planned.kind, start = beat, stop = beat + left, cut = cut }
+			-- met with the meter at least half full (Lightning Rod)
+			if fight.meter >= BossFight.ChargedAt then fight.charged = fight.charged + 1 end
 			fight.meter = 0
 			fight.active[#fight.active + 1] = a
 			fight.landed = fight.landed + 1

@@ -33,7 +33,7 @@ ResultsView.TierNames = {
 }
 
 -- power-ups whose chip is shown as a heal
-ResultsView.Heals = { FullComboHeal = true, Vampire = true, Phoenix = true, SongHeal = true, BossHeart = true }
+ResultsView.Heals = { FullComboHeal = true, Vampire = true, Phoenix = true, SongHeal = true, BossHeart = true, Storm = true, Iron = true }
 
 local floor = math.floor
 
@@ -93,6 +93,9 @@ ResultsView.PayoutRows = function(run, pn, report)
 	if (report.interest or 0) > 0 then
 		rows[#rows + 1] = { "Interest (paid after)", "+" .. report.interest }
 	end
+	if (report.extraCoins or 0) > 0 then
+		rows[#rows + 1] = { "Bonus coins (paid after)", "+" .. report.extraCoins }
+	end
 	return rows
 end
 
@@ -138,7 +141,7 @@ ResultsView.Summary = function(run, pn, report)
 		heading = (node.kind == "boss" and "BOSS" or "MINI BOSS") .. " \194\183 BEATEN"
 	end
 
-	local earned = (report.payout and report.payout.coins or 0) + (report.interest or 0)
+	local earned = (report.payout and report.payout.coins or 0) + (report.interest or 0) + (report.extraCoins or 0)
 	-- the power-ups that fired, as chips: { text, kind } where kind is
 	-- "heal", "pay" (a payout multiplier), "level" or "other"
 	local pays = {}

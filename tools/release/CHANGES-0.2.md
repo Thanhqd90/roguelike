@@ -12,7 +12,7 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 - **Swap in the shop.** With all 5 slots full, pick the power-up you want, then sell one of yours: the shop buys your pick with the refund in the same step.
 
-- **Upgrade in the shop.** Once per shop, 60 coins: pick one of your commons and it becomes an uncommon of the same theme. You see what it becomes before you pay. Something to spend coins on once your slots are full.
+- **Upgrade in the shop.** Once per shop, 45 coins: pick one of your commons and it becomes an uncommon of the same theme. You see what it becomes before you pay. Something to spend coins on once your slots are full.
 
 ## Changed
 

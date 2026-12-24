@@ -395,7 +395,7 @@ test("the Upgrade card: pick a common, see what it becomes, Start twice", functi
 	Powerups.Gain(player, "Grip", 15)
 	local at, card = has_card()
 	ok(at)
-	eq(card.price, 60)
+	eq(card.price, 45)
 	view.index = at
 	press(view, run, "Start")
 	eq(view.row, "held")

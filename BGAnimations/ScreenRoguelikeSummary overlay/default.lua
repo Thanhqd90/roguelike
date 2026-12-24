@@ -75,10 +75,11 @@ local play = function(name) Game.Sound.Play(SOUND_NAMES[name] or name) end
 
 local act = function(action)
 	if not action then return end
-	if action.go == "title" then
+	-- Back: the main menu, like every other Roguelike screen
+	if action.go == "menu" then
 		play("start")
 		leaving = true
-		SCREENMAN:GetTopScreen():SetNextScreenName(Branch.TitleMenu()):StartTransitioningScreen("SM_GoToNextScreen")
+		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeStyle"):StartTransitioningScreen("SM_GoToNextScreen")
 		return
 	end
 	local options = SummaryView.NextRun(run, action.go)
@@ -331,7 +332,7 @@ end
 t[#t + 1] = UI.PromptBar({
 	{ keys = { "up", "down" }, label = "Choose" },
 	{ keys = { "START" }, label = "Start run" },
-	{ keys = { "BACK" }, label = "Title" },
+	{ keys = { "BACK" }, label = "Main menu" },
 })
 t[#t + 1] = UI.Text{ font = "body", size = 17, x = 1248, y = 692, align = 1, color = C.muted,
 	text = in_history and "Saved to run history" or "Guest: not saved" }

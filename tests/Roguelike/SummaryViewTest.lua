@@ -129,7 +129,7 @@ test("menu: arrows move, Start picks, Back goes to the title", function()
 	eq(SummaryView.Selected(view), "retry")
 	SummaryView.Input(view, "Up")
 	eq(SummaryView.Input(view, "Start").go, "new")
-	eq(SummaryView.Input(view, "Back").go, "title")
+	eq(SummaryView.Input(view, "Back").go, "menu")
 	eq(SummaryView.Input(view, "Select"), nil)
 end)
 

@@ -221,7 +221,7 @@ SummaryView.Selected = function(view)
 end
 
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back". Returns
--- { go = "retry" | "new" | "title" } or nil.
+-- { go = "retry" | "new" | "menu" } or nil.
 SummaryView.Input = function(view, button)
 	local n = #SummaryView.Choices
 	if button == "Up" or button == "Left" then
@@ -231,7 +231,7 @@ SummaryView.Input = function(view, button)
 	elseif button == "Start" then
 		return { go = SummaryView.Selected(view) }
 	elseif button == "Back" then
-		return { go = "title" }
+		return { go = "menu" }
 	end
 	return nil
 end

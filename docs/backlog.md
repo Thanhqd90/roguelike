@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **Screen sweep.** Render every Roguelike screen at 16:9 and 4:3 with the stand-in and look at each picture for text that is cut off, squeezed, overlapping or off its panel that the layout audit didn't catch. Fix what's clearly wrong; list anything that needs a decision under Waiting on you.
 
 ## Waiting on you
 
@@ -46,6 +45,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Summary Back (SWPHASH): finish or lose a run; on the summary the bottom bar says BACK · Main menu, and Back takes you to the main menu as the same profile (before, it went to the title screen).
 - [ ] More power-ups and visible curses (923b0046). Start a Standard run: you should hold one free common power-up from the start (it sells for 10). Shop prices are 15 / 35 / 65 for common / uncommon / rare before any boss, and a song pays about a quarter more (97% FEC on an Easy Battery song: 29 coins). Get cursed (take a shop Deal, or clear Hard songs until one curses you): the map's and shop's top bars should show a purple CURSED box with its name and time left, in place of the "POWER-UPS n/5" label on the map; during the next song a purple "Cursed: … songs left" line sits above your name at the bottom of the side column; and when a song casts a curse, its results screen shows a purple CURSED card under the timing. Tell me if a full run now gives too many or still too few power-ups.
 - [ ] Beta 0.2 balance (previous commit). Level-up rewards no longer offer a Heal (rest stops and the shop still heal). On a Gauge run, a level-up's max reward should say "+10% Max Gauge" and grow the bar by 10%, and Extra Life's card should say "+10% max gauge and heal 5%". Heals (Mender, the shop's Heal, rest stops) should still say 5% and 10% as before.
 - [ ] Final boss pick (this commit). On run setup, move to Final boss and press Right: met bosses show their name and twist, others ???. Start a Quick run with one picked: the map's boss box for the final stretch should name that boss, the mini boss should be someone else, and the summary line should end with "Final boss: picked". Retry from the summary should keep the same final boss.
@@ -94,7 +94,8 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| CHGHASH | Beta 0.2 change list for testers: tools/release/CHANGES-0.2.md. |
+| SWPHASH | Screen sweep at 16:9 and 4:3: no clipping found; the run summary's Back now goes to the main menu (it still went to the title screen). |
+| 11e7209b | Beta 0.2 change list for testers: tools/release/CHANGES-0.2.md. |
 | cb1148a5 | Balance simulator (tools/sim/sim.lua, docs/balance-sim.md): 0.2 fixes empty early shops; slots, not coins, are the late-run limit. |
 | 57dbaf8a | Text audit for 0.2: the Standard setup card mentions the free power-up; the playtest guide's coin checks match the new prices. |
 | 5cb16752 | Quieter stand-in: the layout audit skips drop shadows and text under dimming overlays; both screen shapes report 0 issues. |

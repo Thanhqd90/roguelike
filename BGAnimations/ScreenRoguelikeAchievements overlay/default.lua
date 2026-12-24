@@ -142,9 +142,12 @@ local COLS, TILE_W, TILE_H, GAP = View.Columns, 122, 160, 16
 local GRID_Y = 148
 local most = 0
 for page = 1, #View.Pages do most = math.max(most, #View.Tiles(progress, page)) end
+-- three rows: shorter tiles, so the last row clears the bottom bar
+local ROW_GAP = GAP
+if math.ceil(most / COLS) >= 3 then TILE_H, ROW_GAP = 150, 12 end
 for i = 1, most do
 	local x = 40 + ((i - 1) % COLS) * (TILE_W + GAP)
-	local y = GRID_Y + math.floor((i - 1) / COLS) * (TILE_H + GAP)
+	local y = GRID_Y + math.floor((i - 1) / COLS) * (TILE_H + ROW_GAP)
 	t[#t + 1] = UI.Panel{ Name = "Tile" .. i, x = x, y = y, w = TILE_W, h = TILE_H, fill = C.panel, border = C.border,
 		RoguelikeAchievementsRefreshMessageCommand = function(self)
 			local tile = tiles()[i]

@@ -47,6 +47,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Knockout achievements (HASH3). The achievements screen's Roguelike page has 3 new tiles in a third row (Heavy Hitter, Sweep, Riposte) above the secrets, and the last row clears the bottom bar. Knock out a final boss: Heavy Hitter is earned on the summary, and its title can be worn.
 - [ ] Boss HP sounds and summary (cf93d567). On a boss song: a soft thump when an attack starts with meter in it, a bright ping on a parry, and a short stinger on a knockout. None should cover the music. On the run summary, the bosses box gets a gold second line: "Knocked out 1 of 2 · 10 parries".
 - [ ] Boss HP (5f83dbd4). Play a run to a mini boss. The boss card shows a red HP bar under the name with "HP 100%". When an attack starts with some meter, the bar drops, flashes white and "-N" floats up; finishing an attack with no Miss floats "PARRY -40" in cyan. At half HP a red ENRAGED tag shows and the banner says "Attacks come faster" (mini) or "in pairs" (final). Emptying it: gold K.O. over the portrait, banner "Knocked out! No more attacks", and no attacks for the rest of the song (the twist stays). The results heading says "MINI BOSS · KNOCKED OUT" and the reward is KNOCKOUT REWARD with 3 rares. The summary's bosses line adds K.O., and the collection's boss page counts K.O.s. Then send the log: the lines "boss HP: ... chart taps N" (N should be the chart's note count, not "unreadable"), "attack log" and "boss HP log" are for tuning.
 - [ ] Upgrade (f6a5e762): hold a common power-up and visit a shop. An UP card (SERVICE, 40 coins, "Once per shop") sits after Heal. Start on it: the cursor drops to your power-ups, starting on a common, the row label says "Start twice on a common to upgrade it", and the panel says "Becomes <uncommon>" with what it does. Left/Right to another common shows a different target; an uncommon says "Only commons can be upgraded". Start twice: the common is replaced in the same slot, coins go down by 40, and the card says Done. A second shop offers it again. Selling the new one gives back half of what you paid for both.
@@ -101,6 +102,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| HASH3 | Knockout achievements with titles: Heavy Hitter (knock out a final boss), Sweep (win Standard knocking out every boss), Riposte (10 parries in one boss song). |
 | cf93d567 | Boss HP sounds (hit, parry, knockout) and a summary line with knockouts and parries. |
 | 5f83dbd4 | Boss HP: counter hits and parries, HP from each song's plan and tap count (70% mini, 75% final), enraged at half HP, knockouts stop attacks and make a mini boss's reward rare; an attack log for tuning. |
 | f6a5e762 | Upgrade, a new shop service: once per shop, 40 coins (first tried at 60, then 45), a held common becomes an uncommon of its theme. The simulator's strong players now end with ~65 coins instead of ~260. |

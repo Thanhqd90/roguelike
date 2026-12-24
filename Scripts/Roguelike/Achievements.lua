@@ -1,7 +1,7 @@
 -- -----------------------------------------------------------------------
 -- Roguelike achievements: one-run goals checked when a run ends (won or
 -- lost), and the player's progress toward them. Two groups: "roguelike"
--- (the 10 version-1 goals and 2 secrets, for full runs) and "songpath"
+-- (the 10 version-1 goals, 3 boss HP goals and 2 secrets, for full runs) and "songpath"
 -- (Song Path runs). The lifetime ladders are in Lifetime.lua; titles
 -- earned from both are in Titles.lua.
 --
@@ -100,6 +100,30 @@ Achievements.List = {
 				if progress.bosses[id] then n = n + 1 end
 			end
 			return math.min(n, Achievements.BossHunterGoal), Achievements.BossHunterGoal
+		end },
+
+	-- boss HP (docs/boss-hp.md): knockouts and parries
+	{ id = "HeavyHitter", name = "Heavy Hitter", goal = "Knock out a final boss.", unlocks = "Title: Heavy Hitter", title = "Heavy Hitter",
+		check = function(run, player)
+			for _, h in ipairs(player.history) do
+				if h.kind == "boss" and h.knockout then return true end
+			end
+			return false
+		end },
+	{ id = "Sweep", name = "Sweep", goal = "Win a Standard run knocking out every boss.", unlocks = "Title: Unstoppable", title = "Unstoppable",
+		check = function(run, player, s)
+			if s.outcome ~= "won" or run.mode ~= "standard" or #s.bossesBeaten == 0 then return false end
+			for _, b in ipairs(s.bossesBeaten) do
+				if not b.knockout then return false end
+			end
+			return true
+		end },
+	{ id = "Riposte", name = "Riposte", goal = "Parry 10 attacks in one boss song.", unlocks = "Title: Riposte", title = "Riposte",
+		check = function(run, player)
+			for _, h in ipairs(player.history) do
+				if (h.parried or 0) >= 10 then return true end
+			end
+			return false
 		end },
 
 	-- secrets: shown as "???" with only the hint until earned

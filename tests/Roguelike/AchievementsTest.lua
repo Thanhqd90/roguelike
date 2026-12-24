@@ -252,10 +252,37 @@ test("secrets don't count toward the earned total", function()
 	local progress = Achievements.NewProgress()
 	progress.earned.WindowShopper = "d"
 	eq(Achievements.EarnedCount(progress), 0)
-	eq(Achievements.GroupGoals.roguelike, 10)
+	eq(Achievements.GroupGoals.roguelike, 13)
 	eq(Achievements.GroupSecrets.roguelike, 2)
 	eq(Achievements.GroupGoals.songpath, 6)
 	eq(Achievements.GroupSecrets.songpath, 1)
-	eq(Achievements.Goals, 16)
+	eq(Achievements.Goals, 19)
 	eq(Achievements.Secrets, 3)
+end)
+
+test("boss HP goals: Heavy Hitter, Sweep and Riposte", function()
+	local A = Achievements
+	local get = function(id) for _, a in ipairs(A.List) do if a.id == id then return a end end end
+	local run = { mode = "standard" }
+	local player = { history = {
+		{ kind = "miniboss", knockout = true, parried = 4, cleared = true },
+		{ kind = "song", cleared = true },
+		{ kind = "miniboss", knockout = true, parried = 9, cleared = true },
+		{ kind = "boss", knockout = true, parried = 10, cleared = true },
+	} }
+	local s = { outcome = "won", bossesBeaten = { { knockout = true }, { knockout = true }, { knockout = true } } }
+	ok(get("HeavyHitter").check(run, player, s))
+	ok(get("Sweep").check(run, player, s))
+	ok(get("Riposte").check(run, player, s))
+	-- one boss not knocked out: no Sweep; Quick doesn't count for it
+	s.bossesBeaten[2].knockout = nil
+	ok(not get("Sweep").check(run, player, s))
+	s.bossesBeaten[2].knockout = true
+	ok(not get("Sweep").check({ mode = "quick" }, player, s))
+	-- only mini bosses knocked out, 9 parries at most
+	player.history[4] = { kind = "boss", parried = 9, cleared = true }
+	ok(not get("HeavyHitter").check(run, player, s))
+	ok(not get("Riposte").check(run, player, s))
+	-- each gives a title
+	for _, id in ipairs({ "HeavyHitter", "Sweep", "Riposte" }) do ok(get(id).title, id) end
 end)

@@ -802,3 +802,22 @@ test("the top bar's curse chip: name and time left, or how many more", function(
 	p.curses = { { id = "Hidden", songsLeft = 1 }, { id = "Drunk", songsLeft = 2 }, { id = "Shuffle", untilBoss = true } }
 	eq(MapView.CurseChip(run, "P1").text, "Hidden +2")
 end)
+
+test("a new run's first map says what it starts with, once", function()
+	local run, p = new_run()
+	p.powerups = {}
+	R.Powerups.Gain(p, "Grip", 0)
+	local view = MapView.New(run, "P1")
+	eq(view.message, "You start with Grip: " .. R.Powerups.Text("Grip", p.lifebar))
+	eq(MapView.New(run, "P1").message, nil)
+
+	run, p = new_run()
+	p.powerups = {}
+	R.Powerups.Gain(p, "PlateUpgrade", 0)
+	R.Powerups.Gain(p, "Grip", 0)
+	eq(MapView.New(run, "P1").message, "You start with Plate Upgrade and Grip.")
+
+	run, p = new_run()
+	p.powerups = {}
+	eq(MapView.New(run, "P1").message, nil)
+end)

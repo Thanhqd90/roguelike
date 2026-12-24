@@ -563,7 +563,25 @@ MapView.New = function(run, pn, pool)
 	local view = { index = 1, rewardIndex = 1, lastCard = 1, confirm = nil,
 		message = nil, warn = false, timer = MapView.Seconds, pool = pool or {} }
 	MapView.Refresh(view, run, pn)
+	view.message = MapView.StartLine(run, pn)
 	return view
+end
+
+-- A new run's first look at the map says what it starts with, once:
+-- "You start with Grip: Dropped holds and rolls don't cost hearts." (names
+-- only for more than one). nil afterwards, and on Song Path.
+MapView.StartLine = function(run, pn)
+	local player = player_of(run, pn)
+	if player.startAnnounced or #player.history > 0 or #player.powerups == 0 then return nil end
+	player.startAnnounced = true
+	local Powerups = Roguelike.Powerups
+	if #player.powerups == 1 then
+		local id = player.powerups[1].id
+		return "You start with " .. Powerups.Get(id).name .. ": " .. Powerups.Text(id, player.lifebar)
+	end
+	local names = {}
+	for i, e in ipairs(player.powerups) do names[i] = Powerups.Get(e.id).name end
+	return "You start with " .. table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names] .. "."
 end
 
 -- Call after the run changes: keeps the highlight on a choice, the

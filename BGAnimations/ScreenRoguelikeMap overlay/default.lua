@@ -391,7 +391,8 @@ end
 -- the line under the map for news and warnings
 t[#t + 1] = UI.Text{ Name = "Message", font = "body", size = 17, x = 32, y = 632, color = C.soft, maxwidth = 840,
 	RoguelikeMapRefreshMessageCommand = function(self)
-		self:settext(view.message or ""):diffuse(view.warn and C.redText or C.soft)
+		-- long lines (the start power-up's text) step down a size first
+		UI.Fit(self, view.message or "", { font = "body", size = 17, min = 14, width = 840 }):diffuse(view.warn and C.redText or C.soft)
 	end }
 
 -- -----------------------------------------------------------------------

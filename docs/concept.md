@@ -335,7 +335,7 @@ A simulation of 3,000 Standard runs per player type, counting coins earned befor
 * **Skipping pays:** passing on a reward choice gives 10 currency.
 * **Full slots:** picking a reward with all 5 slots full opens a list of the player's power-ups with their sell prices; selling one makes room and takes the reward. Back returns to the choices, where Skip still pays 10.
 * **Cut songs:** payouts scale with note count, so a quad on a 45-second cut pays less than a quad on a full song.
-* **Starting coins:** Standard, Long and Endless start with 0 coins; Quick starts with 30. Every Roguelike run (not Song Path) starts with one free common power-up, on top of any a loadout gives.
+* **Starting coins:** Standard, Long and Endless start with 0 coins; Quick starts with 30. Every Roguelike run (not Song Path) starts with one free common power-up, on top of any a loadout gives; the map's message line names it (and what it does) on the run's first visit.
 * **Score for tiers:** the score is cut off at two decimals, the way Simply Love shows it, so the tier always matches the number on screen.
 
 ### Shop

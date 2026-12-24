@@ -85,9 +85,16 @@ Session.SetStyle = function(style)
 	Roguelike.Game.SaveFile.WriteStyle(player, style)
 end
 
--- The pool spec for the master player's folder choice.
-Session.Spec = function()
-	return Roguelike.Folders.Spec(Session.Folders(), Roguelike.Game.Songs.Installed())
+-- The pool spec for a folder choice (default: the master player's). A
+-- song list's charts come from its file; a list that's gone is empty.
+Session.Spec = function(choice)
+	choice = choice or Session.Folders()
+	local ids = nil
+	if choice.mode == "list" then
+		local player = Session.Player()
+		ids = PROFILEMAN:IsPersistentProfile(player) and Roguelike.Game.SaveFile.ListIds(player, choice.list) or {}
+	end
+	return Roguelike.Folders.Spec(choice, Roguelike.Game.Songs.Installed(), ids)
 end
 
 -- Start a new run for the master player and save it.
@@ -107,11 +114,14 @@ Session.New = function(options, pool)
 		maxLength = spec.maxLength,
 		scales = spec.scales,
 		charts = spec.charts,
+		chartIds = spec.ids,
+		listName = spec.listName,
 		bandFloor = options.bandFloor,
 		bandCeiling = options.bandCeiling,
 		loadout = options.loadout,
 		rules = options.rules,
 		heat = options.heat,
+		finalBoss = options.finalBoss,
 		songs = pool,
 		players = { Session.Key(player) },
 		-- a chosen seed (typed, or a retry) doesn't count toward achievements,

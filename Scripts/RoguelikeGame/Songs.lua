@@ -65,6 +65,8 @@ Songs.Pool = function(spec)
 	local installed = {}
 	for group in ivalues(SONGMAN:GetSongGroupNames()) do installed[group] = true end
 
+	-- a song list: only its charts
+	local only = spec.ids and Roguelike.SongLists.Set(spec.ids) or nil
 	local charts, missing = {}, {}
 	-- notes per measure come from the engine's cached chart data, cheap
 	-- enough to read for every chart (Simply Love reads it on every wheel move)
@@ -75,11 +77,14 @@ Songs.Pool = function(spec)
 		else
 			for song in ivalues(SONGMAN:GetSongsInGroup(pack)) do
 				local bpms = song:GetDisplayBpms()
+				local folder = folder_of(song)
 				for steps in ivalues(song:GetStepsByStepsType(STEPS_TYPE)) do
+					local difficulty = ToEnumShortString(steps:GetDifficulty())
+					if not only or only[SongPool.MakeId(pack, folder, difficulty)] then
 					charts[#charts + 1] = {
 						pack = pack,
-						folder = folder_of(song),
-						difficulty = ToEnumShortString(steps:GetDifficulty()),
+						folder = folder,
+						difficulty = difficulty,
 						meter = steps:GetMeter(),
 						title = song:GetDisplayMainTitle(),
 						artist = song:GetDisplayArtist(),
@@ -87,11 +92,42 @@ Songs.Pool = function(spec)
 						length = song:MusicLengthSeconds(),
 						notesPerMeasure = steps.GetNotesPerMeasure and steps:GetNotesPerMeasure(pn) or nil,
 					}
+					end
 				end
 			end
 		end
 	end
 	return SongPool.FromCharts(charts, spec.maxLength, spec.scales, spec.charts), missing
+end
+
+-- Every installed song with singles charts, for the song list builder
+-- and for counting a list's charts (see SongLists.lua for the catalog).
+-- Read once while the game runs; no chart data is read.
+local catalog = nil
+Songs.Catalog = function()
+	if catalog then return catalog end
+	local SongPool = Roguelike.SongPool
+	catalog = { folders = Songs.Installed(), songs = {} }
+	for _, group in ipairs(catalog.folders) do
+		local list = {}
+		for song in ivalues(SONGMAN:GetSongsInGroup(group)) do
+			local charts = {}
+			for steps in ivalues(song:GetStepsByStepsType(STEPS_TYPE)) do
+				local d = ToEnumShortString(steps:GetDifficulty())
+				if SongPool.SlotRank[d] and steps:GetMeter() >= 1 then
+					charts[#charts + 1] = { difficulty = d, meter = steps:GetMeter() }
+				end
+			end
+			if #charts > 0 then
+				table.sort(charts, function(a, b) return SongPool.SlotRank[a.difficulty] < SongPool.SlotRank[b.difficulty] end)
+				list[#list + 1] = { dir = folder_of(song), title = song:GetDisplayMainTitle(),
+					length = math.floor(song:MusicLengthSeconds() + 0.5), charts = charts }
+			end
+		end
+		table.sort(list, function(a, b) return a.title:lower() < b.title:lower() end)
+		catalog.songs[group] = list
+	end
+	return catalog
 end
 
 -- The engine's Song and Steps for a pool record's id, or nil and a reason.

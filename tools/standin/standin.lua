@@ -84,7 +84,22 @@ PROFILEMAN = {
 	GetProfileDir = function() return profile_dir end,
 	GetPlayerName = function() return "Tester" end,
 }
-FILEMAN = { DoesFileExist = function(_, p) return files[p] ~= nil end }
+FILEMAN = {
+	DoesFileExist = function(_, p) return files[p] ~= nil end,
+	-- "dir/*.txt": the file names in dir with that extension, without the dir
+	GetDirListing = function(_, pattern)
+		local dir, ext = pattern:match("^(.*/)%*(%.%w+)$")
+		local out = {}
+		for path in pairs(files) do
+			local name = path:sub(#dir + 1)
+			if path:sub(1, #dir) == dir and not name:find("/", 1, true) and name:sub(-#ext):lower() == ext:lower() then
+				out[#out + 1] = name
+			end
+		end
+		table.sort(out)
+		return out
+	end,
+}
 RageFileUtil = { CreateRageFile = function()
 	local f = {}
 	function f:Open(p, mode) self.p, self.mode = p, mode; return mode == 2 or files[p] ~= nil end
@@ -151,8 +166,11 @@ local screen = {
 	GetChild = function(_, name) if name == "PlayerP1" then return PLAYER_ACTOR end end,
 	AddInputCallback = function(_, f) callbacks[#callbacks + 1] = function(...) local r = f(...); if AUDIT and ROOT then AUDIT(ALL(), CUR_SCREEN or "?") end; return r end end,
 	StartTransitioningScreen = function(_, sm) transitions[#transitions + 1] = sm end,
+	-- ScreenTextEntry's settings, when one is opened on top
+	Load = function(_, settings) TEXT_ENTRY = settings end,
 }
 SCREENMAN = {
+	AddNewScreenToTop = function(_, name) TOP_SCREEN_ADDED = name end,
 	GetTopScreen = function() return screen end,
 	set_input_redirected = function(_, p, v) redirected[p] = v end,
 }
@@ -244,7 +262,7 @@ local function load(path)
 	return f()
 end
 SL_WideScale = SL_WideScale or function(a, b) return b end
-for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles" }) do
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles", "SongLists", "ListView" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
 RATES = {}
@@ -1031,6 +1049,8 @@ print("tank run: next " .. tostring(NEXT_SCREEN) .. ", loadout " .. tostring(Rog
 -- heat: Quick unlocked to 3 and Standard to 1; the Heat row, then a Quick run
 -- at the highest and its map
 progress.heat = { quick = 3, standard = 1 }
+-- and one boss met, for the Final boss row
+Roguelike.Collection.Of(progress).seen.bosses.Tornado = true
 files[profile_dir .. "Roguelike/progress.json"] = Roguelike.Save.Encode(progress)
 Roguelike.Game.Current, Roguelike.Game.SetupKept = nil, nil
 open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
@@ -1041,6 +1061,30 @@ print("heat row after Left from the highest: " .. hr:GetChild("Value").text .. "
 	.. " / " .. find("InfoBody").text .. " / " .. find("InfoTip").text)
 print("standard row with heat: " .. find("Row2"):GetChild("Desc").text)
 if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSetupHeat") end
+-- the Final boss row: Right through a met boss and one not met yet
+do
+	press("MenuDown")
+	local function boss_line()
+		local br = find("Row" .. row_index("Final boss"))
+		return br:GetChild("Value").text .. " | " .. br:GetChild("Desc").text .. " ; help " .. find("InfoTitle").text
+			.. " / " .. find("InfoBody").text .. " / " .. find("InfoTip").text
+	end
+	print("final boss row: " .. boss_line())
+	local met = Roguelike.Collection.Of(Roguelike.Game.SaveFile.Progress(PLAYER_1)).seen.bosses
+	local first_met, first_unmet
+	for i, id in ipairs(Roguelike.Curses.BossIds) do
+		if met[id] and not first_met then first_met = i end
+		if not met[id] and not first_unmet then first_unmet = i end
+	end
+	for _ = 1, first_met do press("MenuRight") end
+	print("final boss met: " .. boss_line())
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSetupBoss") end
+	for _ = 1, first_met do press("MenuLeft") end
+	for _ = 1, first_unmet do press("MenuRight") end
+	print("final boss not met: " .. boss_line())
+	for _ = 1, first_unmet do press("MenuLeft") end
+	press("MenuUp")
+end
 for _ = 1, row_index("Heat") - 1 do press("MenuUp") end
 NEXT_SCREEN = nil
 press("Start")
@@ -1103,7 +1147,8 @@ press("MenuDown", "MenuRight")
 print("charts Expert only: " .. folder_rows() .. " || " .. find("Status").text .. " || help " .. find("HelpTitle").text)
 press("MenuLeft", "MenuUp")
 press("MenuRight")
-for _ = 1, 5 do press("MenuDown") end
+-- past New song list, onto Long Pack
+for _ = 1, 6 do press("MenuDown") end
 press("Start")
 press("MenuUp", "Start")
 print("after 3:00, Long Pack on, Club Fantastic off: " .. find("Status").text .. " || help " .. find("HelpTitle").text)
@@ -1456,10 +1501,79 @@ do
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeEventBoxPrize") end
 	ep.rewards = {}
 end
+-- song lists: New song list on the Songs screen, the builder, a rename,
+-- and a run's pool from the list
+do
+	local lists_dir = profile_dir .. "Roguelike/lists/"
+	open("BGAnimations/ScreenRoguelikeFolders overlay/default.lua")
+	local new_row
+	for i = 1, Roguelike.FoldersView.Visible do
+		local r = find("Row" .. i)
+		if r.shown and r:GetChild("Label").text == "+ New song list" then new_row = i end
+	end
+	assert(new_row, "the Songs screen should have a New song list row")
+	for _ = 1, new_row - 1 do press("MenuDown") end
+	print("lists new row: " .. find("HelpTitle").text .. " | " .. find("Row" .. new_row):GetChild("Desc").text)
+	NEXT_SCREEN = nil
+	press("Start")
+	print("lists New: next " .. tostring(NEXT_SCREEN) .. ", file " .. tostring(files[lists_dir .. "List 1.txt"] ~= nil))
+	assert(NEXT_SCREEN == "ScreenRoguelikeList", "New song list should open the builder")
+	open("BGAnimations/ScreenRoguelikeList overlay/default.lua")
+	local function row_text(i)
+		local r = find("Row" .. i)
+		if not r.shown then return "-" end
+		local chips = {}
+		for k = 1, 6 do
+			local c = r:GetChild("ChipText" .. k)
+			if c.shown then chips[#chips + 1] = c.text end
+		end
+		return r:GetChild("Label").text .. (#chips > 0 and (" [" .. table.concat(chips, " ") .. "]") or (" (" .. r:GetChild("Desc").text .. ")"))
+	end
+	print("lists builder: " .. find("Where").text .. " | " .. row_text(1) .. " ; " .. row_text(2) .. " ; " .. row_text(3) .. " ; " .. row_text(4)
+		.. " || " .. find("Status").text)
+	-- into Club Fantastic, the first song's Hard, then the whole folder
+	press("MenuDown", "MenuDown", "Start")
+	press("MenuRight", "MenuRight", "MenuRight", "Start")
+	print("lists song: " .. find("Where").text .. " | " .. row_text(1) .. " ; " .. row_text(2) .. " || " .. find("Status").text
+		.. " || help " .. find("HelpTitle").text .. " || " .. find("Meters").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeListSongs") end
+	press("MenuUp", "Start")
+	print("lists whole folder: " .. find("Status").text)
+	press("Back")
+	print("lists folders again: " .. row_text(3) .. " ; " .. row_text(4))
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeList") end
+	-- rename through the text entry
+	press("MenuUp", "MenuUp")
+	TEXT_ENTRY = nil
+	press("Start")
+	assert(TOP_SCREEN_ADDED == "ScreenTextEntry" and TEXT_ENTRY, "Name should open the text entry")
+	TEXT_ENTRY.OnOK("Friday Night")
+	print("lists renamed: " .. find("Where").text .. " | old file " .. tostring(files[lists_dir .. "List 1.txt"]):gsub("\n", " ")
+		.. " | new file " .. tostring(files[lists_dir .. "Friday Night.txt"] ~= nil))
+	NEXT_SCREEN = nil
+	press("Back")
+	local saved = files[lists_dir .. "Friday Night.txt"]
+	local n = 0
+	for _ in saved:gmatch("\nClub Fantastic Season 1/") do n = n + 1 end
+	print("lists Back: next " .. tostring(NEXT_SCREEN) .. ", " .. n .. " charts saved")
+	open("BGAnimations/ScreenRoguelikeFolders overlay/default.lua")
+	local list_row
+	for i = 1, Roguelike.FoldersView.Visible do
+		local r = find("Row" .. i)
+		if r.shown and r:GetChild("Label").text == "Friday Night" then list_row = i end
+	end
+	print("lists on the Songs screen: " .. find("Row" .. list_row):GetChild("Desc").text .. " || " .. find("Status").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeFoldersList") end
+	press("Back")
+	local spec = Roguelike.Game.Session.Spec()
+	local pool = Roguelike.Game.Songs.Pool(spec)
+	print("lists run pool: " .. #pool .. " charts from " .. table.concat(spec.packs, ", ") .. ", list " .. tostring(spec.listName))
+	assert(#pool == n, "a list's pool holds just its charts")
+end
 do local c = {} for _, l in ipairs(log) do local n = type(l) == "string" and l:match("^sound (.+)$") if n then c[n] = (c[n] or 0) + 1 end end for n, k in pairs(c) do print("SOUND " .. n .. " x" .. k) end end
 print("SMOKE OK")
 -- layout sweep: move through every row of each screen
-for _, name in ipairs({ "Style", "Setup", "Folders", "Achievements", "Collection", "Map", "Shop", "Results", "Summary" }) do
+for _, name in ipairs({ "Style", "Setup", "Folders", "List", "Achievements", "Collection", "Map", "Shop", "Results", "Summary" }) do
 	local okk, err = pcall(open, "BGAnimations/ScreenRoguelike" .. name .. " overlay/default.lua")
 	if okk then
 		for i = 1, 16 do pcall(press, "MenuDown") end

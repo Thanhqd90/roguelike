@@ -8,7 +8,7 @@ Build {{VERSION_NUMBER}} · {{COMMIT}} · {{DATE}}
 
 - ITGmania 1.3 or newer. This build was tested on Windows.
 - A local profile. Runs, unlocks and history are saved to it; a guest can play, but nothing is kept.
-- Songs: the starter list uses Club Fantastic Seasons 1 and 2, which come with ITGmania. You can also pick your own song folders, and on the same screen limit runs to Expert charts only (or Hard and Expert, each song's hardest chart, and so on). For folders set to a DDR scale, these use DDR names: Challenge only, Expert+, Expert only.
+- Songs: the starter list uses Club Fantastic Seasons 1 and 2, which come with ITGmania. You can also pick your own song folders, and on the same screen limit runs to Expert charts only (or Hard and Expert, each song's hardest chart, and so on). For folders set to a DDR scale, these use DDR names: Challenge only, Expert+, Expert only. Or make a song list: on the same screen, + New song list lets you pick songs and charts from any folders (Right on a list edits it). A list is a file in your profile's Roguelike/lists folder, so you can send it to a friend.
 
 ## Install
 
@@ -53,6 +53,7 @@ Menus use the normal menu buttons: arrows to move, Start to choose, Back to go b
 
 - Only Quick and Standard runs. Long, Endless and Path come later.
 - Run codes and seeds don't carry the heat: a friend playing your seed picks their own.
+- **Final boss:** run setup's Final boss row picks who ends the run (Random by default). Bosses you haven't met show as ???, so it's a quick way to fill in the collection. Seeds don't carry it either.
 - Prices, payouts and difficulty steps are first guesses, and so is the DDR rating conversion on the Songs screen. Tell us what feels off.
 - A run saved in one beta build may not continue properly in the next. If Continue acts strangely after an update, start a new run.
 

@@ -80,24 +80,27 @@ test("every path plays one song per stage, in order", function()
 	end
 end)
 
-test("a rest stop or event beside a shop is a choice from every song before it", function()
-	local checked = 0
+test("every node leads to every node of the next column, so every song is always a choice", function()
+	local checked, sides = 0, 0
 	for seed = 1, 80 do
 		for _, mode in ipairs({ "quick", "standard" }) do
 			local map = generate(seed, mode)
-			for c, ids in ipairs(map.columns) do
-				if #ids == 2 and map.nodes[ids[1]].kind == "shop" then
-					for _, from in ipairs(map.columns[c - 1]) do
-						local next = {}
-						for _, n in ipairs(map.nodes[from].next) do next[n] = true end
-						ok(next[ids[1]] and next[ids[2]], mode .. " seed " .. seed .. ": " .. from .. " should reach the shop and " .. ids[2])
-						checked = checked + 1
+			for c = 1, #map.columns - 1 do
+				local after = map.columns[c + 1]
+				if #after == 2 and map.nodes[after[1]].kind == "shop" then sides = sides + 1 end
+				for _, from in ipairs(map.columns[c]) do
+					local next = {}
+					for _, n in ipairs(map.nodes[from].next) do next[n] = true end
+					for _, to in ipairs(after) do
+						ok(next[to], mode .. " seed " .. seed .. ": " .. from .. " should reach " .. to)
 					end
+					eq(#map.nodes[from].next, #after, mode .. " seed " .. seed .. ": " .. from .. " links nothing twice")
+					checked = checked + 1
 				end
 			end
 		end
 	end
-	ok(checked > 50, "enough side nodes to check: " .. checked)
+	ok(checked > 500 and sides > 20, "enough nodes to check: " .. checked .. ", side nodes " .. sides)
 end)
 
 test("every song leads to the shop (or a rest stop or event beside it), and on to the next songs", function()
@@ -514,6 +517,30 @@ test("with only the seven, a seed's bosses are the same as before final-only bos
 			eq(b.nodes[id].kind, node.kind, "the same map")
 			if node.kind == "boss" and not R.Curses.BossById[b.nodes[id].boss].final then
 				eq(b.nodes[id].boss, node.boss, "a final from the seven is the same one")
+			end
+		end
+	end
+end)
+
+test("a picked final boss is the final; mini bosses are others; the songs stay the same", function()
+	local Curses = R.Curses
+	for _, pick in ipairs(Curses.BossIds) do
+		for seed = 1, 12 do
+			for _, mode in ipairs({ "quick", "standard" }) do
+				local plain = generate(seed, mode, { bosses = Curses.BossIds })
+				local picked = R.Map.Generate({ seed = seed, mode = mode, band = { floor = 9, ceiling = 11 },
+					songs = POOL, elites = true, bosses = Curses.BossIds, finalBoss = pick })
+				local minis = {}
+				for id, node in pairs(picked.nodes) do
+					if node.kind == "boss" then eq(node.boss, pick, mode .. " seed " .. seed .. ": the final") end
+					if node.kind == "miniboss" then
+						ok(node.boss ~= pick, mode .. " seed " .. seed .. ": a mini boss isn't the pick")
+						ok(not minis[node.boss], mode .. " seed " .. seed .. ": mini bosses differ")
+						minis[node.boss] = true
+					end
+					local before = plain.nodes[id]
+					eq(node.song and node.song.id, before.song and before.song.id, mode .. " seed " .. seed .. ": same song at " .. id)
+				end
 			end
 		end
 	end

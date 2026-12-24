@@ -142,6 +142,10 @@ for _, name in ipairs(RunState.StreamNames) do is_stream_name[name] = true end
 --                     every chart
 --   options.scales    with version 0: { [folder] = scale } for folders
 --                     rated on a DDR scale
+--   options.chartIds, options.listName
+--                     with version 0, for a song list: its chart ids and
+--                     name; the run keeps them, so editing the list later
+--                     doesn't change the run
 --   options.bandFloor, options.bandCeiling
 --                     the difficulty band the player picked, e.g. 9 and 11;
 --                     default 9 to 11
@@ -182,6 +186,8 @@ RunState.New = function(options)
 		maxLength = slv == 0 and options.maxLength or nil,
 		scales = slv == 0 and options.scales and next(options.scales) and options.scales or nil,
 		charts = slv == 0 and options.charts ~= "all" and options.charts or nil,
+		chartIds = slv == 0 and options.chartIds or nil,
+		listName = slv == 0 and options.chartIds and options.listName or nil,
 		loadout = options.rules == "songs" and "Standard" or options.loadout or "Standard",
 		-- nil for the full rules, "songs" for songs only
 		rules = options.rules == "songs" and "songs" or nil,

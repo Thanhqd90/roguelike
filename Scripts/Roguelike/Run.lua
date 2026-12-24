@@ -40,6 +40,8 @@ local get = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
 --                         default all of version 1
 --   options.elites        true once elites are unlocked
 --   options.bosses        boss character ids; default the version 1 three
+--   options.finalBoss     a boss id the player picked as the final boss,
+--                         or nil for a random one; the run keeps it
 --   options.seeded        true for a run from a typed seed or a retry: it
 --                         doesn't count toward achievements
 --   options.rules         "songs" for songs only: no shops, power-ups,
@@ -71,8 +73,13 @@ Run.New = function(options)
 		songs = options.songs or {},
 		elites = options.elites and not songs_only,
 		bosses = not songs_only and (options.bosses or Roguelike.Curses.BossIds) or nil,
+		finalBoss = not songs_only and options.finalBoss or nil,
 		noShops = songs_only,
 	})
+	if options.finalBoss and not songs_only then
+		assert(Roguelike.Curses.BossById[options.finalBoss], "Run.New: unknown final boss '" .. tostring(options.finalBoss) .. "'")
+		run.finalBoss = options.finalBoss
+	end
 
 	-- the loadout: hearts, prices and any starting power-up
 	assert(Roguelike.Loadouts.ById[run.loadout], "Run.New: unknown loadout '" .. tostring(run.loadout) .. "'")

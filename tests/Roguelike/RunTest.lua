@@ -502,3 +502,20 @@ test("Soft Step sits out boss songs, so The Perfectionist's Brittle still bites"
 	eq(mods.lifeRules.W3, 1)
 	eq(mods.lifeRules.W4, 1)
 end)
+
+test("a picked final boss: the run keeps it and its final fight is that boss; Song Path ignores it", function()
+	local Curses = R.Curses
+	local pick = Curses.BossIds[#Curses.BossIds]
+	local run = R.Run.New({ seed = 77, mode = "standard", lifebar = "gauge", songListVersion = 1,
+		songs = T.songPool(), finalBoss = pick })
+	eq(run.finalBoss, pick)
+	for _, node in pairs(run.map.nodes) do
+		if node.kind == "boss" then eq(node.boss, pick) end
+		if node.kind == "miniboss" then ok(node.boss ~= pick, "mini bosses are others") end
+	end
+	local songs = R.Run.New({ seed = 77, mode = "quick", lifebar = "gauge", songListVersion = 1,
+		songs = T.songPool(), rules = "songs", finalBoss = pick })
+	eq(songs.finalBoss, nil)
+	ok(not pcall(R.Run.New, { seed = 1, mode = "quick", lifebar = "gauge", songListVersion = 1,
+		songs = T.songPool(), finalBoss = "Nobody" }), "an unknown boss is refused")
+end)

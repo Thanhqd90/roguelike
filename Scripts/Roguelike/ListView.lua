@@ -1,0 +1,256 @@
+-- -----------------------------------------------------------------------
+-- Roguelike: the song list builder, reached from the song folders
+-- screen (a list's row, or New song list).
+--
+-- Two levels:
+--   folders   Name (Start renames the list), Delete list (Start twice),
+--             then every installed folder with how many of its charts
+--             are on the list; Start opens a folder
+--   songs     one folder: Whole folder (Start adds every chart, or takes
+--             them all off when they're all on), then its songs. Each
+--             song row shows chips: ALL, then each chart with its meter.
+--             Left and Right pick a chip, Start puts it on or takes it
+--             off (ALL does the whole song). Back goes back to folders.
+--
+-- Back from the folders level leaves with the list. The engine layer
+-- saves it, and does the renaming and deleting.
+--
+-- Plain Lua only: no engine calls, so it can be tested outside ITGmania.
+-- -----------------------------------------------------------------------
+
+Roguelike = Roguelike or {}
+
+local ListView = {}
+
+-- rows shown at once; the list scrolls past that
+ListView.Visible = 10
+
+-- a chart chip's short slot name, ITG names
+ListView.SlotNames = { Beginner = "BEG", Easy = "EASY", Medium = "MED", Hard = "HARD", Challenge = "EXP" }
+
+local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+
+-- name: the list's name. ids: its chart ids. catalog: see SongLists.lua.
+-- names: every list's name, this one's included, for renaming.
+-- options: { band = { floor, ceiling }, scales = { [pack] = scale } }
+ListView.New = function(name, ids, catalog, names, options)
+	options = options or {}
+	return {
+		name = name, set = Roguelike.SongLists.Set(ids), catalog = catalog, names = names or { name },
+		band = options.band, scales = options.scales or {},
+		level = "folders", folder = nil,
+		index = 1, top = 1, chip = 0,
+		-- where the folders level was, to come back to
+		folderIndex = 1, folderTop = 1,
+		confirm = nil, message = nil,
+	}
+end
+
+local songs_of = function(view, pack)
+	return (view.catalog.songs and view.catalog.songs[pack]) or {}
+end
+
+local id_of = function(pack, song, chart)
+	return Roguelike.SongPool.MakeId(pack, song.dir, chart.difficulty)
+end
+
+ListView.Rows = function(view)
+	if view.level == "songs" then
+		local rows = { "folder" }
+		for i = 1, #songs_of(view, view.folder) do rows[#rows + 1] = "song:" .. i end
+		return rows
+	end
+	local rows = { "name", "delete" }
+	for _, pack in ipairs(view.catalog.folders or {}) do rows[#rows + 1] = "pack:" .. pack end
+	return rows
+end
+
+-- On and total charts: of one song, or of a whole folder.
+local song_counts = function(view, pack, song)
+	local on = 0
+	for _, chart in ipairs(song.charts) do
+		if view.set[id_of(pack, song, chart)] then on = on + 1 end
+	end
+	return on, #song.charts
+end
+ListView.FolderCounts = function(view, pack)
+	local on, total = 0, 0
+	for _, song in ipairs(songs_of(view, pack)) do
+		local a, b = song_counts(view, pack, song)
+		on, total = on + a, total + b
+	end
+	return on, total
+end
+
+-- What row i shows: { kind, label, value, desc, on, warn, selected,
+-- chips = { { label, on, selected }, ... } for songs }
+--   kind: "name", "delete", "pack", "folder" (the whole folder) or "song"
+ListView.Row = function(view, i)
+	local row = ListView.Rows(view)[i]
+	if not row then return nil end
+	local out = { selected = view.index == i }
+	if row == "name" then
+		out.kind, out.label, out.value = "name", "Name", view.name
+		out.desc = "Start to rename"
+	elseif row == "delete" then
+		out.kind, out.label = "delete", "Delete list"
+		out.warn = view.confirm == "delete"
+		out.desc = out.warn and "Start again to delete it" or "Start twice"
+	elseif row == "folder" then
+		local on, total = ListView.FolderCounts(view, view.folder)
+		out.kind, out.label = "folder", "Whole folder"
+		out.on = total > 0 and on == total
+		out.desc = out.on and "Start takes every chart off" or ("Start adds all " .. plural(total, "chart"))
+	elseif row:match("^pack:") then
+		local pack = row:match("^pack:(.+)$")
+		local on, total = ListView.FolderCounts(view, pack)
+		out.kind, out.label = "pack", pack
+		out.on = on > 0
+		out.desc = on > 0 and (on .. " of " .. plural(total, "chart")) or plural(#songs_of(view, pack), "song")
+	else
+		local song = songs_of(view, view.folder)[tonumber(row:match("^song:(%d+)$"))]
+		local on, total = song_counts(view, view.folder, song)
+		out.kind, out.label = "song", song.title
+		out.on = on > 0
+		local chip = out.selected and math.min(view.chip, total) or nil
+		out.chips = { { label = "ALL", on = total > 0 and on == total, selected = chip == 0 } }
+		for k, chart in ipairs(song.charts) do
+			out.chips[#out.chips + 1] = {
+				label = (ListView.SlotNames[chart.difficulty] or chart.difficulty) .. " " .. chart.meter,
+				on = view.set[id_of(view.folder, song, chart)] == true,
+				selected = chip == k,
+			}
+		end
+	end
+	return out
+end
+
+-- The list's chart ids, sorted.
+ListView.Ids = function(view) return Roguelike.SongLists.Sorted(view.set) end
+
+-- The line under the rows: the list's size, how many charts are in the
+-- band, and whether a run can use it. Returns text, warn.
+ListView.Status = function(view)
+	local SongLists = Roguelike.SongLists
+	local band = view.band
+	local count = SongLists.Count(ListView.Ids(view), view.catalog, view.scales, band and band[1], band and band[2])
+	local text = view.name .. ": " .. plural(count.total, "chart")
+	if count.missing > 0 then text = text .. " (" .. count.missing .. " not installed)" end
+	if not band then return text .. ".", count.total == 0 end
+	local need = Roguelike.Setup and Roguelike.Setup.MinCharts or 30
+	text = text .. " \194\183 " .. count.inBand .. " in your band " .. band[1] .. "-" .. band[2]
+	if count.inBand < need then return text .. ", runs need " .. need .. ".", true end
+	return text .. ".", false
+end
+
+-- Charts on the list by meter, for the help panel: "8: 4  9: 12  10: 14".
+ListView.MeterLine = function(view)
+	local count = Roguelike.SongLists.Count(ListView.Ids(view), view.catalog, view.scales)
+	local meters = {}
+	for m in pairs(count.byMeter) do meters[#meters + 1] = m end
+	table.sort(meters)
+	local parts = {}
+	for _, m in ipairs(meters) do parts[#parts + 1] = m .. ": " .. count.byMeter[m] end
+	return #parts > 0 and table.concat(parts, "  ") or "No charts yet"
+end
+
+local keep_visible = function(view)
+	if view.index < view.top then view.top = view.index end
+	if view.index > view.top + ListView.Visible - 1 then view.top = view.index - ListView.Visible + 1 end
+end
+
+-- every chart of one song, or of a whole folder, on (or off if all are on)
+local toggle_all = function(view, pack, songs)
+	local all_on, any = true, false
+	for _, song in ipairs(songs) do
+		for _, chart in ipairs(song.charts) do
+			any = true
+			if not view.set[id_of(pack, song, chart)] then all_on = false end
+		end
+	end
+	if not any then return end
+	for _, song in ipairs(songs) do
+		for _, chart in ipairs(song.charts) do view.set[id_of(pack, song, chart)] = (not all_on) or nil end
+	end
+end
+
+-- button: "Up", "Down", "Left", "Right", "Start" or "Back". Returns
+-- { go = "back", name, ids } when leaving, { go = "rename" } to ask for a
+-- new name (then ListView.Rename), { go = "delete", name } once Delete
+-- is confirmed, otherwise nil.
+ListView.Input = function(view, button)
+	local rows = ListView.Rows(view)
+	local row = rows[view.index]
+	local confirming = view.confirm
+	view.confirm, view.message = nil, nil
+	if button == "Back" then
+		if view.level == "songs" then
+			view.level, view.folder = "folders", nil
+			view.index, view.top = view.folderIndex, view.folderTop
+			return nil
+		end
+		return { go = "back", name = view.name, ids = ListView.Ids(view) }
+	end
+	if button == "Up" or button == "Down" then
+		view.index = (view.index - 1 + (button == "Up" and -1 or 1)) % #rows + 1
+		keep_visible(view)
+		return nil
+	end
+	local song_i = row:match("^song:(%d+)$")
+	if song_i and (button == "Left" or button == "Right") then
+		local song = songs_of(view, view.folder)[tonumber(song_i)]
+		local n = #song.charts + 1
+		view.chip = (math.min(view.chip, n - 1) + (button == "Left" and -1 or 1)) % n
+		return nil
+	end
+	if button ~= "Start" then return nil end
+	if row == "name" then return { go = "rename" } end
+	if row == "delete" then
+		if confirming == "delete" then return { go = "delete", name = view.name } end
+		view.confirm = "delete"
+		return nil
+	end
+	local pack = row:match("^pack:(.+)$")
+	if pack then
+		view.folderIndex, view.folderTop = view.index, view.top
+		view.level, view.folder = "songs", pack
+		-- start on the first song, if there is one
+		view.index, view.top = math.min(2, #songs_of(view, pack) + 1), 1
+		return nil
+	end
+	if row == "folder" then
+		toggle_all(view, view.folder, songs_of(view, view.folder))
+		return nil
+	end
+	local song = songs_of(view, view.folder)[tonumber(song_i)]
+	local chip = math.min(view.chip, #song.charts)
+	if chip == 0 then
+		toggle_all(view, view.folder, { song })
+	else
+		local id = id_of(view.folder, song, song.charts[chip])
+		view.set[id] = (not view.set[id]) or nil
+	end
+	return nil
+end
+
+-- Rename the list. Returns true, or false and a reason to show.
+ListView.Rename = function(view, text)
+	local SongLists = Roguelike.SongLists
+	local name = SongLists.SafeName(text)
+	if not name then
+		view.message = "A name needs letters or numbers."
+		return false, view.message
+	end
+	if SongLists.Taken(view.names, name, view.name) then
+		view.message = "There's already a list called " .. name .. "."
+		return false, view.message
+	end
+	for i, other in ipairs(view.names) do
+		if other == view.name then view.names[i] = name end
+	end
+	view.name = name
+	return true
+end
+
+Roguelike.ListView = ListView
+return ListView

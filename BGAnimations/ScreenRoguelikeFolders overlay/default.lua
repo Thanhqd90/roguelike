@@ -1,7 +1,8 @@
 -- -----------------------------------------------------------------------
 -- Roguelike: the song folders screen, reached from run setup's Songs row.
--- Max length, which charts, the starter list, all folders, and every installed folder
--- with a checkbox, its rating scale and its song count. Back goes back to run setup and
+-- Max length, which charts, the starter list, all folders, the player's song lists
+-- (Right opens one in the builder, ScreenRoguelikeList) and New song list, and every
+-- installed folder with a checkbox, its rating scale and its song count. Back goes back to run setup and
 -- saves the choice to the profile (a guest's lasts until the game closes).
 --
 -- The screen's logic is Scripts/Roguelike/FoldersView.lua. There's no
@@ -16,8 +17,14 @@ local C = UI.C
 local player = Game.Session.Player()
 local installed = Game.Songs.Installed()
 local lengths = Game.Songs.FolderLengths(installed)
-local view = View.New(Game.Session.Folders(), installed, lengths)
 local guest = not PROFILEMAN:IsPersistentProfile(player)
+-- the song lists, { name, count }; a guest has none
+local lists = nil
+if not guest then
+	lists = {}
+	for _, list in ipairs(Game.SaveFile.Lists(player)) do lists[#lists + 1] = { name = list.name, count = #list.ids } end
+end
+local view = View.New(Game.Session.Folders(), installed, lengths, lists)
 local leaving = false
 
 local LIST_X, LIST_W, LIST_TOP = 40, 780, 112
@@ -38,6 +45,24 @@ local leave = function(choice)
 	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeSetup"):StartTransitioningScreen("SM_GoToNextScreen")
 end
 
+-- open a song list in the builder; new makes one first, named List 1,
+-- List 2 ..., and picks it for runs
+local open_list = function(name, choice, new)
+	if leaving then return end
+	leaving = true
+	if new then
+		local names = {}
+		for _, list in ipairs(lists) do names[#names + 1] = list.name end
+		name = Roguelike.SongLists.NewName(names)
+		Game.SaveFile.WriteList(player, name, {})
+		Folders.SetMode(choice, "list", name)
+	end
+	Game.Session.SetFolders(choice)
+	Game.ListToEdit = name
+	Game.Sound.Play("select")
+	SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeList"):StartTransitioningScreen("SM_GoToNextScreen")
+end
+
 local BUTTONS = {
 	MenuUp = "Up", MenuDown = "Down", MenuLeft = "Left", MenuRight = "Right",
 	Start = "Start", Back = "Back",
@@ -52,6 +77,10 @@ local input = function(event)
 	if event.type == "InputEventType_Repeat" and button ~= "Up" and button ~= "Down" then return false end
 	local action = View.Input(view, button)
 	if action and action.go == "back" then leave(action.choice) return false end
+	if action and (action.go == "edit" or action.go == "new") then
+		open_list(action.name, action.choice, action.go == "new")
+		return false
+	end
 	Game.Sound.Play((button == "Up" or button == "Down") and "move" or "select")
 	MESSAGEMAN:Broadcast("RoguelikeFoldersRefresh")
 	return false
@@ -95,7 +124,7 @@ for i = 1, View.Visible do
 
 			local box = self:GetChild("Box")
 			local setting = r.kind == "length" or r.kind == "charts"
-			box:visible(not setting)
+			box:visible(not setting and r.kind ~= "new")
 			if not setting then
 				UI.ColorPanel(box, r.on and (sel and C.gold or C.cyan) or C.bg, sel and C.gold or C.border)
 			end
@@ -103,12 +132,12 @@ for i = 1, View.Visible do
 			-- settings: a short label, the value in the middle between its
 			-- arrows, the note on the right; folders: the name, the scale
 			-- chip at VALUE_X, the song count on the right
-			self:GetChild("Label"):settext(r.label):diffuse(sel and C.gold or (r.on == false and C.muted or C.text))
+			self:GetChild("Label"):settext(r.kind == "new" and ("+ " .. r.label) or r.label):diffuse(sel and C.gold or (r.on == false and C.muted or C.text))
 				:x(UI.X(setting and 60 or 96)):maxwidth(UI.P(setting and 170 or 400) / UI.Zoom("semibold", 19))
 			local value = self:GetChild("Value"):settext(r.value or ""):diffuse(sel and C.gold or C.text)
 				:x(UI.X(setting and SETTING_X or VALUE_X))
 			self:GetChild("Desc"):settext(r.desc or ""):diffuse(sel and C.goldText or C.muted)
-				:maxwidth(UI.P(setting and 200 or (r.kind == "mode" and 320 or 170)) / UI.Zoom("body", 16))
+				:maxwidth(UI.P(setting and 200 or ((r.kind == "mode" or r.kind == "list" or r.kind == "new") and 320 or 170)) / UI.Zoom("body", 16))
 			local half = setting and (value:GetZoomedWidth() / UI.S / 2 + 18) or 52
 			local mid = setting and SETTING_X or VALUE_X
 			self:GetChild("ArrowL"):x(UI.X(mid - half))
@@ -161,6 +190,8 @@ local help = {
 	starter = { "STARTER LIST", "The Club Fantastic packs that come with ITGmania. Run codes name the starter list, so anyone can play your seed." },
 	all = { "ALL FOLDERS", "Every installed folder, and any you install later. Uncheck folders below to leave them out. Start here turns every folder back on." },
 	folder = { "FOLDER", "Start checks or unchecks this folder. Left and Right set how its charts are rated:" },
+	list = { "SONG LIST", "Your own pick of charts from any folders. Start uses it for runs; Right opens it to add or take off charts, rename it or delete it.\n\nEach list is a file in your profile's Roguelike/lists folder: copy it into a friend's to share it." },
+	new = { "NEW SONG LIST", "Makes a new list, picks it for runs and opens it. Pick a folder, then the songs and charts you want from it, from as many folders as you like.\n\nRuns need at least 30 charts in your difficulty band." },
 }
 -- what each rating scale means, under the folder help
 local scale_help = {
@@ -201,7 +232,7 @@ t[#t + 1] = UI.Text{ font = "body", size = 16, x = HELP_X + 20, y = LIST_TOP + 2
 -- prompt bar
 t[#t + 1] = UI.PromptBar({
 	{ keys = { "up", "down" }, label = "Choose" },
-	{ keys = { "left", "right" }, label = "Length / Scale" },
+	{ keys = { "left", "right" }, label = "Change / Edit" },
 	{ keys = { "START" }, label = "Check" },
 	{ keys = { "BACK" }, label = "Done" },
 })

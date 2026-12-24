@@ -18,12 +18,12 @@ local root = here .. "../"
 local MODULES = {
 	"Random", "Seed", "RunState", "Payout", "Powerups",
 	"Curses", "Shop", "Rewards", "Map", "Run", "Save",
-	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView", "BossFight", "Loadouts", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles",
+	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView", "BossFight", "Loadouts", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles", "SongLists", "ListView",
 }
 local TEST_FILES = {
 	"RandomTest", "SeedTest", "RunStateTest", "PayoutTest", "PowerupsTest",
 	"CursesTest", "ShopTest", "RewardsTest", "MapTest", "RunTest", "SaveTest",
-	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest", "BossFightTest", "LoadoutsTest", "FoldersTest", "VersionTest", "HeartsViewTest", "LevelsTest", "SongsOnlyTest", "RecoveryTest", "StyleViewTest", "HeatTest", "DailyTest", "ThemesTest", "EventsTest", "CollectionTest", "LifetimeTest",
+	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest", "BossFightTest", "LoadoutsTest", "FoldersTest", "VersionTest", "HeartsViewTest", "LevelsTest", "SongsOnlyTest", "RecoveryTest", "StyleViewTest", "HeatTest", "DailyTest", "ThemesTest", "EventsTest", "CollectionTest", "LifetimeTest", "SongListsTest",
 }
 
 -- -----------------------------------------------------------------------

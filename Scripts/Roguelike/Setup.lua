@@ -20,6 +20,9 @@
 --              from 0 up to the highest either mode has unlocked, and a
 --              mode's run starts at that or its own highest, if lower;
 --              not shown for Song Path
+--   boss       the final boss: Random, or one picked with Left and Right
+--              (any boss; ones not met yet show as ???); not shown for
+--              Song Path
 --   seed       Random, or a seed the player entered; Start edits it
 --
 -- Entering a seed works on a pad: Left and Right move between the 8
@@ -74,6 +77,10 @@ Setup.RulesNames = { full = "Roguelike", songs = "Song Path" }
 -- options.heats    the highest heat unlocked per mode: { quick = n,
 --                  standard = n }; default none
 -- options.heat     the heat wanted; default the highest unlocked
+-- options.bosses   the boss ids the Final boss row picks from; default
+--                  Curses.BossIds
+-- options.seenBosses  { [id] = true } for bosses the player has met
+-- options.finalBoss   the final boss to start on, or nil for Random
 
 Setup.New = function(options)
 	local saved = options.saved
@@ -94,6 +101,9 @@ Setup.New = function(options)
 		rules = options.rules == "songs" and "songs" or "full",
 		heats = { quick = 0, standard = 0 },
 		heat = 0,
+		bosses = options.bosses or Roguelike.Curses.BossIds,
+		seenBosses = options.seenBosses or {},
+		boss = 0,        -- index into bosses for the final boss; 0 is Random
 		seed = nil,      -- an 8-character seed code, or nil for random
 		editing = nil,   -- { slot = 1..8, chars = { "2", ... } } while entering a seed
 		confirm = nil,   -- the row waiting for a second Start
@@ -111,6 +121,9 @@ Setup.New = function(options)
 		state.heats[mode] = math.max(0, math.min(Heat.Max, (options.heats and options.heats[mode]) or 0))
 	end
 	state.heat = math.max(0, math.min(Setup.MaxHeat(state), options.heat or Setup.MaxHeat(state)))
+	for i, id in ipairs(state.bosses) do
+		if id == options.finalBoss then state.boss = i end
+	end
 	return state
 end
 
@@ -141,6 +154,7 @@ Setup.Rows = function(state)
 	if state.rules ~= "songs" then
 		rows[#rows + 1] = "loadout"
 		rows[#rows + 1] = "heat"
+		rows[#rows + 1] = "boss"
 	end
 	rows[#rows + 1] = "seed"
 	return rows
@@ -210,6 +224,24 @@ end
 
 Setup.Loadout = function(state)
 	return state.loadouts[state.loadout]
+end
+
+-- -----------------------------------------------------------------------
+-- the final boss
+
+-- The picked final boss's id, or nil for Random.
+Setup.FinalBoss = function(state)
+	return state.bosses[state.boss]
+end
+
+-- The Final boss row's text: "Random", the boss's name, or "???" for one
+-- the player hasn't met.
+Setup.BossLabel = function(state)
+	local id = Setup.FinalBoss(state)
+	if not id then return "Random" end
+	if not state.seenBosses[id] then return "???" end
+	local boss = Roguelike.Curses.BossById[id]
+	return boss and boss.name or id
 end
 
 -- -----------------------------------------------------------------------
@@ -327,7 +359,7 @@ local start_new = function(state, mode)
 	local songs = state.rules == "songs"
 	return { go = "new", mode = mode, lifebar = state.lifebar, bandFloor = lo, bandCeiling = hi, seed = state.seed,
 		loadout = songs and "Standard" or Setup.Loadout(state), rules = songs and "songs" or nil,
-		heat = Setup.HeatFor(state, mode) }
+		heat = Setup.HeatFor(state, mode), finalBoss = not songs and Setup.FinalBoss(state) or nil }
 end
 
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back"
@@ -378,6 +410,10 @@ Setup.Input = function(state, button)
 		elseif row == "heat" and Setup.MaxHeat(state) > 0 then
 			local delta = button == "Left" and -1 or 1
 			state.heat = (state.heat + delta) % (Setup.MaxHeat(state) + 1)
+			state.confirm, state.message = nil, nil
+		elseif row == "boss" then
+			local delta = button == "Left" and -1 or 1
+			state.boss = (state.boss + delta) % (#state.bosses + 1)
 			state.confirm, state.message = nil, nil
 		elseif row == "seed" and state.seed then
 			state.seed = nil

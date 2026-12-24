@@ -116,7 +116,7 @@ local act = function(action)
 	if action.go == "mods" then
 		-- a chart from the player's songs, in the last band, for the
 		-- options screen's preview
-		local pool = Game.Songs.Cached(Folders.Spec(Game.Session.Folders(), Game.Songs.Installed()))
+		local pool = Game.Songs.Cached(Game.Session.Spec())
 		local band = Game.SaveFile.Band(player)
 		local done, why = Game.Options.Open(player, pool, band and band.floor or Setup.DefaultFloor, "ScreenRoguelikeStyle")
 		if not done then refuse(why) return end

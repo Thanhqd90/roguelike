@@ -23,7 +23,7 @@ local guest = not PROFILEMAN:IsPersistentProfile(player)
 local Folders = Roguelike.Folders
 local installed = Game.Songs.Installed()
 local folders = Game.Session.Folders()
-local spec = Folders.Spec(folders, installed)
+local spec = Game.Session.Spec(folders)
 local pool, missing = Game.Songs.Cached(spec)
 local song_count = 0
 do
@@ -70,6 +70,9 @@ local make_state = function(saved, keep)
 		-- the one chosen before the folder screen
 		heats = heats,
 		heat = keep and keep.heat,
+		-- the final boss: any boss; ones not met yet show as ???
+		seenBosses = Roguelike.Collection.Of(Game.SaveFile.Progress(player)).seen.bosses,
+		finalBoss = keep and keep.finalBoss,
 	})
 	if keep then
 		state.seed = keep.seed
@@ -80,7 +83,7 @@ end
 make_state(Game.SaveFile.Read(player) or (guest and Game.Current and Game.Current.run) or nil, kept)
 if kept then state.index = math.min(kept.index, #Setup.Rows(state)) end
 
-local MAX_ROWS = 8
+local MAX_ROWS = 9
 local ROW_TOP, ROW_H, ROW_GAP = 122, 36, 4
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
@@ -135,6 +138,11 @@ local row_text = function(id)
 		local right = Setup.MaxHeat(state) == 0 and "Win a run to unlock Heat 1"
 			or ("Quick up to %d \194\183 Standard up to %d"):format(state.heats.quick, state.heats.standard)
 		return "Heat", "Heat " .. state.heat, right
+	elseif id == "boss" then
+		local pick = Setup.FinalBoss(state)
+		local twist = pick and state.seenBosses[pick] and Roguelike.Curses.TwistFor(pick)
+		return "Final boss", Setup.BossLabel(state),
+			not pick and "A surprise each run" or (twist and ("Twist: " .. twist.name) or "Not met yet")
 	elseif id == "seed" then
 		local desc = state.editing and "Entering a seed" or (state.seed and "Same seed, same run" or "New one each run")
 		return "Seed", "", desc
@@ -191,6 +199,20 @@ local info_text = function(id)
 			end
 		end
 		return "HEAT " .. state.heat, Roguelike.Heat.Describe(state.heat, state.lifebar), tip
+	elseif id == "boss" then
+		local pick = Setup.FinalBoss(state)
+		if not pick then
+			return "FINAL BOSS", "The run's final boss is a surprise, like the mini bosses. Pick one to meet a boss you're missing, or to face a favorite.",
+				"Left and Right choose. Runs with a picked boss still count."
+		end
+		local boss = Roguelike.Curses.BossById[pick]
+		if not state.seenBosses[pick] then
+			return "FINAL BOSS \194\183 ???", "A boss you haven't met yet. The map shows who it is once you reach its stretch.",
+				"Mini bosses are drawn from the others."
+		end
+		local twist = Roguelike.Curses.TwistFor(pick)
+		return "FINAL BOSS \194\183 " .. boss.name:upper(), boss.personality .. (twist and (". Twist: " .. twist.name .. ". " .. twist.text) or "."),
+			"Mini bosses are drawn from the others."
 	elseif id == "seed" then
 		if state.editing then
 			return "SEED", "Left and Right pick a slot, Up and Down change it. A keyboard can type it straight in.", "Start keeps it. Back keeps the seed you had."
@@ -227,7 +249,7 @@ local act = function(action)
 	end
 
 	if action.go == "folders" then
-		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat }
+		Game.SetupKept = { floor = state.floor, ceiling = state.ceiling, seed = state.seed, index = state.index, loadout = Setup.Loadout(state), lifebar = state.lifebar, rules = state.rules, heat = state.heat, finalBoss = Setup.FinalBoss(state) }
 		play("start")
 		leaving = true
 		SCREENMAN:GetTopScreen():SetNextScreenName("ScreenRoguelikeFolders"):StartTransitioningScreen("SM_GoToNextScreen")
@@ -366,8 +388,8 @@ for i = 1, MAX_ROWS do
 				band:GetChild("Dash"):diffuse(selected and C.goldText or C.muted)
 				arrow_x = VALUE_X + (state.bandEnd == "low" and -BAND_GAP or BAND_GAP)
 			end
-			local spread = id == "band" and 28 or 62
-			local arrows = selected and (id == "band" or id == "lifebar" or (id == "loadout" and #state.loadouts > 1) or (id == "heat" and Setup.MaxHeat(state) > 0))
+			local spread = id == "band" and 28 or (id == "boss" and math.max(62, v:GetZoomedWidth() / UI.S / 2 + 18) or 62)
+			local arrows = selected and (id == "band" or id == "lifebar" or id == "boss" or (id == "loadout" and #state.loadouts > 1) or (id == "heat" and Setup.MaxHeat(state) > 0))
 			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x - spread))
 			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x + spread))
 

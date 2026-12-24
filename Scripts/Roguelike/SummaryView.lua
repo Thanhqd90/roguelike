@@ -139,7 +139,8 @@ SummaryView.Build = function(run, pn)
 			(run.heat or 0) > 0 and (Roguelike.Heat.Label(run.heat) .. " \194\183 ") or "",
 			SummaryView.LifebarNames[run.lifebar] or run.lifebar, stages)
 			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or "")
-			.. (songs_only and " \194\183 Song Path" or ""),
+			.. (songs_only and " \194\183 Song Path" or "")
+			.. (run.finalBoss and " \194\183 Final boss: picked" or ""),
 		songsOnly = songs_only or nil,
 		seed = Seed.Format(Seed.Encode(run.seed)),
 		runCode = s.runCode,
@@ -248,6 +249,8 @@ SummaryView.NextRun = function(run, choice)
 		loadout = run.loadout,
 		rules = run.rules,
 		heat = run.heat,
+		-- the final boss the player picked, if any
+		finalBoss = run.finalBoss,
 		-- a retry of a daily is practice; a new run after one is a normal run
 		daily = choice == "retry" and run.daily or nil,
 		dailyFirst = false,

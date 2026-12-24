@@ -184,7 +184,7 @@ local link = function(stream, a, b)
 	return out
 end
 
--- Songs only: every node links to every node of the next column.
+-- Every node links to every node of the next column.
 local link_all = function(a, b)
 	local out = {}
 	for i = 1, #a.nodes do
@@ -338,6 +338,17 @@ Map.Generate = function(options)
 			local pick = fstream:Pick(options.bosses)
 			if Roguelike.Curses.BossById[pick] and Roguelike.Curses.BossById[pick].final then final_pick = pick end
 		end
+		-- a final boss the player picked: it's the final, and the mini
+		-- bosses come from the rest (the draws above still happen, so the
+		-- songs and the rest of the map stay the same as without it)
+		if options.finalBoss and Roguelike.Curses.BossById[options.finalBoss] then
+			final_pick = options.finalBoss
+			local rest = {}
+			for _, id in ipairs(boss_order) do
+				if id ~= options.finalBoss then rest[#rest + 1] = id end
+			end
+			if #rest > 0 then boss_order = rest end
+		end
 	end
 	-- the band stays the same all run; stage levels stop one below its
 	-- top, so Hard songs reach the top and nothing goes past it
@@ -356,13 +367,12 @@ Map.Generate = function(options)
 		local cols = make_columns(stream, stretch, options.elites, s == 1, options.noShops, offer)
 		local links = {}
 		for c = 1, #cols - 1 do
-			links[c] = offer and link_all(cols[c], cols[c + 1]) or link(stream, cols[c], cols[c + 1])
-			-- a shop with a rest stop or event beside it: every song before
-			-- it reaches both, so the side node is always a choice (linked
-			-- after the usual draws, so a seed's other choices stay the same)
-			if not offer and cols[c + 1].kind == "shop" and #cols[c + 1].nodes > 1 then
-				links[c] = link_all(cols[c], cols[c + 1])
-			end
+			-- every node leads to every node of the next column, so every
+			-- song (and a rest stop or event beside a shop) is always a
+			-- choice. The usual links are still drawn first and thrown away,
+			-- so a seed's random draws, and its songs, stay the same.
+			if not offer then link(stream, cols[c], cols[c + 1]) end
+			links[c] = link_all(cols[c], cols[c + 1])
 		end
 
 		local first_column = #map.columns + 1

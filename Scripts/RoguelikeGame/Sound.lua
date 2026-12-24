@@ -9,6 +9,11 @@
 --   won over trophy            the run
 --   attack                     an attack's warning, during a song
 --
+-- The map and shop music, Sounds/Roguelike music (loop).wav (from
+-- tools/sounds/make-music.js), plays as each screen's music through
+-- Sounds/ScreenRoguelikeMap music.redir and ScreenRoguelikeShop
+-- music.redir; the engine loops it because of "(loop)" in its name.
+--
 --   Sound.Play(name)           plays one
 --   Sound.Menu(view, button, action, before)
 --       after a screen's view handled a button press: plays the sound

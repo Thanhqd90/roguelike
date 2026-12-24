@@ -44,7 +44,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
-- [ ] Events (this commit; docs/events.md). In a Standard run, take a **?** beside a shop when you see one. Check: the event chime plays and the panel shows the event's name, a line of flavor and its cards; a card you can't afford is greyed and Start on it buzzes with the reason; Leave closes it; the map's timer running out leaves for you. Try to meet: Speed Trap (the next song should sound faster, and the results' Bonuses row says Speed Trap), Double or Nothing (results show "Bet won" or "Bet lost"), Boss Scout (the boss's info box says 1 fewer attack), and the Mystery Box (the prize shows as a card; Leave it pays nothing). With full slots, Lost and Found or the Merchant should open the sell list.
+- [ ] Map and shop music (this commit; tools/sounds/make-music.js). An 8-bit loop should start on the map, keep playing without restarting when you go into the shop and back, stop when a song starts, and loop after 48 seconds without a gap or click. Check it sits under the sound effects, not over them. Tell me if it's too loud, too quiet, too busy, or gets old: the tune, tempo and mix are numbers at the top of the script.
+- [ ] Events (1ed2b495; docs/events.md). In a Standard run, take a **?** beside a shop when you see one. Check: the event chime plays and the panel shows the event's name, a line of flavor and its cards; a card you can't afford is greyed and Start on it buzzes with the reason; Leave closes it; the map's timer running out leaves for you. Try to meet: Speed Trap (the next song should sound faster, and the results' Bonuses row says Speed Trap), Double or Nothing (results show "Bet won" or "Bet lost"), Boss Scout (the boss's info box says 1 fewer attack), and the Mystery Box (the prize shows as a card; Leave it pays nothing). With full slots, Lost and Found or the Merchant should open the sell list.
 - [ ] Bosses at the band's top (e76e0c8e). Set the band to 7–10 and play a Quick run: both bosses should be 10s, no song on the map above 10, and the band shouldn't move after the mini boss. Hard songs top out at 10 too.
 - [ ] Build themes (dec82bb0; docs/build-themes.md). Seeds don't help here, so buy toward one theme when the shop offers it:
   - Shop and reward cards: a colored line under the text says the theme ("IRON 0 → 1", or "IRON 1 → 2: heals +1 heart" when it switches a bonus on). The shop's held power-ups say "IRON 2/3", and selling one that drops a bonus warns in red first.
@@ -97,7 +98,6 @@ Suggestions from the loop. Not built: move one to Ready to approve it.
 
 Agreed for later; not for the loop until you move one to Ready.
 
-- Background music for the map and shop (after hearing the sound effects).
 - Screenshots in the README (after the MVP playtest).
 - "New personal best" on the results screen (needs an engine check first).
 - Long mode and Endless.

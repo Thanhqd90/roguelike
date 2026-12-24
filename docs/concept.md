@@ -167,10 +167,11 @@ Each stage has a level drawn from its stretch's band, weighted by how far throug
 | Song      | A chart labeled Easy, Normal or Hard around the stage's level; clear it to earn currency |
 | Elite     | Takes the top place, one meter above Hard, or a forced modifier; pays Hard's bonus and a guaranteed uncommon or rare power-up |
 | Shop      | 2 power-ups, healing and Break Time, with a reroll that costs more each time; see Shop |
+| Rest stop | Beside some shops (about 1 in 3, never the one before the boss): no song and no shop. Rest heals 2 hearts (10% on Gauge), or Train gives a level-up reward without spending XP |
 | Mystery   | A deal, a curse, or a free reward                                                      |
 | Boss      | Mini boss or boss, depending on the mode; see Bosses                                   |
 
-The shop comes after every song, so healing is always on offer and a bad map alone can’t end a run.
+The shop comes after every song, so healing is always on offer and a bad map alone can’t end a run. Some shop columns also hold a rest stop below the shop, so the choice after a song is sometimes "shop or rest": a breather that trades the shop for a free heal or a level-up reward. Rest stops never sit before a boss, so Second Wind's shop is always there. Song Path has neither.
 
 **What the map shows:** paths, node types, meters, and each boss with its twist are always shown for the whole stretch, so players can plan a route, as in Slay the Spire. Song details (title, BPM, stream measures and length) show for the next 2 columns, enough to pick a speed mod for the songs on offer; Scout extends that to 4 columns and reveals elite modifiers. Nodes already passed keep their details. Stream measures count measures with 16 or more notes, the same rule as Simply Love's stream breakdown.
 

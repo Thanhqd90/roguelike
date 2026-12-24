@@ -20,6 +20,10 @@
 -- node links to the nodes beside it in the next column, so every song
 -- leads to the shop, and the shop to every song after it.
 --
+-- Some shop columns also hold a rest stop (Map.RestChance): the shop on
+-- row 2 and the rest stop on row 4, so the player picks one. A rest stop
+-- has no song: it heals or gives a level-up reward (Rewards.lua).
+--
 -- Songs only has no shops, so songs link straight to songs. There every
 -- song column holds 3 songs (Hard, Normal, Easy), or 4 (Hard, Normal,
 -- Normal, Easy, on rows 6 to 9, spaced for four) when the pool has
@@ -44,6 +48,9 @@ local Map = {}
 
 Map.EliteChance = 0.2
 Map.CrossChance = 0.3   -- chance of an extra diagonal link
+-- chance that a shop column also offers a rest stop beside the shop (never
+-- the shop before the boss, where Second Wind happens)
+Map.RestChance = 0.35
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
@@ -115,7 +122,11 @@ local make_columns = function(stream, stretch, elites, first_of_run, no_shops, o
 		cols[#cols + 1] = col
 
 		if not no_shops then
-			cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 3 } } }
+			if j < stretch.songs and stream:Chance(Map.RestChance) then
+				cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 2 }, { kind = "rest", row = 4 } } }
+			else
+				cols[#cols + 1] = { kind = "shop", nodes = { { kind = "shop", row = 3 } } }
+			end
 		end
 	end
 	cols[#cols + 1] = { kind = "boss", nodes = { { kind = stretch.boss == "mini" and "miniboss" or "boss", row = 3 } } }

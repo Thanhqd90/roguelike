@@ -177,10 +177,15 @@ test("Start does what Up does", function()
 end)
 
 test("after a song the shop is the only choice, and taking it opens the shop", function()
-	local run, player = new_run("standard", 7)
-	local view = MapView.New(run, "P1")
-	step(view, run, player)
-	local choices = MapView.Choices(run, "P1")
+	-- a seed whose first shop has no rest stop beside it
+	local run, player, view, choices
+	for seed = 1, 50 do
+		run, player = new_run("standard", seed)
+		view = MapView.New(run, "P1")
+		step(view, run, player)
+		choices = MapView.Choices(run, "P1")
+		if #choices == 1 then break end
+	end
 	eq(#choices, 1)
 	eq(run.map.nodes[choices[1]].kind, "shop")
 	eq(MapView.Highlighted(view, run, "P1"), choices[1])
@@ -622,4 +627,74 @@ test("the timer plays the song from the panel, and skips the panel from the map"
 	local run2, player2, view2 = prep_run({ "MineSweeper" })
 	eq(MapView.Tick(view2, run2, "P1", MapView.Seconds + 1).go, "play")
 	eq(view2.prep, nil)
+end)
+
+-- a run whose first shop column has a rest stop; returns the rest stop's id
+local run_at_rest_choice = function(lifebar)
+	for seed = 1, 200 do
+		local run, player = new_run("standard", seed)
+		if lifebar then run.lifebar, player.lifebar = lifebar, lifebar end
+		local view = MapView.New(run, "P1")
+		step(view, run, player)
+		local choices = MapView.Choices(run, "P1")
+		for i, id in ipairs(choices) do
+			if run.map.nodes[id].kind == "rest" and #player.rewards == 0 then
+				view.index = i
+				return run, player, view, id
+			end
+		end
+	end
+	error("no seed with a rest stop after the first song")
+end
+
+test("a rest stop: no song and no shop, pick a heal or a level-up reward", function()
+	local run, player, view, id = run_at_rest_choice()
+	local info = MapView.Info(run, "P1", id)
+	eq(info.heading, "REST STOP")
+	eq(info.foot, "Heal 2 hearts, or pick a level-up reward.")
+	eq(by_id(MapView.Layout(run, "P1"))[id].text, "Zz")
+	T.same(press(view, run, "Start"), { go = "save" })
+	eq(player.position, id)
+	eq(player.shop, nil, "a rest stop is not a shop")
+	eq(MapView.Mode(run, "P1"), "reward")
+	local panel = MapView.Reward(view, run, "P1")
+	eq(panel.heading, "REST STOP")
+	eq(#panel.choices, 2)
+	eq(panel.choices[1].text, "Heal 2 hearts, up to your max.")
+	eq(panel.noSkip, true)
+	-- no Skip to move to
+	press(view, run, "Down")
+	eq(MapView.Reward(view, run, "P1").skip, false)
+	-- Rest heals
+	player.life = 1
+	press(view, run, "Start")
+	eq(player.life, 3)
+	eq(#player.rewards, 0)
+	eq(MapView.Mode(run, "P1"), "map")
+	ok(#MapView.Choices(run, "P1") >= 1, "then on to the next songs")
+end)
+
+test("a rest stop's Train gives a level-up reward without spending XP; Gauge says 10%", function()
+	local run, player, view, id = run_at_rest_choice()
+	press(view, run, "Start")
+	local xp, ups = player.xp, player.levelUps
+	press(view, run, "Right", "Start")
+	local panel = MapView.Reward(view, run, "P1")
+	eq(panel.heading, "REST STOP: TRAINING")
+	eq(#panel.choices, 3)
+	press(view, run, "Start")
+	eq(#player.rewards, 0)
+	eq(player.xp, xp)
+	eq(player.levelUps, ups)
+	-- the same seed trains with the same choices
+	local run2, player2, view2 = run_at_rest_choice()
+	press(view2, run2, "Start", "Right", "Start")
+	T.same(Rewards.Current(player2).choices, panel.choices[1] and (function()
+		local ids = {}
+		for i, c in ipairs(panel.choices) do ids[i] = c.id end
+		return ids
+	end)())
+
+	local grun, gplayer, gview, gid = run_at_rest_choice("gauge")
+	eq(MapView.Info(grun, "P1", gid).foot, "Heal 10%, or pick a level-up reward.")
 end)

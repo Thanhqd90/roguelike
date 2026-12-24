@@ -92,6 +92,7 @@ RunState.HeartAmounts = {
 	levelHeal     = 2,  -- a level up's Heal
 	extraLife     = 1,  -- Extra Life: max hearts gained, and healed
 	shopHeal      = 1,
+	restHeal      = 2,  -- a rest stop's heal
 	fullComboHeal = 2,
 	mender        = 1,  -- Mender: healed after every cleared song
 	shield        = 1,  -- Shield: lives blocked per song

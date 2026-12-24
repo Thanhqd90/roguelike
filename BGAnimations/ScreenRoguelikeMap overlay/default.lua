@@ -50,6 +50,7 @@ local KIND_STYLE = {
 	song = { fill = C.panel, border = C.border, text = C.text },
 	elite = { fill = hex("#4A1E2A"), border = C.redDeep, text = C.redText },
 	shop = { fill = hex("#4A3A1E"), border = C.gold, text = C.gold },
+	rest = { fill = hex("#1E4A2E"), border = C.green, text = C.green },
 	miniboss = { fill = hex("#5D275D"), border = C.purple, text = C.text },
 	boss = { fill = hex("#4A1E2A"), border = C.red, text = C.text },
 }
@@ -59,9 +60,10 @@ local RARITY = {
 	uncommon = { fill = hex("#1E3A52"), border = C.cyanDeep },
 	rare = { fill = hex("#4A3A1E"), border = C.gold },
 	level = { fill = hex("#1E4A2E"), border = C.green },
+	rest = { fill = hex("#1E4A2E"), border = C.green },
 }
-local RARITY_TEXT = { common = C.muted, uncommon = C.cyan, rare = C.gold, level = C.green }
-local RARITY_LABEL = { level = "LEVEL UP" }
+local RARITY_TEXT = { common = C.muted, uncommon = C.cyan, rare = C.gold, level = C.green, rest = C.green }
+local RARITY_LABEL = { level = "LEVEL UP", rest = "REST STOP" }
 
 local PANEL_COLORS = { cyan = C.cyan, red = C.redText, gold = C.gold, green = C.green, purple = C.purple }
 
@@ -86,7 +88,7 @@ local refresh = function()
 	shown.prepRows = view.prep and MapView.PrepRows(view, run, pn) or {}
 	-- a level up's fanfare, once, when its panel opens
 	local reward = shown.mode == "reward" and Roguelike.Rewards.Current(Roguelike.RunState.GetPlayer(run, pn)) or nil
-	local level = reward and reward.kind == "level" and reward.level or nil
+	local level = reward and reward.kind == "level" and reward.id or nil
 	if level and level ~= shown.level then Game.Sound.Play("levelup") end
 	shown.level = level
 	MESSAGEMAN:Broadcast("RoguelikeMapRefresh")
@@ -504,7 +506,8 @@ local reward = Def.ActorFrame{
 		for i = 1, 3 do
 			local card = self:GetChild("Card" .. i)
 			local c = panel.choices[i]
-			card:visible(c ~= nil)
+			-- two cards (a rest stop) sit centered
+			card:visible(c ~= nil):x(UI.P(#panel.choices == 2 and 135 or 0))
 			if c then
 				local selected = panel.index == i
 				UI.ColorPanel(card:GetChild("Panel"), selected and C.goldFill or C.panel,
@@ -613,7 +616,8 @@ local prep = Def.ActorFrame{
 					selected and C.gold or C.border)
 				row:GetChild("Name"):settext(play and "PLAY" or r.name)
 					:diffuse(r.dim and C.muted or (selected and C.goldText or C.text))
-				row:GetChild("State"):settext(r.state or "")
+				-- a long song title on the PLAY row steps down, then cuts
+				UI.Fit(row:GetChild("State"), r.state or "", { font = "body", size = 17, min = 14, width = 210, cut = true })
 					:diffuse(r.dim and C.muted or (r.on and C.gold or C.soft))
 			end
 		end
@@ -631,7 +635,7 @@ for i = 1, PREP_ROWS do
 		Name = "Row" .. i,
 		UI.Panel{ Name = "Panel", x = 210, y = 230, w = 480, h = 44, fill = C.panel, border = C.border },
 		UI.Text{ Name = "Name", font = "heading", size = 11, x = 230, y = 252, maxwidth = 200 },
-		UI.Text{ Name = "State", font = "body", size = 17, x = 670, y = 252, align = 1, maxwidth = 230 },
+		UI.Text{ Name = "State", font = "body", size = 17, x = 670, y = 252, align = 1 },
 	}
 end
 t[#t + 1] = prep
@@ -666,7 +670,7 @@ local prompt = function(mode, items, level, selling)
 			local show = shown.mode == mode
 			if show and level ~= nil then
 				local r = Roguelike.Rewards.Current(run.players[pn])
-				show = ((r and r.kind == "level") or false) == level
+				show = ((r and (r.kind == "level" or r.kind == "rest")) or false) == level
 			end
 			if show and mode == "reward" then
 				show = (view.swap ~= nil) == (selling or false)

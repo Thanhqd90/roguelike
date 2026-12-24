@@ -189,7 +189,10 @@ for i, r in ipairs(v.rows) do
 	end
 	t[#t + 1] = UI.Text{ Name = "Song" .. i, font = "body", size = 17, x = COLS.song, y = y,
 		OnCommand = function(self)
-			UI.Fit(self, r.song, { font = "body", size = 17, min = 14, width = r.prefix and 180 or 270, cut = true })
+			-- up to the score column, after any boss prefix; UI.Fit allows
+			-- 10% over its width, so ask for a little less
+			local x = (self:GetX() - UI.OX) / UI.S
+			UI.Fit(self, r.song, { font = "body", size = 17, min = 14, width = (COLS.score - 14 - x) / 1.1, cut = true })
 		end }
 	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.score, y = y, color = r.best and C.cyan or C.text, text = r.score }
 	t[#t + 1] = UI.Text{ font = "body", size = 17, x = COLS.plate, y = y, maxwidth = 150,

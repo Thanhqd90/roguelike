@@ -84,7 +84,7 @@ end
 -- how a node looks
 
 local KIND_NAMES = {
-	song = "Song", elite = "Elite", shop = "Shop",
+	song = "Song", elite = "Elite", shop = "Shop", rest = "Rest stop",
 	miniboss = "Mini boss", boss = "Boss",
 }
 local TIER_NAMES = { easy = "Easy", normal = "Normal", hard = "Hard", elite = "Elite" }
@@ -108,6 +108,8 @@ local node_face = function(node, state)
 		text = "E"
 	elseif node.kind == "miniboss" then
 		text = "MB"
+	elseif node.kind == "rest" then
+		text = "Zz"
 	end
 	local label = KIND_NAMES[node.kind]
 	if state == "here" then
@@ -263,6 +265,12 @@ MapView.Info = function(run, pn, id)
 			subtitle = "Power-ups, heals and services.",
 			foot = "You have " .. player_of(run, pn).coins .. " coins." }
 	end
+	if node.kind == "rest" then
+		local hearts = Roguelike.RunState.HeartText(player_of(run, pn).lifebar, Roguelike.RunState.HeartAmounts.restHeal)
+		return { heading = "REST STOP", title = "Rest stop", color = "green",
+			subtitle = "No song and no shop: a breather.",
+			foot = "Heal " .. hearts .. ", or pick a level-up reward." }
+	end
 
 	local kinds = { song = "SONG", elite = "ELITE", miniboss = "MINI BOSS", boss = "BOSS" }
 	local tier = node.kind == "song" and TIER_NAMES[node.tier]
@@ -412,12 +420,25 @@ MapView.Reward = function(view, run, pn)
 	local reward = Roguelike.Rewards.Current(player)
 	if not reward then return nil end
 	local choices = {}
+	if reward.kind == "rest" then
+		local hearts = Roguelike.RunState.HeartText(player.lifebar, Roguelike.RunState.HeartAmounts.restHeal)
+		local texts = {
+			RestHeal = { "Rest", "Heal " .. hearts .. ", up to your max." },
+			RestLevel = { "Train", "Pick one level-up reward, without spending XP." },
+		}
+		for i, id in ipairs(reward.choices) do
+			choices[i] = { id = id, name = texts[id][1], rarity = "rest", text = texts[id][2] }
+		end
+		return { heading = "REST STOP", sub = "Pick one.", choices = choices,
+			index = min(view.rewardIndex, #choices), skip = false, noSkip = true }
+	end
 	if reward.kind == "level" then
 		for i, id in ipairs(reward.choices) do
 			local d = Roguelike.Levels.Describe(player, id)
 			choices[i] = { id = id, name = d.name, rarity = "level", text = d.text }
 		end
-		return { heading = "LEVEL UP! LEVEL " .. reward.level, sub = "Pick one reward.", choices = choices,
+		local heading = reward.rest and "REST STOP: TRAINING" or ("LEVEL UP! LEVEL " .. reward.level)
+		return { heading = heading, sub = "Pick one reward.", choices = choices,
 			index = min(view.rewardIndex, #choices), skip = false, noSkip = true }
 	end
 	if view.swap then return nil end
@@ -785,7 +806,8 @@ local reward_input = function(view, run, pn, button)
 	local reward = Rewards.Current(player_of(run, pn))
 	local n = #reward.choices
 	local on_skip = view.rewardIndex > n
-	local level = reward.kind == "level"
+	-- level ups and rest stops have no Skip
+	local level = reward.kind == "level" or reward.kind == "rest"
 	if level and (button == "Down" or button == "Up") then return nil end
 	if button == "Left" or button == "Right" then
 		if on_skip then return nil end
@@ -803,10 +825,23 @@ local reward_input = function(view, run, pn, button)
 	elseif button == "Start" then
 		if on_skip then return skip_reward(view, run, pn) end
 		local id = reward.choices[view.rewardIndex]
+		if reward.kind == "rest" then
+			Rewards.Take(run, pn, view.rewardIndex)
+			view.rewardIndex = 1
+			if id == "RestHeal" then
+				say(view, "You rest and heal " .. Roguelike.RunState.HeartText(player_of(run, pn).lifebar, Roguelike.RunState.HeartAmounts.restHeal) .. ".")
+				view.sound = "heal"
+			else
+				say(view, "Pick a level-up reward.")
+				view.sound = "select"
+			end
+			MapView.Refresh(view, run, pn)
+			return { go = "save" }
+		end
 		if level then
 			local name = Roguelike.Levels.Describe(player_of(run, pn), id).name
 			Rewards.Take(run, pn, view.rewardIndex)
-			say(view, "Level " .. reward.level .. ": " .. name .. ".")
+			say(view, (reward.rest and "Training: " or ("Level " .. reward.level .. ": ")) .. name .. ".")
 			view.sound = "powerup"
 			MapView.Refresh(view, run, pn)
 			return { go = "save" }
@@ -927,7 +962,7 @@ MapView.Tick = function(view, run, pn, seconds)
 	if mode == "reward" then
 		-- a level up can't be skipped: out of time, take the highlighted one
 		local reward = Roguelike.Rewards.Current(player_of(run, pn))
-		if reward.kind == "level" then
+		if reward.kind == "level" or reward.kind == "rest" then
 			view.rewardIndex = max(1, min(#reward.choices, view.rewardIndex))
 			return reward_input(view, run, pn, "Start")
 		end

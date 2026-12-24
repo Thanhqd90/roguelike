@@ -1040,6 +1040,20 @@ do
 end
 -- a snapshot of a Gauge map, since Gauge is the default lifebar
 if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapGauge") end
+-- a rest stop's panel (two cards, centred), then back to the plain map
+do
+	Roguelike.Rewards.OfferRest(gs.run, gs.pn, "standin-rest")
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	local cards = {}
+	for i = 1, 3 do
+		local c = find("Card" .. i)
+		if c and c.shown ~= false then cards[#cards + 1] = c:GetChild("Name").text end
+	end
+	print("rest stop: " .. find("Heading").text .. " | " .. table.concat(cards, " | "))
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapRest") end
+	table.remove(gp.rewards, 1)
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+end
 local metrics_before = SL.Metrics.ITG.LifePercentChangeMiss
 NEXT_SCREEN = nil
 press("Start")

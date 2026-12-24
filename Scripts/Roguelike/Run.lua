@@ -119,6 +119,7 @@ Run.Go = function(run, pn, id)
 	player.path[#player.path + 1] = id
 	local node = Roguelike.Map.Node(run.map, id)
 	if node.kind == "shop" then Roguelike.Shop.Open(run, pn, id) end
+	if node.kind == "rest" then Roguelike.Rewards.OfferRest(run, pn, id) end
 	return node
 end
 

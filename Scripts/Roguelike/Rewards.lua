@@ -101,11 +101,32 @@ end
 -- sell: optional, a power-up to sell first to make room (full slots); it
 -- refunds its usual sell price. Returns true and the refund, or false and
 -- "held" or "full".
+-- A rest stop: heal, or a level-up reward without spending XP. It comes
+-- first in the queue and can't be skipped.
+Rewards.RestChoices = { "RestHeal", "RestLevel" }
+Rewards.OfferRest = function(run, pn, node_id)
+	local player = Roguelike.RunState.GetPlayer(run, pn)
+	table.insert(player.rewards, 1, { id = "rest/" .. node_id, kind = "rest", node = node_id,
+		choices = { Rewards.RestChoices[1], Rewards.RestChoices[2] } })
+end
+
 Rewards.Take = function(run, pn, i, sell)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
 	local reward = assert(Rewards.Current(player), "Rewards.Take: no reward is open")
 	local id = reward.choices[i]
 	assert(id, "Rewards.Take: no choice " .. tostring(i))
+	if reward.kind == "rest" then
+		table.remove(player.rewards, 1)
+		if id == "RestHeal" then
+			Roguelike.RunState.Heal(player, Roguelike.RunState.HeartAmounts.restHeal)
+		else
+			-- a level-up reward with no level: drawn from its own stream
+			local key = "rest/" .. tostring(reward.node)
+			table.insert(player.rewards, 1, { id = "level/" .. key, kind = "level", rest = true,
+				choices = Roguelike.Levels.Draw(run, pn, key) })
+		end
+		return true
+	end
 	if reward.kind == "level" then
 		Roguelike.Levels.Apply(run, pn, id)
 		table.remove(player.rewards, 1)
@@ -128,7 +149,7 @@ end
 Rewards.Skip = function(run, pn)
 	local player = Roguelike.RunState.GetPlayer(run, pn)
 	local reward = assert(Rewards.Current(player), "Rewards.Skip: no reward is open")
-	assert(reward.kind ~= "level", "Rewards.Skip: a level up can't be skipped")
+	assert(reward.kind ~= "level" and reward.kind ~= "rest", "Rewards.Skip: a level up or rest stop can't be skipped")
 	table.remove(player.rewards, 1)
 	Roguelike.RunState.AddCoins(player, Roguelike.Payout.SkipReward)
 end

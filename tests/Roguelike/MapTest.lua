@@ -80,7 +80,8 @@ test("every path plays one song per stage, in order", function()
 	end
 end)
 
-test("every song leads to the shop, and the shop to every song after it", function()
+test("every song leads to the shop (or a rest stop beside it), and on to the next songs", function()
+	local rests = 0
 	for seed = 1, 80 do
 		for _, mode in ipairs({ "quick", "standard" }) do
 			local map = generate(seed, mode)
@@ -88,21 +89,36 @@ test("every song leads to the shop, and the shop to every song after it", functi
 			for c, ids in ipairs(map.columns) do
 				for _, id in ipairs(ids) do
 					local node = map.nodes[id]
+					local where = mode .. " seed " .. seed .. ": " .. id
 					if node.kind == "song" or node.kind == "elite" then
-						eq(#node.next, 1, mode .. " seed " .. seed .. ": " .. id .. " should lead only to the shop")
-						eq(map.nodes[node.next[1]].kind, "shop", mode .. " seed " .. seed .. ": " .. id)
+						ok(#node.next >= 1, where .. " leads nowhere")
+						for _, n in ipairs(node.next) do
+							local k = map.nodes[n].kind
+							ok(k == "shop" or k == "rest", where .. " should lead only to the shop column, not " .. k)
+						end
 					elseif node.kind == "shop" then
 						shops = shops + 1
-						eq(#ids, 1, mode .. " seed " .. seed .. ": the shop shares its column")
-						eq(#node.next, #map.columns[c + 1], mode .. " seed " .. seed .. ": the shop skips a song")
+						if #ids == 1 then
+							eq(#node.next, #map.columns[c + 1], where .. ": the shop skips a song")
+						else
+							-- a shop column with a rest stop: the shop on top, the rest below
+							eq(#ids, 2, where)
+							eq(map.nodes[ids[2]].kind, "rest", where)
+						end
+					elseif node.kind == "rest" then
+						rests = rests + 1
+						eq(map.nodes[ids[1]].kind, "shop", where .. ": a rest stop sits beside a shop")
+						-- never the column before the boss, where Second Wind happens
+						local after = map.nodes[map.columns[c + 1][1]]
+						ok(not Map.IsBoss(after), where .. " is right before the boss")
 					end
-					ok(node.kind ~= "rest", "rest stops are gone")
 				end
 			end
 			-- one shop per song stage, so one fewer than the stages per boss
 			eq(shops, R.RunState.Modes[mode].stages - #Map.Stretches(mode), mode .. " seed " .. seed)
 		end
 	end
+	ok(rests > 0, "some maps should have rest stops")
 end)
 
 test("columns hold 1 to 3 nodes on the 5 display rows, and every node is reachable", function()

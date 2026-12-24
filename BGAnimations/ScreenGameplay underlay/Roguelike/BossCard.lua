@@ -31,9 +31,11 @@ local CARD_FILL = color("#3A1A26")
 local TAUNT_TEXT = color("#F2D4DC")
 local LINE_TEXT = color("#E4EAF0")
 
+-- regular songs by their label: Easy, Normal and Hard songs all throw attacks
+local TIER_LABELS = { easy = "EASY SONG", normal = "NORMAL SONG", hard = "HARD SONG" }
 local kind_label = node.kind == "miniboss" and "MINI BOSS"
 	or node.kind == "elite" and "ELITE"
-	or not boss and "HARD SONG"
+	or not boss and (TIER_LABELS[node.tier] or "SONG")
 	or (Roguelike.Map.IsFinalBoss(session.run.map, node) and "FINAL BOSS" or "BOSS")
 
 local twist_text = function()
@@ -177,6 +179,19 @@ end
 meter[#meter + 1] = UI.Text{ Name = "Note", font = "body", size = 17, x = X, y = 588 + dy, color = C.muted, maxwidth = W,
 	text = IDLE_NOTE }
 t[#t + 1] = meter
+
+-- what's changing the attacks: power-ups and level-up picks that help (green),
+-- attack curses that hurt (red); a line each, only when there are some
+local names = BossFight.TweakNames(Roguelike.RunState.GetPlayer(session.run, session.pn))
+local tweak_line = function(list, y, c, name)
+	if #list == 0 then return end
+	t[#t + 1] = UI.Text{ Name = name, font = "body", size = 17, x = X, y = y, color = c,
+		OnCommand = function(self)
+			UI.Fit(self, table.concat(list, " \194\183 "), { font = "body", size = 17, min = 14, width = W / 1.1, cut = true })
+		end }
+end
+tweak_line(names.helps, 616 + dy, C.green, "Helps")
+tweak_line(names.hurts, (#names.helps > 0 and 640 or 616) + dy, C.redText, "Hurts")
 
 -- numbers, every frame
 local shown = {}

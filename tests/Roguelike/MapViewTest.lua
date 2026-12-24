@@ -698,3 +698,24 @@ test("a rest stop's Train gives a level-up reward without spending XP; Gauge say
 	local grun, gplayer, gview, gid = run_at_rest_choice("gauge")
 	eq(MapView.Info(grun, "P1", gid).foot, "Heal 10%, or pick a level-up reward.")
 end)
+
+test("the song details' attack estimate follows the player's curses", function()
+	local run, player = new_run("standard", 5)
+	local normal, hard
+	for _, id in ipairs(MapView.Choices(run, "P1")) do
+		local node = run.map.nodes[id]
+		if node.tier == "normal" then normal = id elseif node.tier == "hard" then hard = id end
+	end
+	ok(normal, "a Normal song to look at")
+	eq(MapView.Info(run, "P1", normal).attackEvery, 24)
+	R.Curses.Add(player, "Restless")
+	local info = MapView.Info(run, "P1", normal)
+	eq(info.attackEvery, 19)
+	ok(info.foot:find("Attacks about every 19 s%."), info.foot)
+	R.Curses.Remove(player, "Restless")
+	R.Curses.Add(player, "Escalation")
+	ok(MapView.Info(run, "P1", normal).foot:find("Attacks about every 24 s, strong ones%."), "Escalation on a Normal song")
+	if hard then
+		ok(not MapView.Info(run, "P1", hard).foot:find("strong ones"), "Hard songs throw strong ones anyway")
+	end
+end)

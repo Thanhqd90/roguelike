@@ -317,8 +317,12 @@ MapView.Info = function(run, pn, id)
 	-- songs and elites throw attacks, more often the harder they are
 	local BossFight = Roguelike.BossFight
 	if not node.boss and BossFight.Throws(node) and not Roguelike.RunState.SongsOnly(run) then
-		info.attackEvery = BossFight.Spacing[BossFight.KindOf(node)]
+		-- what the player's curses do to it (Restless, Escalation)
+		local kind = BossFight.KindOf(node)
+		local tweaks = BossFight.Tweaks(player_of(run, pn))
+		info.attackEvery = floor(BossFight.Spacing[kind] / tweaks.often + 0.5)
 		local line = "Attacks about every " .. info.attackEvery .. " s"
+		if tweaks.strong and (kind == "easy" or kind == "normal") then line = line .. ", strong ones" end
 		info.foot = info.foot and (info.foot .. " " .. line .. ".") or (line .. ".")
 	end
 	-- the chance a clear curses the player (Hard songs and elites)

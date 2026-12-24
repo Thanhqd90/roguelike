@@ -185,6 +185,28 @@ BossFight.Tweaks = function(player)
 	return t
 end
 
+-- What's changing a player's attacks, for the side panel in songs:
+-- { helps = { "Steady Eyes", "Thick Skin x2", ... }, hurts = { "Ambush" } }
+BossFight.TweakNames = function(player)
+	local RunState = Roguelike.RunState
+	local out = { helps = {}, hurts = {} }
+	if not player then return out end
+	for _, id in ipairs({ "SteadyEyes", "ChargedUp", "CalmWaters", "ThrillSeeker" }) do
+		if RunState.HasPowerup(player, id) then out.helps[#out.helps + 1] = Roguelike.Powerups.Get(id).name end
+	end
+	local stacks = function(n, name)
+		n = min(n or 0, 3)
+		if n == 1 then out.helps[#out.helps + 1] = name
+		elseif n > 1 then out.helps[#out.helps + 1] = name .. " x" .. n end
+	end
+	stacks(player.thickSkin, "Thick Skin")
+	stacks(player.focus, "Focus")
+	for _, id in ipairs({ "Restless", "Lingering", "Ambush", "Escalation" }) do
+		if RunState.HasCurse(player, id) then out.hurts[#out.hurts + 1] = Roguelike.Curses.Get(id).name end
+	end
+	return out
+end
+
 -- The attacks for a song.
 --   seed: the run's seed; node: the map node { id, kind, tier, boss };
 --   lastBeat: the song's last beat

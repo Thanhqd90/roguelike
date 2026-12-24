@@ -375,3 +375,9 @@ test("Ambush warns 1 beat ahead; Charged Up starts the meter and spares Excellen
 	plain.meter = 10
 	eq(BossFight.Judge(plain, "W2"), 9)
 end)
+
+test("TweakNames: what the side panel lists as helping and hurting", function()
+	T.same(BossFight.TweakNames(player_with()), { helps = {}, hurts = {} })
+	local p = player_with({ "SteadyEyes", "ThrillSeeker", "Bargain" }, { "Ambush" }, { thickSkin = 2, focus = 1 })
+	T.same(BossFight.TweakNames(p), { helps = { "Steady Eyes", "Thrill Seeker", "Thick Skin x2", "Focus" }, hurts = { "Ambush" } })
+end)

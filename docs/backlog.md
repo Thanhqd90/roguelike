@@ -53,6 +53,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
   - Thrill Seeker: the results' Bonuses row names Thrill Seeker, and a chip says how many attacks counted.
   - Ambush (curse): the gold warning appears only a beat before the attack.
   - Restless, Lingering, Escalation (curses): more attacks, longer attacks, and strong attacks (speed, Mini, Tornado) on Easy and Normal songs.
+- [ ] Side panel in songs: an Easy or Normal song's card says EASY SONG or NORMAL SONG (it said HARD SONG for every song). With an attack power-up, Thick Skin or Focus, a green line under the counter meter names them; with Restless, Lingering, Ambush or Escalation, a red line names the curse. The map's "Attacks about every N s" drops to 19 s on a Normal song under Restless, and adds "strong ones" under Escalation.
 - [ ] Thick Skin and Focus (9ffc8168): level up and take one; the next level up says "Stacks: 1 of 3 taken". With Focus, the meter starts 20% full.
 - [ ] Rest stops (9041d4e9): after some songs the choice is a shop (top) or a green Zz rest stop (below). Rest heals; Train shows LEVEL UP cards headed "REST STOP: TRAINING". The map moves on to the next songs afterwards.
 

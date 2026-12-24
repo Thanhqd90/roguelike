@@ -108,6 +108,20 @@ SummaryView.Build = function(run, pn)
 			.. (b.knockout and " K.O." or "")
 	end
 
+	-- boss HP: knockouts and parries over the boss songs (each boss once,
+	-- however many times Phoenix replayed it)
+	local fought, kos, parries, any_hp = {}, 0, 0, false
+	for _, h in ipairs(s.songs) do
+		if (h.kind == "boss" or h.kind == "miniboss") and h.node then
+			fought[h.node] = true
+			if h.knockout then kos = kos + 1 end
+			if h.parried then any_hp = true; parries = parries + h.parried end
+		end
+	end
+	local n_fought = 0
+	for _ in pairs(fought) do n_fought = n_fought + 1 end
+	local fights = any_hp and ("Knocked out %d of %d \194\183 %d %s"):format(kos, n_fought, parries, parries == 1 and "parry" or "parries") or nil
+
 	local build = {}
 	for i, id in ipairs(s.build) do
 		local p = Roguelike.Powerups.Get(id)
@@ -158,6 +172,8 @@ SummaryView.Build = function(run, pn)
 		build = build,
 		packs = packs,
 		bosses = #bosses > 0 and ("Bosses beaten: " .. table.concat(bosses, " \194\183 ")) or "No bosses beaten",
+		-- "Knocked out 1 of 2 · 9 parries", or nil without boss HP
+		fights = fights,
 		endedBy = ended_by and ("Ended on " .. (ended_by.title or "a song")) or nil,
 		rows = rows,
 		total = { hearts = signed(total_hearts) .. (gauge and "%" or ""), heartsSign = total_hearts, earned = tostring(total_coins) },

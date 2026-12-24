@@ -41,6 +41,7 @@ end
 --   attacks     attacks that hit the player (BossFight's landed count)
 --   charged     attacks met with the counter meter at least half full
 --   knockout    true if the boss was knocked out (BossFight's ko)
+--   parried     attacks parried, on a boss with HP (nil otherwise)
 --   failed      true if the engine failed the player
 --   lives       Battery lives the life meter showed at the end, or nil if
 --               it couldn't be read
@@ -105,6 +106,7 @@ SongResult.FromStats = function(stats)
 		attacks = stats.attacks or 0,
 		charged = stats.charged or 0,
 		knockout = stats.knockout and true or nil,
+		parried = stats.parried,
 	}
 	return result, note
 end

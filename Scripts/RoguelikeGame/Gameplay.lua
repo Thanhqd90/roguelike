@@ -558,6 +558,7 @@ Gameplay.SongEnded = function(session)
 		attacks = playing.fight and playing.fight.landed or 0,
 		charged = playing.fight and playing.fight.charged or 0,
 		knockout = playing.fight and playing.fight.ko and true or nil,
+		parried = playing.fight and playing.fight.parried,
 		failed = pss:GetFailed(),
 		lives = playing.lives,
 		startLives = playing.startLives,

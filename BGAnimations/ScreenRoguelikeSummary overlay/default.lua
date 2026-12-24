@@ -180,17 +180,22 @@ for i, p in ipairs(v.build) do
 end
 t[#t + 1] = build
 
--- the bosses beaten
+-- the bosses beaten, and with boss HP a second line: knockouts and parries
 local boss_y = 304 + build_h + 24
-t[#t + 1] = UI.Panel{ x = 44, y = boss_y, w = 362, h = 40, fill = hex("#3A1A26"), border = C.redDeep,
+local boss_h = v.fights and 64 or 40
+local boss_panel = UI.Panel{ x = 44, y = boss_y, w = 362, h = boss_h, fill = hex("#3A1A26"), border = C.redDeep,
 	UI.Text{ font = "body", size = 17, x = 58, y = boss_y + 20, color = hex("#F2D4DC"), maxwidth = 334, text = v.bosses },
 }
+if v.fights then
+	boss_panel[#boss_panel + 1] = UI.Text{ font = "body", size = 17, x = 58, y = boss_y + 44, color = C.gold, maxwidth = 334, text = v.fights }
+end
+t[#t + 1] = boss_panel
 
 -- the packs the songs came from, one a line where there's room under the
 -- bosses (a big build leaves less), or all on one fitted line
 if #v.packs > 0 then
 	local pack_text = function(p) return p.name .. " \194\183 " .. p.songs .. (p.songs == 1 and " song" or " songs") end
-	local py = boss_y + 40 + 10
+	local py = boss_y + boss_h + 10
 	local LINE, BOTTOM = 22, 650
 	local fit = math.floor((BOTTOM - py - 34) / LINE)
 	local lines = {}

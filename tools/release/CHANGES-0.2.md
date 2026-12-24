@@ -14,7 +14,7 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 - **Upgrade in the shop.** Once per shop, 40 coins: pick one of your commons and it becomes an uncommon of the same theme. You see what it becomes before you pay. Something to spend coins on once your slots are full.
 
-- **Boss HP.** Bosses and mini bosses now have an HP bar on their card. Every attack spends your counter meter on the boss, and playing an attack through without a Miss is a **parry** (40 damage). At half HP the boss gets **enraged**: a mini boss attacks more often, a final boss pairs its attacks. Empty the bar to **knock it out**: no more attacks for the rest of the song, and a knocked-out mini boss gives a rare reward instead of an uncommon one. HP is worked out from each song's length and notes, so short and long songs are equally fair. You still clear the song by surviving it, as before.
+- **Boss HP.** Bosses and mini bosses now have an HP bar on their card. Every attack spends your counter meter on the boss, and playing an attack through without a Miss is a **parry** (40 damage). At half HP the boss gets **enraged**: a mini boss attacks more often, a final boss pairs its attacks. Empty the bar to **knock it out**: no more attacks for the rest of the song, and a knocked-out mini boss gives a rare reward instead of an uncommon one. HP is worked out from each song's length and notes, so short and long songs are equally fair. You still clear the song by surviving it, as before. Hits, parries and knockouts each have a sound, and the run summary counts your knockouts and parries.
 
 ## Changed
 

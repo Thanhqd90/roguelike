@@ -137,6 +137,7 @@ t[#t + 1] = UI.Panel{
 		end
 		if params.event == "ko" or params.event == "enrage" then
 			local kicker, line = "K.O.", "Knocked out! No more attacks"
+			if params.event == "ko" then Roguelike.Game.Sound.Play("ko") end
 			if params.event == "enrage" then
 				kicker = "ENRAGED"
 				line = node.kind == "miniboss" and "Attacks come faster" or "Attacks come in pairs"
@@ -223,6 +224,7 @@ if boss then
 			InitCommand = function(self) self:visible(false) end,
 			RoguelikeBossMessageCommand = function(self, params)
 				if params.event ~= "hit" then return end
+				Roguelike.Game.Sound.Play(params.parry and "parry" or "hit")
 				local text = params.parry and ("PARRY -" .. params.amount) or ("-" .. params.amount)
 				self:settext(text):diffuse(params.parry and C.cyan or C.text):visible(true)
 					:finishtweening():y(UI.Y(244)):diffusealpha(1)

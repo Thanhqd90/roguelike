@@ -8,6 +8,7 @@
 --   event                      an event opening on the map
 --   won over trophy            the run
 --   attack                     an attack's warning, during a song
+--   hit parry ko               boss HP: a counter hit, a parry, a knockout
 --
 -- The map and shop music, Sounds/Roguelike music (loop).wav (from
 -- tools/sounds/make-music.js), plays as each screen's music through

@@ -80,6 +80,18 @@ const SOUNDS = {
 
 	// during a song: an attack's warning, soft so it doesn't cover the music
 	attack: seq(0, [["D6", 0.05], [null, 0.06], ["D6", 0.07]], { duty: 0.5, vol: 0.12, decay: 0.5 }),
+	// boss HP (docs/boss-hp.md), during a song and as soft: a counter hit's
+	// thump, a parry's ping, and a knockout's stinger
+	hit: [
+		{ at: 0, len: 0.08, freq: 900, wave: "noise", vol: 0.12, decay: 1 },
+		{ at: 0, len: 0.1, note: "A3", to: "E3", duty: 0.5, vol: 0.12, decay: 0.8 },
+	],
+	parry: seq(0, [["B6", 0.04], ["E7", 0.14]], { wave: "triangle", vol: 0.3, decay: 0.8 }),
+	ko: [
+		{ at: 0, len: 0.18, freq: 1400, wave: "noise", vol: 0.14, decay: 1 },
+		{ at: 0, len: 0.18, note: "E3", to: "A2", duty: 0.5, vol: 0.14, decay: 0.7 },
+		...seq(0.2, [["E5", 0.06], ["G5", 0.06], ["B5", 0.06], ["E6", 0.3]], { duty: 0.25, vol: 0.15, decay: 0.8 }),
+	],
 };
 
 for (const [name, notes] of Object.entries(SOUNDS)) {

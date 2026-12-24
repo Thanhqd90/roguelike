@@ -192,3 +192,22 @@ test("a run saved before songs kept their pack gets it from the chart id", funct
 	eq(v.packs[1].name, "Test Pack")
 	eq(v.packs[1].songs, #RunState.GetPlayer(run, "P1").history)
 end)
+
+test("boss HP on the summary: knockouts of bosses fought, and parries", function()
+	local run = new_run("quick")
+	-- every song parries 3; only the final boss is knocked out
+	play(run, function(player)
+		local p = RunState.GetPlayer(run, "P1")
+		local node = Map.Node(run.map, p.position)
+		return { score = 0.97, counts = { W1 = 400, W2 = 20 }, maxCombo = 420, endCombo = 420, life = player.life,
+			parried = 3, knockout = node.kind == "boss" }
+	end)
+	local v = SummaryView.Build(run, "P1")
+	-- Quick: a mini boss and the final boss; parries count on bosses only
+	eq(v.fights, "Knocked out 1 of 2 \194\183 6 parries")
+	ok(v.bosses:find("K.O.", 1, true))
+	-- no boss HP data (older saves, Song Path): no line
+	local run2 = new_run("quick", 78)
+	play(run2, clean())
+	eq(SummaryView.Build(run2, "P1").fights, nil)
+end)

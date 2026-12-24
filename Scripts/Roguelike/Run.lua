@@ -506,6 +506,7 @@ Run.SongFinished = function(run, pn, result)
 		misses = (result.counts or {}).Miss or 0,
 		-- a boss knocked out (docs/boss-hp.md); only a cleared song counts
 		knockout = (cleared and Map.IsBoss(node) and result.knockout) or nil,
+		parried = Map.IsBoss(node) and result.parried or nil,
 	}
 	report.knockout = record.knockout
 	player.history[#player.history + 1] = record

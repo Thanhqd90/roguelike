@@ -831,6 +831,14 @@ local function summary_texts()
 	for _, a in ipairs(all) do if a.text and a.text ~= "" then out[#out + 1] = a.text end end
 	return table.concat(out, " | ")
 end
+-- boss HP on the summary: the boss songs above end on hand-made fights
+-- with no HP, so give them some parries and a knocked-out mini boss
+for _, h in ipairs(Roguelike.RunState.GetPlayer(FINISHED.run, FINISHED.pn).history) do
+	if h.kind == "miniboss" or h.kind == "boss" then
+		h.parried = 5
+		h.knockout = (h.kind == "miniboss" and h.cleared) or nil
+	end
+end
 open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
 print("summary: " .. summary_texts())
 local hist_path = profile_dir .. "Roguelike/history.json"

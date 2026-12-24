@@ -101,16 +101,21 @@ local FLOOR, CEILING = 9, 11
 -- style: how the player buys: "greedy" (the cheapest thing that fits),
 -- "saver" (from stage 3, only uncommons and rares) or "swapper" (greedy,
 -- and with full slots sells its cheapest common for an uncommon or rare)
-local play = function(R, mode, seed, profile, old_rules, style)
+-- opts (tools/sim/songpath.lua): { rules = "songs" for Song Path,
+-- pick = function(run, choices) giving the node to take }
+local play = function(R, mode, seed, profile, old_rules, style, opts)
 	style = style or "greedy"
+	opts = opts or {}
 	local Run, RunState, Map, Shop, Rewards = R.Run, R.RunState, R.Map, R.Shop, R.Rewards
 	local run = Run.New({ seed = seed, mode = mode, lifebar = "battery", songListVersion = 1,
-		bandFloor = FLOOR, bandCeiling = CEILING, songs = POOL, elites = true,
+		bandFloor = FLOOR, bandCeiling = CEILING, songs = POOL, elites = true, rules = opts.rules,
 		startPowerup = not (old_rules and mode == "standard") })
 	local pn = "P1"
 	local p = RunState.GetPlayer(run, pn)
 	local dice = rng(seed * 7919 + #profile.name)
-	local out = { bought = 0, free = 0, shops = 0, broke = 0, swaps = 0, upgrades = 0, atBoss = {}, bosses = {}, start = #p.powerups }
+	local out = { bought = 0, free = 0, shops = 0, broke = 0, swaps = 0, upgrades = 0, atBoss = {}, bosses = {}, start = #p.powerups,
+		-- per song: { kind, meter, before, after, max } hearts, for songpath.lua
+		songs = {} }
 
 	local take_rewards = function()
 		while Rewards.Current(p) do
@@ -206,6 +211,7 @@ local play = function(R, mode, seed, profile, old_rules, style)
 		for _, id in ipairs(choices) do
 			if Map.Node(run.map, id).kind == "shop" then pick = id end
 		end
+		if opts.pick then pick = opts.pick(run, choices, dice) end
 		pick = pick or dice.pick(choices)
 		local node = assert(Run.Go(run, pn, pick))
 		if node.kind == "shop" then shop()
@@ -218,7 +224,11 @@ local play = function(R, mode, seed, profile, old_rules, style)
 				out.bosses[#out.bosses + 1] = { node = node, seed = run.seed, tweaks = R.BossFight.Tweaks(p), held = held }
 			end
 			-- Phoenix: a run-ending fail plays the same song again
+			local before = RunState.Hearts(p)
 			local report = song(node)
+			out.songs[#out.songs + 1] = { kind = node.kind, meter = node.meter, before = before, after = RunState.Hearts(p),
+				max = RunState.MaxHearts(p), cleared = report and report.cleared,
+				lostHearts = report and (report.lost or 0) / RunState.Lifebars[p.lifebar].perHeart or 0 }
 			while report and report.replay and not p.outcome do report = song(node) end
 		end
 	end
@@ -263,7 +273,7 @@ end
 
 -- tools/sim/bosshp.lua loads this file for its runs, without the report
 if SIM_LIBRARY then
-	return { load_modules = load_modules, play = play, PROFILES = PROFILES }
+	return { load_modules = load_modules, play = play, PROFILES = PROFILES, FLOOR = FLOOR, CEILING = CEILING }
 end
 
 print(("Runs per row: %d. Battery, band %d-%d, elites on, no heat."):format(RUNS, FLOOR, CEILING))

@@ -53,3 +53,35 @@ The same runs on Standard with Beta 0.2's rules and three ways of buying: **gree
 ## Questions for you
 
 - Is the 5-slot cap what felt limiting? A 6th slot (from a level-up or a boss) changes a settled rule, so it waits for your call.
+
+## Song Path and run difficulty (2026-12-24)
+
+`lua5.1 tools/sim/songpath.lua [runs]` plays 300 Song Path runs per row with the same players and heart model as above (band 9–11, Battery), picking always the lowest meter offered (easy), any song (random) or always the highest (hard), and Roguelike runs for comparison. "Close" means the run dropped to 2 hearts or less at some point (before a song's heal).
+
+| Mode | Player | Picks | Won | Songs started at full hearts | Wins that got close | Most losses end on |
+|---|---|---|---|---|---|---|
+| Quick | Solid | easy | 67% | 76% | 80% | stage 3, the mini boss (71%) |
+| Quick | Solid | hard | 54% | 73% | 91% | stage 3 (59%) |
+| Quick | Casual | easy | 16% | 81% | 98% | stage 3 (71%) |
+| Standard | Solid | easy | 57% | 75% | 91% | stage 4, the first mini boss (67%) |
+| Standard | Solid | random | 51% | 71% | 91% | stage 4 (55%) |
+| Standard | Solid | hard | 40% | 68% | 97% | stage 4 (42%) |
+| Standard | Casual | easy | 10% | 80% | 100% | stage 4 (66%) |
+| Standard | Strong | any | 94–97% | 77–79% | 39–59% | stage 4 |
+
+Roguelike runs, same players:
+
+| Mode | Player | Won | Songs started at full hearts | Most losses end on |
+|---|---|---|---|---|
+| Quick | Solid | 32% | 49% | stage 3 (41%) |
+| Standard | Solid | 14% | 40% | stage 4 (30%) |
+| Standard | Casual | 0% | 46% | stage 2 (30%) |
+| Standard | Strong | 85% | 52% | stage 8 (20%) |
+
+What this says:
+
+- **Song Path's songs between bosses rarely matter.** Three songs in four start at full hearts: the heal of 2 after each song tops the 4-heart start right back up, so there's little to lose until the boss.
+- **The first mini boss is a wall.** It plays at the top of the band, so 55–70% of lost Song Path runs end on it. Runs cruise, then drop all at once.
+- **Easy is always the best pick.** Hard songs cost more hearts and give nothing back in Song Path, so the safest choice wins most (solid: 57% Easy vs 40% Hard in Standard). Choosing is only about which songs you like.
+- **Roguelike runs are much harder than Song Path** for the same player: a solid player wins 14% of Standard Roguelike runs against 51–57% of Standard Song Path runs. For a casual mode, Standard may be harsh.
+- **Caveat: the heart model is a guess** (hearts lost per song grow with the meter, bosses cost 1.6 times as much). The run history players already save (history.json: each song's meter and hearts lost) would calibrate it.

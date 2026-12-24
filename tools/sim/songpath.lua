@@ -1,0 +1,109 @@
+-- Song Path simulator: how Song Path runs go for each kind of player and
+-- each way of picking songs, next to Roguelike runs.
+--
+--   lua5.1 tools/sim/songpath.lua [runs]
+--
+-- Plays whole runs with tools/sim/sim.lua's players and heart model
+-- (hearts lost per song grow with the meter above the band's floor, and
+-- bosses cost more), band 9-11, Battery. Picking styles:
+--   easy     always the lowest meter offered
+--   random   any song offered
+--   hard     always the highest meter offered
+
+local here = (arg and arg[0] or ""):match("^(.-)[^/\\]*$")
+local RUNS = tonumber(arg and arg[1]) or 300
+SIM_LIBRARY = true
+local sim = dofile(here .. "sim.lua")
+
+local by_meter = function(want_high)
+	return function(run, choices)
+		local best, best_m
+		for _, id in ipairs(choices) do
+			local n = run.map.nodes[id]
+			local m = n.meter or 0
+			if not best or (want_high and m > best_m) or (not want_high and m < best_m) then best, best_m = id, m end
+		end
+		return best
+	end
+end
+local STYLES = {
+	{ name = "easy", pick = by_meter(false) },
+	{ name = "random", pick = nil },
+	{ name = "hard", pick = by_meter(true) },
+}
+
+local pct = function(x) return ("%d%%"):format(math.floor(x * 100 + 0.5)) end
+
+-- one row of numbers for a batch of runs
+local summarize = function(results)
+	local n = #results
+	local won, stages, songs, at_full, low, healed_waste, ended = 0, 0, 0, 0, 0, 0, {}
+	local close = 0
+	for _, r in ipairs(results) do
+		if r.won then won = won + 1 end
+		stages = stages + r.stages
+		local min_hearts = 99
+		for _, s in ipairs(r.songs) do
+			songs = songs + 1
+			-- started the song at full hearts: no pressure
+			if s.before >= s.max then at_full = at_full + 1 end
+			-- the lowest point: before the song's own heal
+			local bottom = s.before - (s.lostHearts or 0)
+			if bottom < min_hearts then min_hearts = bottom end
+		end
+		if min_hearts <= 2 then low = low + 1 end
+		if r.won and min_hearts <= 2 then close = close + 1 end
+		if not r.won then
+			local where = #r.songs
+			ended[where] = (ended[where] or 0) + 1
+		end
+	end
+	-- the stage most losses end on
+	local worst, worst_n = nil, 0
+	for k, v in pairs(ended) do if v > worst_n then worst, worst_n = k, v end end
+	return {
+		won = won / n, stages = stages / n,
+		atFull = songs > 0 and at_full / songs or 0,
+		low = low / n, close = won > 0 and close / won or 0,
+		worst = worst and ("stage %d (%s of losses)"):format(worst, pct(worst_n / math.max(1, n - won))) or "-",
+	}
+end
+
+print(("Song Path simulator: %d runs per row, band %d-%d, Battery."):format(RUNS, sim.FLOOR, sim.CEILING))
+print("")
+print("| Mode | Player | Picks | Won | Stages cleared | Songs started at full hearts | Runs down to 2 hearts or less | Wins that got close | Most losses end on |")
+print("|---|---|---|---|---|---|---|---|---|")
+for _, mode in ipairs({ "quick", "standard" }) do
+	for _, profile in ipairs(sim.PROFILES) do
+		if profile.name ~= "solid, no losses" then
+			for _, style in ipairs(STYLES) do
+				local R = sim.load_modules()
+				local results = {}
+				for i = 1, RUNS do
+					results[i] = sim.play(R, mode, 3000 + i, profile, false, nil, { rules = "songs", pick = style.pick })
+				end
+				local s = summarize(results)
+				print(("| %s | %s | %s | %s | %.1f | %s | %s | %s | %s |"):format(mode, profile.name, style.name,
+					pct(s.won), s.stages, pct(s.atFull), pct(s.low), pct(s.close), s.worst))
+			end
+		end
+	end
+end
+
+print("")
+print("Roguelike runs, for comparison (the simulator's usual buying, random song picks):")
+print("")
+print("| Mode | Player | Won | Stages cleared | Songs started at full hearts | Runs down to 2 hearts or less | Wins that got close | Most losses end on |")
+print("|---|---|---|---|---|---|---|---|")
+for _, mode in ipairs({ "quick", "standard" }) do
+	for _, profile in ipairs(sim.PROFILES) do
+		if profile.name ~= "solid, no losses" then
+			local R = sim.load_modules()
+			local results = {}
+			for i = 1, RUNS do results[i] = sim.play(R, mode, 3000 + i, profile, false) end
+			local s = summarize(results)
+			print(("| %s | %s | %s | %.1f | %s | %s | %s | %s |"):format(mode, profile.name,
+				pct(s.won), s.stages, pct(s.atFull), pct(s.low), pct(s.close), s.worst))
+		end
+	end
+end

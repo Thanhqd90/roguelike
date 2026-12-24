@@ -1038,6 +1038,8 @@ do
 	print("map gauge: shown " .. tostring(g.shown) .. ", text " .. g:GetChild("Text").text .. ", heart 1 shown " .. tostring(find("Heart1").shown)
 		.. ", subtitle " .. find("Subtitle").text)
 end
+-- a snapshot of a Gauge map, since Gauge is the default lifebar
+if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapGauge") end
 local metrics_before = SL.Metrics.ITG.LifePercentChangeMiss
 NEXT_SCREEN = nil
 press("Start")

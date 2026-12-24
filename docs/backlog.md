@@ -54,10 +54,15 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 |---|---|
 | 5cb16752 | Quieter stand-in: the layout audit skips drop shadows and text under dimming overlays; both screen shapes report 0 issues. |
 | 770ee047 | Map stats squeeze: long stat values like "10 (DDR 9)" step down a size to fit instead of squeezing. |
+| 8e2bebd3 | Map: top-bar hearts at the mock-up's size; dashed links pass under node labels instead of through them. |
+| 7fa59d05 | Shop: top-bar hearts at the mock-up's size; the line after the coins fits before "Shop closes". |
 
 ## Ideas
 
 Suggestions from the loop. Not built: move one to Ready to approve it.
+
+- **Gauge wording:** on Gauge runs, boss and curse text still says "Greats cost a heart" and "Heal 1 heart". The rules say a heart is 5% of the gauge, but Gauge players never see hearts, so the text could say "5%" on Gauge runs (e.g. "Heal 5%"). Now that Gauge is the default, most players see this text.
+- **Gauge in songs:** the in-song look for Gauge runs is Simply Love's own lifebar, so nothing in a song shows the run's pressure level. A small "Pressure II" tag by the lifebar could help; needs a mock-up.
 
 ## Later
 

@@ -149,6 +149,9 @@ end
 --   noRefill:           no healing during the song (Drain)
 --   turn:               "Mirror", "Left" or "Right" (Mirror, Turned)
 --   tipsy:              Tipsy for the whole song (Undertow)
+--   dark:               Dark for the whole song (Interference)
+--   sway:               Drunk for the whole song (High Wire), unless a
+--                       Drunk curse already has it on
 Run.SongMods = function(run, pn)
 	local player = get(run, pn)
 	local mods = Roguelike.Powerups.SongMods(player)
@@ -167,6 +170,9 @@ Run.SongMods = function(run, pn)
 		mods.hiddenFinalSeconds = twist.hiddenFinalSeconds
 		mods.noRefill = twist.noRefill or false
 		mods.tipsy = twist.tipsy
+		-- Interference and High Wire (a Drunk curse already wobbles the arrows)
+		mods.dark = twist.dark
+		if not mods.drunk then mods.sway = twist.sway end
 		brittle = brittle or twist.brittle or false
 		if twist.turn == "LeftRight" then
 			-- a fresh stream every time, so asking again gives the same turn

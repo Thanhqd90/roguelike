@@ -320,7 +320,24 @@ Map.Generate = function(options)
 	local used = {}
 
 	local map = { nodes = {}, columns = {}, stretches = {}, missing = 0 }
-	local boss_order = options.bosses and #options.bosses > 0 and stream:Shuffle(options.bosses) or nil
+	-- bosses: mini bosses and most finals come from a shuffle of the ones
+	-- that can be either; a final may instead be one of the final-only
+	-- bosses, drawn from its own stream so the rest of the map is the same
+	local boss_order, final_pick
+	if options.bosses and #options.bosses > 0 then
+		local either, finals = {}, {}
+		for _, id in ipairs(options.bosses) do
+			local b = Roguelike.Curses.BossById[id]
+			if b and b.final then finals[#finals + 1] = id else either[#either + 1] = id end
+		end
+		if #either == 0 then either, finals = finals, {} end
+		boss_order = stream:Shuffle(either)
+		if #finals > 0 then
+			local fstream = Random.Wrap(Random.NewState(options.seed, "map/final boss"))
+			local pick = fstream:Pick(options.bosses)
+			if Roguelike.Curses.BossById[pick] and Roguelike.Curses.BossById[pick].final then final_pick = pick end
+		end
+	end
 	-- the band rises after each boss, but not past the pool's top meter
 	local top = options.band.ceiling
 	for _, song in ipairs(pool) do if song.meter > top then top = song.meter end end
@@ -375,6 +392,7 @@ Map.Generate = function(options)
 					node.band = { bf, bc }
 					if boss_order then
 						node.boss = boss_order[((#map.stretches) % #boss_order) + 1]
+						if node.kind == "boss" and final_pick then node.boss = final_pick end
 					end
 				end
 				node.songIndex = nil

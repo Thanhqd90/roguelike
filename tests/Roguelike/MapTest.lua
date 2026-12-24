@@ -427,3 +427,39 @@ test("with the top used up, a boss takes the next meter down inside its band", f
 	eq(Map.PickSong(stream, pool, 10, used, order).id, "d")
 	eq(Map.PickSong(stream, pool, 10, used, order).id, "c")
 end)
+
+test("final-only bosses only ever end a run; the mini bosses come from the other seven", function()
+	local finals_seen, n = 0, 0
+	for seed = 1, 120 do
+		for _, mode in ipairs({ "quick", "standard" }) do
+			local map = generate(seed, mode, { bosses = R.Curses.BossIds })
+			for _, node in pairs(map.nodes) do
+				if node.boss then
+					local b = R.Curses.BossById[node.boss]
+					if node.kind == "miniboss" then ok(not b.final, seed .. ": mini boss " .. node.boss) end
+					if node.kind == "boss" then
+						n = n + 1
+						if b.final then finals_seen = finals_seen + 1 end
+					end
+				end
+			end
+		end
+	end
+	-- 4 of the 11 can end a run
+	ok(finals_seen > 0.2 * n and finals_seen < 0.55 * n, ("final-only %d of %d finals"):format(finals_seen, n))
+end)
+
+test("with only the seven, a seed's bosses are the same as before final-only bosses existed", function()
+	local seven = { "Ghost", "Tornado", "DJRewind", "Perfectionist", "MirrorTwins", "CaptainSwell", "Jester" }
+	for seed = 1, 30 do
+		local a = generate(seed, "standard", { bosses = seven })
+		local b = generate(seed, "standard", { bosses = R.Curses.BossIds })
+		for id, node in pairs(a.nodes) do
+			if node.kind == "miniboss" then eq(b.nodes[id].boss, node.boss, "mini bosses unchanged") end
+			eq(b.nodes[id].kind, node.kind, "the same map")
+			if node.kind == "boss" and not R.Curses.BossById[b.nodes[id].boss].final then
+				eq(b.nodes[id].boss, node.boss, "a final from the seven is the same one")
+			end
+		end
+	end
+end)

@@ -72,7 +72,7 @@ test("a short song still gets the minimum, when it has room", function()
 	eq(#BossFight.Plan(1, boss("Ghost", "miniboss"), 40).attacks, 0, "no room at all")
 end)
 
-test("each attack lasts its own base length times the song's scale, whatever the BPM", function()
+test("each attack lasts its own base length times the song's scale, whatever the BPM (a mini boss: one at a time)", function()
 	eq(BossFight.SecondsOf("Hidden"), 8)
 	eq(BossFight.SecondsOf("Tornado"), 6)
 	eq(BossFight.SecondsOf("Reverse"), 5)
@@ -80,12 +80,12 @@ test("each attack lasts its own base length times the song's scale, whatever the
 		local t = tempo(bpm)
 		local last = 300 * bpm / 120
 		for seed = 1, 40 do
-			local p = BossFight.Plan(seed, boss("Tornado"), last, t)
+			local p = BossFight.Plan(seed, boss("Tornado", "miniboss"), last, t)
 			ok(#p.attacks >= 4, bpm .. " BPM: " .. #p.attacks)
 			local prev_stop = 12
 			for _, a in ipairs(p.attacks) do
 				local secs = t.toSeconds(a.stop) - t.toSeconds(a.start)
-				local want = BossFight.SecondsOf(a.kind) * BossFight.LengthScale.boss
+				local want = BossFight.SecondsOf(a.kind) * BossFight.LengthScale.miniboss
 				-- give or take half a second, and the rounding to a beat
 				ok(math.abs(secs - want) <= 0.5 + 60 / bpm, bpm .. " BPM " .. a.kind .. ": " .. secs .. " s, want " .. want)
 				eq(a.start % 4, 0)
@@ -116,11 +116,12 @@ end)
 
 test("a short song gets fewer attacks, or none", function()
 	eq(#BossFight.Plan(1, boss(), 40).attacks, 0)
-	ok(#BossFight.Plan(1, boss(), 100).attacks <= 3, "short song")
+	ok(#BossFight.Plan(1, boss(nil, "miniboss"), 100).attacks <= 3, "short song")
+	ok(#BossFight.Plan(1, boss(), 100).attacks <= 6, "short song, attacks in pairs")
 end)
 
 test("each attack is warned a measure ahead, then starts and ends on time", function()
-	local plan = BossFight.Plan(7, boss(), 400)
+	local plan = BossFight.Plan(7, boss(nil, "miniboss"), 400)
 	local events = run_fight(plan)
 	local warns, starts, ends = of_type(events, "warn"), of_type(events, "start"), of_type(events, "end")
 	eq(#warns, #plan.attacks)
@@ -397,4 +398,87 @@ test("TweakNames: what the side panel lists as helping and hurting", function()
 	T.same(BossFight.TweakNames(player_with()), { helps = {}, hurts = {} })
 	local p = player_with({ "SteadyEyes", "ThrillSeeker", "Bargain" }, { "Ambush" }, { thickSkin = 2, focus = 1 })
 	T.same(BossFight.TweakNames(p), { helps = { "Steady Eyes", "Thrill Seeker", "Thick Skin x2", "Focus" }, hurts = { "Ambush" } })
+end)
+
+-- -----------------------------------------------------------------------
+-- stacking: final bosses pair attacks, mini bosses don't
+
+local pairs_in = function(plan)
+	local n = 0
+	for _, a in ipairs(plan.attacks) do if a.paired then n = n + 1 end end
+	return n
+end
+
+test("a final boss pairs about half its attacks; a mini boss and songs never do", function()
+	local paired, singles = 0, 0
+	for seed = 1, 40 do
+		local p = BossFight.Plan(seed, boss("Tornado"), 400)
+		local n = pairs_in(p)
+		paired = paired + n
+		singles = singles + #p.attacks - 2 * n
+		eq(pairs_in(BossFight.Plan(seed, boss("Tornado", "miniboss"), 400)), 0)
+		eq(pairs_in(BossFight.Plan(seed, { id = "2-1", kind = "song", tier = "hard" }, 400)), 0)
+	end
+	ok(paired > 0.3 * (paired + singles) and paired < 0.7 * (paired + singles),
+		("paired %d of %d first attacks"):format(paired, paired + singles))
+end)
+
+test("a pair: the second starts a measure after the first, is a different kind, and never sets the same mod", function()
+	for seed = 1, 40 do
+		for _, id in ipairs({ "DJRewind", "Hydra", "Vertigo", "Conductor", "Static", "MirrorTwins" }) do
+			local p = BossFight.Plan(seed, boss(id), 400)
+			for i, a in ipairs(p.attacks) do
+				if a.paired then
+					local first = p.attacks[i - 1]
+					eq(a.start, first.start + BossFight.PairGap)
+					ok(a.start < first.stop, "they overlap")
+					ok(a.kind ~= first.kind, a.kind)
+					ok(not BossFight.Clash(a.kind, first.kind), id .. ": " .. first.kind .. " and " .. a.kind)
+				end
+			end
+		end
+	end
+	ok(BossFight.Clash("SpeedUp", "Fermata"), "both change the scroll speed")
+	ok(BossFight.Clash("Hallway", "Freefall"), "both tilt the view")
+	ok(not BossFight.Clash("Hidden", "Drunk"))
+end)
+
+test("The Hydra pairs every attack, and each lasts a second longer than the one before", function()
+	for seed = 1, 20 do
+		local p = BossFight.Plan(seed, boss("Hydra"), 400)
+		local singles = 0
+		for i, a in ipairs(p.attacks) do
+			if not a.paired and not (p.attacks[i + 1] and p.attacks[i + 1].paired) then singles = singles + 1 end
+		end
+		ok(singles <= 1, "seed " .. seed .. ": " .. singles .. " unpaired")
+		-- Regrowth: planned lengths, less the half-second jitter, grow by 1 s up to +6
+		local base = BossFight.SecondsOf("Hidden") * BossFight.LengthScale.boss
+		ok(p.attacks[#p.attacks].seconds >= base + math.min(6, #p.attacks - 1) - 0.6, "the last is longest")
+	end
+end)
+
+test("paired attacks all start and end on time in the fight, two at once", function()
+	local plan = BossFight.Plan(3, boss("Hydra"), 400)
+	local events = run_fight(plan)
+	local starts, ends = of_type(events, "start"), of_type(events, "end")
+	eq(#starts, #plan.attacks)
+	eq(#ends, #plan.attacks)
+	local want_starts, want_ends, got_starts, got_ends = {}, {}, {}, {}
+	for i, a in ipairs(plan.attacks) do want_starts[i], want_ends[i] = a.start, a.stop end
+	for i, e in ipairs(starts) do got_starts[i] = e.beat end
+	for i, e in ipairs(ends) do got_ends[i] = e.beat end
+	table.sort(want_ends); table.sort(got_ends)
+	T.same(got_starts, want_starts)
+	T.same(got_ends, want_ends)
+end)
+
+test("Interference and High Wire count as effects while they're on", function()
+	eq(BossFight.OtherEffects({ dark = 0.5 }), 1)
+	eq(BossFight.OtherEffects({ sway = 0.4, hidden = true }), 2)
+end)
+
+test("every attack kind has the mods it sets", function()
+	for kind in pairs(BossFight.Attacks) do
+		ok(BossFight.AttackMods[kind] and #BossFight.AttackMods[kind] > 0, kind)
+	end
 end)

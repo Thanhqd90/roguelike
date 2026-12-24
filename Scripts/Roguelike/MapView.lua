@@ -310,8 +310,10 @@ MapView.Info = function(run, pn, id)
 	if node.kind == "elite" then
 		info.foot = "One meter above Hard. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
 	elseif Map.IsBoss(node) then
+		-- the twist is in the boss box below, so the foot keeps room for the
+		-- attacks; a boss with no character (Song Path) has neither
 		local boss, twist = boss_info(node)
-		if twist then info.foot = twist.name .. ": " .. Roguelike.Curses.Text(twist, run.lifebar) end
+		if twist and not boss then info.foot = twist.name .. ": " .. Roguelike.Curses.Text(twist, run.lifebar) end
 		if boss then info.subtitle = boss.name .. (info.subtitle and (" " .. DOT .. " " .. info.subtitle) or "") end
 	end
 	-- songs and elites throw attacks, more often the harder they are
@@ -323,6 +325,11 @@ MapView.Info = function(run, pn, id)
 		info.attackEvery = floor(BossFight.Spacing[kind] / tweaks.often + 0.5)
 		local line = "Attacks about every " .. info.attackEvery .. " s"
 		if tweaks.strong and (kind == "easy" or kind == "normal") then line = line .. ", strong ones" end
+		-- final bosses stack attacks (BossFight.PairChance)
+		if kind == "boss" and node.boss then
+			local b = Roguelike.Curses.BossById[node.boss]
+			line = line .. ((b and b.pairAll) and ", two at a time" or ", some two at once")
+		end
 		info.foot = info.foot and (info.foot .. " " .. line .. ".") or (line .. ".")
 	end
 	-- the chance a clear curses the player (Hard songs and elites)
@@ -350,6 +357,10 @@ MapView.BossCard = function(run, stretch)
 	local kind = node.kind == "miniboss" and "MINI BOSS" or "BOSS"
 	local parts = { final and "Final song" or ("Meter " .. tostring(node.meter or "?")) }
 	if twist then parts[#parts + 1] = twist.name .. ": " .. Roguelike.Curses.Text(twist, run.lifebar) end
+	-- final bosses stack attacks
+	if boss and node.kind == "boss" then
+		parts[#parts + 1] = boss.pairAll and "Attacks come two at a time." or "Some attacks come two at once."
+	end
 	return {
 		heading = kind .. " " .. DOT .. " STAGE " .. node.stage,
 		name = boss and boss.name or (kind == "BOSS" and "Boss" or "Mini boss"),

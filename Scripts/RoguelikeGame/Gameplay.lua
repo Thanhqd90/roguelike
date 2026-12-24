@@ -122,46 +122,9 @@ end
 
 local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Current" }
 
--- What each boss attack sets on the Song level. "flip" means the opposite
--- of the player's own value (Reverse flips the scroll whichever way it is);
--- "speed" changes the player's own scroll speed, whichever kind of speed
--- mod (C, M or X) they play on, by BossFight.SpeedChange: +1 faster, -1
--- slower.
-local ATTACK_MODS = {
-	Mini      = { { "Mini", 0.6 } },
-	Blink     = { { "Blink", 1 } },
-	Invert    = { { "Invert", 1 } },
-	Wave      = { { "Wave", 1 } },
-	Bumpy     = { { "Bumpy", 1 } },
-	Beat      = { { "Beat", 1 } },
-	Dizzy     = { { "Dizzy", 1 } },
-	Confusion = { { "Confusion", 1 } },
-	Boost     = { { "Boost", 1 } },
-	Brake     = { { "Brake", 1 } },
-	Tipsy     = { { "Tipsy", 1 } },
-	Dark      = { { "Dark", 1 } },
-	Expand    = { { "Expand", 1 } },
-	Split     = { { "Split", 1 } },
-	Alternate = { { "Alternate", 1 } },
-	Twirl     = { { "Twirl", 1 } },
-	Fade      = { { "Stealth", 0.5 } },
-	Vanish    = { { "RandomVanish", 1 } },
-	Scatter   = { { "RandomSpeed", 1 } },
-	Boomerang = { { "Boomerang", 1 } },
-	Zigzag    = { { "Zigzag", 1 } },
-	Pulse     = { { "PulseOuter", 1 } },
-	Cross     = { { "Cross", 1 } },
-	Hidden   = { { "Hidden", 1 } },
-	Sudden   = { { "Sudden", 1 } },
-	Drunk    = { { "Drunk", 1 } },
-	Tornado  = { { "Tornado", 1 } },
-	SpeedUp  = { { "speed", 1 } },
-	SlowDown = { { "speed", -1 } },
-	Reverse  = { { "Reverse", "flip" } },
-	Hallway  = { { "Tilt", -1 }, { "Skew", 0 } },
-	Distant  = { { "Tilt", 1 }, { "Skew", 0 } },
-	Incoming = { { "Tilt", -1 }, { "Skew", 1 } },
-}
+-- what each attack sets: Roguelike.BossFight.AttackMods (plain data, so the
+-- planner can keep two paired attacks off the same mod)
+local ATTACK_MODS = setmetatable({}, { __index = function(_, k) return Roguelike.BossFight.AttackMods[k] end })
 -- attacks ease in and out over half a second. The engine's approach speed
 -- is in the option's own units per second, so it's set from the change:
 -- Hidden 0 to 1 eases at 2, a C-mod 600 to 900 at 600.
@@ -196,6 +159,8 @@ local RUN_MODS = {
 	{ mod = "drunk", option = "Drunk", on = 1 },
 	{ mod = "shuffle", option = "Shuffle", on = true },
 	{ mod = "tipsy", option = "Tipsy", value = true },
+	{ mod = "dark", option = "Dark", value = true },
+	{ mod = "sway", option = "Drunk", value = true },
 	{ turn = "Mirror", option = "Mirror", on = true },
 	{ turn = "Left", option = "Left", on = true },
 	{ turn = "Right", option = "Right", on = true },

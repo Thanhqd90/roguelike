@@ -71,7 +71,85 @@ BossFight.Attacks = {
 	Zigzag   = { name = "Zigzag",          chip = "ZIGZAG" },
 	Pulse    = { name = "Pulse",           chip = "PULSE" },     -- arrows grow and shrink
 	Cross    = { name = "Cross scroll",    chip = "CROSS" },     -- the middle columns scroll the other way
+	-- combos: two mods at once (see AttackMods)
+	Glitch      = { name = "Glitch",       chip = "GLITCH" },    -- Zigzag and Blink
+	Snow        = { name = "Snow",         chip = "SNOW" },      -- Fade and Scatter
+	DeadChannel = { name = "Dead channel", chip = "NO SIGNAL" }, -- Dark and Vanish
+	Spiral      = { name = "Spiral",       chip = "SPIRAL" },    -- Tornado and Twirl
+	Freefall    = { name = "Freefall",     chip = "FREEFALL" },  -- Hallway view and Boost
+	TiltAWhirl  = { name = "Tilt-a-whirl", chip = "WHIRL" },     -- Distant view and Dizzy
+	Crescendo   = { name = "Crescendo",    chip = "CRESCENDO" }, -- Boost and Beat
+	Rubato      = { name = "Rubato",       chip = "RUBATO" },    -- Brake and Wave
+	Fermata     = { name = "Fermata",      chip = "FERMATA" },   -- 10% slower and Pulse
 }
+
+-- What each boss attack sets on the Song level. "flip" means the opposite
+-- of the player's own value (Reverse flips the scroll whichever way it is);
+-- "speed" changes the player's own scroll speed, whichever kind of speed
+-- mod (C, M or X) they play on, by BossFight.SpeedChange: +1 faster, -1
+-- slower.
+BossFight.AttackMods = {
+	Mini      = { { "Mini", 0.6 } },
+	Blink     = { { "Blink", 1 } },
+	Invert    = { { "Invert", 1 } },
+	Wave      = { { "Wave", 1 } },
+	Bumpy     = { { "Bumpy", 1 } },
+	Beat      = { { "Beat", 1 } },
+	Dizzy     = { { "Dizzy", 1 } },
+	Confusion = { { "Confusion", 1 } },
+	Boost     = { { "Boost", 1 } },
+	Brake     = { { "Brake", 1 } },
+	Tipsy     = { { "Tipsy", 1 } },
+	Dark      = { { "Dark", 1 } },
+	Expand    = { { "Expand", 1 } },
+	Split     = { { "Split", 1 } },
+	Alternate = { { "Alternate", 1 } },
+	Twirl     = { { "Twirl", 1 } },
+	Fade      = { { "Stealth", 0.5 } },
+	Vanish    = { { "RandomVanish", 1 } },
+	Scatter   = { { "RandomSpeed", 1 } },
+	Boomerang = { { "Boomerang", 1 } },
+	Zigzag    = { { "Zigzag", 1 } },
+	Pulse     = { { "PulseOuter", 1 } },
+	Cross     = { { "Cross", 1 } },
+	Hidden   = { { "Hidden", 1 } },
+	Sudden   = { { "Sudden", 1 } },
+	Drunk    = { { "Drunk", 1 } },
+	Tornado  = { { "Tornado", 1 } },
+	SpeedUp  = { { "speed", 1 } },
+	SlowDown = { { "speed", -1 } },
+	Reverse  = { { "Reverse", "flip" } },
+	Hallway  = { { "Tilt", -1 }, { "Skew", 0 } },
+	Distant  = { { "Tilt", 1 }, { "Skew", 0 } },
+	Incoming = { { "Tilt", -1 }, { "Skew", 1 } },
+	-- combo attacks, two mods at once (the bosses that are only ever final)
+	Glitch      = { { "Zigzag", 1 }, { "Blink", 1 } },
+	Snow        = { { "Stealth", 0.5 }, { "RandomSpeed", 1 } },
+	DeadChannel = { { "Dark", 1 }, { "RandomVanish", 1 } },
+	Spiral      = { { "Tornado", 1 }, { "Twirl", 1 } },
+	Freefall    = { { "Tilt", -1 }, { "Skew", 0 }, { "Boost", 1 } },
+	TiltAWhirl  = { { "Tilt", 1 }, { "Skew", 0 }, { "Dizzy", 1 } },
+	Crescendo   = { { "Boost", 1 }, { "Beat", 1 } },
+	Rubato      = { { "Brake", 1 }, { "Wave", 1 } },
+	Fermata     = { { "speed", -1 }, { "PulseOuter", 1 } },
+}
+
+-- The options an attack sets ("speed" for the scroll speed).
+BossFight.OptionsOf = function(kind)
+	local out = {}
+	for _, m in ipairs(BossFight.AttackMods[kind] or {}) do out[m[1]] = true end
+	return out
+end
+
+-- True if two attacks set any of the same options, so they can't run at
+-- once (the second would save and put back the first one's value).
+BossFight.Clash = function(a, b)
+	local oa = BossFight.OptionsOf(a)
+	for option in pairs(BossFight.OptionsOf(b)) do
+		if oa[option] then return true end
+	end
+	return false
+end
 
 -- a boss's "Perspective" attack is one of these, chosen in the plan
 BossFight.Perspectives = { "Hallway", "Distant", "Incoming" }
@@ -106,6 +184,8 @@ BossFight.Weight = {
 	Tornado = "medium", Blink = "medium", Twirl = "medium",
 	Vanish = "medium", Scatter = "medium", Boomerang = "medium",
 	Reverse = "harsh", Invert = "harsh", Split = "harsh", Alternate = "harsh", Cross = "harsh",
+	Glitch = "harsh", Snow = "harsh", DeadChannel = "harsh", Spiral = "harsh", Freefall = "harsh",
+	TiltAWhirl = "harsh", Crescendo = "harsh", Rubato = "harsh", Fermata = "harsh",
 	Dizzy = "harsh", Confusion = "harsh",
 }  -- anything else is standard
 BossFight.LengthScale = { easy = 0.75, normal = 0.875, hard = 1, elite = 1.125, miniboss = 1.125, boss = 1.25 }
@@ -128,6 +208,13 @@ BossFight.SecondsOf = function(kind)
 end
 
 BossFight.MaxEffects = 3
+
+-- Stacking: a final boss pairs about half its attacks with a second,
+-- different one that starts a measure later, so two can run at once; a
+-- boss with pairAll (The Hydra) pairs every one. Mini bosses and songs
+-- throw one at a time. Two attacks that set the same option never pair.
+BossFight.PairChance = 0.5
+BossFight.PairGap = 4  -- beats from the first attack's start to the second's
 
 -- The counter meter, 0 to 100: what each judgment adds. 100 Fantastics
 -- fill it; an Excellent takes 1 off and a Great or worse a chunk. When an
@@ -266,6 +353,22 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	while count > 0 and not need(count) do count = count - 1 end
 	if count <= 0 then return plan end
 
+	-- final bosses stack: pairs come from their own stream, so the single
+	-- attacks are the same with or without them
+	local pair_chance = (boss and boss.pairAll) and 1 or (node.kind == "boss" and BossFight.PairChance or 0)
+	local pair_rng = Random.Wrap(Random.NewState(seed, "events/attacks/" .. tostring(node.id) .. "/pairs"))
+	local resolve = function(kind)
+		if kind == "Perspective" then return pair_rng:Pick(BossFight.Perspectives) end
+		if kind == "Speed" then return pair_rng:Pick(BossFight.Speeds) end
+		return kind
+	end
+	-- Regrowth: each attack lasts longer than the one before
+	local twist = boss and Roguelike.Curses.Twists[boss.twist]
+	local grow = function(n)
+		if not (twist and twist.regrow) then return 0 end
+		return min(twist.regrowMax or 0, (n - 1) * twist.regrow)
+	end
+
 	local slot = duration / count
 	local prev_stop = first - 4
 	for i = 1, count do
@@ -273,6 +376,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		if kind == "Perspective" then kind = rng:Pick(BossFight.Perspectives) end
 		if kind == "Speed" then kind = rng:Pick(BossFight.Speeds) end
 		local seconds = BossFight.SecondsOf(kind) * scale + tweaks.extraSeconds + (rng:Int(0, 10) - 5) / 10
+			+ grow(#plan.attacks + 1)
 		local slot_start = timing.toBeat(t0 + (i - 1) * slot)
 		local slot_end = floor(timing.toBeat(t0 + i * slot))
 		-- the first measure line with a measure of warning after the slot
@@ -286,6 +390,24 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		if stop > start then
 			plan.attacks[#plan.attacks + 1] = { kind = kind, start = start, stop = stop, seconds = seconds }
 			prev_stop = stop
+			-- a second attack a measure later, if this one pairs
+			if pair_chance > 0 and pair_rng:Chance(pair_chance) then
+				local second
+				for _ = 1, 8 do
+					local k = resolve(pair_rng:Pick(list))
+					if k ~= kind and not BossFight.Clash(k, kind) then second = k; break end
+				end
+				local s2 = start + BossFight.PairGap
+				if second and s2 < stop then
+					local secs2 = BossFight.SecondsOf(second) * scale + tweaks.extraSeconds + grow(#plan.attacks + 1)
+					local stop2 = floor(timing.toBeat(timing.toSeconds(s2) + secs2) + 0.5)
+					stop2 = min(stop2, slot_end, last)
+					if stop2 > s2 then
+						plan.attacks[#plan.attacks + 1] = { kind = second, start = s2, stop = stop2, seconds = secs2, paired = true }
+						prev_stop = max(prev_stop, stop2)
+					end
+				end
+			end
 		end
 	end
 	return plan
@@ -391,6 +513,8 @@ BossFight.OtherEffects = function(mods, blackoutOn)
 	if mods.sudden then n = n + 1 end
 	if mods.drunk then n = n + 1 end
 	if mods.tipsy then n = n + 1 end
+	if mods.dark then n = n + 1 end
+	if mods.sway then n = n + 1 end
 	if blackoutOn and not mods.hidden then n = n + 1 end
 	return n
 end

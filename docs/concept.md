@@ -474,7 +474,7 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 - **Boss:** a chart at the top of the band (or the highest meter below it that has one left) with one twist; in Endless, from the 3rd boss on, two twists. Beating it levels the player up (see Level ups) and grants a rare power-up. It doesn’t heal, so missing life still needs the shop.
 - **Final boss:** the last boss of a Quick, Standard or Long run. Beating it wins the run.
 
-**Version 1 bosses (7):** each can appear as a mini boss or a final boss, and each has one twist. Attacks use only arrow mods ITG's marathon courses already changed mid-song; twists are set before the song or change only the lifebar.
+**Version 1 bosses (11):** the first seven can appear as a mini boss or a final boss; the last four only ever end a run. Each has one twist. Attacks use only arrow mods ITG's marathon courses already changed mid-song; twists are set before the song or change only the lifebar.
 
 | Boss | Attacks | Twist |
 | --- | --- | --- |
@@ -485,6 +485,12 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 | Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse, Split, Alternate, Cross (the middle columns scroll the other way) | Mirror: the chart is mirrored |
 | Captain Swell | Wave, Bumpy, Beat, Expand | Undertow: a light Tipsy sway all song |
 | The Jester | Dizzy, Confusion, Twirl | Turned: the chart is turned Left or Right, from the seed |
+| Static (final only) | Glitch (Zigzag + Blink), Snow (Fade + Scatter), Dead channel (Dark + Vanish) | Interference: the receptors half dark all song |
+| Vertigo (final only) | Spiral (Tornado + Twirl), Freefall (Hallway view + Boost), Tilt-a-whirl (Distant view + Dizzy) | High Wire: the arrows wobble side to side all song (Drunk at 40%) |
+| The Conductor (final only) | Crescendo (Boost + Beat), Rubato (Brake + Wave), Fermata (10% slower + Pulse) | Tempo: song rate 1.1× |
+| The Hydra (final only) | Hidden, Drunk, Wave, Mini, Boost, Tipsy, every one paired | Regrowth: each attack lasts a second longer than the one before, up to 6 more |
+
+**Stacking:** mini bosses throw one attack at a time. Final bosses pair about half their attacks with a second, different one that starts a measure later, so two run at once; The Hydra pairs every attack. Two attacks that set the same mod never pair, and the limit of 3 visual effects still holds (a second attack waits its turn). Combo attacks, the final-only bosses' own, set two mods at once and count as one attack; they're the disorienting length (5 seconds before the song's scale). **Placement:** a run's mini bosses and most finals come from the first seven, as before; a final has a 4-in-11 chance of being one of the final-only bosses instead, drawn from its own stream so the rest of a seed's map is unchanged. The map's boss box says "Some attacks come two at once" (or "two at a time" for The Hydra), and the song details add it to the attack line.
 
 The Perfectionist and Mirror Twins came back in a form that needs no mid-song rule change: Brittle and the turn are set before the song, and Invert only moves where columns are drawn. Flip (left and right columns swapped mid-song) was tried and cut: it wasn't fun. The Wall still waits, because it has few attacks to show off the system.
 

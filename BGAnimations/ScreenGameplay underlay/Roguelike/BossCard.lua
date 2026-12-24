@@ -49,6 +49,9 @@ local twist_text = function()
 		return twist.name .. ", " .. (turn and turn:lower() or "turned")
 	end
 	if twist.tipsy then return twist.name .. ", sway" end
+	if twist.dark then return twist.name .. ", dim receptors" end
+	if twist.sway then return twist.name .. ", wobble" end
+	if twist.regrow then return twist.name .. ", attacks grow" end
 	return twist.name
 end
 
@@ -73,6 +76,15 @@ local CHIP = {
 	ZIGZAG = { color("#23361E"), C.green },
 	PULSE = { color("#3A3420"), C.gold },
 	CROSS = { color("#4A1E2A"), C.redText },
+	GLITCH = { color("#1E3A52"), C.cyan },
+	SNOW = { color("#1E3A52"), C.cyan },
+	["NO SIGNAL"] = { color("#1E3A52"), C.cyan },
+	SPIRAL = { color("#23361E"), C.green },
+	FREEFALL = { color("#2E2A4A"), C.purple },
+	WHIRL = { color("#2E2A4A"), C.purple },
+	CRESCENDO = { color("#4A3A1E"), C.gold },
+	RUBATO = { color("#4A3A1E"), C.gold },
+	FERMATA = { color("#4A3A1E"), C.gold },
 	INVERT = { color("#4A1E2A"), C.redText },
 	WAVE = { color("#23361E"), C.green },
 	BUMPY = { color("#23361E"), C.green },

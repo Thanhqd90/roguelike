@@ -45,6 +45,16 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
 - [ ] Sound effects (commit 9592ed29): see the Sounds section of docs/playtest-mvp.md.
+- [ ] Gauge wording (3dba6364): on a Gauge run, the shop's heal card says "Heal 5%", power-up cards (Mender, Vampire) say percentages, and The Perfectionist's map box says "Greats drain 2% of the gauge". No card on a Gauge run mentions hearts.
+- [ ] Attack power-ups and curses (6524b43e). Buy or take each when offered, then play a song:
+  - Steady Eyes: attacks end sooner than before (the log's "boss attacks (beats)" line shows shorter spans).
+  - Charged Up: the counter meter on the side panel starts half full, and Excellents don't lower it.
+  - Calm Waters: one fewer attack than the song details' "Attacks about every N s" suggests.
+  - Thrill Seeker: the results' Bonuses row names Thrill Seeker, and a chip says how many attacks counted.
+  - Ambush (curse): the gold warning appears only a beat before the attack.
+  - Restless, Lingering, Escalation (curses): more attacks, longer attacks, and strong attacks (speed, Mini, Tornado) on Easy and Normal songs.
+- [ ] Thick Skin and Focus (9ffc8168): level up and take one; the next level up says "Stacks: 1 of 3 taken". With Focus, the meter starts 20% full.
+- [ ] Rest stops (9041d4e9): after some songs the choice is a shop (top) or a green Zz rest stop (below). Rest heals; Train shows LEVEL UP cards headed "REST STOP: TRAINING". The map moves on to the next songs afterwards.
 
 ## Done
 
@@ -54,6 +64,10 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 | 770ee047 | Map stats squeeze: long stat values like "10 (DDR 9)" step down a size to fit instead of squeezing. |
 | 8e2bebd3 | Map: top-bar hearts at the mock-up's size; dashed links pass under node labels instead of through them. |
 | 7fa59d05 | Shop: top-bar hearts at the mock-up's size; the line after the coins fits before "Shop closes". |
+| 3dba6364 | Gauge runs show heal and curse amounts as a share of the gauge. |
+| 6524b43e | Four attack power-ups (Steady Eyes, Charged Up, Calm Waters, Thrill Seeker) and four attack curses (Restless, Lingering, Ambush, Escalation). |
+| 9ffc8168 | Level-up picks that stack for the run: Thick Skin and Focus. |
+| 9041d4e9 | Rest stops beside some shops; long titles fit on the summary and the PLAY row. |
 
 ## Ideas
 

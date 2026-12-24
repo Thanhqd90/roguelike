@@ -97,7 +97,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| HASH3 | Simulator buying styles (saver, swapper): better builds, but 150-220 coins still left over at the end. |
+| 4fa32c62 | Simulator buying styles (saver, swapper): better builds, but 150-220 coins still left over at the end. |
 | deaa42e3 | Swap in the shop: with full slots, selling one buys your pick in the same step. |
 | 2d60abf2 | Tests for the curse chip, the in-song curse line, the shop's chip and the results card (4 new tests). |
 | 7d6cb327 | Screen sweep at 16:9 and 4:3: no clipping found; the run summary's Back now goes to the main menu (it still went to the title screen). |

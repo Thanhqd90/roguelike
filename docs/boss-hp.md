@@ -120,10 +120,10 @@ What this says:
 - **The fight doesn't get easier through a run.** Every boss plays a chart at the top of the band, so at the same share the second mini boss is knocked out about as often as the first (79% vs 77%). Power-ups help but don't snowball: holding an attack power-up (Steady Eyes, Charged Up, Calm Waters, Thick Skin, Focus) lifts a solid player's knockout rate from 69% to 80%, and about 4 in 10 boss fights have one.
 - **Flat already rises.** The final boss throws more attacks and pairs them, so at 75% it's knocked out about half as often as a mini boss at 70%. A rising scheme mostly makes the first mini boss a gimme (86–91%) without changing the final.
 - **About one knockout a run** for a solid player (1.0 in Standard, 0.9 in Quick); strong players knock out every boss.
-- **Chosen: flat 70% / 75%.** Simpler to explain, and the step up at the final boss comes from its own attacks.
+- **Recommended: flat 70% / 75%.** Simpler to explain, and the step up at the final boss comes from its own attacks.
 
 ## Decided
 
-1. HP share: **70% for mini bosses, 75% for final bosses**, the same all run (see "Over whole runs"). To be retuned after a playtest log of misses inside and outside attacks.
+1. HP share: mini bosses lower than final bosses. Recommended **70% / 75%, the same all run** (see "Over whole runs"), to be retuned after a playtest log of misses inside and outside attacks.
 2. A knockout makes the boss's free power-up reward one rarity higher.
 3. A parry needs no Miss; Decents are fine.

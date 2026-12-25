@@ -196,6 +196,7 @@ local function make_actor(def, parent)
 			return (self.w or 1) * (self.zx or 1)
 		end,
 		GetWidth = function(self) if Measure and self.def.Class == "BitmapText" then return select(4, Measure(self)) end return self.w or 1 end,
+		GetHeight = function(self) if Measure and self.def.Class == "BitmapText" then return select(2, Measure(self)) end return self.h or 1 end,
 		x = function(self, v) assert(type(v) == "number", "x needs a number"); self.px = v; return self end,
 		y = function(self, v) assert(type(v) == "number", "y needs a number"); self.py = v; return self end,
 		addx = function(self, v) self.px = (self.px or 0) + v; return self end,
@@ -264,7 +265,7 @@ local function load(path)
 	return f()
 end
 SL_WideScale = SL_WideScale or function(a, b) return b end
-for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles", "SongLists", "ListView" }) do
+for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles", "SongLists", "ListView", "Hints" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
 RATES = {}
@@ -292,7 +293,7 @@ PLAYER_ACTOR = { SetLife = function(_, v) GAUGE_METER.life = v end }
 Branch = { GameplayScreen = function() return "ScreenGameplay" end, BackOutOfPlayerOptions = function() return "ScreenSelectMusic" end }
 -- the operator allows profile select, so the main menu offers Switch profile
 ThemePrefs = ThemePrefs or { Get = function(name) return name == "AllowScreenSelectProfile" end }
-for _, m in ipairs({ "Gameplay", "Options", "SaveFile", "Session", "Songs", "UI", "Sound" }) do
+for _, m in ipairs({ "Gameplay", "Options", "SaveFile", "Session", "Songs", "UI", "Sound", "Hints" }) do
 	load("Scripts/RoguelikeGame/" .. m .. ".lua")
 end
 
@@ -404,6 +405,7 @@ local function open(path)
 	run(ROOT, "OnCommand")
 	OPENING = false
 	if AUDIT then AUDIT(ALL(), CUR_SCREEN) end
+	if CLOSE_TIP then CLOSE_TIP() end
 end
 local function tick(seconds) UPDATE(ROOT, seconds); if AUDIT then AUDIT(ALL(), CUR_SCREEN or "?") end end
 
@@ -489,7 +491,31 @@ press("Start")
 print("setup transitions: " .. table.concat(transitions, ", "))
 assert(transitions[1] == "SM_GoToNextScreen", "setup didn't go to the map")
 
+-- first-run tips (Hints.lua): a new profile's first map opens with the
+-- map tip; the map's time waits under it, Left does nothing, Start closes
+-- it and saves it as seen
+local TIPS_SEEN = {}
+CLOSE_TIP = function()
+	for _, a in ipairs(ALL()) do
+		if a.name == "Hint" and a.shown then
+			local title = a:GetChild("Title").text
+			TIPS_SEEN[#TIPS_SEEN + 1] = title
+			print(("tip on %s: %s / %s / %s"):format(CUR_SCREEN, title, a:GetChild("Line1").text, a:GetChild("Footer").text))
+			if SNAPSHOT then SNAPSHOT(ROOT, CUR_SCREEN .. "Tip" .. #TIPS_SEEN) end
+			if #TIPS_SEEN == 1 then
+				tick(3)
+				press("MenuRight")
+				assert(a.shown, "Right closed the tip")
+			end
+			press("Start")
+			assert(not a.shown, "Start didn't close the tip")
+			return
+		end
+	end
+end
 open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+assert(TIPS_SEEN[1] == "HOW A RUN WORKS", "no map tip on a new profile's first map")
+assert(Roguelike.Game.Hints.Seen(PLAYER_1).map, "the map tip wasn't saved as seen")
 print("map nodes: " .. map_state())
 print("top: " .. top())
 print("info: " .. info())

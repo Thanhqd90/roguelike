@@ -29,6 +29,9 @@ end
 local run, pn, player = session.run, session.pn, session.player
 local view = ShopView.New(run, pn)
 local leaving = false
+-- Roguelike: the shop's first-run tip (Hints.lua); its time waits while open
+local hint_cache = {}
+Roguelike.Hints.Open(view, Game.Hints.Next(session, "shop", hint_cache))
 
 local hex = function(h) return color(h) end
 
@@ -89,6 +92,10 @@ local input = function(event)
 	if event.PlayerNumber ~= player then return false end
 	local button = BUTTONS[event.GameButton]
 	if not button then return false end
+	if view.hint then
+		if event.type == "InputEventType_FirstPress" and Game.Hints.Input(session, view, button, hint_cache) then refresh() end
+		return false
+	end
 	if event.type == "InputEventType_Repeat" and button ~= "Left" and button ~= "Right" then return false end
 	local before = view.message
 	local action = ShopView.Input(view, run, pn, button)
@@ -99,7 +106,7 @@ local input = function(event)
 end
 
 local update = function(self, delta)
-	if leaving then return end
+	if leaving or view.hint then return end
 	local action = ShopView.Tick(view, run, pn, delta)
 	if action then act(action); return end
 	local s = math.max(0, math.ceil(view.timer))
@@ -509,5 +516,8 @@ for i = 1, 2 do
 	}
 end
 t[#t + 1] = wind
+
+-- Roguelike: the first-run tip, over everything else
+t[#t + 1] = Game.Hints.Panel(function() return view end, "RoguelikeShopRefresh")
 
 return t

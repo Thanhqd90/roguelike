@@ -28,6 +28,8 @@ The title menu also has **Options** (the game's own settings), **Change theme** 
 
 Menus use the normal menu buttons: arrows to move, Start to choose, Back to go back.
 
+Your first map and first shop show a short tip, and so does the first time a boss is on the map; Start closes it and it doesn't come back. (A profile that already finished runs in Beta 0.1 only gets the boss tip.)
+
 ## How a run works
 
 - **Gauge:** the normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes losses drain more (a red PRESSURE tag under the lifebar says how much). The default, and the gentler choice. Heals and power-ups show their amounts as a share of the gauge (Heal 5%). Max gauge grows 10% at a time, from level-ups and Extra Life.

@@ -27,7 +27,7 @@ local RUNS = tonumber(arg and arg[1]) or 200
 local MODULES = {
 	"Random", "Seed", "RunState", "Payout", "Powerups",
 	"Curses", "Shop", "Rewards", "Map", "Run", "Save",
-	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView", "BossFight", "Loadouts", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles", "SongLists", "ListView",
+	"SongPool", "SongResult", "Setup", "MapView", "ShopView", "ResultsView", "SummaryView", "Achievements", "AchievementsView", "BossFight", "Loadouts", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles", "SongLists", "ListView", "Hints",
 }
 
 -- the modules in a fresh table each time, so a comparison can change

@@ -210,6 +210,15 @@ SaveFile.WriteBand = function(player, floor, ceiling)
 	return write_setting(player, "band", { floor = floor, ceiling = ceiling })
 end
 
+-- The first-run tips the player has seen (Hints.lua): { map = true, ... }.
+SaveFile.Hints = function(player)
+	local hints = read_settings(player).hints
+	return type(hints) == "table" and hints or {}
+end
+SaveFile.WriteHints = function(player, seen)
+	return write_setting(player, "hints", seen)
+end
+
 -- The player's achievement progress (see Achievements.lua); an empty
 -- record for a new profile or a guest.
 SaveFile.Progress = function(player)

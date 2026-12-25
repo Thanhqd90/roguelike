@@ -96,6 +96,7 @@ local CHIP_W = 124
 
 -- What every part of the screen draws from, worked out once per change.
 local shown = {}
+local hint_cache = {}
 local refresh = function()
 	MapView.Refresh(view, run, pn)
 	shown.layout = MapView.Layout(run, pn, view.viewing and view.stretch or nil)
@@ -115,6 +116,11 @@ local refresh = function()
 	local event = reward and reward.kind == "event" and reward.id or nil
 	if event and event ~= shown.event then Game.Sound.Play("event") end
 	shown.event = event
+	-- Roguelike: a first-run tip (Hints.lua), one at a time, while choosing
+	-- a stop; the map's timer waits while it's open
+	if not view.hint and not play_now and not leaving and shown.mode == "map" and not MapView.OptionsWindow(view) then
+		Roguelike.Hints.Open(view, Game.Hints.Next(session, "map", hint_cache))
+	end
 	MESSAGEMAN:Broadcast("RoguelikeMapRefresh")
 end
 
@@ -198,6 +204,13 @@ local input = function(event)
 	if event.PlayerNumber ~= player then return false end
 	local button = BUTTONS[event.GameButton]
 	if not button then return false end
+	-- a tip open: Start or Back closes it
+	if view.hint then
+		if event.type == "InputEventType_FirstPress" and Game.Hints.Input(session, view, button, hint_cache) and not view.hint then
+			refresh()
+		end
+		return false
+	end
 	-- a song chosen: only Start (for the options) does anything
 	if MapView.OptionsWindow(view) then
 		if event.type ~= "InputEventType_FirstPress" then return false end
@@ -217,6 +230,14 @@ local input = function(event)
 	return false
 end
 
+local show_time = function(self)
+	local timer = self:GetChild("Timer")
+	if timer then
+		local s = math.max(0, math.ceil(view.timer))
+		timer:GetChild("Time"):settext(("%d:%02d"):format(math.floor(s / 60), s % 60))
+	end
+end
+
 local update = function(self, delta)
 	if leaving then return end
 	if dev_held then
@@ -230,6 +251,8 @@ local update = function(self, delta)
 			if not leaving then refresh() end
 		end
 	end
+	-- a tip open: the map's time waits (and shows where it stopped)
+	if view.hint then show_time(self); return end
 	-- a song chosen: the moment for the options, then the song
 	if MapView.OptionsWindow(view) then
 		local action = MapView.OptionsTick(view, delta)
@@ -246,11 +269,7 @@ local update = function(self, delta)
 		Game.Sound.Menu(view, nil, action, before)
 		if not leaving then refresh() end
 	end
-	local timer = self:GetChild("Timer")
-	if timer then
-		local s = math.max(0, math.ceil(view.timer))
-		timer:GetChild("Time"):settext(("%d:%02d"):format(math.floor(s / 60), s % 60))
-	end
+	show_time(self)
 end
 
 -- -----------------------------------------------------------------------
@@ -843,6 +862,9 @@ t[#t + 1] = Def.ActorFrame{
 		{ keys = { "START" }, label = "Options before the song" },
 	}),
 }
+
+-- Roguelike: the first-run tip, over everything else
+t[#t + 1] = Game.Hints.Panel(function() return view end, "RoguelikeMapRefresh")
 
 if DEV then
 	t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1060, y = 692, align = 1, color = C.redText,

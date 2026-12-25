@@ -1296,6 +1296,23 @@ GAUGE_ON = true
 GAUGE_METER.life = 0.5
 Roguelike.Game.Gameplay.SongStarted(gs)
 print("gauge started at " .. GAUGE_METER.life .. ", preferred life back to " .. tostring(po.life))
+-- the pressure tag under the lifebar: none at Pressure I, shown after a boss
+do
+	local none = Roguelike.Game.Gameplay.PressureTag(gs.player)
+	gp.bossesBeaten = 1
+	local real = LoadActor
+	LoadActor = function(path, a, b) return assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/PressureTag.lua"))(a, b) end
+	local tag = Roguelike.Game.Gameplay.PressureTag(gs.player)
+	LoadActor = real
+	gp.bossesBeaten = 0
+	local saved_root = ROOT
+	ROOT = make_actor(Def.ActorFrame{ tag })
+	run(ROOT, "InitCommand")
+	run(ROOT, "OnCommand")
+	print("pressure tag: at I " .. tostring(none) .. ", after a boss " .. tostring(find("PressureTag") and find("PressureTag"):GetChild("Line").text))
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeGaugePressure") end
+	ROOT = saved_root
+end
 GAUGE_METER.life = 0.61
 Roguelike.Game.Gameplay.LifeChanged(gs, { Player = PLAYER_1, LifeMeter = GAUGE_METER })
 local greport = Roguelike.Game.Gameplay.SongEnded(gs)

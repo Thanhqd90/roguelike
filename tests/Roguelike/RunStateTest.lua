@@ -435,3 +435,15 @@ test("Drain halves refill during a Gauge song", function()
 	near(song.values.Held, plain.values.Held / 2, "half refill")
 	near(song.values.Miss, -0.1, "losses as usual")
 end)
+
+test("the pressure tag shows on Gauge from Pressure II", function()
+	local _, p = gauge()
+	eq(RunState.PressureTag(p), nil, "Pressure I: where every Gauge run starts")
+	p.bossesBeaten = 1
+	eq(RunState.PressureTag(p), "PRESSURE II \194\183 losses x1.25, refill 15%")
+	p.bossesBeaten = 2
+	eq(RunState.PressureTag(p), "PRESSURE III \194\183 losses x1.5, refill 10%")
+	local _, b = battery()
+	b.bossesBeaten = 2
+	eq(RunState.PressureTag(b), nil, "Battery has no gauge")
+end)

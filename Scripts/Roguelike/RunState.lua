@@ -492,6 +492,16 @@ RunState.PressureName = function(level)
 	return names[level] or tostring(level)
 end
 
+-- The tag under the lifebar during a Gauge song, once a boss has raised
+-- the pressure: "PRESSURE II · losses x1.25, refill 15%". Nil on Battery
+-- and at Pressure I, where every Gauge run starts.
+RunState.PressureTag = function(player)
+	if player.lifebar ~= "gauge" then return nil end
+	local pr = RunState.GaugePressure(player)
+	if pr.level < 2 then return nil end
+	return ("PRESSURE %s \194\183 losses x%s, refill %d%%"):format(RunState.PressureName(pr.level), tostring(pr.drain), pr.refill)
+end
+
 -- Gauge: life and max life as percentages of the starting bar, for the
 -- screens (e.g. 73 and 110).
 RunState.GaugePercent = function(player)

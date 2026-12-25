@@ -30,7 +30,7 @@ Menus use the normal menu buttons: arrows to move, Start to choose, Back to go b
 
 ## How a run works
 
-- **Gauge:** the normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes losses drain more. The default, and the gentler choice. Heals and power-ups show their amounts as a share of the gauge (Heal 5%). Max gauge grows 10% at a time, from level-ups and Extra Life.
+- **Gauge:** the normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes losses drain more (a red PRESSURE tag under the lifebar says how much). The default, and the gentler choice. Heals and power-ups show their amounts as a share of the gauge (Heal 5%). Max gauge grows 10% at a time, from level-ups and Extra Life.
 - **Battery (hearts):** 4 hearts to start, 5 in a Standard run (up to 8 as you level up). Every Miss, Decent, hit mine and dropped hold costs a heart; clean play in a song wins one back (the thin green bar under your hearts; a lost heart halves it). Run out and the run ends. The harder choice; pays 10% more coins.
 - **Way Offs** are turned off in every run.
 - **Levelling up:** every cleared song earns XP for clearing it, its difficulty, your plate and your score. Fill the bar to level up and pick 1 of 3 rewards on the map: +1 max heart, coins, better odds of rare power-ups in the next shop, or one of two picks that last the whole run and stack 3 times: Thick Skin (attacks 10% shorter) and Focus (the counter meter starts each song 20% fuller).

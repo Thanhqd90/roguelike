@@ -357,6 +357,20 @@ Gameplay.ShowsHearts = function(player)
 	return not SL[ToEnumShortString(player)].ActiveModifiers.HideLifebar
 end
 
+-- The Gauge pressure tag under Simply Love's Standard lifebar, loaded from
+-- PerPlayer/LifeMeter/default.lua (so it draws above the header), or nil:
+-- not this player's run song, Battery, or Pressure I.
+Gameplay.PressureTag = function(player)
+	local session = Roguelike.Game.Current
+	if not (session and session.playing and session.player == player) then return nil end
+	local line = Roguelike.RunState.PressureTag(Roguelike.RunState.GetPlayer(session.run, session.pn))
+	if not line then return nil end
+	local ok, tag = pcall(LoadActor, "/" .. THEME:GetCurrentThemeDirectory() .. "BGAnimations/ScreenGameplay underlay/Roguelike/PressureTag.lua", session, line)
+	if ok then return tag end
+	Warn("Roguelike: the pressure tag didn't load: " .. tostring(tag))
+	return nil
+end
+
 -- Step 2.
 Gameplay.SongStarted = function(session)
 	local playing = session.playing

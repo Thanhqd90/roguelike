@@ -203,7 +203,7 @@ On Gauge, each boss you pass makes misses drain more and good hits refill less, 
 | Endless, each boss after that | +0.25× more     | 5 points less, down to 0% |
 
 - **Losses** are Misses, Decents, hit mines and dropped holds; all of them drain more. Tornado's Drain twist halves refill for its song.
-- **Shown on screen:** the map's top bar shows the pressure level (Gauge · Pressure II), and the results after a boss show the step up as a chip ("Pressure II: losses x1.25, refill 15%"), so the change is never a surprise. A label on the in-song lifebar comes later.
+- **Shown on screen:** the map's top bar shows the pressure level (Gauge · Pressure II), and the results after a boss show the step up as a chip ("Pressure II: losses x1.25, refill 15%"), so the change is never a surprise. During songs, from Pressure II on, a small red tag under the lifebar says the same ("PRESSURE II · losses x1.25, refill 15%"; Standard lifebar only).
 - **A full bar is your max:** in the song, the bar's full mark stands for the player's max life. At 120% max, each loss is scaled down so it still costs the same share of the starting bar: a bigger max feels like a bigger health pool, like Battery's extra hearts.
 - **Between songs** the run screens show the gauge as a bar as wide as the max, filled to the current life, with the percentage (73%).
 - **Healing keeps its value:** hearts from the shop and power-ups restore the same amount at every stage, so late heals matter more.

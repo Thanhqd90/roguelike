@@ -42,8 +42,6 @@ Things the loop never does on its own:
 
 Questions the loop couldn't settle. Answer under the item (or move it back to Ready with the answer), and the loop picks it up.
 
-- **Where should Gauge pressure show during songs?** (From Ready.) Pressure I is where every Gauge run starts, so the line would show from Pressure II, after the first boss: "Pressure II · losses x1.25, refill 15%". The side column's bottom is full on boss songs (helps and hurts lines, the curse line, the title plate), so a fourth line there would overlap in some boss fights. Options: (a) a small red tag just under Simply Love's lifebar, where Battery shows its hearts (best tied to the gauge, but I can't see Simply Love's own gameplay screen in the stand-in, so you'd need to check it doesn't sit on the score); (b) add it to the boss card's red "hurts" line on boss songs, and a side-column line on other songs; (c) leave it on the results screen only, as now. **Recommended: (a)**, with a screenshot from you to check.
-
 ## Check in the game
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
@@ -100,12 +98,14 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 - [ ] Side nodes reachable: after a song, when a ? event or Zz rest stop sits below the shop, Down always moves to it (before, songs in the top row could only reach the shop).
 - [ ] Standard starts bigger, Song Path heals by label: a new Standard Roguelike run starts at 5 hearts on Battery (110% on Gauge); Quick and Song Path start at 4. The setup's Standard card says "an extra heart" (Battery) or "10% more gauge" (Gauge). On a Song Path map, song labels read "Easy +1", "Normal +2", "Hard +3" (on Gauge +5%, +10%, +15%), each fully readable next to its neighbors, the stage heading says "HEALS 3 HEARTS", and clearing the song heals that much.
 - [ ] Song Path cushion: on Song Path, clear a Normal or Hard song at full hearts (or with fewer missing than the heal). The results add "Full hearts: +1 heart max" (Gauge "+5% max") after "Song cleared", and the top bar shows one more max heart, filled. At 8 hearts (150% on Gauge) it stops. A heal that only just fills you (Easy at 1 missing) adds nothing.
+- [ ] Gauge pressure tag: on a Gauge Roguelike run, beat the first boss, then play any song. A small red "PRESSURE II · losses x1.25, refill 15%" sits just under Simply Love's lifebar, centered on it, above the score and difficulty box without touching them (please send a screenshot). Before the first boss there's no tag. With the Surround or Vertical lifebar there's no tag. After the second boss it says PRESSURE III.
 - [ ] Drain is half healing: Tornado's map box and boss card say "half healing". On Gauge the bar still refills during the song, at half the usual rate (the log's "gauge song" line shows Fantastic at half another boss's value at the same pressure). On Battery, two hearts of healing after the song become one.
 
 ## Done
 
 | Commit | Item |
 |---|---|
+| (next) | Gauge pressure during songs, as recommended (a): a red tag under Simply Love's Standard lifebar from Pressure II on, loaded from the lifebar file (a small marked edit) so it draws above the header. Needs a screenshot to check it clears the score. |
 | b3a230cd | Song Path cushion: a heal with a heart or more to spare past full adds a max heart (up to 8; 5% on Gauge). Simulated: casual Standard wins ~4% → ~20%, solid ~51% → ~86%. Also fixed the tester README, which said Song Path runs don't count toward achievements. |
 | 68cb1eef | Layout audit (internal tooling, from Ideas): overlapping text is now caught across background boxes too, so map labels that run into a neighbor's are reported. Checked: the old "Normal +2 hearts" labels give 1 issue, today's screens 0. |
 | 30bc49bd | 0.2 text read-through: prices, payouts, Upgrade, Swap, boss HP, achievements and Song Path heals all match the code. Fixed the tester README, which still said only Fantastics fill the counter meter, and added enrage to it. |

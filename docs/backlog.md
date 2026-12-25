@@ -106,6 +106,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 14a92f2d | Old profile files: progress.json and history.json from 40 Beta 0.1 runs read by today’s achievements, collection and setup code, then 40 new runs added; nothing lost, worn title kept, no fix needed. Part of tools/release/old-saves.lua. |
 | 77c6d1a5 | Old saves: a Beta 0.1 run saved while a level-up offered Heal crashed in 0.2; Save.Read drops gone rewards (redraws if none left). New tools/release/old-saves.lua finishes 0.1 mid-run saves with today’s code: 160 of 160. Run it before each release. |
 | cbfbc529 | Gauge pressure during songs, as recommended (a): a red tag under Simply Love's Standard lifebar from Pressure II on, loaded from the lifebar file (a small marked edit) so it draws above the header. Needs a screenshot to check it clears the score. |
 | b3a230cd | Song Path cushion: a heal with a heart or more to spare past full adds a max heart (up to 8; 5% on Gauge). Simulated: casual Standard wins ~4% → ~20%, solid ~51% → ~86%. Also fixed the tester README, which said Song Path runs don't count toward achievements. |

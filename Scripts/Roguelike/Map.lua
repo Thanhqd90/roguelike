@@ -330,6 +330,13 @@ end
 -- Endless: how bosses grow. A boss in cycle k has growth k - 1 (at most
 -- Map.GrowthMax); from growth 1 a final boss gets a second twist, and from
 -- growth 2 a mini boss does too (BossFight.Plan adds HP and attacks).
+-- The bosses of Beta 0.1 that can be a mini boss or a final. They're
+-- shuffled with the map's own stream, as before; bosses added since are
+-- slotted into that order from their own stream, so a seed's map and
+-- songs stay the same as more bosses arrive.
+Map.ClassicBosses = { Ghost = true, Tornado = true, DJRewind = true, Perfectionist = true,
+	MirrorTwins = true, CaptainSwell = true, Jester = true }
+
 Map.GrowthMax = 4
 Map.TwistFrom = { boss = 1, miniboss = 2 }
 
@@ -405,7 +412,15 @@ add_cycle = function(map, options)
 			if b and b.final then finals[#finals + 1] = id else either[#either + 1] = id end
 		end
 		if #either == 0 then either, finals = finals, {} end
-		boss_order = stream:Shuffle(either)
+		local classic, added = {}, {}
+		for _, id in ipairs(either) do
+			if Map.ClassicBosses[id] then classic[#classic + 1] = id else added[#added + 1] = id end
+		end
+		boss_order = stream:Shuffle(classic)
+		if #added > 0 then
+			local astream = Random.Wrap(Random.NewState(options.seed, "map/added bosses" .. suffix))
+			for _, id in ipairs(added) do table.insert(boss_order, astream:Int(1, #boss_order + 1), id) end
+		end
 		if #finals > 0 then
 			local fstream = Random.Wrap(Random.NewState(options.seed, "map/final boss" .. suffix))
 			local pick = fstream:Pick(options.bosses)

@@ -820,6 +820,56 @@ for step = 1, 30 do
 		print("card line: " .. find("Attacks").text .. " ; meter " .. find("Percent").text .. " ; note " .. find("Note").text)
 		print("after the song, mods back: Hidden " .. po.opts.Hidden .. " Sudden " .. po.opts.Sudden .. " Boost " .. po.opts.Boost
 			.. " Reverse " .. po.opts.Reverse .. " Tilt " .. po.opts.Tilt .. " Skew " .. po.opts.Skew .. " Drunk " .. po.opts.Drunk .. " Tornado " .. po.opts.Tornado)
+		-- The Leech and The Wall (docs/bosses-proposal.md): their cards, with
+		-- fight attacks on the meter and HP
+		do
+			local saved_root, saved_node, saved_fight = ROOT, session.playing.attackNode, session.playing.fight
+			for _, case in ipairs({
+				{ boss = "Leech", kind = "miniboss", attacks = { "Jam", "Siphon", "Guard", "Dark", "Fade" }, snap = "RoguelikeBossLeech" },
+				{ boss = "Wall", kind = "boss", attacks = { "Guard", "Spotlight", "Seasick", "Whiplash", "Funhouse" }, snap = "RoguelikeBossWall" },
+			}) do
+				local bn = { id = "9-1", kind = case.kind, boss = case.boss }
+				local tw = Roguelike.Curses.NodeTwist(bn)
+				local plan = { limit = 400, seconds = 200, warnBeats = 4, hpShare = 0.7, bossKind = case.kind, seed = 3, nodeId = "9-1",
+					list = case.attacks, counterScale = tw.counterScale, attacks = {} }
+				for i, k in ipairs(case.attacks) do
+					plan.attacks[i] = { kind = k, start = i * 40, stop = i * 40 + 16, seconds = 8, at = i * 20 }
+				end
+				session.playing.attackNode = bn
+				local f = Roguelike.BossFight.New(plan, 1200)
+				session.playing.fight = f
+				local c = make_actor(assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/BossCard.lua"))(session))
+				ROOT = c
+				run(c, "InitCommand")
+				run(c, "OnCommand")
+				-- some damage dealt, then step into the first attack (a fight attack)
+				f.damage = math.floor(f.hp * 0.3)
+				f.meter = 64
+				for b = 0, 42 do
+					for _, e in ipairs(Roguelike.BossFight.Update(f, b, 0)) do
+						MESSAGEMAN:Broadcast("RoguelikeBoss", { event = e.type, kind = e.attack and e.attack.kind, ready = e.ready,
+							cut = e.attack and e.attack.cut, amount = e.amount, parry = e.parry, parried = e.parried })
+					end
+				end
+				-- a Miss during a Siphon heals the boss
+				if case.boss == "Leech" then
+					f.active[#f.active + 1] = { kind = "Siphon", start = 42, stop = 60 }
+					local _, healed = Roguelike.BossFight.Judge(f, "Miss")
+					MESSAGEMAN:Broadcast("RoguelikeBoss", { event = "heal", amount = healed })
+					table.remove(f.active)
+					print("Leech Siphon: a Miss healed " .. healed .. " HP")
+					assert(healed == 10, "Siphon didn't heal")
+				end
+				c.update(c, 0.5)
+				local texts = {}
+				for _, ch in ipairs(c:GetChild("Card").children) do if ch.text and ch.text ~= "" then texts[#texts + 1] = ch.text end end
+				print(("%s card: %s | banner %s %s | note %s"):format(case.boss, table.concat(texts, " | "),
+					c:GetChild("Banner"):GetChild("Kicker").text, c:GetChild("Banner"):GetChild("Line").text,
+					c:GetChild("Meter"):GetChild("Note").text))
+				if SNAPSHOT then SNAPSHOT(c, case.snap) end
+			end
+			ROOT, session.playing.attackNode, session.playing.fight = saved_root, saved_node, saved_fight
+		end
 		-- DJ Rewind's kinds of attack, by hand, on an M650 player
 		session.playing.fight = Roguelike.BossFight.New({ attacks = {
 			{ kind = "SpeedUp", start = 400, stop = 408 }, { kind = "Reverse", start = 420, stop = 428 },

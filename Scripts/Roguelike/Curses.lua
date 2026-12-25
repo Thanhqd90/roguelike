@@ -232,6 +232,9 @@ Curses.Twists = {
 	Interference = { id = "Interference", name = "Interference", text = "The receptors are half dark for the whole song.", dark = 0.5 },
 	HighWire = { id = "HighWire", name = "High Wire", text = "The arrows wobble side to side for the whole song.", sway = 0.4 },
 	Regrowth = { id = "Regrowth", name = "Regrowth", text = "Each attack lasts a second longer than the one before.", regrow = 1, regrowMax = 6 },
+	-- these change only the boss fight (BossFight.Plan)
+	ThickHide = { id = "ThickHide", name = "Thick Hide", text = "Counter hits deal half damage and parries full, but it has less HP.", counterScale = 0.5, hpBonus = -0.10 },
+	Heavy    = { id = "Heavy",    name = "Heavy",    text = "Half as many attacks, each half again as long, and more HP.", attackOften = 0.5, attackLength = 1.5, hpBonus = 0.10 },
 }
 
 -- -----------------------------------------------------------------------
@@ -254,16 +257,21 @@ Curses.Bosses = {
 		taunt = "Ahoy! Mind the waves. I never do." },
 	{ id = "Jester", name = "The Jester", twist = "Turned", personality = "A prankster who laughs at your misses", attacks = { "Dizzy", "Confusion", "Twirl" },
 		taunt = "Round and round! Which way is up? Ha!" },
-	-- final only: combo attacks, two mods at once
-	{ id = "Static", name = "Static", twist = "Interference", personality = "A broken TV", final = true, attacks = { "Glitch", "Snow", "DeadChannel" },
+	{ id = "Leech", name = "The Leech", twist = "ThickHide", personality = "A polite parasite", attacks = { "Jam", "Siphon", "Guard", "Dark", "Fade" },
+		taunt = "Don't mind me. I'll just help myself." },
+	-- final only: combo attacks, two mods at once (and a fight attack or two)
+	{ id = "Static", name = "Static", twist = "Interference", personality = "A broken TV", final = true, attacks = { "Glitch", "Snow", "DeadChannel", "Jam" },
 		taunt = "Is this thing on? Can you see me now? How about now?" },
 	{ id = "Vertigo", name = "Vertigo", twist = "HighWire", personality = "A tightrope walker", final = true, attacks = { "Spiral", "Freefall", "TiltAWhirl" },
 		taunt = "Don't look down. Seriously. Don't." },
 	{ id = "Conductor", name = "The Conductor", twist = "Tempo", personality = "A strict orchestra leader", final = true, attacks = { "Crescendo", "Rubato", "Fermata" },
 		taunt = "From the top. And this time, in time." },
 	{ id = "Hydra", name = "The Hydra", twist = "Regrowth", personality = "Many heads, one appetite", final = true, pairAll = true,
-		attacks = { "Hidden", "Drunk", "Wave", "Mini", "Boost", "Tipsy" },
+		attacks = { "Hidden", "Drunk", "Wave", "Mini", "Boost", "Tipsy", "Siphon" },
 		taunt = "Cut one off and two more grow." },
+	{ id = "Wall", name = "The Wall", twist = "Heavy", personality = "Big and slow", final = true,
+		attacks = { "Spotlight", "Seasick", "Whiplash", "Funhouse", "Guard" },
+		taunt = "I don't move. You do." },
 }
 
 Curses.BossById = {}

@@ -59,6 +59,14 @@ On run setup pick **New Endless run**.
 - [ ] When your hearts run out, the summary shows STAGES CLEARED. A second Endless run shows your best beside it, or NEW BEST.
 - [ ] How far did you get, and when did it stop being fun?
 
+## Run 1c: New bosses (if you have time)
+
+On run setup set **Final boss** to The Wall (or The Leech), then play to the end.
+
+- [ ] The Leech: its card says "Thick Hide, hits deal half". When Jam lands, the meter stops filling and the note under it says "Jam: the meter can't fill". During Siphon, a Miss floats "+10" up from the HP bar.
+- [ ] The Wall: few attacks, each long, with two mods at once (Spotlight shows only a strip of arrows in the middle). When Guard is on, the meter's note says so and your hits deal half.
+- [ ] Did either feel unfair, or too easy?
+
 ## Run 2: Song Path, Gauge
 
 On the main menu pick **Song Path**. Lifebar **Gauge**, then any run.

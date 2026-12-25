@@ -494,7 +494,7 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 - **Final boss:** the last boss of a Quick, Standard or Long run. Beating it wins the run.
 - **Picking the final boss:** run setup's Final boss row (Roguelike only) is Random by default; Left and Right pick any of the bosses, met or not (ones not met yet show as ???), so a player missing a boss for the collection doesn't have to hunt for it. The mini bosses are then drawn from the others, and the songs and the rest of the map are the same as without the pick. The run keeps the pick (Retry keeps it too), the summary says "Final boss: picked", and the run still counts toward achievements. Run codes and seeds don't carry it.
 
-**Version 1 bosses (11):** the first seven can appear as a mini boss or a final boss; the last four only ever end a run. Each has one twist. Attacks use only arrow mods ITG's marathon courses already changed mid-song; twists are set before the song or change only the lifebar.
+**Bosses (13):** eight can appear as a mini boss or a final boss; five only ever end a run. Each has one twist. Attacks use only arrow mods ITG's marathon courses already changed mid-song, or are fight attacks on the counter meter and HP (see Boss attacks and counters); twists are set before the song, change only the lifebar, or change only the boss fight. More bosses that use newer engine mods are planned in docs/bosses-proposal.md.
 
 | Boss | Attacks | Twist |
 | --- | --- | --- |
@@ -505,14 +505,16 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 | Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse, Split, Alternate, Cross (the middle columns scroll the other way) | Mirror: the chart is mirrored |
 | Captain Swell | Wave, Bumpy, Beat, Expand | Undertow: a light Tipsy sway all song |
 | The Jester | Dizzy, Confusion, Twirl | Turned: the chart is turned Left or Right, from the seed |
-| Static (final only) | Glitch (Zigzag + Blink), Snow (Fade + Scatter), Dead channel (Dark + Vanish) | Interference: the receptors half dark all song |
+| The Leech | Jam, Siphon, Guard (fight attacks), Dark, Fade | Thick Hide: counter hits deal half damage and parries full, but it has 10 points less HP (60% mini, 65% final) |
+| Static (final only) | Glitch (Zigzag + Blink), Snow (Fade + Scatter), Dead channel (Dark + Vanish), Jam | Interference: the receptors half dark all song |
 | Vertigo (final only) | Spiral (Tornado + Twirl), Freefall (Hallway view + Boost), Tilt-a-whirl (Distant view + Dizzy) | High Wire: the arrows wobble side to side all song (Drunk at 40%) |
 | The Conductor (final only) | Crescendo (Boost + Beat), Rubato (Brake + Wave), Fermata (10% slower + Pulse) | Tempo: song rate 1.1× |
-| The Hydra (final only) | Hidden, Drunk, Wave, Mini, Boost, Tipsy, every one paired | Regrowth: each attack lasts a second longer than the one before, up to 6 more |
+| The Hydra (final only) | Hidden, Drunk, Wave, Mini, Boost, Tipsy, Siphon, every one paired | Regrowth: each attack lasts a second longer than the one before, up to 6 more |
+| The Wall (final only) | Spotlight (Hidden + Sudden), Seasick (Drunk + Wave), Whiplash (Brake + scroll flip), Funhouse (Mini + Expand), Guard | Heavy: half as many attacks, each half again as long, and 10 points more HP (85%) |
 
-**Stacking:** mini bosses throw one attack at a time. Final bosses pair about half their attacks with a second, different one that starts a measure later, so two run at once; The Hydra pairs every attack. Two attacks that set the same mod never pair, and the limit of 3 visual effects still holds (a second attack waits its turn). Combo attacks, the final-only bosses' own, set two mods at once and count as one attack; they're the disorienting length (5 seconds before the song's scale). **Placement:** a run's mini bosses and most finals come from the first seven, as before; a final has a 4-in-11 chance of being one of the final-only bosses instead, drawn from its own stream so the rest of a seed's map is unchanged. The map's boss box says "Some attacks come two at once" (or "two at a time" for The Hydra), and the song details add it to the attack line.
+**Stacking:** mini bosses throw one attack at a time. Final bosses pair about half their attacks with a second, different one that starts a measure later, so two run at once; The Hydra pairs every attack. Two attacks that set the same mod never pair, and the limit of 3 visual effects still holds (a second attack waits its turn). Combo attacks, the final-only bosses' own, set two mods at once and count as one attack; they're the disorienting length (5 seconds before the song's scale). **Placement:** a run's mini bosses and most finals come from the eight that can be either. The seven from Beta 0.1 are shuffled with the map's stream as before, and bosses added since are slotted into that order from their own stream, so a seed's map and songs stay the same as bosses are added (only which boss sits where changes). A final has a 5-in-13 chance of being one of the final-only bosses instead, drawn from its own stream. The map's boss box says "Some attacks come two at once" (or "two at a time" for The Hydra), and the song details add it to the attack line.
 
-The Perfectionist and Mirror Twins came back in a form that needs no mid-song rule change: Brittle and the turn are set before the song, and Invert only moves where columns are drawn. Flip (left and right columns swapped mid-song) was tried and cut: it wasn't fun. The Wall still waits, because it has few attacks to show off the system.
+The Perfectionist and Mirror Twins came back in a form that needs no mid-song rule change: Brittle and the turn are set before the song, and Invert only moves where columns are drawn. Flip (left and right columns swapped mid-song) was tried and cut: it wasn't fun. The Wall arrived in Beta 0.2 with Heavy instead of its planned band +2 chart, since bosses sit at the top of the band.
 
 ### Medley bosses
 
@@ -538,7 +540,8 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 | Tornado           | Chaotic                         | Drunk and Tornado wobbles                   |
 | Captain Swell     | A seasick pirate                | A swaying chart; wave, bump and beat bursts |
 | The Jester        | A prankster                     | A turned chart; spinning arrows and receptors |
-| The Wall          | Big and slow                    | A chart from band +2; few attacks (later)   |
+| The Leech         | A polite parasite               | Thick Hide; attacks the meter and HP        |
+| The Wall          | Big and slow                    | Heavy: few long combo attacks, more HP      |
 
 ### Boss attacks and counters
 
@@ -547,6 +550,7 @@ Bosses fight back during the song, like Guitar Hero’s Battle Mode.
 - **Attacks:** short modifier bursts in the spirit of ITG’s old marathon courses, starting on a measure line and lasting a set number of seconds whatever the BPM. Each kind has its own base length: calm ones 8 seconds (Hidden, Sudden, Dark, Drunk, Tipsy, Wave, Bumpy, Beat, Expand, Mini, Boost, Brake, Fade, Zigzag, Pulse, the 10% speed change), medium ones 6 (Tornado, Blink, Twirl, Vanish, Scatter, Boomerang, Hallway, Distant, Incoming) and disorienting ones 5 (Reverse, Invert, Split, Alternate, Cross, Dizzy, Confusion). The song scales that: ×0.75 on Easy, ×0.875 Normal, ×1 Hard, ×1.125 elites and mini bosses, ×1.25 bosses, give or take half a second.
 - **Warning:** an icon shows each attack one measure before it lands, and no more than 3 visual effects (curses, twists and attacks together) are active at once; an attack that would make a fourth waits its turn.
 - **Counter meter:** each Fantastic adds 1% (100 in a row fill it), an Excellent 0.5% and a Great 0.25%; a Decent takes 5% off and a Miss 10%. The meter is spent on each attack as it lands, cutting its length by up to 30%: a full meter takes 30% off, a half-full one 15%. It goes back to 0 either way. Attacks are never blocked outright (playtesting: blocks and big cuts made attacks too easy to skip, and half off still felt too short).
+- **Fight attacks:** Jam (the meter can't fill), Siphon (each Miss heals the boss 10 HP) and Guard (counter hits deal half, the Guard's own included; parries still deal full). They set no arrow mods, so they don't count toward the 3 visual effects; they last like medium attacks (Siphon like calm ones), can be parried, and show as plum chips, with the meter's note saying which one is on. Only bosses throw them: The Leech (all three), Static (Jam), The Hydra (Siphon) and The Wall (Guard).
 - **Boss HP** (docs/boss-hp.md): bosses and mini bosses have HP, worked out per song from its attacks and tap count. The meter an attack spends hits the boss (a counter hit), and an attack played through with no Miss hits it for 40 (a parry). At half HP the boss is enraged: a mini boss's attacks come 25% more often, a final boss's come in pairs. Knocking it out (70% of the most damage for a mini boss, 75% for a final boss) stops the attacks for the rest of the song (the twist stays), and a knocked-out mini boss's reward is rare instead of uncommon. Surviving still clears the song as before.
 - **How often:** about one attack every 30 seconds on Easy songs, 24 on Normal, 18 on Hard, 14 on elites, 15 from mini bosses and 12 from bosses, with at least 2, 3, 4, 5, 4 and 5 when the song has room. Each attack gets a measure of warning, and they never overlap. Easy and Normal draw from a mild list (Hidden, Sudden, Drunk, Tipsy, Wave, Dark, Boost, Brake, Fade, Zigzag, Pulse); Hard and elites add the 10% speed change, Expand, Bumpy, Beat, Mini, Blink, Tornado, Vanish, Scatter, Boomerang and Cross; bosses use their own. The song details on the map say how often, and non-boss songs get a short card (label, attacks left, chips) with the counter meter. Not in Songs only.
 - **First version:** the plan comes from the run's seed and the boss node, so a seed always throws the same attacks at the same beats, spread across the song with none in the first 4 or last 2 measures. The speed change works on whatever kind of speed mod the player uses. An attack that never finds room before the end is dropped. The boss card from the Boss mock-up sits on the side away from the player's notefield, with the warning above it and the counter meter below; Simply Love keeps its own score, lifebar and song progress, so the mock-up's left panel isn't drawn. Each boss has a pixel portrait and a taunt.
@@ -563,7 +567,8 @@ Boss fights add a tug-of-war bar that starts in the middle. Good hits pull it to
 
 | Twist         | Effect                                                                           |
 | ------------- | -------------------------------------------------------------------------------- |
-| Wall          | Chart from band +2                                                               |
+| Heavy         | The Wall: half as many attacks, each half again as long, and more HP              |
+| Thick Hide    | The Leech: counter hits deal half, parries full, less HP                          |
 | Blackout      | Hidden for the final 12 seconds                                                  |
 | Drain         | Half healing: the gauge refills at half its rate during the song, and on Battery (which never refills mid-song) power-ups heal half, rounded up, after it |
 | Perfectionist | Decents cost 2 hearts                                                            |

@@ -503,22 +503,33 @@ test("final-only bosses only ever end a run; the mini bosses come from the other
 			end
 		end
 	end
-	-- 4 of the 11 can end a run
+	-- 5 of the 13 can end a run
 	ok(finals_seen > 0.2 * n and finals_seen < 0.55 * n, ("final-only %d of %d finals"):format(finals_seen, n))
 end)
 
-test("with only the seven, a seed's bosses are the same as before final-only bosses existed", function()
+test("with only the seven, a seed's map and songs are the same as with every boss", function()
 	local seven = { "Ghost", "Tornado", "DJRewind", "Perfectionist", "MirrorTwins", "CaptainSwell", "Jester" }
 	for seed = 1, 30 do
 		local a = generate(seed, "standard", { bosses = seven })
 		local b = generate(seed, "standard", { bosses = R.Curses.BossIds })
 		for id, node in pairs(a.nodes) do
-			if node.kind == "miniboss" then eq(b.nodes[id].boss, node.boss, "mini bosses unchanged") end
 			eq(b.nodes[id].kind, node.kind, "the same map")
-			if node.kind == "boss" and not R.Curses.BossById[b.nodes[id].boss].final then
-				eq(b.nodes[id].boss, node.boss, "a final from the seven is the same one")
+			eq(b.nodes[id].song and b.nodes[id].song.title, node.song and node.song.title, "the same songs")
+			if node.kind == "song" then ok(node.song and node.song.title, "songs have titles") end
+		end
+		-- the seven keep their order; added bosses slot in between
+		local order_a, order_b = {}, {}
+		for _, map in ipairs({ a, b }) do
+			local out = map == a and order_a or order_b
+			local ids = {}
+			for id, node in pairs(map.nodes) do if node.kind == "miniboss" then ids[#ids + 1] = id end end
+			table.sort(ids, function(x, y) return map.nodes[x].stage < map.nodes[y].stage end)
+			for _, id in ipairs(ids) do
+				if R.Map.ClassicBosses[map.nodes[id].boss] then out[#out + 1] = map.nodes[id].boss end
 			end
 		end
+		for i = 1, #order_b do eq(order_b[i], order_a[i], "the seven keep their order") end
+		eq(#order_a, 2)
 	end
 end)
 

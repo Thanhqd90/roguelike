@@ -58,6 +58,8 @@ local twist_text = function()
 	if twist.dark then return twist.name .. ", dim receptors" end
 	if twist.sway then return twist.name .. ", wobble" end
 	if twist.regrow then return twist.name .. ", attacks grow" end
+	if twist.counterScale then return twist.name .. ", hits deal half" end
+	if twist.attackLength then return twist.name .. ", few long attacks" end
 	return twist.name
 end
 
@@ -105,6 +107,14 @@ local CHIP = {
 	SPLIT = { color("#4A1E2A"), C.redText },
 	ALTERNATE = { color("#4A1E2A"), C.redText },
 	TWIRL = { color("#2E2A4A"), C.purple },
+	SPOTLIGHT = { color("#1E3A52"), C.cyan },
+	SEASICK = { color("#23361E"), C.green },
+	WHIPLASH = { color("#4A1E2A"), C.redText },
+	FUNHOUSE = { color("#3A3420"), C.gold },
+	-- fight attacks: on the meter and HP, not the arrows
+	JAM = { color("#5D275D"), C.goldText },
+	SIPHON = { color("#5D275D"), C.goldText },
+	GUARD = { color("#5D275D"), C.goldText },
 }
 
 -- banner looks: { fill, border, kicker color }
@@ -158,7 +168,10 @@ t[#t + 1] = UI.Panel{
 		if params.event == "wait" then kicker, line = "WAITING", name .. " \194\183 3 effects on" end
 		if params.event == "start" then
 			kicker, line = "ATTACK", name
-			if (params.cut or 0) > 0 then line = name .. " \194\183 " .. params.cut .. "% shorter" end
+			-- a fight attack says what it does
+			local does = BossFight.Attacks[params.kind].line
+			if does then line = name .. ": " .. does
+			elseif (params.cut or 0) > 0 then line = name .. " \194\183 " .. params.cut .. "% shorter" end
 		end
 		-- a soft two-beep when an attack is first announced, so it can be heard
 		-- coming without looking away from the arrows
@@ -225,6 +238,13 @@ if boss then
 		card[#card + 1] = UI.Text{ Name = "Pop", font = "heading", size = 10, x = X + W - 20, y = 244, align = 1, color = C.text,
 			InitCommand = function(self) self:visible(false) end,
 			RoguelikeBossMessageCommand = function(self, params)
+				if params.event == "heal" then
+					-- Siphon: the boss drinks back what a Miss gave it
+					self:settext("+" .. params.amount):diffuse(C.redText):visible(true)
+						:finishtweening():y(UI.Y(244)):diffusealpha(1)
+						:linear(0.9):y(UI.Y(222)):diffusealpha(0)
+					return
+				end
 				if params.event ~= "hit" then return end
 				Roguelike.Game.Sound.Play(params.parry and "parry" or "hit")
 				local text = params.parry and ("PARRY -" .. params.amount) or ("-" .. params.amount)
@@ -306,8 +326,9 @@ t.InitCommand = function(self)
 			c:GetChild("KO"):visible(s.ko or false)
 			shown.hp, shown.ko, shown.enraged = s.hp, s.ko, s.enraged
 		end
-		if s.meter ~= shown.meter then
-			shown.meter = s.meter
+		local fight_on = s.jammed and "Jam" or s.guarded and "Guard" or s.siphon and "Siphon" or nil
+		if s.meter ~= shown.meter or fight_on ~= shown.fightOn then
+			shown.meter, shown.fightOn = s.meter, fight_on
 			local m = frame:GetChild("Meter")
 			m:GetChild("Percent"):settext(s.meter .. "%")
 			for i = 1, SEG do
@@ -317,7 +338,13 @@ t.InitCommand = function(self)
 			local note = s.meter >= 100 and ("Full: cuts the next attack " .. BossFight.MaxCut .. "%")
 				or cut > 0 and ("Cuts the next attack " .. cut .. "% shorter")
 				or IDLE_NOTE
-			m:GetChild("Note"):settext(note):diffuse(s.meter >= 100 and C.green or C.muted)
+			local note_color = s.meter >= 100 and C.green or C.muted
+			-- a fight attack that's on says so instead
+			if fight_on then
+				note = BossFight.Attacks[fight_on].name .. ": " .. BossFight.Attacks[fight_on].line
+				note_color = C.redText
+			end
+			m:GetChild("Note"):settext(note):diffuse(note_color)
 		end
 		if banner_clock then
 			banner_clock = banner_clock - dt

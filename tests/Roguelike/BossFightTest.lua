@@ -485,9 +485,10 @@ test("Interference and High Wire count as effects while they're on", function()
 	eq(BossFight.OtherEffects({ sway = 0.4, hidden = true }), 2)
 end)
 
-test("every attack kind has the mods it sets", function()
+test("every attack kind has the mods it sets; fight attacks set none", function()
 	for kind in pairs(BossFight.Attacks) do
-		ok(BossFight.AttackMods[kind] and #BossFight.AttackMods[kind] > 0, kind)
+		ok(BossFight.AttackMods[kind], kind)
+		eq(#BossFight.AttackMods[kind] == 0, BossFight.IsFight(kind), kind)
 	end
 end)
 
@@ -648,4 +649,132 @@ test("enraged at half HP: a final boss's attacks all come in pairs", function()
 	eq(plan.attacks[3].stop, plan.attacks[2].stop)
 	ok(plan.attacks[3].kind ~= plan.attacks[2].kind)
 	ok(not BossFight.Clash(plan.attacks[3].kind, plan.attacks[2].kind))
+end)
+
+-- -----------------------------------------------------------------------
+-- fight attacks (Jam, Siphon, Guard) and the fight twists (Thick Hide,
+-- Heavy): docs/bosses-proposal.md
+
+-- hp_plan with its three attacks set to these kinds
+local kinds_plan = function(kinds, kind)
+	local plan = hp_plan(kind or "miniboss")
+	for i, k in ipairs(kinds) do plan.attacks[i].kind = k end
+	return plan
+end
+
+test("Jam: the meter can't fill while it's on; Decents and Misses still drain it", function()
+	local fight = BossFight.New(kinds_plan({ "Jam", "Drunk", "Tipsy" }), 900)
+	step(fight, 0, 16)  -- the Jam lands at beat 16 and runs to 24
+	eq(BossFight.Status(fight).jammed, true)
+	BossFight.Judge(fight, "W1")
+	eq(fight.meter, 0)
+	fight.meter = 50
+	BossFight.Judge(fight, "W1")
+	eq(fight.meter, 50)
+	BossFight.Judge(fight, "Miss")
+	eq(fight.meter, 40)
+	step(fight, 16.5, 30)
+	eq(BossFight.Status(fight).jammed, nil)
+	BossFight.Judge(fight, "W1")
+	eq(fight.meter, 41)
+end)
+
+test("Siphon: each Miss while it's on heals the boss 10 HP, never below none dealt", function()
+	local fight = BossFight.New(kinds_plan({ "Drunk", "Siphon", "Tipsy" }), 900)
+	step(fight, 0, 30)  -- the first attack is parried: 40 dealt
+	eq(fight.damage, 40)
+	step(fight, 30.5, 48)  -- the Siphon lands
+	eq(BossFight.Status(fight).siphon, true)
+	local _, healed = BossFight.Judge(fight, "Miss")
+	eq(healed, 10)
+	eq(fight.damage, 30)
+	for _ = 1, 5 do BossFight.Judge(fight, "Miss") end
+	eq(fight.damage, 0)
+	eq(fight.healed, 40)
+	-- outside a Siphon a Miss heals nothing
+	step(fight, 48.5, 60)
+	fight.damage = 20
+	local _, none = BossFight.Judge(fight, "Miss")
+	eq(none, 0)
+	eq(fight.damage, 20)
+end)
+
+test("Guard: its own counter hit and any landing while it's on deal half", function()
+	local plan = kinds_plan({ "Guard", "Drunk", "Tipsy" })
+	plan.attacks[2].start, plan.attacks[2].stop, plan.attacks[2].at = 20, 28, 10  -- lands during the Guard
+	local fight = BossFight.New(plan, 900)
+	fight.meter = 60
+	step(fight, 0, 16)
+	eq(fight.damage, 30)
+	fight.meter = 50
+	step(fight, 16.5, 20)
+	eq(fight.damage, 30 + 25)
+	-- once it's over, hits are whole again
+	step(fight, 20.5, 79.5)
+	local before = fight.damage
+	fight.meter = 40
+	step(fight, 80, 80)
+	eq(fight.damage - before, 40)
+end)
+
+test("fight attacks don't count toward the 3 visual effects, and wait for nothing", function()
+	local plan = kinds_plan({ "Jam", "Drunk", "Tipsy" })
+	local fight = BossFight.New(plan, 900)
+	-- 3 effects are on already: the Jam still lands
+	local events = {}
+	for beat = 0, 16, 0.5 do
+		for _, e in ipairs(BossFight.Update(fight, beat, 3)) do events[#events + 1] = e end
+	end
+	eq(#of_type(events, "start"), 1)
+	eq(BossFight.Status(fight, 0).effects, 0)
+end)
+
+test("Thick Hide (The Leech): counter hits deal half; parries full; less HP", function()
+	local node = boss("Leech", "miniboss")
+	local plan = BossFight.Plan(3, node, 400)
+	eq(plan.counterScale, 0.5)
+	T.near(plan.hpShare, BossFight.HPShare.miniboss - 0.10, 1e-9)
+	local fight = BossFight.New(kinds_plan({ "Drunk", "Tipsy", "Hidden" }), 900)
+	fight.plan.counterScale = 0.5
+	fight.meter = 80
+	step(fight, 0, 30)
+	eq(fight.damage, 40 + 40)  -- half of 80, then a parry
+	-- most damage halves the counter part only
+	local p = hp_plan("miniboss")
+	p.counterScale = 0.5
+	eq(BossFight.MostDamage(p, 900), (48 + 96 + 96) / 2 + 3 * 40)
+end)
+
+test("Heavy (The Wall): half as many attacks, half again as long, and more HP", function()
+	local wall = BossFight.Plan(5, boss("Wall"), 240, tempo(120))  -- a 2-minute song
+	local conductor = BossFight.Plan(5, boss("Conductor"), 240, tempo(120))
+	local singles = function(plan)
+		local n, len = 0, 0
+		for _, a in ipairs(plan.attacks) do
+			if not a.paired then n = n + 1; len = len + a.seconds end
+		end
+		return n, len / math.max(1, n)
+	end
+	local wn, wlen = singles(wall)
+	local cn, clen = singles(conductor)
+	ok(wn <= math.ceil(cn / 2) + 1 and wn >= 2, ("Wall %d attacks, Conductor %d"):format(wn, cn))
+	ok(wlen > clen * 1.3, ("Wall %.1f s, Conductor %.1f s"):format(wlen, clen))
+	T.near(wall.hpShare, BossFight.HPShare.boss + 0.10, 1e-9)
+end)
+
+test("Static, The Hydra and The Wall each carry a fight attack; The Leech has three", function()
+	local count = function(id)
+		local n = 0
+		for _, k in ipairs(R.Curses.BossById[id].attacks) do if BossFight.IsFight(k) then n = n + 1 end end
+		return n
+	end
+	eq(count("Leech"), 3)
+	eq(count("Static"), 1)
+	eq(count("Hydra"), 1)
+	eq(count("Wall"), 1)
+	eq(count("Ghost"), 0)
+	-- regular songs never throw them
+	for _, list in pairs(BossFight.SongAttacks) do
+		for _, k in ipairs(list) do ok(not BossFight.IsFight(k), k) end
+	end
 end)

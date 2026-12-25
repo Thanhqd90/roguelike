@@ -8,13 +8,13 @@ local player_for = function(lifebar)
 	return RunState.GetPlayer(run, "P1")
 end
 
-test("version 1 has 12 curses and 11 bosses, 4 of them final only", function()
+test("12 curses and 13 bosses, 5 of them final only", function()
 	eq(#Curses.List, 12)
 	T.same(Curses.BossIds, { "Ghost", "Tornado", "DJRewind", "Perfectionist", "MirrorTwins", "CaptainSwell", "Jester",
-		"Static", "Vertigo", "Conductor", "Hydra" })
+		"Leech", "Static", "Vertigo", "Conductor", "Hydra", "Wall" })
 	local finals = {}
 	for _, b in ipairs(Curses.Bosses) do if b.final then finals[#finals + 1] = b.id end end
-	T.same(finals, { "Static", "Vertigo", "Conductor", "Hydra" })
+	T.same(finals, { "Static", "Vertigo", "Conductor", "Hydra", "Wall" })
 	T.raises(function() Curses.Get("ArrowColorLock") end, "Arrow Color Lock waits for later")
 end)
 

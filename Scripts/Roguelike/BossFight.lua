@@ -88,7 +88,26 @@ BossFight.Attacks = {
 	Crescendo   = { name = "Crescendo",    chip = "CRESCENDO" }, -- Boost and Beat
 	Rubato      = { name = "Rubato",       chip = "RUBATO" },    -- Brake and Wave
 	Fermata     = { name = "Fermata",      chip = "FERMATA" },   -- 10% slower and Pulse
+	Spotlight   = { name = "Spotlight",    chip = "SPOTLIGHT" }, -- Hidden and Sudden
+	Seasick     = { name = "Seasick",      chip = "SEASICK" },   -- Drunk and Wave
+	Whiplash    = { name = "Whiplash",     chip = "WHIPLASH" },  -- Brake and a scroll flip
+	Funhouse    = { name = "Funhouse",     chip = "FUNHOUSE" },  -- Mini and Expand
+	-- fight attacks: on the boss fight, not the arrows (see BossFight.Fight)
+	-- (line: what it does, for the card's banner and the meter's note)
+	Jam         = { name = "Jam",          chip = "JAM",    line = "the meter can't fill" },
+	Siphon      = { name = "Siphon",       chip = "SIPHON", line = "each Miss heals the boss" },
+	Guard       = { name = "Guard",        chip = "GUARD",  line = "counter hits deal half" },
 }
+
+-- Fight attacks set no mods: they change the counter meter and boss HP
+-- while they last, and don't count toward the visual effect limit.
+--   Jam     the meter can't fill (Decents and Misses still drain it)
+--   Siphon  each Miss heals the boss SiphonHeal HP
+--   Guard   counter hits deal GuardScale of their damage (parries full)
+BossFight.Fight = { Jam = true, Siphon = true, Guard = true }
+BossFight.SiphonHeal = 10
+BossFight.GuardScale = 0.5
+BossFight.IsFight = function(kind) return BossFight.Fight[kind] == true end
 
 -- What each boss attack sets on the Song level. "flip" means the opposite
 -- of the player's own value (Reverse flips the scroll whichever way it is);
@@ -139,6 +158,13 @@ BossFight.AttackMods = {
 	Crescendo   = { { "Boost", 1 }, { "Beat", 1 } },
 	Rubato      = { { "Brake", 1 }, { "Wave", 1 } },
 	Fermata     = { { "speed", -1 }, { "PulseOuter", 1 } },
+	Spotlight   = { { "Hidden", 1 }, { "Sudden", 1 } },
+	Seasick     = { { "Drunk", 1 }, { "Wave", 1 } },
+	Whiplash    = { { "Brake", 1 }, { "Reverse", "flip" } },
+	Funhouse    = { { "Mini", 0.6 }, { "Expand", 1 } },
+	Jam         = {},
+	Siphon      = {},
+	Guard       = {},
 }
 
 -- The options an attack sets ("speed" for the scroll speed).
@@ -194,6 +220,8 @@ BossFight.Weight = {
 	Glitch = "harsh", Snow = "harsh", DeadChannel = "harsh", Spiral = "harsh", Freefall = "harsh",
 	TiltAWhirl = "harsh", Crescendo = "harsh", Rubato = "harsh", Fermata = "harsh",
 	Dizzy = "harsh", Confusion = "harsh",
+	Spotlight = "harsh", Seasick = "harsh", Whiplash = "harsh", Funhouse = "harsh",
+	Jam = "medium", Guard = "medium",
 }  -- anything else is standard
 BossFight.LengthScale = { easy = 0.75, normal = 0.875, hard = 1, elite = 1.125, miniboss = 1.125, boss = 1.25 }
 
@@ -360,7 +388,11 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	local strong = kind_of == "hard" or kind_of == "elite" or tweaks.strong
 	local list = boss and boss.attacks
 		or (strong and BossFight.SongAttacks.strong or BossFight.SongAttacks.mild)
+	-- the boss's twist: Regrowth, Heavy (fewer, longer attacks, more HP),
+	-- Thick Hide (counter hits deal less)
+	local twist = boss and Roguelike.Curses.NodeTwist(node)
 	local scale = BossFight.LengthScale[kind_of] * tweaks.lengthScale * (node.boss and (tweaks.bossScale or 1) or 1)
+		* (twist and twist.attackLength or 1)
 	local rng = Random.Wrap(Random.NewState(seed, "events/attacks/" .. tostring(node.id)))
 	timing = timing or STEADY
 
@@ -368,10 +400,13 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		meterStart = tweaks.meterStart, excellentFull = tweaks.excellentFull,
 		-- for boss HP and the enraged phase
 		seed = seed, nodeId = node.id, list = list, seconds = timing.toSeconds(lastBeat),
-		hpShare = node.boss and min(BossFight.GrowthHPMax, BossFight.HPShare[node.kind] + (node.growth or 0) * BossFight.GrowthHP) or nil,
+		hpShare = node.boss and min(BossFight.GrowthHPMax, BossFight.HPShare[node.kind] + (node.growth or 0) * BossFight.GrowthHP
+			+ (twist and twist.hpBonus or 0)) or nil,
+		counterScale = twist and twist.counterScale or nil,
 		bossKind = node.boss and node.kind or nil }
 	-- Endless: grown bosses attack more often
 	local often = tweaks.often * (1 + (node.boss and node.growth or 0) * BossFight.GrowthOften)
+		* (twist and twist.attackOften or 1)
 	if not BossFight.Throws(node) then return plan end
 	local first = LEAD_MEASURES * 4
 	local last = (floor(lastBeat / 4) - TAIL_MEASURES) * 4
@@ -404,7 +439,6 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		return kind
 	end
 	-- Regrowth: each attack lasts longer than the one before
-	local twist = boss and Roguelike.Curses.NodeTwist(node)
 	local grow = function(n)
 		if not (twist and twist.regrow) then return 0 end
 		return min(twist.regrowMax or 0, (n - 1) * twist.regrow)
@@ -454,7 +488,30 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 	return plan
 end
 
--- The fight's state for one play of the song.
+-- What a counter hit is worth, as a share of the meter spent: Thick
+-- Hide (plan.counterScale) and Guard (the attack landing, or one on).
+BossFight.CounterScale = function(plan, kind, guarded)
+	local scale = plan.counterScale or 1
+	if kind == "Guard" or guarded then scale = scale * BossFight.GuardScale end
+	return scale
+end
+
+local has_active = function(fight, kind)
+	for _, a in ipairs(fight.active) do
+		if a.kind == kind then return true end
+	end
+	return false
+end
+
+-- How many attacks on now set mods (fight attacks don't).
+local visual_active = function(fight)
+	local n = 0
+	for _, a in ipairs(fight.active) do
+		if not BossFight.IsFight(a.kind) then n = n + 1 end
+	end
+	return n
+end
+
 -- The most damage a perfect player could deal (docs/boss-hp.md): for each
 -- attack, a full meter's worth of the notes since the last one (at most
 -- 100), plus a parry. taps: the chart's tap count, or nil to guess it.
@@ -465,7 +522,8 @@ BossFight.MostDamage = function(plan, taps)
 	local total, prev = 0, 0
 	for _, a in ipairs(plan.attacks) do
 		local at = a.at or prev
-		total = total + min(100, taps * max(0, at - prev) / seconds) + BossFight.Parry
+		local counter = min(100, taps * max(0, at - prev) / seconds) * BossFight.CounterScale(plan, a.kind)
+		total = total + counter + BossFight.Parry
 		prev = at
 	end
 	return total
@@ -474,7 +532,7 @@ end
 -- The fight's state for one play of the song. taps: the chart's tap
 -- count, for a boss's HP (nil: guessed from the song's length).
 BossFight.New = function(plan, taps)
-	local fight = { plan = plan, meter = plan.meterStart or 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0, charged = 0,
+	local fight = { plan = plan, meter = plan.meterStart or 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0, charged = 0, healed = 0,
 		-- judgments during attacks and outside them, for the log
 		inside = {}, outside = {} }
 	if plan.hpShare and #plan.attacks > 0 then
@@ -617,7 +675,7 @@ BossFight.Update = function(fight, beat, others)
 		-- the meter cuts its share off the attack
 		local cut = BossFight.CutFor(fight.meter)
 		local left = length * (100 - cut) / 100
-		if others + #fight.active >= BossFight.MaxEffects then
+		if not BossFight.IsFight(planned.kind) and others + visual_active(fight) >= BossFight.MaxEffects then
 			if beat + length > fight.plan.limit then
 				fight.dropped = fight.dropped + 1
 				fight.next = fight.next + 1
@@ -638,26 +696,37 @@ BossFight.Update = function(fight, beat, others)
 			fight.next = fight.next + 1
 			fight.waiting = nil
 			events[#events + 1] = { type = "start", attack = a }
-			-- the meter it spent hits the boss
-			hurt(fight, spent, beat, events, a)
+			-- the meter it spent hits the boss (less under Thick Hide or Guard)
+			local guarded = has_active(fight, "Guard") and planned.kind ~= "Guard"
+			hurt(fight, floor(spent * BossFight.CounterScale(fight.plan, planned.kind, guarded)), beat, events, a)
 		end
 	end
 	return events
 end
 
--- A tap judgment: "W1" to "W5" or "Miss". Returns the meter.
+-- A tap judgment: "W1" to "W5" or "Miss". Returns the meter, and the HP
+-- the boss got back (Siphon), or 0.
 BossFight.Judge = function(fight, judgment)
 	local during = #fight.active > 0
 	local tally = during and fight.inside or fight.outside
 	tally[judgment] = (tally[judgment] or 0) + 1
-	-- a Miss during an attack loses its parry
+	local healed = 0
+	-- a Miss during an attack loses its parry; during a Siphon it heals
+	-- the boss
 	if judgment == "Miss" then
 		for _, a in ipairs(fight.active) do a.missed = true end
+		if fight.hp and not fight.ko and fight.damage > 0 and has_active(fight, "Siphon") then
+			healed = min(fight.damage, BossFight.SiphonHeal)
+			fight.damage = fight.damage - healed
+			fight.healed = fight.healed + healed
+		end
 	end
 	local change = BossFight.Meter[judgment]
 	if judgment == "W2" and fight.plan.excellentFull then change = BossFight.Meter.W1 end
+	-- Jam: the meter can't fill
+	if change and change > 0 and has_active(fight, "Jam") then change = 0 end
 	if change then fight.meter = max(0, min(100, fight.meter + change)) end
-	return fight.meter
+	return fight.meter, healed
 end
 
 -- For the boss card: { left, total, effects, meter, chips = { "FASTER", ... },
@@ -676,7 +745,10 @@ BossFight.Status = function(fight, others)
 	return {
 		left = total - fight.next + 1,
 		total = total,
-		effects = min(BossFight.MaxEffects, (others or 0) + #fight.active),
+		effects = min(BossFight.MaxEffects, (others or 0) + visual_active(fight)),
+		jammed = has_active(fight, "Jam") or nil,
+		guarded = has_active(fight, "Guard") or nil,
+		siphon = has_active(fight, "Siphon") or nil,
 		-- whole percents for the card; the meter itself keeps fractions
 		meter = floor(fight.meter),
 		chips = chips,

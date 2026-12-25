@@ -407,6 +407,36 @@ UI.Grids = {
 		"..ggyyyyygg.",
 		"...gg...gg..",
 	},
+	-- a slug in a bow tie, mouth all suckers
+	Leech = {
+		"....pppp....",
+		"..pppppppp..",
+		".pppppppppp.",
+		".pkwppppkwp.",
+		".pkkppppkkp.",
+		".pppppppppp.",
+		".pppmmmmppp.",
+		".ppmmkkmmpp.",
+		"..ppmmmmpp..",
+		"...pppppp...",
+		"...rr..rr...",
+		"...rrrrrr...",
+	},
+	-- a brick wall with a face
+	Wall = {
+		"bbbbbmbbbbbm",
+		"mmmmmmmmmmmm",
+		"bbmbbbbbmbbb",
+		"mmmmmmmmmmmm",
+		"bkkbbmbbkkbm",
+		"bkkbbmbbkkbm",
+		"mmmmmmmmmmmm",
+		"bbmbbbbbmbbb",
+		"mmmmmmmmmmmm",
+		"bbkkkkkkkkbm",
+		"mmmmmmmmmmmm",
+		"bbmbbbbbmbbb",
+	},
 	lock = {
 		"..###..",
 		".#...#.",
@@ -434,6 +464,8 @@ UI.IconColors = {
 	Vertigo = { h = color("#F2C9A0"), b = UI.C.red, p = UI.C.gold, l = UI.C.purple, r = UI.C.muted, c = UI.C.soft },
 	Conductor = { h = UI.C.muted, f = color("#F2C9A0"), k = UI.C.bg, w = UI.C.text, r = UI.C.red, t = color("#3A4466") },
 	Hydra = { g = UI.C.green, k = UI.C.red, y = color("#D8E8A0") },
+	Leech = { p = color("#5D275D"), k = UI.C.bg, w = UI.C.text, m = UI.C.redDeep, r = UI.C.gold },
+	Wall = { b = UI.C.goldShadow, m = UI.C.border, k = UI.C.bg },
 }
 
 local white = { 1, 1, 1, 1 }

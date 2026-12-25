@@ -510,8 +510,10 @@ Gameplay.Update = function(session)
 		local kind = e.attack and e.attack.kind
 		if e.type == "start" then
 			start_attack(po, e.attack)
-			local first = ATTACK_MODS[e.attack.kind][1][1]
-			if first ~= "speed" then playing.check = { at = position:GetMusicSeconds() + 1, option = first } end
+			local first = ATTACK_MODS[e.attack.kind][1]
+			first = first and first[1]
+			-- fight attacks set no mods, so there's nothing to check
+			if first and first ~= "speed" then playing.check = { at = position:GetMusicSeconds() + 1, option = first } end
 		elseif e.type == "end" then end_attack(po, e.attack) end
 		if e.type == "hit" then
 			Trace(("[Roguelike] boss hit for %d%s at beat %.1f: %d of %d HP dealt"):format(e.amount,
@@ -538,7 +540,14 @@ Gameplay.Judgment = function(session, params)
 		kind = ToEnumShortString(params.HoldNoteScore)
 	elseif params.TapNoteScore then
 		kind = ToEnumShortString(params.TapNoteScore)
-		if playing.fight then Roguelike.BossFight.Judge(playing.fight, kind) end
+		if playing.fight then
+			local _, healed = Roguelike.BossFight.Judge(playing.fight, kind)
+			-- Siphon: a Miss healed the boss
+			if healed and healed > 0 then
+				Trace(("[Roguelike] boss healed %d by Siphon: %d of %d HP dealt"):format(healed, playing.fight.damage, playing.fight.hp))
+				MESSAGEMAN:Broadcast("RoguelikeBoss", { event = "heal", amount = healed })
+			end
+		end
 	end
 
 	local recovery = playing.recovery

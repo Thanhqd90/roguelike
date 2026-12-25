@@ -110,7 +110,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| (next) | Song Path map snapshots in the stand-in (Battery and Gauge). Battery labels like "Normal +2 hearts" covered each other under the nodes, so they're now "Normal +2"; the panel heading still says "HEALS 2 HEARTS". |
+| 52d08a0a | Song Path map snapshots in the stand-in (Battery and Gauge). Battery labels like "Normal +2 hearts" covered each other under the nodes, so they're now "Normal +2"; the panel heading still says "HEALS 2 HEARTS". |
 | f2141e2a | Standard Roguelike runs start with an extra heart (simulated solid win rate 14% → 21%); Song Path heals by label (Easy 1, Normal 2, Hard and bosses 3), so Easy, any and Hard picks win about equally; Song Path map labels show heals instead of a coin bonus. |
 | 38fda206 | Summary: four choices (Retry, New Run, View Map, Main Menu); View Map looks back over the run's map, stretch by stretch. |
 | 4db71329 | Knockout achievements with titles: Heavy Hitter (knock out a final boss), Sweep (win Standard knocking out every boss), Riposte (10 parries in one boss song). |

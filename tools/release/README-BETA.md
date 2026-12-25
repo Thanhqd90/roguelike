@@ -70,4 +70,6 @@ Please include:
 
 Send reports to **jellyslosh** on Discord.
 
+**Testing Beta 0.2?** A checklist of what's new to try, in the order a run meets it: https://github.com/Thanhqd90/roguelike/blob/roguelike/docs/playtest-0.2.md
+
 Your roguelike saves are in your profile folder, under `Save\LocalProfiles\<your profile>\Roguelike\`. Deleting that folder resets your runs, unlocks and history.

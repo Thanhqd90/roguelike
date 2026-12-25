@@ -236,6 +236,23 @@ Save.Read = function(text)
 		for _, player in pairs(run.players) do player.restedAt = nil end
 		run.version = 2
 	end
+	-- a level-up waiting from an older version may offer a reward that's
+	-- gone (Beta 0.2 removed Heal): drop it, and draw again if none is left
+	local Levels = Roguelike.Levels
+	if Levels then
+		for pn, player in pairs(run.players) do
+			for _, reward in ipairs(type(player) == "table" and player.rewards or {}) do
+				if reward.kind == "level" and type(reward.choices) == "table" then
+					local kept = {}
+					for _, id in ipairs(reward.choices) do
+						if Levels.ById[id] then kept[#kept + 1] = id end
+					end
+					if #kept == 0 then kept = Levels.Draw(run, pn, (tostring(reward.id):match("^level/(.*)$") or "save")) end
+					reward.choices = kept
+				end
+			end
+		end
+	end
 	return run
 end
 

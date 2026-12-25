@@ -87,3 +87,21 @@ test("a version 1 save loads with its rest stops turned into shops", function()
 	eq(loaded.map.nodes[id].kind, "shop")
 	eq(loaded.players.P1.restedAt, nil)
 end)
+
+test("a Beta 0.1 save waiting on a level-up drops the Heal reward it offered", function()
+	local run = R.Run.New({ seed = 5, mode = "standard", lifebar = "battery", songListVersion = 1, songs = T.songPool() })
+	local p = run.players.P1
+	p.rewards = {
+		{ id = "level/2", kind = "level", choices = { "Heal", "Coins", "Lucky" } },
+		{ id = "level/3", kind = "level", choices = { "Heal" } },
+	}
+	local loaded = assert(Save.Read(Save.Write(run)))
+	local first, second = loaded.players.P1.rewards[1], loaded.players.P1.rewards[2]
+	eq(#first.choices, 2)
+	eq(first.choices[1], "Coins")
+	eq(first.choices[2], "Lucky")
+	-- nothing left: drawn again from the level's own stream
+	eq(#second.choices, R.Levels.Choices)
+	for _, id in ipairs(second.choices) do ok(R.Levels.ById[id], id) end
+	eq(R.Rewards.Take(loaded, "P1", 1), true)
+end)

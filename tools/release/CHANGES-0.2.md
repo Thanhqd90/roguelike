@@ -36,6 +36,7 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 - **Song Path's map labels** showed a coin bonus ("Hard +30%") even though Song Path has no coins; they now show what the song heals ("Hard +3", or "Hard +15%" on Gauge).
 - **Back on the run summary** goes to the main menu, like every other screen, instead of the title screen.
+- **A run saved in Beta 0.1 carries on in 0.2.** If it was waiting on a level-up that offered Heal (gone in 0.2), that level-up shows its other two rewards instead of stopping the game.
 
 ## Tell us
 

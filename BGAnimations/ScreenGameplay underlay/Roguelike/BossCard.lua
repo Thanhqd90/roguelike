@@ -321,7 +321,14 @@ t.InitCommand = function(self)
 			banner_clock = banner_clock - dt
 			if banner_clock <= 0 then
 				banner_clock = nil
-				frame:GetChild("Banner"):visible(false)
+				-- the ENRAGED (or K.O.) banner is done: back to the attack that's
+				-- still on, if any, else hide it
+				local on = playing.fight and playing.fight.active[#playing.fight.active]
+				if on then
+					frame:GetChild("Banner"):playcommand("RoguelikeBossMessage", { event = "start", kind = on.kind, cut = on.cut })
+				else
+					frame:GetChild("Banner"):visible(false)
+				end
 			end
 		end
 	end)

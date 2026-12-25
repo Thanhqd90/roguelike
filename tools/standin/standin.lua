@@ -196,6 +196,8 @@ local function make_actor(def, parent)
 			return (self.w or 1) * (self.zx or 1)
 		end,
 		GetWidth = function(self) if Measure and self.def.Class == "BitmapText" then return select(4, Measure(self)) end return self.w or 1 end,
+		-- the command on the actor and its children, as the engine does
+		playcommand = function(self, name, params) RUN_COMMAND(self, name .. "Command", params); return self end,
 		GetHeight = function(self) if Measure and self.def.Class == "BitmapText" then return select(2, Measure(self)) end return self.h or 1 end,
 		x = function(self, v) assert(type(v) == "number", "x needs a number"); self.px = v; return self end,
 		y = function(self, v) assert(type(v) == "number", "y needs a number"); self.py = v; return self end,
@@ -241,6 +243,7 @@ local function run(a, cmd, params)
 	if f then f(a, params) end
 	for _, c in ipairs(a.children) do run(c, cmd, params) end
 end
+RUN_COMMAND = run
 MESSAGEMAN = { Broadcast = function(_, msg, params) if ROOT then run(ROOT, msg .. "MessageCommand", params); if AUDIT then AUDIT(ALL(), CUR_SCREEN or "?") end end end }
 
 Def = setmetatable({}, { __index = function(_, class) return function(t)
@@ -779,6 +782,22 @@ for step = 1, 30 do
 			end
 		end
 		print("banners: " .. table.concat(banners, " | "))
+		-- the ENRAGED banner goes back to the attack that's still on after
+		-- 3 seconds, or hides with none on
+		do
+			local f = session.playing.fight
+			local b = find("Banner")
+			f.active[#f.active + 1] = { kind = "Drunk", start = SONG_BEAT, stop = SONG_BEAT + 64, cut = 0 }
+			MESSAGEMAN:Broadcast("RoguelikeBoss", { event = "enrage" })
+			local first = b:GetChild("Kicker").text
+			card.update(card, 2); card.update(card, 1.5)
+			local after = b.shown and (b:GetChild("Kicker").text .. " " .. b:GetChild("Line").text) or "hidden"
+			table.remove(f.active)
+			MESSAGEMAN:Broadcast("RoguelikeBoss", { event = "enrage" })
+			card.update(card, 2); card.update(card, 1.5)
+			print(("ENRAGED banner: %s, then with an attack on %s; with none on %s"):format(first, after, b.shown and "shown" or "hidden"))
+			assert(first == "ENRAGED" and after:find("^ATTACK") and not b.shown, "the ENRAGED banner didn't hand back to the attack")
+		end
 		-- boss HP: the card enraged, then knocked out
 		local hpf = session.playing.fight
 		if hpf and hpf.hp then

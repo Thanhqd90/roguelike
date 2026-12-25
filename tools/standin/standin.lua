@@ -1664,6 +1664,21 @@ do
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeEventBloodBank") end
 	ep.rewards = {}
 
+	-- a random encounter: a song hiding an event; its heading is the longest
+	ev.event, ev.encounter = nil, "Merchant"
+	Roguelike.Events.Open(run, es.pn, ev.id)
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	-- (find("Heading") is the song details panel's; look at them all)
+	local heading
+	for _, actor in ipairs(all) do
+		if actor.name == "Heading" and (actor.text or ""):match("^ENCOUNTER") then heading = actor.text end
+	end
+	print("events encounter: " .. tostring(heading) .. " | " .. cards())
+	assert(heading == "ENCOUNTER: WANDERING MERCHANT", "an encounter should say so")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeEventEncounter") end
+	ep.rewards = {}
+	ev.event, ev.encounter = "BloodBank", nil
+
 	ev.event = "Shrine"
 	ep.curses = { { id = "Tax", untilBoss = true } }
 	Roguelike.Events.Open(run, es.pn, ev.id)

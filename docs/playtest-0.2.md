@@ -14,6 +14,9 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 - [ ] Tips: on a new profile, a TIP panel on your first map and in your first shop; on any profile, a BOSS AHEAD tip the first time a boss or mini boss is on the map. Start closes each one, the timer waits while it's open, and it doesn't show again.
 - [ ] Songs pay a bit more than in 0.1: 99% and up pays 22 coins, below 88% pays 6.
 
+**Encounters**
+- [ ] Twice in the run, after clearing a song, a scene headed **ENCOUNTER** opens before the shop (never after your first song or the song before a boss). Was it a nice surprise, or did it get in the way?
+
 **Shop**
 - [ ] Power-ups cost 15 (common), 35 (uncommon) and 65 (rare) until the first boss, then 15% more after each boss.
 - [ ] **Upgrade** (a SERVICE card, 40 coins, once per shop): pick one of your commons and it becomes an uncommon of the same kind. The shop shows what it becomes before you pay.

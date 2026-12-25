@@ -78,6 +78,8 @@ About the size of the build themes work, a little less. Old run codes would give
 
 ## Changed while building
 
+Later (0.2): **random encounters.** Standard runs also hide 2 of the events in songs, opened once the song is cleared (Map.Encounters; see the concept's map section).
+
 | Proposal | Built | Why |
 | --- | --- | --- |
 | Scout reveals an event's name | Events stay hidden until you step on them | The Scout power-up isn't in the game (the map's detail range has no Scout), so nothing reveals them |

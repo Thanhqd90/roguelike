@@ -465,3 +465,98 @@ test("an open event saves and loads", function()
 	eq(r.event, "Merchant")
 	T.same(r.choices, RunState.GetPlayer(run, "P1").rewards[1].choices)
 end)
+
+-- -----------------------------------------------------------------------
+-- random encounters: songs hiding an event (Map.Encounters)
+
+local encounters = function(run)
+	local out = {}
+	for _, n in pairs(run.map.nodes) do if n.encounter then out[#out + 1] = n end end
+	return out
+end
+
+test("Standard hides 2 encounters on plain songs, never the first song, a boss's eve or an event twice", function()
+	for seed = 1, 40 do
+		local run = new_run({ seed = seed })
+		local found = encounters(run)
+		eq(#found, Map.Encounters.standard, "seed " .. seed)
+		local seen = {}
+		for _, n in pairs(run.map.nodes) do
+			local e = n.event or n.encounter
+			if e then ok(not seen[e], "seed " .. seed .. ": " .. e .. " twice"); seen[e] = true end
+		end
+		local stages = {}
+		for _, n in ipairs(found) do
+			eq(n.kind, "song", "seed " .. seed)
+			ok(n.stage > 1, "seed " .. seed .. " stage " .. n.stage)
+			ok(n.stage ~= run.map.stretches[n.stretch].bossStage - 1, "seed " .. seed .. " before a boss")
+			ok(not stages[n.stage], "seed " .. seed .. ": two on stage " .. n.stage)
+			stages[n.stage] = true
+			ok(Events.Info[n.encounter], n.encounter)
+		end
+	end
+end)
+
+test("encounters leave the rest of a seed's map alone, and Quick and Song Path have none", function()
+	local saved = Map.Encounters.standard
+	Map.Encounters.standard = 0
+	local plain = new_run({ seed = 31 })
+	Map.Encounters.standard = saved
+	local run = new_run({ seed = 31 })
+	for id, n in pairs(run.map.nodes) do
+		local o = plain.map.nodes[id]
+		ok(o, id)
+		eq(n.kind, o.kind, id)
+		eq(n.meter, o.meter, id)
+		eq(n.event, o.event, id)
+		eq(n.song and n.song.id, o.song and o.song.id, id)
+	end
+	eq(#encounters(new_run({ seed = 31, mode = "quick" })), 0)
+	eq(#encounters(new_run({ seed = 31, rules = "songs" })), 0)
+end)
+
+test("clearing an encounter song opens its event first; failing it doesn't", function()
+	local run, p = new_run({ seed = 5 })
+	local target = encounters(run)[1]
+	-- walk to the encounter's stage, then play the encounter song
+	while true do
+		T.passRewards(R, run, "P1")
+		local choices, pick = Run.Choices(run, "P1"), nil
+		for _, id in ipairs(choices) do if id == target.id then pick = id end end
+		if not pick then
+			for _, id in ipairs(choices) do
+				local n = Map.Node(run.map, id)
+				if not pick and (n.kind == "song" or n.kind == "shop") and not n.encounter then pick = id end
+			end
+		end
+		pick = pick or choices[1]
+		Run.Go(run, "P1", pick)
+		local node = Map.Node(run.map, pick)
+		if Map.IsSong(node) then
+			RunState.StartSong(p)
+			local r = Run.SongFinished(run, "P1", result(p.life))
+			if pick == target.id then
+				eq(r.encounter, target.encounter)
+				eq(p.history[#p.history].encounter, target.encounter)
+				local reward = Rewards.Current(p)
+				eq(reward.kind, "event")
+				eq(reward.event, target.encounter)
+				eq(reward.encounter, true)
+				eq(MapView.Reward({ rewardIndex = 1 }, run, "P1").heading:sub(1, 11), "ENCOUNTER: ")
+				break
+			end
+			ok(r.encounter == nil)
+		end
+	end
+	-- the same song failed: no encounter, the run is over
+	local run2, p2 = new_run({ seed = 5 })
+	p2.position = nil
+	local node = Map.Node(run2.map, target.id)
+	-- stand the player on it directly
+	p2.position = target.id
+	RunState.StartSong(p2)
+	local r = Run.SongFinished(run2, "P1", result(0, { failed = true }))
+	ok(r.encounter == nil)
+	ok(Rewards.Current(p2) == nil)
+	eq(node.encounter, target.encounter)
+end)

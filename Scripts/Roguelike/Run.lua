@@ -708,6 +708,12 @@ Run.SongFinished = function(run, pn, result)
 			report.fired[#report.fired + 1] = { id = "Curse", text = "Cursed: " .. c.name .. " \194\183 " .. Roguelike.Curses.Text(c, player.lifebar) }
 		end
 	end
+	-- a random encounter (Map.Encounters): a cleared song hiding an event
+	-- opens it first, before any level-up reward
+	if node.encounter and not report.outcome then
+		Roguelike.Events.Open(run, pn, node.id)
+		report.encounter, record.encounter = node.encounter, node.encounter
+	end
 	player.armed = {}
 	player.dialSong = nil
 

@@ -27,6 +27,11 @@
 -- meets the same one twice. A rest stop
 -- has no song: it heals or gives a level-up reward (Rewards.lua).
 --
+-- Random encounters (Map.Encounters, Standard only): a few song nodes
+-- hide one of those events in node.encounter, drawn after the event
+-- nodes' so no event comes twice. Which songs comes from its own
+-- "map/encounters" stream, so the rest of a seed's map is unchanged.
+--
 -- Songs only has no shops, so songs link straight to songs. There every
 -- song column holds 3 songs (Hard, Normal, Easy), or 4 (Hard, Normal,
 -- Normal, Easy, on rows 6 to 9, spaced for four) when the pool has
@@ -62,6 +67,10 @@ Map.CrossChance = 0.3   -- chance of an extra diagonal link
 -- and the share of those that are events
 Map.SideChance = 0.5
 Map.EventShare = 0.5
+-- random encounters: songs per run, by mode, that hide an event, opened
+-- once the song is cleared (never the run's first song, an elite or the
+-- song before a boss)
+Map.Encounters = { standard = 2 }
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
@@ -453,6 +462,31 @@ Map.Generate = function(options)
 				node.event = table.remove(event_order, 1)
 				if #event_order == 0 then event_order = nil end
 			end
+		end
+	end
+
+	-- random encounters: one song in each of a few song columns (not the
+	-- run's first, nor the one before a boss) hides the next event
+	local want = (not options.noShops and Map.Encounters[options.mode]) or 0
+	if want > 0 then
+		local enc = Random.Wrap(Random.NewState(options.seed, "map/encounters"))
+		local candidates = {}
+		for _, ids in ipairs(map.columns) do
+			local songs = {}
+			for _, id in ipairs(ids) do
+				local node = map.nodes[id]
+				if node.kind == "song" and node.stage > 1 and node.stage ~= map.stretches[node.stretch].bossStage - 1 then
+					songs[#songs + 1] = id
+				end
+			end
+			if #songs > 0 then candidates[#candidates + 1] = songs end
+		end
+		candidates = enc:Shuffle(candidates)
+		for i = 1, math.min(want, #candidates) do
+			local node = map.nodes[enc:Pick(candidates[i])]
+			event_order = event_order or Random.Wrap(Random.NewState(options.seed, "map/events")):Shuffle(Roguelike.Events.Ids)
+			node.encounter = table.remove(event_order, 1)
+			if #event_order == 0 then event_order = nil end
 		end
 	end
 

@@ -526,7 +526,7 @@ MapView.Reward = function(view, run, pn)
 			end
 		end
 		local e = Roguelike.Events.Get(reward.event)
-		return { heading = "EVENT: " .. e.name:upper(), sub = e.flavor, choices = choices,
+		return { heading = (reward.encounter and "ENCOUNTER: " or "EVENT: ") .. e.name:upper(), sub = e.flavor, choices = choices,
 			index = min(view.rewardIndex, #choices), skip = false, noSkip = true }
 	end
 	if reward.kind == "level" then

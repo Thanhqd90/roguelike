@@ -306,14 +306,15 @@ Events.Open = function(run, pn, node_id)
 	local RunState = Roguelike.RunState
 	local player = RunState.GetPlayer(run, pn)
 	local node = Roguelike.Map.Node(run.map, node_id)
-	local id = node.event
+	-- an event node, or a song hiding a random encounter
+	local id = node.event or node.encounter
 	Events.Get(id)
 	local stream = RunState.Stream(run, pn, "events", "event/" .. node_id)
 	local options = build[id](run, player, stream)
 	local choices = {}
 	for i, o in ipairs(options) do choices[i] = o.powerup or o.id end
 	local reward = { id = "event/" .. node_id, kind = "event", event = id, node = node_id,
-		options = options, choices = choices }
+		options = options, choices = choices, encounter = (node.event == nil) or nil }
 	-- the collection (Collection.lua): the event, and the power-ups it shows
 	local See = Roguelike.Collection.See
 	See(player, "events", id)

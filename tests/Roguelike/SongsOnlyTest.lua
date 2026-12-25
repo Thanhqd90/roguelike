@@ -67,7 +67,7 @@ end)
 test("a cleared song heals by its label, a boss adds a max heart, and nothing else happens", function()
 	local run, p = new_run()
 	local reports = play_through(run, function(player, node)
-		if node.stage == 1 then node.tier = "normal" end
+		if not Map.IsBoss(node) then node.tier = "normal" end
 		return result(player, { lost = node.stage == 1 and 3 or 0 })
 	end)
 	eq(p.outcome, "won")
@@ -77,10 +77,14 @@ test("a cleared song heals by its label, a boss adds a max heart, and nothing el
 	eq(reports[1].healed, 2)
 	eq(reports[1].payout, nil)
 	eq(reports[1].xp, nil)
-	-- the two mini bosses each add a max heart; the final boss ends the run
-	eq(p.maxLife, 4 + 2)
+	eq(reports[1].overflowed, nil, "3 of 4 after the heal: nothing to spare")
+	-- stage 2: 3 of 4, a Normal heal of 2 has a heart to spare: 5 of 5
+	ok(reports[2].overflowed)
+	eq(reports[2].fired[2].text, "Full hearts: +1 heart max")
+	-- stage 3 grows again, the mini boss's heal and win reach the cap of 8
 	ok(reports[4].grew)
-	ok(reports[7].grew)
+	eq(p.maxLife, 8)
+	ok(not reports[7].grew, "at the cap")
 	eq(reports[10].outcome, "won")
 	eq(p.coins, 0)
 	eq(p.coinsEarned, 0)
@@ -93,14 +97,35 @@ end)
 
 test("healing stops at max hearts, and a failed song ends the run", function()
 	local run, p = new_run(2, "quick")
-	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1]).tier = "easy"
 	local r = Run.SongFinished(run, "P1", result(p, { lost = 1 }))
 	eq(r.healed, 1)
 	eq(p.life, p.maxLife)
+	eq(p.maxLife, 4, "an exact heal grows nothing")
 	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
 	r = Run.SongFinished(run, "P1", result(p, { life = 0, failed = true }))
 	eq(r.outcome, "lost")
 	eq(p.outcome, "lost")
+end)
+
+test("a heal with a heart to spare adds a max heart, up to the cap", function()
+	local run, p = new_run(6, "quick")
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1]).tier = "hard"
+	local r = Run.SongFinished(run, "P1", result(p, { lost = 1 }))
+	ok(r.overflowed)
+	eq(p.maxLife, 5)
+	eq(p.life, 5, "the new heart arrives full")
+	p.maxLife, p.life = 8, 8
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1]).tier = "hard"
+	r = Run.SongFinished(run, "P1", result(p))
+	eq(r.overflowed, nil, "no room past 8")
+	eq(p.maxLife, 8)
+
+	local g, gp = new_run(6, "quick", { lifebar = "gauge" })
+	Run.Go(g, "P1", Run.Choices(g, "P1")[1]).tier = "normal"
+	r = Run.SongFinished(g, "P1", result(gp))
+	eq(gp.maxLife, 1050, "on Gauge, +5%")
+	eq(r.fired[#r.fired].text, "Full hearts: +5% max")
 end)
 
 test("Easy heals 1 heart, Normal 2, Hard 3", function()

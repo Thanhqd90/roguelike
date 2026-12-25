@@ -130,4 +130,6 @@ What it says:
 - **Cap works.** Clean play builds a cushion: songs started at full hearts drop from about 80% to 40–50%, and casual players win 4–5 times as often. Solid players then win most Standard runs (81–89%), and fewer wins come down to the last hearts (about 45% instead of 90%).
 - **Cap, Hard only, flips the pick.** Hard becomes the clear best choice (solid: 89% against 59% for Easy), the mirror of 0.1, where Easy was best.
 
-**Recommendation: cap, for every song.** Song Path is the relaxed mode, and this mode is for casual players: cap lets them get past the first mini boss without changing how songs are picked. If solid players' 81–89% feels too easy, the cap could stop at 6 hearts instead of 8 (not simulated yet).
+**Built (cap, every song, up to 8): see below.** Recommendation was: cap, for every song. Song Path is the relaxed mode, and this mode is for casual players: cap lets them get past the first mini boss without changing how songs are picked. If solid players' 81–89% feels too easy, the cap could stop at 6 hearts instead of 8 (not simulated yet).
+
+Built in the game after this, as recommended: Song Path's full-hearts heals add a max heart (`songsOverflow` in RunState.HeartAmounts). `lua5.1 tools/sim/songpath.lua` now plays it by default (`OLD_RULES=1` turns it off along with 0.2's other changes); its "cap" rows above are what the game does now.

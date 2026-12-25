@@ -50,6 +50,7 @@ On the main menu pick **Song Path**. Lifebar **Gauge**, then any run.
 
 - [ ] Song labels on the map say what each song heals: Easy +5%, Normal +10%, Hard +15% (on Battery: Easy +1, Normal +2, Hard +3 hearts). They used to show a coin bonus, but Song Path has no coins.
 - [ ] Clearing a song heals what its label says; a boss heals as much as a Hard song.
+- [ ] Clear a Normal or Hard song with the gauge already full: the results say "Full hearts: +5% max", and the gauge's maximum grows (up to 150%; on Battery a max heart, up to 8).
 - [ ] Picking Hard songs now feels worth the risk, rather than always picking Easy.
 
 If you play a Roguelike run on Gauge too:

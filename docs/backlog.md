@@ -99,12 +99,14 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 - [ ] Counter meter: during a song with attacks, Excellents and Greats now fill the meter too (Fantastic 1%, Excellent 0.5%, Great 0.25%); a Decent takes 5% off, a Miss 10%. The card shows whole percents. With Charged Up, Excellents fill it as fast as Fantastics.
 - [ ] Side nodes reachable: after a song, when a ? event or Zz rest stop sits below the shop, Down always moves to it (before, songs in the top row could only reach the shop).
 - [ ] Standard starts bigger, Song Path heals by label: a new Standard Roguelike run starts at 5 hearts on Battery (110% on Gauge); Quick and Song Path start at 4. The setup's Standard card says "an extra heart" (Battery) or "10% more gauge" (Gauge). On a Song Path map, song labels read "Easy +1", "Normal +2", "Hard +3" (on Gauge +5%, +10%, +15%), each fully readable next to its neighbors, the stage heading says "HEALS 3 HEARTS", and clearing the song heals that much.
+- [ ] Song Path cushion: on Song Path, clear a Normal or Hard song at full hearts (or with fewer missing than the heal). The results add "Full hearts: +1 heart max" (Gauge "+5% max") after "Song cleared", and the top bar shows one more max heart, filled. At 8 hearts (150% on Gauge) it stops. A heal that only just fills you (Easy at 1 missing) adds nothing.
 - [ ] Drain is half healing: Tornado's map box and boss card say "half healing". On Gauge the bar still refills during the song, at half the usual rate (the log's "gauge song" line shows Fantastic at half another boss's value at the same pressure). On Battery, two hearts of healing after the song become one.
 
 ## Done
 
 | Commit | Item |
 |---|---|
+| (next) | Song Path cushion: a heal with a heart or more to spare past full adds a max heart (up to 8; 5% on Gauge). Simulated: casual Standard wins ~4% → ~20%, solid ~51% → ~86%. Also fixed the tester README, which said Song Path runs don't count toward achievements. |
 | 68cb1eef | Layout audit (internal tooling, from Ideas): overlapping text is now caught across background boxes too, so map labels that run into a neighbor's are reported. Checked: the old "Normal +2 hearts" labels give 1 issue, today's screens 0. |
 | 30bc49bd | 0.2 text read-through: prices, payouts, Upgrade, Swap, boss HP, achievements and Song Path heals all match the code. Fixed the tester README, which still said only Fantastics fill the counter meter, and added enrage to it. |
 | 26ba1aff | Song Path wall fixes simulated (docs/balance-sim.md): a pre-boss heal barely helps; growing the cap on full-heart heals lifts casual Standard wins from ~4% to ~20% and solid from ~51% to ~86%; Hard-only cap makes Hard the best pick. Recommended: cap for every song (see Ideas). |

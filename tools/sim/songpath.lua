@@ -14,13 +14,14 @@ local here = (arg and arg[0] or ""):match("^(.-)[^/\\]*$")
 local RUNS = tonumber(arg and arg[1]) or 300
 SIM_LIBRARY = true
 local sim = dofile(here .. "sim.lua")
--- OLD_RULES=1: Song Path heals 2 for every song and Standard starts at 4
--- hearts, as before Beta 0.2's changes
+-- OLD_RULES=1: Song Path heals 2 for every song, never grows the max from
+-- a full-hearts heal, and Standard starts at 4 hearts, as before Beta 0.2
 local OLD = os.getenv("OLD_RULES")
 local load = function()
 	local R = sim.load_modules()
 	if OLD then
 		R.RunState.HeartAmounts.songsHealByTier = nil
+		R.RunState.HeartAmounts.songsOverflow = nil
 		R.RunState.Modes.standard.extraHearts = nil
 	end
 	return R
@@ -82,42 +83,11 @@ end
 
 -- WALL=1: compare two fixes for the first mini boss "wall", instead of
 -- the usual tables. Neither is in the game.
---   cap       a heal that lands on full hearts adds a max heart instead
---             (once a song, up to the cap of 8)
+-- (cap, where a heal on full hearts adds a max heart, was tried here and
+-- is now the game's rule; see docs/balance-sim.md)
 --   breather  the stage before each boss heals 1 more heart
 local VARIANTS = {
 	{ name = "now" },
-	{ name = "cap", apply = function(R)
-		local RunState, heal = R.RunState, R.RunState.Heal
-		RunState.Heal = function(player, hearts)
-			local missing = (player.maxLife - player.life) / RunState.Lifebars[player.lifebar].perHeart
-			local healed = heal(player, hearts)
-			if hearts - missing >= 1 and RunState.GrowMaxLife(player) then
-				healed = healed + RunState.Lifebars[player.lifebar].perHeart
-			end
-			return healed
-		end
-	end },
-	-- cap, but only a Hard song's (or a boss's) heal grows the max
-	{ name = "cap, Hard only", apply = function(R)
-		local Run, RunState, finished = R.Run, R.RunState, R.Run.SongFinished
-		local heal, hard = RunState.Heal, false
-		RunState.Heal = function(player, hearts)
-			local missing = (player.maxLife - player.life) / RunState.Lifebars[player.lifebar].perHeart
-			local healed = heal(player, hearts)
-			if hard and hearts - missing >= 1 and RunState.GrowMaxLife(player) then
-				healed = healed + RunState.Lifebars[player.lifebar].perHeart
-			end
-			return healed
-		end
-		Run.SongFinished = function(run, pn, result)
-			local node = run.map.nodes[RunState.GetPlayer(run, pn).position]
-			hard = node ~= nil and (node.tier == "hard" or R.Map.IsBoss(node))
-			local report = finished(run, pn, result)
-			hard = false
-			return report
-		end
-	end },
 	{ name = "breather", apply = function(R)
 		local Run, RunState, Map, finished = R.Run, R.RunState, R.Map, R.Run.SongFinished
 		Run.SongFinished = function(run, pn, result)

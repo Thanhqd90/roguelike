@@ -109,6 +109,10 @@ RunState.HeartAmounts = {
 	-- ...by the song's label: harder songs heal more, so a pick is a choice
 	songsHealByTier = { easy = 1, normal = 2, hard = 3, miniboss = 3, boss = 3 },
 	songsBoss     = 1,  -- songs only: max hearts gained (and filled) per boss beaten
+	-- songs only: a heal with at least a heart to spare past full adds
+	-- this many max hearts instead (once a song, up to the cap), so clean
+	-- play builds a cushion for the bosses
+	songsOverflow = 1,
 }
 
 -- Max life growth from the level-up reward and Extra Life counts double

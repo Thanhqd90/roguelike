@@ -534,10 +534,19 @@ Run.SongFinished = function(run, pn, result)
 	-- songs only: a clear heals, a boss grows max life, and that's all
 	if RunState.SongsOnly(run) then
 		local amounts = RunState.HeartAmounts
-		report.healed = RunState.Heal(player, (amounts.songsHealByTier or {})[node.tier] or amounts.songsHeal)
+		local per = RunState.Lifebars[player.lifebar].perHeart
+		local heal = (amounts.songsHealByTier or {})[node.tier] or amounts.songsHeal
+		local missing = (player.maxLife - player.life) / per
+		report.healed = RunState.Heal(player, heal)
 		if report.healed > 0 then
 			report.fired[#report.fired + 1] = { id = "SongHeal",
 				text = ("Song cleared: +%s"):format(Run.HeartsText(player, report.healed)) }
+		end
+		-- a heal with a heart or more to spare grows the max instead
+		if amounts.songsOverflow and heal - missing >= 1 and RunState.GrowMaxLife(player, amounts.songsOverflow) then
+			report.overflowed = true
+			report.fired[#report.fired + 1] = { id = "Overflow",
+				text = ("Full hearts: +%s max"):format(Run.HeartsText(player, amounts.songsOverflow * per)) }
 		end
 		if Map.IsBoss(node) then
 			player.bossesBeaten = player.bossesBeaten + 1

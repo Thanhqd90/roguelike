@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **0.2 screen sweep.** Render every screen 0.2 touched at both shapes: the boss card with HP (normal, enraged, K.O.), the summary's four choices and its knockouts line, View Map, the achievements grid with 13 goals, the shop's Upgrade and Swap, the curse chip and in-song curse line, the results CURSED card. Compare with docs/ui/ui-spec.md and the mock-ups; fix clipping, overlaps, cramped text and off-palette colors. No number changes.
 - **0.2 playtest guide.** Write docs/playtest-0.2.md for testers after Christmas: for each change in tools/release/CHANGES-0.2.md, what to do and what to look for, in the order a run meets them, plus how to send history.json and Logs/log.txt. Link it from README-BETA.md's feedback part.
 - **History calibration tool.** tools/sim/calibrate.lua: reads one or more history.json files given as arguments and prints hearts lost per song by meter and kind (song, elite, mini boss, boss) next to the simulator's heart model, with the closest player profile. Document it in docs/balance-sim.md. Analysis only: no rule or number changes.
 - **Simulate the Song Path mini boss wall fixes.** In tools/sim/songpath.lua, behind flags, try (a) a heal that lands on full hearts adds a max heart instead (cap 8) and (b) one extra heart of healing on the stage before each boss. Report win rates, songs started at full hearts and where runs end, old against each, in docs/balance-sim.md with a recommendation, and add an Ideas line. Don't change the game's rules.
@@ -110,6 +109,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| (next) | 0.2 screen sweep at 16:9 and 4:3 (boss card with HP, enraged and K.O.; summary choices and knockouts line; View Map; achievements with 13 goals; shop Upgrade, Swap and curse chip; results CURSED card): nothing clipped or overlapping, no fixes needed. The stand-in's achievement dates read "2026-2027-2026" because its clock stubs all return 2026 (only in the stand-in; a real clock changes its seeds and its scripted run). |
 | 52d08a0a | Song Path map snapshots in the stand-in (Battery and Gauge). Battery labels like "Normal +2 hearts" covered each other under the nodes, so they're now "Normal +2"; the panel heading still says "HEALS 2 HEARTS". |
 | f2141e2a | Standard Roguelike runs start with an extra heart (simulated solid win rate 14% → 21%); Song Path heals by label (Easy 1, Normal 2, Hard and bosses 3), so Easy, any and Hard picks win about equally; Song Path map labels show heals instead of a coin bonus. |
 | 38fda206 | Summary: four choices (Retry, New Run, View Map, Main Menu); View Map looks back over the run's map, stretch by stretch. |
@@ -138,6 +138,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 Suggestions from the loop. Not built: move one to Ready to approve it.
 
+- **Shop row with many curses.** With 4 curses held, the shop's remove-curse cards push the reroll card off the right edge. Players rarely hold more than 2 (one from songs, one from a deal), so it may never matter; a single "Remove a curse" card that opens a pick would cap the row.
 - **Layout audit: overlapping map labels.** The stand-in's audit checks text against its own box, not against neighbors, so map node labels that run into each other pass. A check for overlapping sibling labels on the map would catch it next time.
 - **Late-run coin sink:** the simulator (docs/balance-sim.md) shows strong players ending Standard runs with ~260 unspent coins once all 5 slots are full. A use for late coins (say, rerolls that favor uncommons and rares after the second boss, or a pricier "upgrade" service) would keep shops interesting. Needs your call on what.
 

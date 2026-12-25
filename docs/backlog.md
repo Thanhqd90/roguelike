@@ -46,7 +46,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
-- [ ] Random encounters (ENCOUNTERS). Play a Standard run: twice, after clearing a song (never your first song or the one before a boss), an ENCOUNTER panel opens before the shop with one of the event scenes, and its event isn't one you met at a ? node. Check that the shop still opens after it, and that a level-up from the same song comes after it.
+- [ ] Random encounters (84d4a09e). Play a Standard run: twice, after clearing a song (never your first song or the one before a boss), an ENCOUNTER panel opens before the shop with one of the event scenes, and its event isn't one you met at a ? node. Check that the shop still opens after it, and that a level-up from the same song comes after it.
 - [ ] NEW BEST (b305a1a0). On a chart you have played before, beat your best score in a run: the results screen should show a gold NEW BEST box beside the plate (or where the plate would be) with "was" and your old best. Then send the log: the line "personal best: this score is #1 of N saved for the chart, the old best X%" confirms the engine had saved the score in time. If it says "not in the list" or "couldn’t read it" on a song that did beat your best, tell me.
 - [ ] First-run tips (8f875b9e). Your own profile has finished runs, so it only gets the boss tip: play until a boss or mini boss is on the map, and a BOSS AHEAD panel should cover the map (dimmed behind it), the map clock should stop, and Start should close it for good. To see the other two, play as a guest (or a new profile): the first map shows HOW A RUN WORKS and the first shop THE SHOP. Check the text fits inside the panel and nothing sits on top of it.
 - [ ] Old saves (77c6d1a5). If you or a tester has a run in progress from Beta 0.1, continue it in 0.2: it should pick up where it left off. A waiting level-up shows 2 rewards if it had offered Heal.
@@ -109,7 +109,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| ENCOUNTERS | Random encounters on Standard (from Later): 2 songs a run hide an event, opened once the song is cleared, headed ENCOUNTER; own map stream, no repeats with ? nodes. |
+| 84d4a09e | Random encounters on Standard (from Later): 2 songs a run hide an event, opened once the song is cleared, headed ENCOUNTER; own map stream, no repeats with ? nodes. |
 | b305a1a0 | NEW BEST on the results screen (from Later): a gold tag with the old best when a cleared song beat the profile’s best on the chart. Needs the in-game check below. |
 | 28b72c63 | Boss card: after ENRAGED (or K.O.) shows for 3 s, the banner goes back to the attack still on instead of hiding. Found in the Boss HP review. |
 | 8f875b9e | First-run tips: a TIP panel on the first map, first shop and first boss choice, once per profile (veterans only get the boss tip); timers wait while open. |

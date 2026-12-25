@@ -107,6 +107,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 28b72c63 | Boss card: after ENRAGED (or K.O.) shows for 3 s, the banner goes back to the attack still on instead of hiding. Found in the Boss HP review. |
 | 8f875b9e | First-run tips: a TIP panel on the first map, first shop and first boss choice, once per profile (veterans only get the boss tip); timers wait while open. |
 | 14a92f2d | Old profile files: progress.json and history.json from 40 Beta 0.1 runs read by today’s achievements, collection and setup code, then 40 new runs added; nothing lost, worn title kept, no fix needed. Part of tools/release/old-saves.lua. |
 | 77c6d1a5 | Old saves: a Beta 0.1 run saved while a level-up offered Heal crashed in 0.2; Save.Read drops gone rewards (redraws if none left). New tools/release/old-saves.lua finishes 0.1 mid-run saves with today’s code: 160 of 160. Run it before each release. |

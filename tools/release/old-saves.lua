@@ -1,8 +1,15 @@
 -- -----------------------------------------------------------------------
--- Old saves check, before a release: makes mid-run saves with an older
--- release's modules, then reads and finishes them with today's (map,
--- shop, rewards, boss fights, results, summary, history, achievements),
--- so a tester who updates in the middle of a run can carry on.
+-- Old saves check, before a release, so a tester who updates keeps
+-- everything:
+--   - mid-run saves made with an older release's modules are read and
+--     finished with today's (map, shop, rewards, boss fights, results,
+--     summary, history, achievements);
+--   - a profile's progress.json (achievements, collection, lifetime
+--     totals, worn title) and history.json from 40 old runs are read by
+--     today's screens, then 40 runs with today's code are added; no total
+--     may go down and the worn title must stay.
+-- Set PROFILE_HISTORY (lua5.1 -e "PROFILE_HISTORY='x.json'" ...) to write
+-- the mixed history, e.g. to try tools/sim/calibrate.lua on it.
 --
 --   git archive v0.1.0-beta Scripts/Roguelike | tar -x -C <old folder>
 --   lua5.1 tools/release/old-saves.lua <old folder> .
@@ -131,3 +138,89 @@ for seed = 1, 160 do
 	end
 end
 print(("saves made %d, finished with today's code %d, errors %d"):format(made, finished, fails))
+
+-- -----------------------------------------------------------------------
+-- profile files: progress.json (achievements, collection, lifetime
+-- totals, worn title) and history.json from finished runs with the old
+-- modules, then read by today's screens and added to by today's runs
+
+local skipped = 0
+local finish = function(R, seed, progress, history)
+	local mode = seed % 2 == 0 and "standard" or "quick"
+	local lifebar = seed % 4 < 2 and "battery" or "gauge"
+	local rules = seed % 3 == 0 and "songs" or nil
+	local rnd = lcg(seed * 37)
+	local run = R.Run.New({ seed = seed * 1013, mode = mode, lifebar = lifebar, songListVersion = 1,
+		bandFloor = 9, bandCeiling = 11, songs = POOL, elites = true, rules = rules, startPowerup = true })
+	local guard = 0
+	while guard < 80 and step(R, run, "P1", rnd, false) do guard = guard + 1 end
+	-- a run the driver couldn't finish (it never sells to make room) is skipped
+	if not R.RunState.GetPlayer(run, "P1").outcome then skipped = skipped + 1; return history end
+	R.Collection.Record(progress, run, "P1")
+	R.Lifetime.Merge(progress, run)
+	if R.Lifetime.Announce then R.Lifetime.Announce(progress) end
+	R.Achievements.Record(progress, run, "P1", "2026-12-0" .. (seed % 9 + 1))
+	return R.SummaryView.AddToHistory(history, R.SummaryView.HistoryEntry(run, "P1", "2026-12-01"))
+end
+
+local totals = function(R, progress)
+	local t = { earned = R.Achievements.EarnedCount(progress) }
+	for _, kind in ipairs({ "bosses", "powerups", "curses" }) do t[kind] = R.Collection.Count(progress, kind) end
+	t.lifetime = R.Lifetime.Count(progress)
+	return t
+end
+
+local profile_ok, profile_err = pcall(function()
+	local progress, history = OLD.Achievements.NewProgress(), {}
+	for seed = 1, 40 do history = finish(OLD, seed, progress, history) end
+	-- wear the first title the old profile earned
+	for _, t in ipairs(OLD.Titles.All()) do
+		if OLD.Titles.Earned(progress, t.id) then OLD.Titles.Toggle(progress, t.id); break end
+	end
+	local progress_text, history_text = OLD.Save.Encode(progress), OLD.Save.Encode(history)
+
+	-- today's code reads them the way SaveFile.Progress and History do
+	local p2 = NEW.Achievements.Normalize(assert(NEW.Save.Decode(progress_text)))
+	local h2 = assert(NEW.Save.Decode(history_text))
+	local before = totals(NEW, p2)
+	local worn = NEW.Titles.Worn(p2)
+	assert(worn == OLD.Titles.Worn(progress), "the worn title changed")
+	NEW.Titles.Append("Player 1", p2)
+
+	-- every screen that shows them
+	local av = NEW.AchievementsView.New()
+	for _, b in ipairs({ "MenuRight", "MenuDown", "Start", "MenuRight", "MenuRight", "MenuDown", "Start", "MenuLeft", "MenuUp" }) do
+		NEW.AchievementsView.Input(av, b, p2)
+		NEW.AchievementsView.Tabs(av, p2); NEW.AchievementsView.Detail(av, p2); NEW.AchievementsView.Heading(p2)
+		for page = 1, #NEW.AchievementsView.Pages do NEW.AchievementsView.Tiles(p2, page) end
+	end
+	local cv = NEW.CollectionView.New()
+	for _, b in ipairs({ "MenuRight", "MenuDown", "MenuRight", "MenuRight", "MenuDown", "MenuLeft", "MenuUp", "MenuRight" }) do
+		NEW.CollectionView.Input(cv, b)
+		NEW.CollectionView.Tabs(cv, p2); NEW.CollectionView.Tiles(cv, p2); NEW.CollectionView.Detail(cv, p2, "battery")
+		NEW.CollectionView.Heading(p2)
+	end
+	for _, mode in ipairs({ "quick", "standard" }) do NEW.Heat.Unlocked(p2, mode) end
+	NEW.Loadouts.Available(p2)
+	assert(NEW.Collection.Of(p2).seen.bosses)
+
+	-- worn title changed back by today's code (switch it off and on)
+	if worn then NEW.Titles.Toggle(p2, worn); NEW.Titles.Toggle(p2, worn) end
+
+	-- 40 more runs with today's code, onto the same files
+	for seed = 41, 80 do h2 = finish(NEW, seed, p2, h2) end
+	local after = totals(NEW, p2)
+	for k, v in pairs(before) do
+		assert(after[k] >= v, ("%s went down: %s to %s"):format(k, tostring(v), tostring(after[k])))
+	end
+	assert(NEW.Save.Decode(NEW.Save.Encode(p2)) and NEW.Save.Decode(NEW.Save.Encode(h2)))
+	print(("profile: %d old runs read, then %d new (%d unfinished skipped); achievements %d -> %d, lifetime %d -> %d, bosses seen %d -> %d, title %s"):format(
+		40, 40, skipped, before.earned, after.earned, before.lifetime, after.lifetime, before.bosses, after.bosses, tostring(worn)))
+	-- for tools/sim/calibrate.lua: a history with old and new runs
+	if PROFILE_HISTORY then local f = assert(io.open(PROFILE_HISTORY, "w")); f:write(NEW.Save.Encode(h2)); f:close() end
+end)
+if not profile_ok then
+	fails = fails + 1
+	print("profile files: " .. tostring(profile_err))
+end
+print(("errors %d"):format(fails))

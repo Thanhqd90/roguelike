@@ -4,6 +4,7 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 ## New
 
+- **New best.** When a run song beats your best score on that chart, its results screen shows a gold NEW BEST tag with your old best. (Run songs have always saved as your normal scores.)
 - **Tips for new players.** A short tip on your first map, your first shop, and the first time a boss is on the map (how attacks, the meter, parries and knockouts work). Each shows once; Start closes it. If you played Beta 0.1, you only see the boss tip.
 - **A free power-up to start.** Every Roguelike run now starts with one free common power-up, Standard runs included (before, only Quick got one). Song Path still has none.
 - **Curses you can see.** While you hold a curse:

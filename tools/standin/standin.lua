@@ -76,6 +76,7 @@ GAMESTATE = {
 	GetMasterPlayerNumber = function() return PLAYER_1 end,
 	GetSongPosition = function() return { GetMusicSeconds = function() return SONG_SECONDS end, GetSongBeat = function() return SONG_BEAT end } end,
 	GetCurrentSong = function() return CURRENT_SONG end,
+	GetCurrentSteps = function() return {} end,
 	GetNumSidesJoined = function() return 1 end,
 	GetCurrentStyle = function() return { GetStepsType = function() return "StepsType_Dance_Single" end } end,
 }
@@ -83,6 +84,10 @@ PROFILEMAN = {
 	IsPersistentProfile = function() return true end,
 	GetProfileDir = function() return profile_dir end,
 	GetPlayerName = function() return "Tester" end,
+	-- the chart's saved scores, best first: this song's 93.12% beat 91.05%
+	GetProfile = function() return { GetHighScoreList = function() return { GetHighScores = function()
+		return { { GetPercentDP = function() return 0.9312 end }, { GetPercentDP = function() return 0.9105 end } }
+	end } end } end,
 }
 FILEMAN = {
 	DoesFileExist = function(_, p) return files[p] ~= nil end,
@@ -376,6 +381,7 @@ STATSMAN = { GetCurStageStats = function() return { GaveUp = function() return G
 		GetTapNoteScores = function(_, k) return n[(k:gsub("TapNoteScore_", ""))] end,
 		GetHoldNoteScores = function() return 0 end,
 		GetPercentDancePoints = function() return 0.9312 end,
+		GetPersonalHighScoreIndex = function() return 0 end,
 		MaxCombo = function() return 250 end, GetCurrentCombo = function() return 40 end,
 		GetFailed = function() return FAILED end,
 		GetCurrentLife = function() return GAUGE_ON and GAUGE_METER.life or 0.5 end,

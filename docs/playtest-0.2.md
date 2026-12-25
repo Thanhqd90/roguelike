@@ -10,6 +10,7 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 - [ ] The Standard card on run setup says you start with an extra heart, no coins and a free power-up.
 - [ ] Your first song starts with 5 hearts (Quick runs still start with 4).
 - [ ] The map names your free power-up and what it does on the first visit.
+- [ ] Beat your best score on a chart you've played before: the results screen shows a gold NEW BEST tag with your old best. A chart you've never played doesn't show it.
 - [ ] Tips: on a new profile, a TIP panel on your first map and in your first shop; on any profile, a BOSS AHEAD tip the first time a boss or mini boss is on the map. Start closes each one, the timer waits while it's open, and it doesn't show again.
 - [ ] Songs pay a bit more than in 0.1: 99% and up pays 22 coins, below 88% pays 6.
 

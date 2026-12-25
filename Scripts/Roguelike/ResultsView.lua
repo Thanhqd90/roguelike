@@ -42,6 +42,17 @@ local percent = function(h) -- hundredths of a percent to "96" or "97.99"
 	return ("%d.%02d"):format(floor(h / 100), h % 100)
 end
 
+-- The NEW BEST tag, or nil. best (Gameplay.PersonalBest): { index (the
+-- score's place in the profile's list for the chart, 0 for the top, or
+-- -1), count (scores in the list, this one included), previous (the old
+-- best, 0 to 1) }. Only for a cleared song that beat an older score: a
+-- chart's first score isn't a "best". Returns { title, line }.
+ResultsView.Best = function(best, report)
+	if type(best) ~= "table" or best.index ~= 0 or (best.count or 0) < 2 or type(best.previous) ~= "number" then return nil end
+	if report and not report.cleared then return nil end
+	return { title = "NEW BEST", line = ("was %.2f%%"):format(math.floor(best.previous * 10000) / 100) }
+end
+
 -- The score band a base came from, e.g. "96-97.99%", "99% and up".
 ResultsView.ScoreBand = function(score)
 	local Payout = Roguelike.Payout

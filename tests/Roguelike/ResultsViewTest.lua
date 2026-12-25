@@ -199,3 +199,18 @@ test("a curse the song cast gets its own card, not a chip", function()
 	eq(s.curse.text, R.Curses.Get("Hidden").text)
 	for _, f in ipairs(s.fired) do ok(not f.text:find("Cursed"), "no curse chip: " .. f.text) end
 end)
+
+test("NEW BEST: only a cleared song that beat an older score on the chart", function()
+	local cleared = { cleared = true }
+	local best = R.ResultsView.Best({ index = 0, count = 3, previous = 0.91054 }, cleared)
+	eq(best.title, "NEW BEST")
+	eq(best.line, "was 91.05%")
+	-- the chart's first score isn't a best
+	eq(R.ResultsView.Best({ index = 0, count = 1 }, cleared), nil)
+	-- not the top score, or not in the list at all
+	eq(R.ResultsView.Best({ index = 1, count = 3, previous = 0.95 }, cleared), nil)
+	eq(R.ResultsView.Best({ index = -1, count = 3 }, cleared), nil)
+	-- a failed song, or nothing the engine could read
+	eq(R.ResultsView.Best({ index = 0, count = 2, previous = 0.9 }, { cleared = false }), nil)
+	eq(R.ResultsView.Best(nil, cleared), nil)
+end)

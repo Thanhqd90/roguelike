@@ -147,6 +147,17 @@ if badge_text then
 	}
 end
 
+-- Roguelike: NEW BEST, beside the plate badge (or in its place), when the
+-- song beat the profile's old best on this chart
+local best = ResultsView.Best(Game.Gameplay.PersonalBest(player), report)
+if best then
+	local bx = badge_text and 504 or 322
+	t[#t + 1] = UI.Panel{ Name = "Best", x = bx, y = 124, w = 166, h = 54, fill = hex("#4A3A1E"), border = C.gold,
+		UI.Text{ font = "heading", size = 10, x = bx + 14, y = 142, color = C.gold, text = best.title },
+		UI.Text{ font = "body", size = 15, x = bx + 14, y = 162, color = C.goldText, maxwidth = 140, text = best.line },
+	}
+end
+
 -- judgments
 for i, j in ipairs(JUDGMENTS) do
 	local y = 214 + (i - 1) * 36

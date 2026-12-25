@@ -371,6 +371,33 @@ Gameplay.PressureTag = function(player)
 	return nil
 end
 
+-- The song's place in the profile's scores for the chart, for the
+-- results screen's NEW BEST (ResultsView.Best): { index, count, previous }
+-- or nil for a guest or when the engine can't say. Read on the results
+-- screen, after the engine has saved the score (as Simply Love's own
+-- evaluation screen reads it).
+Gameplay.PersonalBest = function(player)
+	if not PROFILEMAN:IsPersistentProfile(player) then return nil end
+	local ok, best = pcall(function()
+		local pss = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
+		local index = pss:GetPersonalHighScoreIndex()
+		local song, steps = GAMESTATE:GetCurrentSong(), GAMESTATE:GetCurrentSteps(player)
+		local scores = PROFILEMAN:GetProfile(player):GetHighScoreList(song, steps):GetHighScores()
+		local previous
+		-- the top score is this one: the old best is the next
+		if index == 0 and scores[2] then previous = scores[2]:GetPercentDP() end
+		return { index = index, count = #scores, previous = previous }
+	end)
+	if not ok or type(best) ~= "table" or type(best.index) ~= "number" then
+		Trace("[Roguelike] personal best: couldn't read it" .. (ok and "" or (": " .. tostring(best))))
+		return nil
+	end
+	Trace(("[Roguelike] personal best: this score is %s of %d saved for the chart%s"):format(
+		best.index >= 0 and ("#" .. (best.index + 1)) or "not in the list", best.count,
+		best.previous and (", the old best " .. ("%.2f%%"):format(best.previous * 100)) or ""))
+	return best
+end
+
 -- Step 2.
 Gameplay.SongStarted = function(session)
 	local playing = session.playing

@@ -166,5 +166,4 @@ Agreed for later; not for the loop until you move one to Ready.
 
 - Screenshots in the README (after the MVP playtest).
 - Long mode.
-- Song sections from the density graph.
 - Precision Lens power-up.

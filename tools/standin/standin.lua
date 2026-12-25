@@ -125,6 +125,15 @@ for i = 1, 40 do
 	for d, diff in ipairs({ "Easy", "Medium", "Hard", "Challenge" }) do
 		local m = meters[(i + d * 3) % #meters + 1]
 		steps[#steps + 1] = { GetDifficulty = function() return "Difficulty_" .. diff end, GetMeter = function() return m end,
+			-- notes per measure: an intro, streams and breaks that differ by song and meter
+			GetNotesPerMeasure = function()
+				local npm = {}
+				for k = 1, 48 do
+					local phase = (k + i * 3) % 12
+					npm[k] = (k <= 4 or k > 46) and 2 or (phase < m - 3 and (m >= 11 and 20 or 16) or 4 + (k % 4) * 2)
+				end
+				return npm
+			end,
 			-- a tap count for boss HP: 60 a meter, as a chart might have
 			GetRadarValues = function() return { GetValue = function(_, cat) return cat == "RadarCategory_TapsAndHolds" and m * 60 or 0 end } end }
 	end

@@ -324,7 +324,8 @@ MapView.Info = function(run, pn, id)
 			{ "BPM", bpm_text(song) },
 			{ "METER", song.rawMeter and (song.meter .. " (" .. "DDR " .. song.rawMeter .. ")")
 				or tostring(song.meter or node.meter) },
-			{ "STREAM", song.stream and tostring(song.stream) or "?" },
+			-- with the chart's shape, the tile draws it under the count
+			{ "STREAM", song.stream and tostring(song.stream) or "?", shape = song.shape },
 			{ "LENGTH", length_text(song.length) },
 		}
 	else

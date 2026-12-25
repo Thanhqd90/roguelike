@@ -135,6 +135,45 @@ SongPool.StreamMeasures = function(notesPerMeasure)
 	return n
 end
 
+-- The chart's shape for the map's STREAM tile: its measures squeezed into
+-- at most ShapeColumns columns, left to right, one character each. A
+-- column's height is its measures' average notes (0 to 31), plus 32 when
+-- most of them are stream. nil for no data or no measures.
+SongPool.ShapeColumns = 30
+local SHAPE_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+SongPool.Shape = function(notesPerMeasure, columns)
+	if type(notesPerMeasure) ~= "table" or #notesPerMeasure == 0 then return nil end
+	local total = #notesPerMeasure
+	local count = math.min(columns or SongPool.ShapeColumns, total)
+	local out = {}
+	for j = 1, count do
+		local first, last = floor((j - 1) * total / count) + 1, floor(j * total / count)
+		local notes, streams = 0, 0
+		for m = first, last do
+			local n = tonumber(notesPerMeasure[m]) or 0
+			notes = notes + n
+			if n >= SongPool.StreamThreshold then streams = streams + 1 end
+		end
+		local size = last - first + 1
+		local v = math.min(31, floor(notes / size + 0.5))
+		if streams * 2 > size then v = v + 32 end
+		out[j] = SHAPE_CHARS:sub(v + 1, v + 1)
+	end
+	return table.concat(out)
+end
+
+-- A shape back as columns: { { notes = 0-31, stream = bool }, ... }.
+-- Characters it doesn't know read as empty columns.
+SongPool.ShapeOf = function(shape)
+	local cols = {}
+	if type(shape) ~= "string" then return cols end
+	for i = 1, #shape do
+		local v = (SHAPE_CHARS:find(shape:sub(i, i), 1, true) or 1) - 1
+		cols[i] = { notes = v % 32, stream = v >= 32 }
+	end
+	return cols
+end
+
 -- Build the pool from charts read from the engine:
 --   { pack, folder, difficulty, meter, title, artist, bpms = { lo, hi }, length,
 --     notesPerMeasure = { n, n, ... } or nil }
@@ -189,6 +228,7 @@ SongPool.FromCharts = function(charts, maxLength, scales, chartSet)
 					bpm = floor(hi + 0.5),
 					length = floor((c.length or 0) + 0.5),
 					stream = SongPool.StreamMeasures(c.notesPerMeasure),
+					shape = SongPool.Shape(c.notesPerMeasure),
 				}
 				if floor(lo + 0.5) ~= record.bpm then record.bpmMin = floor(lo + 0.5) end
 				if SongPool.ScaleTables[scales[c.pack]] then
@@ -212,20 +252,21 @@ SongPool.CountByMeter = function(pool)
 	return counts
 end
 
--- Fills in stream counts missing from a saved run's songs (runs saved
--- before stream counts existed), from the installed pool by chart id.
+-- Fills in stream counts and shapes missing from a saved run's songs
+-- (runs saved before they existed), from the installed pool by chart id.
 -- Changes the run in place and returns how many songs it filled.
 SongPool.FillStream = function(run, pool)
 	local by_id = {}
 	for _, s in ipairs(pool or {}) do by_id[s.id] = s end
 	local filled = 0
 	local fill = function(song)
-		if type(song) ~= "table" or song.stream ~= nil then return end
+		if type(song) ~= "table" then return end
 		local found = by_id[song.id]
-		if found and found.stream ~= nil then
-			song.stream = found.stream
-			filled = filled + 1
-		end
+		if not found then return end
+		local changed = false
+		if song.stream == nil and found.stream ~= nil then song.stream, changed = found.stream, true end
+		if song.shape == nil and found.shape ~= nil then song.shape, changed = found.shape, true end
+		if changed then filled = filled + 1 end
 	end
 	for _, node in pairs((run.map and run.map.nodes) or {}) do fill(node.song) end
 	for _, player in pairs(run.players or {}) do

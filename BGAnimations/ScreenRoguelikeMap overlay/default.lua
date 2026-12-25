@@ -509,15 +509,43 @@ t[#t + 1] = top
 
 local INFO_X, INFO_W = 904, 340
 
+-- the STREAM tile's chart shape: a pixel bar per column, bottoms on one
+-- line, cyan where it's stream (SongPool.Shape)
+local SHAPE_W, SHAPE_H = 120, 20
+local shape_bars = function(x, y)
+	local bars = Def.ActorFrame{ Name = "Shape" }
+	bars[#bars + 1] = UI.Quad{ Name = "Floor", x = x, y = y + SHAPE_H, w = SHAPE_W, h = 1, color = C.divider }
+	for k = 1, Roguelike.SongPool.ShapeColumns do
+		bars[#bars + 1] = UI.Quad{ Name = "B" .. k, x = x, y = y, w = 1, h = 1, color = C.border }
+	end
+	return bars
+end
+local draw_shape = function(frame, shape, x, y)
+	local cols = Roguelike.SongPool.ShapeOf(shape)
+	local step = math.floor(SHAPE_W / math.max(1, #cols))
+	for k = 1, Roguelike.SongPool.ShapeColumns do
+		local bar, col = frame:GetChild("B" .. k), cols[k]
+		bar:visible(col ~= nil and col.notes > 0)
+		if col then
+			-- 24 notes a measure fills the tile; a quiet measure still shows a pixel
+			local h = math.max(1, math.floor(math.min(col.notes, 24) / 24 * SHAPE_H + 0.5))
+			bar:xy(UI.X(x + (k - 1) * step), UI.Y(y + SHAPE_H - h)):zoomto(UI.P(math.max(1, step - 1)), UI.P(h))
+				:diffuse(col.stream and C.cyan or C.border)
+		end
+	end
+end
+
 local stat_box = function(i)
 	local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
 	local x, y = 924 + col * 155, 212 + row * 65
-	return Def.ActorFrame{
+	local box = Def.ActorFrame{
 		Name = "Stat" .. i,
 		UI.Quad{ x = x, y = y, w = 145, h = 54, color = C.bg },
 		UI.Text{ Name = "Label", font = "body", size = 14, x = x + 12, y = y + 15, color = C.muted },
 		UI.Text{ Name = "Value", font = "heading", size = 16, x = x + 12, y = y + 37, maxwidth = 121 },
 	}
+	if i == 3 then box[#box + 1] = shape_bars(x + 12, y + 26) end
+	return box
 end
 
 t[#t + 1] = UI.Panel{
@@ -551,9 +579,18 @@ t[#t + 1] = UI.Panel{
 			local stat = info.stats and info.stats[i]
 			box:visible(stat ~= nil)
 			if stat then
-				box:GetChild("Label"):settext(stat[1])
-				-- long values ("10 (DDR 9)") step down a size rather than squeeze
-				UI.Fit(box:GetChild("Value"), stat[2], { font = "heading", size = 16, min = 11, width = 121 })
+				-- a shape takes the value's place; the count joins the label
+				local shape = i == 3 and box:GetChild("Shape")
+				if shape then shape:visible(stat.shape ~= nil) end
+				local drawn = stat.shape and shape
+				box:GetChild("Value"):visible(not drawn)
+				box:GetChild("Label"):settext(drawn and (stat[1] .. "  " .. stat[2]) or stat[1])
+				if stat.shape and shape then
+					draw_shape(shape, stat.shape, 936, 212 + 65 + 26)
+				else
+					-- long values ("10 (DDR 9)") step down a size rather than squeeze
+					UI.Fit(box:GetChild("Value"), stat[2], { font = "heading", size = 16, min = 11, width = 121 })
+				end
 			end
 		end
 		local foot = self:GetChild("Foot")

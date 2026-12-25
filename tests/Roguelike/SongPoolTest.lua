@@ -132,9 +132,42 @@ test("stream: a saved run's songs get missing counts from the pool", function()
 		map = { nodes = { n1 = { song = { id = a } }, n2 = { song = { id = b, stream = 7 } }, n3 = {} } },
 		players = { P1 = { songOverrides = { n1 = { id = b } }, dialSong = { node = "n1", song = { id = "gone" } } } },
 	}
-	eq(SongPool.FillStream(run, pool), 2)
+	-- n2 keeps its count but gets the shape it lacked
+	eq(SongPool.FillStream(run, pool), 3)
 	eq(run.map.nodes.n1.song.stream, 2)
 	eq(run.map.nodes.n2.song.stream, 7)
+	eq(run.map.nodes.n2.song.shape, pool[2].shape)
 	eq(run.players.P1.songOverrides.n1.stream, 1)
 	eq(run.players.P1.dialSong.song.stream, nil)
+	eq(SongPool.FillStream(run, pool), 0)
+end)
+
+test("shape: measures squeezed into columns, stream marked", function()
+	local SongPool = R.SongPool
+	eq(SongPool.Shape(nil), nil)
+	eq(SongPool.Shape({}), nil)
+	-- one column a measure while there are few measures
+	local cols = SongPool.ShapeOf(SongPool.Shape({ 0, 4, 16, 24, 40 }))
+	eq(#cols, 5)
+	eq(cols[1].notes, 0); eq(cols[1].stream, false)
+	eq(cols[2].notes, 4); eq(cols[2].stream, false)
+	eq(cols[3].notes, 16); eq(cols[3].stream, true)
+	eq(cols[4].notes, 24); eq(cols[4].stream, true)
+	eq(cols[5].notes, 31) -- capped
+	-- 90 measures: 30 columns of 3; a column is stream when most of it is
+	local npm = {}
+	for m = 1, 90 do npm[m] = (m <= 45) and 16 or ((m % 3 == 0) and 16 or 8) end
+	cols = SongPool.ShapeOf(SongPool.Shape(npm))
+	eq(#cols, SongPool.ShapeColumns)
+	eq(cols[1].stream, true); eq(cols[1].notes, 16)
+	eq(cols[30].stream, false); eq(cols[30].notes, 11) -- (8 + 8 + 16) / 3
+	-- every measure lands in exactly one column
+	cols = SongPool.ShapeOf(SongPool.Shape({ 16, 16, 16, 16, 16, 16, 16 }, 3))
+	eq(#cols, 3)
+	for _, c in ipairs(cols) do eq(c.stream, true) end
+	-- the pool record carries it; unknown characters read as empty
+	local pool = SongPool.FromCharts({ { pack = "P", folder = "A", difficulty = "Hard", meter = 9, notesPerMeasure = { 16, 8 } } })
+	eq(#SongPool.ShapeOf(pool[1].shape), 2)
+	eq(SongPool.ShapeOf("?")[1].notes, 0)
+	eq(#SongPool.ShapeOf(nil), 0)
 end)

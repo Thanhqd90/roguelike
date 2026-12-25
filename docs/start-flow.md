@@ -76,7 +76,7 @@ The top bar shows the profile and its worn title. A side panel describes the hig
 
 ### Run setup
 
-Run setup keeps only run settings: Quick or Standard, lifebar, difficulty, songs, loadout, heat and seed. Options, Achievements, Collection and Daily move to the main menu. That's 9 rows instead of 12 (Song Path has no loadout or heat).
+Run setup keeps only run settings: Quick, Standard or Endless, lifebar, difficulty, songs, loadout, heat and seed. Options, Achievements, Collection and Daily move to the main menu. That's 9 rows instead of 12 (Song Path has no loadout or heat).
 
 ## What changes in Simply Love's files
 

@@ -101,6 +101,22 @@ Run.New = function(options)
 	return run
 end
 
+-- Endless: the map is built a cycle at a time. Call with the run's song
+-- pool when the map screen opens: once any player reaches the map's last
+-- stretch, the next cycle is added. Returns true if the map grew.
+Run.Extend = function(run, pool)
+	local map = run.map
+	if not map.endless then return false end
+	for _, player in pairs(run.players) do
+		local node = player.position and map.nodes[player.position]
+		if node and node.stretch >= #map.stretches and not player.outcome then
+			Roguelike.Map.AddCycle(map, { seed = run.seed, mode = run.mode, band = run.band, songs = pool })
+			return true
+		end
+	end
+	return false
+end
+
 -- -----------------------------------------------------------------------
 -- moving on the map
 
@@ -185,7 +201,7 @@ Run.SongMods = function(run, pn)
 	local node = Run.Node(run, pn)
 	-- Speed Trap (Events.lua)
 	mods.rate = mods.rate * Roguelike.Events.SongRate(player, node)
-	local twist = node and Roguelike.Map.IsBoss(node) and Roguelike.Curses.TwistFor(node.boss)
+	local twist = node and Roguelike.Map.IsBoss(node) and Roguelike.Curses.NodeTwist(node)
 	if twist then
 		mods.twist = twist.id
 		mods.rate = mods.rate * (twist.rate or 1)
@@ -625,7 +641,7 @@ Run.SongFinished = function(run, pn, result)
 
 	-- heals; Battery never refills mid-song, so Drain halves the healing
 	-- after the song instead (rounded up)
-	local twist = Map.IsBoss(node) and Roguelike.Curses.TwistFor(node.boss)
+	local twist = Map.IsBoss(node) and Roguelike.Curses.NodeTwist(node)
 	if RunState.HasCurse(player, "HeavyHeart") then
 		report.healed = 0
 		local hearts = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo, attacks = result.attacks })
@@ -696,10 +712,17 @@ Run.SongFinished = function(run, pn, result)
 		player.eliteRareBoost = true
 		Roguelike.Rewards.Offer(run, pn, "elite", node.id)
 	end
-	report.cursesEnded = Roguelike.Curses.Tick(player, is_boss)
+	report.cursesEnded = Roguelike.Curses.Tick(player, is_boss, node.kind == "boss")
+	-- Endless: each final boss casts a curse that lasts until the next one
+	if run.map.endless and node.kind == "boss" and not report.outcome then
+		local id = Roguelike.Curses.CastWave(run, pn, player, node)
+		local c = Roguelike.Curses.Get(id)
+		report.cursed, record.cursed, report.wave = id, id, true
+		report.fired[#report.fired + 1] = { id = "Curse", text = "Cursed until the next final boss: " .. c.name .. " \194\183 " .. Roguelike.Curses.HeldText(id, { untilFinal = true }, player.lifebar) }
+	end
 	-- a Hard song or an elite may curse the player, after the old curses
 	-- tick, so a new one lasts its full length
-	if not report.outcome then
+	if not report.outcome and not report.wave then
 		local cursed = Roguelike.Curses.Cast(run, pn, player, node)
 		if cursed then
 			local c = Roguelike.Curses.Get(cursed)

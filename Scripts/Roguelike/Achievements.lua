@@ -126,6 +126,10 @@ Achievements.List = {
 			return false
 		end },
 
+	-- Endless (from Beta 0.2)
+	{ id = "DeepEnd", name = "Deep End", goal = "Clear 25 stages in one Endless run.", unlocks = "Title: Deep Diver", title = "Deep Diver",
+		check = function(run, player, s) return run.map ~= nil and run.map.endless == true and s.stagesCleared >= 25 end },
+
 	-- secrets: shown as "???" with only the hint until earned
 	{ id = "WindowShopper", name = "Window Shopper", secret = true, hint = "Some shops are just for looking.",
 		goal = "Win a run without buying anything in a shop.", unlocks = "Title: Window Shopper", title = "Window Shopper",
@@ -219,7 +223,9 @@ for _, a in ipairs(Achievements.List) do Achievements.ById[a.id] = a end
 -- An empty progress record.
 Achievements.NewProgress = function()
 	return { version = Achievements.Version, runs = 0, earned = {}, new = {},
-		wins = { battery = 0, gauge = 0 }, bosses = {}, heat = {}, songPathRuns = 0 }
+		wins = { battery = 0, gauge = 0 }, bosses = {}, heat = {}, songPathRuns = 0,
+		-- Endless: the most stages cleared in one run, by style ("full", "songs")
+		endless = {} }
 end
 
 -- A progress record read from a file, filled in where it's missing.
@@ -254,6 +260,13 @@ Achievements.Record = function(progress, run, pn, date)
 	local s = Roguelike.Run.Summary(run, pn)
 	-- Song Path runs have no shops or power-ups: they check their own goals
 	local group = Roguelike.RunState.SongsOnly(run) and "songpath" or "roguelike"
+	-- Endless: the best run, by style (kept on the run for the summary)
+	if run.map and run.map.endless then
+		local key = group == "songpath" and "songs" or "full"
+		local previous = progress.endless[key] or 0
+		run.endlessBest = { previous = previous, new = s.stagesCleared > previous or nil }
+		progress.endless[key] = math.max(previous, s.stagesCleared)
+	end
 	if group == "songpath" then
 		progress.songPathRuns = progress.songPathRuns + 1
 	else

@@ -53,7 +53,7 @@ Setup.DefaultWidth = 3
 -- A run needs this many charts in its band.
 Setup.MinCharts = 30
 
-Setup.ModeNames = { quick = "Quick", standard = "Standard" }
+Setup.ModeNames = { quick = "Quick", standard = "Standard", endless = "Endless" }
 Setup.Lifebars = { "gauge", "battery" }
 Setup.LifebarNames = { battery = "Battery", gauge = "Gauge" }
 -- The two styles: the full roguelike, and just the songs (internally
@@ -148,6 +148,7 @@ Setup.Rows = function(state)
 	local rows = {}
 	rows[#rows + 1] = "quick"
 	rows[#rows + 1] = "standard"
+	rows[#rows + 1] = "endless"
 	rows[#rows + 1] = "lifebar"
 	rows[#rows + 1] = "band"
 	rows[#rows + 1] = "songs"
@@ -317,7 +318,8 @@ Setup.SavedSummary = function(state)
 	return {
 		mode = Setup.ModeNames[run.mode] or run.mode,
 		stage = player.stage,
-		stages = RunState.Modes[run.mode] and RunState.Modes[run.mode].stages,
+		-- nil for Endless, which has no last stage
+		stages = RunState.Modes[run.mode] and not RunState.Modes[run.mode].endless and RunState.Modes[run.mode].stages or nil,
 		hearts = RunState.Hearts(player),
 		maxHearts = RunState.MaxHearts(player),
 		coins = player.coins,
@@ -423,7 +425,7 @@ Setup.Input = function(state, button)
 			state.confirm, state.message = nil, nil
 		end
 	elseif button == "Start" then
-		if row == "quick" or row == "standard" then
+		if row == "quick" or row == "standard" or row == "endless" then
 			return start_new(state, row)
 		elseif row == "lifebar" then
 			state.lifebar = state.lifebar == "battery" and "gauge" or "battery"

@@ -264,8 +264,7 @@ end
 
 local boss_info = function(node)
 	local boss = node.boss and Roguelike.Curses.BossById[node.boss]
-	local twist = node.boss and Roguelike.Curses.TwistFor(node.boss)
-	return boss, twist
+	return boss, Roguelike.Curses.NodeTwist(node)
 end
 
 -- The song a node will play: the armed dial's chart or a Reroll's song if
@@ -402,11 +401,15 @@ MapView.BossCard = function(run, stretch)
 	local final = Roguelike.Map.IsFinalBoss(map, node)
 	local kind = node.kind == "miniboss" and "MINI BOSS" or "BOSS"
 	local parts = { final and "Final song" or ("Meter " .. tostring(node.meter or "?")) }
-	if twist then parts[#parts + 1] = twist.name .. ": " .. Roguelike.Curses.Text(twist, run.lifebar) end
+	-- two twists (Endless): just their names, or the box overflows
+	if twist and twist.combined then parts[#parts + 1] = "Twists: " .. twist.name
+	elseif twist then parts[#parts + 1] = twist.name .. ": " .. Roguelike.Curses.Text(twist, run.lifebar) end
 	-- final bosses stack attacks
 	if boss and node.kind == "boss" then
 		parts[#parts + 1] = boss.pairAll and "Attacks come two at a time." or "Some attacks come two at once."
 	end
+	-- Endless: later bosses grow
+	if node.growth then parts[#parts + 1] = ("Grown x%d"):format(node.growth) end
 	return {
 		heading = kind .. " " .. DOT .. " STAGE " .. node.stage,
 		name = boss and boss.name or (kind == "BOSS" and "Boss" or "Mini boss"),
@@ -420,7 +423,7 @@ MapView.CurseLine = function(run, pn)
 	local parts = {}
 	for _, c in ipairs(player.curses) do
 		local def = Roguelike.Curses.Get(c.id)
-		local left = c.untilBoss and "until the boss"
+		local left = (c.untilFinal and "until the final boss") or (c.untilBoss and "until the boss")
 			or (c.songsLeft .. " song" .. (c.songsLeft == 1 and "" or "s") .. " left")
 		parts[#parts + 1] = def.name .. " " .. DOT .. " " .. left
 	end
@@ -440,7 +443,7 @@ MapView.CurseChip = function(run, pn)
 	if #player.curses > 1 then
 		text = name .. " +" .. (#player.curses - 1)
 	else
-		text = name .. " " .. DOT .. " " .. (c.untilBoss and "until boss" or (c.songsLeft .. " left"))
+		text = name .. " " .. DOT .. " " .. ((c.untilFinal and "until final") or (c.untilBoss and "until boss") or (c.songsLeft .. " left"))
 	end
 	return { label = "CURSED", text = text }
 end
@@ -477,7 +480,9 @@ MapView.TopBar = function(run, pn)
 			Roguelike.Levels.Needed(Roguelike.Levels.Level(player)))
 	return {
 		title = run.daily and "DAILY RUN" or (((Roguelike.Setup and Roguelike.Setup.ModeNames[run.mode]) or run.mode):upper() .. " RUN"),
-		subtitle = ("Stage %d of %d cleared %s %s%s %s %s"):format(cleared, stages, DOT,
+		-- Endless has no last stage
+		subtitle = (run.map.endless and ("Stage %d cleared"):format(cleared) or ("Stage %d of %d cleared"):format(cleared, stages))
+			.. (" %s %s%s %s %s"):format(DOT,
 			Roguelike.Heat.Of(run) > 0 and (Roguelike.Heat.Label(Roguelike.Heat.Of(run)) .. " " .. DOT .. " ") or "", bar_name, DOT, last),
 		songsOnly = songs_only or nil,
 		gauge = MapView.Gauge(player),

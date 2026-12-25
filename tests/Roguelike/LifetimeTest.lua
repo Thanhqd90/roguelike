@@ -217,7 +217,7 @@ end)
 test("three pages: Up from the top row reaches the tabs, Left and Right turn them", function()
 	local progress = Achievements.NewProgress()
 	local v = View.New()
-	eq(#View.Tiles(progress, 1), 15)
+	eq(#View.Tiles(progress, 1), 16)
 	eq(#View.Tiles(progress, 2), 7)
 	eq(#View.Tiles(progress, 3), 6)
 	v.index = 9

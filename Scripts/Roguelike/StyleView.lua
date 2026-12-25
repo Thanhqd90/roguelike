@@ -104,9 +104,10 @@ StyleView.Row = function(view, i)
 		local Setup = Roguelike.Setup
 		local s = Setup.SavedSummary({ saved = view.saved, pn = view.pn })
 		out.label = "Continue"
-		out.value = ("%s %s %s %s Stage %d of %d"):format(
+		out.value = ("%s %s %s %s Stage %d"):format(
 			Setup.RulesNames[s.songsOnly and "songs" or "full"], DOT, s.mode, DOT,
-			math.min(s.stage + 1, s.stages), s.stages)
+			s.stages and math.min(s.stage + 1, s.stages) or (s.stage + 1))
+			.. (s.stages and (" of " .. s.stages) or "")
 		out.desc = s.songsOnly and s.life or (s.life .. " " .. DOT .. " " .. s.coins .. (s.coins == 1 and " coin" or " coins"))
 		if s.interrupted then out.desc = out.desc .. " " .. DOT .. " song restarts" end
 	elseif id == "full" or id == "songs" then

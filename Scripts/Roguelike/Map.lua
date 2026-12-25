@@ -70,7 +70,7 @@ Map.EventShare = 0.5
 -- random encounters: songs per run, by mode, that hide an event, opened
 -- once the song is cleared (never the run's first song, an elite or the
 -- song before a boss)
-Map.Encounters = { standard = 2 }
+Map.Encounters = { standard = 2, endless = 2 }  -- Endless: per cycle
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
@@ -322,14 +322,78 @@ end
 --   start       ids of the first column
 --   stretches   { band = { floor, ceiling }, firstColumn, bossColumn, boss, bossStage }
 --   missing     number of song nodes the pool couldn't fill
+-- Endless maps also have endless = true, cycles (how many are built) and
+-- gen (what Map.AddCycle needs besides the seed, mode, band and songs);
+-- their nodes have cycle, and bosses after the first cycle growth and
+-- sometimes twist2 (see Map.AddCycle).
+
+-- Endless: how bosses grow. A boss in cycle k has growth k - 1 (at most
+-- Map.GrowthMax); from growth 1 a final boss gets a second twist, and from
+-- growth 2 a mini boss does too (BossFight.Plan adds HP and attacks).
+Map.GrowthMax = 4
+Map.TwistFrom = { boss = 1, miniboss = 2 }
+
+local add_cycle
 
 Map.Generate = function(options)
+	local map = { nodes = {}, columns = {}, stretches = {}, missing = 0 }
+	if Roguelike.RunState.Modes[options.mode].endless then
+		map.endless = true
+		map.cycles = 0
+		map.gen = { elites = options.elites or nil, bosses = options.bosses, noShops = options.noShops or nil }
+	end
+	add_cycle(map, options)
+	return map
+end
+
+-- Endless: build the next cycle (a mini boss, a mini boss and a final
+-- boss) onto the map, the last final boss leading into it. options: seed,
+-- mode, band and songs (the pool); the rest comes from map.gen. A cycle
+-- avoids the songs of the one before it, and repeats older ones only when
+-- the pool runs short.
+Map.AddCycle = function(map, options)
+	assert(map.endless, "Map.AddCycle: only Endless maps grow")
+	local o = { seed = options.seed, mode = options.mode, band = options.band, songs = options.songs or {} }
+	for k, v in pairs(map.gen) do o[k] = v end
+	add_cycle(map, o)
+	return map
+end
+
+-- A second twist for an Endless boss: any but its own, never a second
+-- turn or a second change of rate.
+local extra_twist = function(stream, own)
+	local Curses = Roguelike.Curses
+	local ids = {}
+	for id in pairs(Curses.Twists) do ids[#ids + 1] = id end
+	table.sort(ids)
+	local list = {}
+	for _, id in ipairs(ids) do
+		local t = Curses.Twists[id]
+		if not (own and (id == own.id or (own.turn and t.turn) or (own.rate and t.rate))) then list[#list + 1] = id end
+	end
+	return #list > 0 and stream:Pick(list) or nil
+end
+
+add_cycle = function(map, options)
 	local Random = Roguelike.Random
-	local stream = Random.Wrap(Random.NewState(options.seed, "map"))
+	local cycle = (map.cycles or 0) + 1
+	if map.endless then map.cycles = cycle end
+	-- the first cycle uses the plain stream names, so Quick and Standard
+	-- maps are what they always were
+	local suffix = cycle == 1 and "" or (" " .. cycle)
+	local stream = Random.Wrap(Random.NewState(options.seed, "map" .. suffix))
 	local pool = sorted_pool(options.songs)
 	local used = {}
-
-	local map = { nodes = {}, columns = {}, stretches = {}, missing = 0 }
+	-- Endless: songs of the cycle before are avoided too, when it can be
+	local cycle_used, avoid = {}, false
+	if cycle > 1 then
+		avoid = true
+		for _, node in pairs(map.nodes) do
+			if node.cycle == cycle - 1 and node.song then used[Map.SongKey(node.song)] = true end
+		end
+	end
+	local first_new_column = #map.columns + 1
+	local stage_offset = (cycle - 1) * Roguelike.RunState.Modes[options.mode].stages
 	-- bosses: mini bosses and most finals come from a shuffle of the ones
 	-- that can be either; a final may instead be one of the final-only
 	-- bosses, drawn from its own stream so the rest of the map is the same
@@ -343,14 +407,14 @@ Map.Generate = function(options)
 		if #either == 0 then either, finals = finals, {} end
 		boss_order = stream:Shuffle(either)
 		if #finals > 0 then
-			local fstream = Random.Wrap(Random.NewState(options.seed, "map/final boss"))
+			local fstream = Random.Wrap(Random.NewState(options.seed, "map/final boss" .. suffix))
 			local pick = fstream:Pick(options.bosses)
 			if Roguelike.Curses.BossById[pick] and Roguelike.Curses.BossById[pick].final then final_pick = pick end
 		end
 		-- a final boss the player picked: it's the final, and the mini
 		-- bosses come from the rest (the draws above still happen, so the
 		-- songs and the rest of the map stay the same as without it)
-		if options.finalBoss and Roguelike.Curses.BossById[options.finalBoss] then
+		if cycle == 1 and options.finalBoss and Roguelike.Curses.BossById[options.finalBoss] then
 			final_pick = options.finalBoss
 			local rest = {}
 			for _, id in ipairs(boss_order) do
@@ -364,7 +428,10 @@ Map.Generate = function(options)
 	local bf, bc = options.band.floor, options.band.ceiling
 	local top_level = max(bf, bc - 1)
 	local total_stages = Roguelike.RunState.Modes[options.mode].stages
-	local prev_last = nil  -- ids of the previous column, to link from
+	-- ids of the previous column, to link from (Endless: the last final boss)
+	local prev_last = cycle > 1 and map.columns[#map.columns] or nil
+	local twist_stream = map.endless and cycle > 1 and Random.Wrap(Random.NewState(options.seed, "map/twists" .. suffix))
+	local growth = min(cycle - 1, Map.GrowthMax)
 	-- songs only: 3 songs a stage, or 4 with plenty of songs
 	local offer = nil
 	if options.noShops then
@@ -372,7 +439,10 @@ Map.Generate = function(options)
 	end
 	map.offer = offer
 
-	for s, stretch in ipairs(Map.Stretches(options.mode)) do
+	for _, base in ipairs(Map.Stretches(options.mode)) do
+		local s = #map.stretches + 1
+		local stretch = { songs = base.songs, boss = base.boss,
+			firstStage = base.firstStage + stage_offset, bossStage = base.bossStage + stage_offset }
 		local cols = make_columns(stream, stretch, options.elites, s == 1, options.noShops, offer)
 		local links = {}
 		for c = 1, #cols - 1 do
@@ -394,7 +464,7 @@ Map.Generate = function(options)
 			local level = nil
 			if col.kind == "song" then
 				local stage = stretch.firstStage + col.nodes[1].songIndex - 1
-				level = Map.DrawLevel(stream, bf, top_level, (stage - 1) / max(1, total_stages - 1))
+				level = Map.DrawLevel(stream, bf, top_level, (stage - stage_offset - 1) / max(1, total_stages - 1))
 			end
 			for i, node in ipairs(col.nodes) do
 				local id = s .. "-" .. c .. "-" .. node.row
@@ -402,6 +472,7 @@ Map.Generate = function(options)
 				node.column = column
 				node.stretch = s
 				node.next = {}
+				if map.endless then node.cycle = cycle end
 				if node.kind == "song" or node.kind == "elite" then
 					node.stage = stretch.firstStage + node.songIndex - 1
 					-- the label sets the meter around the stage's level
@@ -414,6 +485,13 @@ Map.Generate = function(options)
 					if boss_order then
 						node.boss = boss_order[((#map.stretches) % #boss_order) + 1]
 						if node.kind == "boss" and final_pick then node.boss = final_pick end
+					end
+					-- Endless: later bosses grow, and some get a second twist
+					if map.endless and growth > 0 then
+						node.growth = growth
+						if node.boss and twist_stream and growth >= Map.TwistFrom[node.kind] then
+							node.twist2 = extra_twist(twist_stream, Roguelike.Curses.TwistFor(node.boss))
+						end
 					end
 				end
 				node.songIndex = nil
@@ -452,13 +530,18 @@ Map.Generate = function(options)
 		}
 	end
 
+	-- the columns this cycle added (all of them, but in Endless)
+	local new_columns = {}
+	for c = first_new_column, #map.columns do new_columns[#new_columns + 1] = map.columns[c] end
+
 	-- events: the ten in a shuffled order, one per event node left to right
 	local event_order = nil
-	for _, ids in ipairs(map.columns) do
+	local event_key = "map/events" .. suffix
+	for _, ids in ipairs(new_columns) do
 		for _, id in ipairs(ids) do
 			local node = map.nodes[id]
 			if node.kind == "event" then
-				event_order = event_order or Random.Wrap(Random.NewState(options.seed, "map/events")):Shuffle(Roguelike.Events.Ids)
+				event_order = event_order or Random.Wrap(Random.NewState(options.seed, event_key)):Shuffle(Roguelike.Events.Ids)
 				node.event = table.remove(event_order, 1)
 				if #event_order == 0 then event_order = nil end
 			end
@@ -469,9 +552,9 @@ Map.Generate = function(options)
 	-- run's first, nor the one before a boss) hides the next event
 	local want = (not options.noShops and Map.Encounters[options.mode]) or 0
 	if want > 0 then
-		local enc = Random.Wrap(Random.NewState(options.seed, "map/encounters"))
+		local enc = Random.Wrap(Random.NewState(options.seed, "map/encounters" .. suffix))
 		local candidates = {}
-		for _, ids in ipairs(map.columns) do
+		for _, ids in ipairs(new_columns) do
 			local songs = {}
 			for _, id in ipairs(ids) do
 				local node = map.nodes[id]
@@ -484,7 +567,7 @@ Map.Generate = function(options)
 		candidates = enc:Shuffle(candidates)
 		for i = 1, math.min(want, #candidates) do
 			local node = map.nodes[enc:Pick(candidates[i])]
-			event_order = event_order or Random.Wrap(Random.NewState(options.seed, "map/events")):Shuffle(Roguelike.Events.Ids)
+			event_order = event_order or Random.Wrap(Random.NewState(options.seed, event_key)):Shuffle(Roguelike.Events.Ids)
 			node.encounter = table.remove(event_order, 1)
 			if #event_order == 0 then event_order = nil end
 		end
@@ -495,7 +578,7 @@ Map.Generate = function(options)
 	-- earlier columns get first pick
 	local order_ids = {}
 	for pass = 1, 2 do
-		for _, ids in ipairs(map.columns) do
+		for _, ids in ipairs(new_columns) do
 			for _, id in ipairs(ids) do
 				local boss = Map.IsBoss(map.nodes[id])
 				if (pass == 1) == boss then order_ids[#order_ids + 1] = id end
@@ -507,8 +590,22 @@ Map.Generate = function(options)
 			local node = map.nodes[id]
 			if node.meter then
 				local order = Map.IsBoss(node) and Map.BossOrder(bf, bc) or Map.NearOrder(node.meter, bc)
-				node.song = Map.PickSong(stream, pool, node.meter, used, order)
+				if not avoid then
+					node.song = Map.PickSong(stream, pool, node.meter, used, order)
+				else
+					-- Endless: the meter matters more than a new song. At each
+					-- meter, best first: a song not played lately, else one
+					-- from the cycle before, else any not in this cycle
+					for _, m in ipairs(order or Map.NearOrder(node.meter, bc)) do
+						for _, set in ipairs({ used, cycle_used }) do
+							node.song = node.song or Map.PickSong(stream, pool, m, set, { m })
+						end
+						if node.song then break end
+					end
+				end
 				if node.song then
+					used[Map.SongKey(node.song)] = true
+					cycle_used[Map.SongKey(node.song)] = true
 					node.meter = node.song.meter
 					if node.kind == "song" then node.tier = Map.TierOf(node.meter, node.level) end
 				else
@@ -518,7 +615,6 @@ Map.Generate = function(options)
 		end
 	end
 
-	return map
 end
 
 -- -----------------------------------------------------------------------
@@ -570,7 +666,9 @@ Map.Visibility = function(map, position, id, scout)
 end
 
 -- True for the run's last boss: beating it wins the run.
+-- Endless runs have none: they go on until the hearts run out.
 Map.IsFinalBoss = function(map, node)
+	if map.endless then return false end
 	return node.id == map.stretches[#map.stretches].boss
 end
 

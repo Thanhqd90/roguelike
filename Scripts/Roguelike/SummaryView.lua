@@ -53,6 +53,7 @@ SummaryView.Build = function(run, pn)
 	local s = Run.Summary(run, pn)
 	local per = RunState.Lifebars[player.lifebar].perHeart
 	local stages = RunState.Modes[run.mode] and RunState.Modes[run.mode].stages or 0
+	local endless = run.map and run.map.endless
 	local won = s.outcome == "won"
 	-- Gauge runs show life in percent of the starting bar
 	local gauge = player.lifebar == "gauge"
@@ -150,9 +151,10 @@ SummaryView.Build = function(run, pn)
 		title = won and "RUN WON!" or "RUN OVER",
 		subtitle = (run.daily and ("Daily " .. Roguelike.Daily.Label(run.daily)
 			.. (run.dailyPractice and " practice" or " first try") .. " \194\183 ") or "")
-			.. ("%s \194\183 %s%s \194\183 %d stages"):format(SummaryView.ModeNames[run.mode] or run.mode,
+			.. ("%s \194\183 %s%s"):format(SummaryView.ModeNames[run.mode] or run.mode,
 			(run.heat or 0) > 0 and (Roguelike.Heat.Label(run.heat) .. " \194\183 ") or "",
-			SummaryView.LifebarNames[run.lifebar] or run.lifebar, stages)
+			SummaryView.LifebarNames[run.lifebar] or run.lifebar)
+			.. (endless and "" or (" \194\183 " .. stages .. " stages"))
 			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or "")
 			.. (songs_only and " \194\183 Song Path" or "")
 			.. (run.finalBoss and " \194\183 Final boss: picked" or ""),
@@ -167,7 +169,12 @@ SummaryView.Build = function(run, pn)
 			gauge and { label = "GAUGE LEFT", value = ("%d%%/%d%%"):format(RunState.GaugePercent(player)), color = "red" }
 				or { label = "HEARTS LEFT", value = ("%d/%d"):format(floor(s.hearts), floor(s.maxHearts)), color = "red" },
 			{ label = "BEST SCORE", value = pct(s.bestScore), color = "text" },
-			{ label = "STAGES", value = ("%d of %d"):format(s.stagesCleared, stages), color = "text" },
+			-- Endless: how far, against the profile's best (Achievements.Record)
+			{ label = endless and "STAGES CLEARED" or "STAGES", color = (endless and run.endlessBest and run.endlessBest.new) and "gold" or "text",
+				value = not endless and ("%d of %d"):format(s.stagesCleared, stages)
+					or (run.endlessBest and run.endlessBest.new and run.endlessBest.previous > 0 and ("%d \194\183 NEW BEST"):format(s.stagesCleared))
+					or (run.endlessBest and run.endlessBest.previous > s.stagesCleared and ("%d \194\183 best %d"):format(s.stagesCleared, run.endlessBest.previous))
+					or tostring(s.stagesCleared) },
 		},
 		build = build,
 		packs = packs,

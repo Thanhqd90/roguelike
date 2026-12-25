@@ -23,7 +23,8 @@ Roguelike = Roguelike or {}
 
 local Curses = {}
 
--- duration: a number of songs, or "boss" for until the next boss
+-- duration: a number of songs, or "boss" for until the next boss (an
+-- Endless wave curse lasts until the next final boss instead: CastWave)
 Curses.List = {
 	{ id = "Hidden",     name = "Hidden",      duration = 3,      text = "Arrows fade out near the receptors for 3 songs." },
 	{ id = "Sudden",     name = "Sudden",      duration = 3,      text = "Arrows appear late, near the receptors, for 3 songs." },
@@ -66,6 +67,11 @@ local GAUGE_TEXT = {
 
 -- What a curse or twist says on this lifebar ("battery" or "gauge").
 Curses.Text = function(c, lifebar)
+	if c.combined then
+		local parts = {}
+		for i, id in ipairs(c.combined) do parts[i] = Curses.Text(Curses.Twists[id], lifebar) end
+		return table.concat(parts, " ")
+	end
 	local gauge_text = lifebar == "gauge" and GAUGE_TEXT[c.id]
 	if not gauge_text then return c.text end
 	return gauge_text(c, Roguelike.RunState)
@@ -124,12 +130,36 @@ Curses.Cast = function(run, pn, player, node)
 	return id
 end
 
--- Take a curse. Taking one already held restarts its duration.
-Curses.Add = function(player, id)
+-- Endless: each final boss beaten casts one of the curses that last until
+-- a boss, held until the next final boss instead, even on top of another.
+-- Drawn from the events stream, keyed by the boss. Returns its id.
+Curses.CastWave = function(run, pn, player, node)
+	local stream = Roguelike.RunState.Stream(run, pn, "events", "curse/wave/" .. tostring(node.id))
+	local ids = {}
+	for _, c in ipairs(Curses.List) do
+		if c.duration == "boss" then ids[#ids + 1] = c.id end
+	end
+	local id = stream:Pick(ids)
+	Curses.Add(player, id, "final")
+	return id
+end
+
+-- What a held curse says: its text, with "until the next boss" made
+-- "until the next final boss" for an Endless wave curse (held: the entry
+-- in player.curses, or { untilFinal = true }).
+Curses.HeldText = function(id, held, lifebar)
+	local text = Curses.Text(Curses.Get(id), lifebar)
+	if held and held.untilFinal then text = text:gsub("until the next boss", "until the next final boss") end
+	return text
+end
+
+-- Take a curse. Taking one already held restarts its duration. duration:
+-- default the curse's own; "final" until the next final boss.
+Curses.Add = function(player, id, duration)
 	local RunState = Roguelike.RunState
 	local c = Curses.Get(id)
 	local held = RunState.HasCurse(player, id)
-	RunState.AddCurse(player, id, c.duration)
+	RunState.AddCurse(player, id, duration or c.duration)
 	Roguelike.Collection.See(player, "curses", id)
 	if id == "TightBelt" and not held then tighten(player) end
 end
@@ -141,9 +171,10 @@ Curses.Remove = function(player, id)
 	return true
 end
 
--- After every song. Returns the ids of curses that ended.
-Curses.Tick = function(player, wasBoss)
-	local ended = Roguelike.RunState.TickCurses(player, wasBoss)
+-- After every song. Returns the ids of curses that ended. wasFinal: the
+-- song was a final boss (ends Endless wave curses).
+Curses.Tick = function(player, wasBoss, wasFinal)
+	local ended = Roguelike.RunState.TickCurses(player, wasBoss, wasFinal)
 	for _, id in ipairs(ended) do
 		if id == "TightBelt" then loosen(player) end
 	end
@@ -159,6 +190,7 @@ end
 
 -- "Hidden: 2 songs left" or "Tax: until the boss", for a held curse.
 Curses.LeftText = function(c)
+	if c.untilFinal then return "until the final boss" end
 	if c.untilBoss then return "until the boss" end
 	return c.songsLeft .. (c.songsLeft == 1 and " song left" or " songs left")
 end
@@ -168,7 +200,7 @@ end
 Curses.SongLine = function(player)
 	local parts = {}
 	for _, c in ipairs(player.curses) do
-		local left = (not c.untilBoss and c.songsLeft == 1) and "last song" or Curses.LeftText(c)
+		local left = (c.songsLeft == 1) and "last song" or Curses.LeftText(c)
 		parts[#parts + 1] = Curses.Get(c.id).name .. " \194\183 " .. left
 	end
 	if #parts == 0 then return nil end
@@ -241,6 +273,28 @@ for _, b in ipairs(Curses.Bosses) do Curses.BossById[b.id] = b end
 Curses.TwistFor = function(bossId)
 	local boss = Curses.BossById[bossId]
 	return boss and Curses.Twists[boss.twist] or nil
+end
+
+-- The twist a boss node plays with: its boss's, merged with the node's
+-- second twist in Endless (node.twist2): rates multiply, amounts take
+-- the larger, and combined lists both ids. nil for a node without a boss.
+Curses.NodeTwist = function(node)
+	if not (node and node.boss) then return nil end
+	local own = Curses.TwistFor(node.boss)
+	local extra = node.twist2 and Curses.Twists[node.twist2]
+	if not (own and extra) then return own or extra end
+	local t = { id = own.id .. "+" .. extra.id, name = own.name .. " + " .. extra.name,
+		text = own.text .. " " .. extra.text, combined = { own.id, extra.id } }
+	for _, tw in ipairs({ own, extra }) do
+		for k, v in pairs(tw) do
+			if k == "rate" then t.rate = (t.rate or 1) * v
+			elseif k ~= "id" and k ~= "name" and k ~= "text" then
+				if type(v) == "number" then t[k] = max(t[k] or 0, v)
+				elseif t[k] == nil then t[k] = v end
+			end
+		end
+	end
+	return t
 end
 
 Curses.BossIds = {}

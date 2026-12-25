@@ -252,11 +252,11 @@ test("secrets don't count toward the earned total", function()
 	local progress = Achievements.NewProgress()
 	progress.earned.WindowShopper = "d"
 	eq(Achievements.EarnedCount(progress), 0)
-	eq(Achievements.GroupGoals.roguelike, 13)
+	eq(Achievements.GroupGoals.roguelike, 14)
 	eq(Achievements.GroupSecrets.roguelike, 2)
 	eq(Achievements.GroupGoals.songpath, 6)
 	eq(Achievements.GroupSecrets.songpath, 1)
-	eq(Achievements.Goals, 19)
+	eq(Achievements.Goals, 20)
 	eq(Achievements.Secrets, 3)
 end)
 

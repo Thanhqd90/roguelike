@@ -36,6 +36,9 @@ RunState.Modes = {
 	-- extraHearts: max hearts on top of the lifebar's start (Gauge: 10% each,
 	-- like a max heart reward); full runs only, not Song Path
 	standard = { stages = 10, bosses = { [4] = "mini", [7] = "mini", [10] = "boss" }, startCoins = 0, extraHearts = 1 },
+	-- endless: no last stage; stages and bosses describe one cycle, built
+	-- again and again (Map.AddCycle) until the hearts run out
+	endless  = { stages = 12, bosses = { [4] = "mini", [8] = "mini", [12] = "boss" }, startCoins = 0, extraHearts = 1, endless = true },
 }
 
 -- Battery starts at 4 hearts (max 8), like ITG's 4-life battery; level
@@ -558,7 +561,9 @@ end
 RunState.AddCurse = function(player, id, duration)
 	RunState.RemoveCurse(player, id)
 	local c = { id = id }
-	if duration == "boss" then c.untilBoss = true else c.songsLeft = duration end
+	if duration == "boss" then c.untilBoss = true
+	elseif duration == "final" then c.untilFinal = true
+	else c.songsLeft = duration end
 	player.curses[#player.curses + 1] = c
 end
 
@@ -573,12 +578,13 @@ RunState.RemoveCurse = function(player, id)
 end
 
 -- After every song: counted curses lose a song; after a boss, curses that
--- last until the boss end too. Returns the ids that ended.
-RunState.TickCurses = function(player, wasBoss)
+-- last until the boss end too, and after a final boss those that last
+-- until it (Endless). Returns the ids that ended.
+RunState.TickCurses = function(player, wasBoss, wasFinal)
 	local ended, kept = {}, {}
 	for _, c in ipairs(player.curses) do
 		if c.songsLeft then c.songsLeft = c.songsLeft - 1 end
-		if (c.songsLeft and c.songsLeft <= 0) or (c.untilBoss and wasBoss) then
+		if (c.songsLeft and c.songsLeft <= 0) or (c.untilBoss and wasBoss) or (c.untilFinal and wasFinal) then
 			ended[#ended + 1] = c.id
 		else
 			kept[#kept + 1] = c

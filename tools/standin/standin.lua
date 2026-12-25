@@ -1696,6 +1696,59 @@ do
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeEventBoxPrize") end
 	ep.rewards = {}
 end
+-- Endless: run setup's Endless row; the map building the next cycle; a
+-- grown final boss with two twists on the map; and the summary
+do
+	local Run, Map, RunState = Roguelike.Run, Roguelike.Map, Roguelike.RunState
+	open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+	press("MenuDown", "MenuDown")
+	print("endless setup: " .. find("InfoTitle").text .. " | " .. find("Row3"):GetChild("Label").text .. " / "
+		.. find("Row3"):GetChild("Value").text .. " / " .. find("Row3"):GetChild("Desc").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSetupEndless") end
+	local xs = Roguelike.Game.Session.New({ mode = "endless", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
+		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+	assert(xs, "an Endless run should start")
+	local run = xs.run
+	local xp = RunState.GetPlayer(run, xs.pn)
+	-- clear songs along the first choices until the third stretch
+	while true do
+		xp.rewards = {}
+		local id = Run.Choices(run, xs.pn)[1]
+		Run.Go(run, xs.pn, id)
+		local node = Map.Node(run.map, id)
+		if Map.IsSong(node) then
+			RunState.StartSong(xp)
+			Run.SongFinished(run, xs.pn, { score = 0.97, counts = { W1 = 400 }, maxCombo = 400, endCombo = 400, life = xp.maxLife })
+		end
+		if node.stretch == 3 then break end
+	end
+	xp.rewards = {}
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	assert(run.map.cycles == 2, "the map screen should build the next cycle")
+	print("endless map: cycles " .. run.map.cycles .. ", " .. #run.map.stretches .. " stretches | " .. find("Subtitle").text)
+	-- stand in the second cycle's last stretch: its final boss has grown
+	local st = run.map.stretches[6]
+	xp.position = run.map.columns[st.firstColumn][1]
+	local boss = run.map.nodes[st.boss]
+	local card = Roguelike.MapView.BossCard(run, 6)
+	print("endless boss: " .. card.heading .. " | " .. card.name .. " | " .. card.line)
+	assert(boss.growth == 1 and boss.twist2, "the second cycle's final boss grows and has two twists")
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapEndless") end
+	-- the run ends on a failed song
+	xp.rewards = {}
+	local nxt
+	for _, id in ipairs(Run.Choices(run, xs.pn)) do if not nxt and Map.IsSong(Map.Node(run.map, id)) then nxt = id end end
+	Run.Go(run, xs.pn, nxt)
+	RunState.StartSong(xp)
+	Run.SongFinished(run, xs.pn, { score = 0.5, counts = { W1 = 100, Miss = 20 }, maxCombo = 40, endCombo = 0, life = 0, failed = true })
+	open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
+	local tile
+	for _, act in ipairs(all) do if act.text == "STAGES CLEARED" then tile = act end end
+	print("endless summary: stages tile " .. tostring(tile ~= nil) .. ", best " .. tostring(run.endlessBest and run.endlessBest.previous))
+	assert(tile, "the summary should count stages cleared")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSummaryEndless") end
+end
 -- song lists: New song list on the Songs screen, the builder, a rename,
 -- and a run's pool from the list
 do

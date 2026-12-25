@@ -49,6 +49,16 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 **Achievements**
 - [ ] Three new ones in the Roguelike group: **Heavy Hitter** (knock out a final boss), **Sweep** (win a Standard run knocking out every boss) and **Riposte** (parry 10 attacks in one boss song). Each gives a title you can wear.
 
+## Run 1b: Endless (if you have time)
+
+On run setup pick **New Endless run**.
+
+- [ ] The map's top bar says "Stage N cleared", with no total.
+- [ ] Stage 12's boss doesn't end the run: you get its reward and a purple CURSED card that says the curse lasts until the next final boss.
+- [ ] After that the map goes on to stage 13 and beyond. The second round's bosses say "Grown x1" on the map, and its final boss lists two twists.
+- [ ] When your hearts run out, the summary shows STAGES CLEARED. A second Endless run shows your best beside it, or NEW BEST.
+- [ ] How far did you get, and when did it stop being fun?
+
 ## Run 2: Song Path, Gauge
 
 On the main menu pick **Song Path**. Lifebar **Gauge**, then any run.

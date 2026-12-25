@@ -41,7 +41,13 @@ Game.PlayAfterOptions = nil
 if Game.Options.Close() then Game.Options.SaveToProfile(player) end
 -- the profile's worn title, beside the run's name (Titles.lua)
 local worn_title = Game.SaveFile.Path(player) and Roguelike.Titles.Worn(Game.SaveFile.Progress(player)) or nil
-local view = MapView.New(run, pn, (Game.Songs.Cached(Roguelike.Folders.RunSpec(run))))
+local run_pool = Game.Songs.Cached(Roguelike.Folders.RunSpec(run))
+-- Endless: the next cycle is built once the player reaches the map's last stretch
+if Roguelike.Run.Extend(run, run_pool) then
+	Trace("[Roguelike] Endless: built cycle " .. tostring(run.map.cycles) .. " (" .. #run.map.stretches .. " stretches)")
+	Game.SaveFile.Write(player, run)
+end
+local view = MapView.New(run, pn, run_pool)
 local leaving = false
 -- Roguelike: from the run summary's View Map, a finished run's map to look
 -- back over (Left and Right turn the stretches, Start goes back)

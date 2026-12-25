@@ -53,7 +53,7 @@ Your first map and first shop show a short tip, and so does the first time a bos
 
 ## Not in this build yet
 
-- Only Quick and Standard runs. Long, Endless and Path come later.
+- Quick, Standard and Endless runs. Long and Path come later.
 - Run codes and seeds don't carry the heat: a friend playing your seed picks their own.
 - **Final boss:** run setup's Final boss row picks who ends the run (Random by default). Bosses you haven't met show as ???, so it's a quick way to fill in the collection. Seeds don't carry it either.
 - Prices, payouts and difficulty steps are first guesses, and so is the DDR rating conversion on the Songs screen. Tell us what feels off.

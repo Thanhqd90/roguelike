@@ -23,7 +23,7 @@ local MODULES = {
 local TEST_FILES = {
 	"RandomTest", "SeedTest", "RunStateTest", "PayoutTest", "PowerupsTest",
 	"CursesTest", "ShopTest", "RewardsTest", "MapTest", "RunTest", "SaveTest",
-	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest", "BossFightTest", "LoadoutsTest", "FoldersTest", "VersionTest", "HeartsViewTest", "LevelsTest", "SongsOnlyTest", "RecoveryTest", "StyleViewTest", "HeatTest", "DailyTest", "ThemesTest", "EventsTest", "CollectionTest", "LifetimeTest", "SongListsTest", "HintsTest",
+	"SongPoolTest", "SongResultTest", "SetupTest", "MapViewTest", "ShopViewTest", "ResultsViewTest", "SummaryViewTest", "AchievementsTest", "AchievementsViewTest", "BossFightTest", "LoadoutsTest", "FoldersTest", "VersionTest", "HeartsViewTest", "LevelsTest", "SongsOnlyTest", "RecoveryTest", "StyleViewTest", "HeatTest", "DailyTest", "ThemesTest", "EventsTest", "CollectionTest", "LifetimeTest", "SongListsTest", "HintsTest", "EndlessTest",
 }
 
 -- -----------------------------------------------------------------------

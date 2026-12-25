@@ -215,7 +215,7 @@ ResultsView.Summary = function(run, pn, report)
 		-- the curse this song cast, for the purple card: { name, text }
 		curse = report.cursed and {
 			name = Roguelike.Curses.Get(report.cursed).name,
-			text = Roguelike.Curses.Text(Roguelike.Curses.Get(report.cursed), player.lifebar),
+			text = Roguelike.Curses.HeldText(report.cursed, report.wave and { untilFinal = true }, player.lifebar),
 		} or nil,
 		firedLabel = RunState.SongsOnly(run) and "THIS SONG" or "POWER-UPS FIRED",
 	}

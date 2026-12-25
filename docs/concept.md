@@ -106,12 +106,12 @@ A run is a chain of stages broken up by bosses. Stages count songs only; the sho
 | Quick    | 5        | Mini boss on 3, boss on 5                           | 15–20 min      | Available from the start |
 | Standard | 10       | Mini bosses on 4 and 7, boss on 10                  | 30–40 min      | Available from the start |
 | Long     | To decide | To be redesigned now that Standard is 10 stages    |                | First Standard win       |
-| Endless  | No limit | A boss every 5 stages                               | Until you fail | First Long win           |
+| Endless  | No limit | 3 songs then a boss, over and over; every 3rd boss is a final boss | Until you fail | Available from the start (Beta 0.2) |
 
 - **Quick** is a full run in miniature. It starts with 30 currency and, like every Roguelike run, one free common power-up, so a build still forms before the mini boss on stage 3.
 - **Standard** is the default mode. (The daily run turned out Quick: see Daily seed under Player experience.)
 - **Long** gives builds room to grow and has the highest payouts per boss.
-- **Endless** raises the band by 1 after every boss, and every third boss adds a permanent curse. A run’s score is stages cleared.
+- **Endless** (built in Beta 0.2, both styles): cycles of 12 stages (mini boss on 4, mini boss on 8, final boss on 12) repeat until the hearts run out. The band stays the same all run; the bosses grow instead: each cycle after the first adds 1 growth (up to 4), and each point gives a boss 5% more HP share to knock out (up to 95%) and 10% more attacks (final bosses usually already throw as many as fit). From the second cycle every final boss has a second twist, and from the third every mini boss too (never a second turn or a second change of rate). Each final boss beaten casts one of the "until the boss" curses, held until the next final boss instead, even on top of another curse. Starts like Standard (an extra heart, no coins, a free power-up), with no heat. The map is built a cycle at a time, when you enter a cycle's last stretch; a cycle avoids the songs of the one before but keeps the right meter first, repeating songs when the pool runs short. A run's score is stages cleared; the profile keeps the best per style, and the summary shows it. Song Path Endless has no curses or twists: bosses are the band's top songs and each beaten one adds a max heart, as usual. (The old plan, a band rising by 1 after every boss and permanent curses every third boss, was dropped: the band would quickly pass what most players can play.)
 - Each mode has its own heat levels and best-run record.
 - **Themed stretches:** in Long and Endless, each stretch between bosses has a theme, such as a genre, an era or a pack, and a boss character that fits it.
 
@@ -601,8 +601,8 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 | First Steps      | Finish your first run, win or lose                    | Shield, Soft Step, Difficulty Dial |
 | Mini Menace      | Beat a mini boss                                      | Phoenix                        |
 | Champion         | Win a Standard run                                    | Long mode                      |
-| Marathoner       | Win a Long run                                        | Endless mode                   |
-| Deep End         | Clear 25 stages in one Endless run                    | Endless map theme              |
+| Marathoner       | Win a Long run                                        | Endless mode (Endless is open from the start in Beta 0.2) |
+| Deep End         | Clear 25 stages in one Endless run                    | Title: Deep Diver (built in Beta 0.2) |
 | Untouchable      | Win a run without losing a heart                      | Profile title                  |
 | Clutch           | Beat a boss at 1 heart                                          | Mender                         |
 | Precision Run    | Win with every song at Full Excellent Combo or better | Precision loadout              |

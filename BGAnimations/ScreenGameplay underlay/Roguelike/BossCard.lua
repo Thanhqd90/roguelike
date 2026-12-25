@@ -23,7 +23,7 @@ local UI = Roguelike.Game.UI
 local C = UI.C
 local BossFight, Curses = Roguelike.BossFight, Roguelike.Curses
 local boss = node.boss and Curses.BossById[node.boss]
-local twist = node.boss and Curses.TwistFor(node.boss)
+local twist = Curses.NodeTwist(node)
 
 -- the column's left edge, in mock-up px: right side unless the notefield
 -- is on the right
@@ -44,6 +44,8 @@ local kind_label = node.kind == "miniboss" and "MINI BOSS"
 
 local twist_text = function()
 	if not twist then return "None" end
+	-- Endless: two twists at once, by name
+	if twist.combined then return twist.name end
 	if twist.rate then return ("%s %sx"):format(twist.name, tostring(twist.rate)) end
 	if twist.hiddenFinalSeconds then return ("%s, final %d s"):format(twist.name, twist.hiddenFinalSeconds) end
 	if twist.halfHeal then return twist.name .. ", half healing" end

@@ -83,7 +83,7 @@ end
 make_state(Game.SaveFile.Read(player) or (guest and Game.Current and Game.Current.run) or nil, kept)
 if kept then state.index = math.min(kept.index, #Setup.Rows(state)) end
 
-local MAX_ROWS = 9
+local MAX_ROWS = 10
 local ROW_TOP, ROW_H, ROW_GAP = 122, 36, 4
 local ROW_X, ROW_W = 40, 748
 local VALUE_X = 418
@@ -120,7 +120,7 @@ end
 -- Battery's starting hearts: 4, and 5 in a Roguelike Standard run
 local hearts_text = function()
 	if state.rules == "songs" then return "4 hearts" end
-	return "4 hearts (5 in Standard)"
+	return "4 or 5 hearts"
 end
 
 local row_text = function(id)
@@ -128,6 +128,8 @@ local row_text = function(id)
 		return "New Quick run", "5 songs \194\183 2 bosses", with_heat("quick", "About 17 minutes")
 	elseif id == "standard" then
 		return "New Standard run", "10 songs \194\183 3 bosses", with_heat("standard", "About 35 minutes")
+	elseif id == "endless" then
+		return "New Endless run", "A boss every 4th song", "Until your hearts run out"
 	elseif id == "lifebar" then
 		return "Lifebar", Setup.LifebarNames[state.lifebar],
 			state.lifebar == "battery" and (hearts_text() .. ", 1 per mistake") or "The ITG lifebar, carried over"
@@ -167,9 +169,13 @@ local info_text = function(id)
 		end
 		local extra = state.lifebar == "gauge" and "10% more gauge" or "an extra heart"
 		return "STANDARD RUN", "Ten songs, with mini bosses on the fourth and seventh and a boss on the tenth. You start with " .. extra .. ", no coins and a free power-up.", "The full run."
+	elseif id == "endless" then
+		local start = state.rules == "songs" and "" or (" You start with " .. (state.lifebar == "gauge" and "10% more gauge" or "an extra heart") .. ", no coins and a free power-up.")
+		return "ENDLESS RUN", "No last song: three songs, then a boss, again and again until your hearts run out. Every third boss is a final boss, and bosses grow tougher each round." .. start,
+			state.rules == "songs" and "How far can you go?" or "No heat. Each final boss curses you until the next."
 	elseif id == "lifebar" then
 		if state.lifebar == "battery" then
-			return "LIFEBAR \194\183 BATTERY", hearts_text() .. " to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
+			return "LIFEBAR \194\183 BATTERY", (state.rules == "songs" and "4 hearts" or "4 hearts (5 in Standard and Endless)") .. " to start, up to 8 as you level up. Every Miss, Decent, hit mine and dropped hold costs one; nothing refills during a song. Pays 10% more.",
 				"Left, Right or Start switch to Gauge."
 		end
 		return "LIFEBAR \194\183 GAUGE", "The normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes misses drain more. The gentler choice.",

@@ -239,6 +239,12 @@ BossFight.ChargedAt = 50
 -- Boss HP (docs/boss-hp.md, tuned with tools/sim/bosshp.lua): the share
 -- of the most damage a perfect player could deal that knocks a boss out
 BossFight.HPShare = { miniboss = 0.70, boss = 0.75 }
+-- Endless: per point of a boss's growth (Map.AddCycle), its HP share
+-- rises by GrowthHP (to at most GrowthHPMax) and it attacks GrowthOften
+-- more often
+BossFight.GrowthHP = 0.05
+BossFight.GrowthHPMax = 0.95
+BossFight.GrowthOften = 0.10
 BossFight.Parry = 40          -- damage for an attack played with no Miss
 BossFight.EnrageAt = 0.5      -- share of HP dealt that enrages the boss
 BossFight.EnrageOften = 1.25  -- a mini boss's attacks, this much more often
@@ -362,7 +368,10 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		meterStart = tweaks.meterStart, excellentFull = tweaks.excellentFull,
 		-- for boss HP and the enraged phase
 		seed = seed, nodeId = node.id, list = list, seconds = timing.toSeconds(lastBeat),
-		hpShare = node.boss and BossFight.HPShare[node.kind] or nil, bossKind = node.boss and node.kind or nil }
+		hpShare = node.boss and min(BossFight.GrowthHPMax, BossFight.HPShare[node.kind] + (node.growth or 0) * BossFight.GrowthHP) or nil,
+		bossKind = node.boss and node.kind or nil }
+	-- Endless: grown bosses attack more often
+	local often = tweaks.often * (1 + (node.boss and node.growth or 0) * BossFight.GrowthOften)
 	if not BossFight.Throws(node) then return plan end
 	local first = LEAD_MEASURES * 4
 	local last = (floor(lastBeat / 4) - TAIL_MEASURES) * 4
@@ -372,8 +381,8 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 
 	-- a slot holds a measure of warning, the longest attack and a breath
 	local longest = BossFight.BaseSeconds.standard * scale + tweaks.extraSeconds + 0.5
-	local count = max(math.ceil(BossFight.MinAttacks[kind_of] * tweaks.often),
-		floor(duration * tweaks.often / BossFight.Spacing[kind_of]))
+	local count = max(math.ceil(BossFight.MinAttacks[kind_of] * often),
+		floor(duration * often / BossFight.Spacing[kind_of]))
 	local chased = (kind_of == "hard" or kind_of == "elite") and (tweaks.chaser or 0) or 0
 	local scouted = node.boss and (tweaks.scout or 0) or 0
 	count = max(1, count - tweaks.fewer - scouted + (tweaks.more or 0) + chased)
@@ -395,7 +404,7 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		return kind
 	end
 	-- Regrowth: each attack lasts longer than the one before
-	local twist = boss and Roguelike.Curses.Twists[boss.twist]
+	local twist = boss and Roguelike.Curses.NodeTwist(node)
 	local grow = function(n)
 		if not (twist and twist.regrow) then return 0 end
 		return min(twist.regrowMax or 0, (n - 1) * twist.regrow)

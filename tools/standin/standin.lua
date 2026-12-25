@@ -1438,6 +1438,14 @@ do
 	end
 	local choices = Roguelike.Run.Choices(ss.run, ss.pn)
 	print("songs only map: offer " .. tostring(ss.run.map.offer) .. ", " .. #choices .. " choices, " .. nodes .. " nodes shown")
+	-- Song Path labels say what each song heals
+	local labels = {}
+	for k = 1, 32 do
+		local n = find("Node" .. k)
+		if n and n.shown and n:GetChild("Label") and n:GetChild("Label").text ~= "" then labels[#labels + 1] = n:GetChild("Label").text end
+	end
+	print("songs only labels: " .. table.concat(labels, " ; ") .. " | heading " .. find("Info"):GetChild("Heading").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapSongPath") end
 	for _ = 1, #choices + 1 do press("MenuDown") end
 	local card = find("Reroll")
 	print("reroll card: shown " .. tostring(card.shown) .. " | " .. card:GetChild("Title").text .. " | " .. card:GetChild("Line").text
@@ -1452,6 +1460,14 @@ do
 		changed[#changed + 1] = before[id] .. " -> " .. Roguelike.Run.Song(ss.run, ss.pn, id).title
 	end
 	print("rerolled: " .. table.concat(changed, " ; ") .. " | card shown " .. tostring(card.shown) .. " | " .. tostring(find("Message").text))
+end
+-- Song Path on Gauge: heals show as a share of the gauge
+do
+	Roguelike.Game.Session.New({ mode = "standard", lifebar = "gauge", bandFloor = 9, bandCeiling = 11, rules = "songs" },
+		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	print("songs only gauge heading: " .. find("Info"):GetChild("Heading").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapSongPathGauge") end
 end
 -- build themes: a Hoard 3 shop with a sale, the build bar, Tinker 3's
 -- pick-from-2 panel and a reward card's theme line

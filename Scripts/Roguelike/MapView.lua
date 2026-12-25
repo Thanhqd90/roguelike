@@ -100,12 +100,17 @@ MapView.SongHeal = function(run, pn, tier)
 end
 
 -- "Hard +30%", "Easy": a song's label and the bonus it pays. On Song Path
--- (run given), what it heals instead: "Hard +3 hearts", "Easy +5%".
+-- (run given), what it heals instead: "Hard +3" (hearts: the full word
+-- doesn't fit under a node), "Easy +5%" on Gauge.
 MapView.TierText = function(tier, run, pn)
 	local name = TIER_NAMES[tier]
 	if not name then return nil end
 	local heal = MapView.SongHeal(run, pn, tier)
-	if heal then return name .. " +" .. Roguelike.Run.HeartsText(player_of(run, pn), heal) end
+	if heal then
+		local player = player_of(run, pn)
+		if player.lifebar == "battery" then return name .. " +" .. heal end
+		return name .. " +" .. Roguelike.Run.HeartsText(player, heal)
+	end
 	local bonus = Roguelike.Payout.TierBonusPercent[tier] or 0
 	return bonus > 0 and (name .. " +" .. bonus .. "%") or name
 end

@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **Song Path map in the stand-in.** Add a snapshot of a Song Path run's map (first stage, Battery and Gauge) so the "Easy +1 heart" / "Hard +3 hearts" labels and the "STAGE n · HARD · HEALS 3 HEARTS" heading are drawn and layout-audited at 16:9 and 4:3. Fix anything that doesn't fit, without changing numbers.
 - **0.2 screen sweep.** Render every screen 0.2 touched at both shapes: the boss card with HP (normal, enraged, K.O.), the summary's four choices and its knockouts line, View Map, the achievements grid with 13 goals, the shop's Upgrade and Swap, the curse chip and in-song curse line, the results CURSED card. Compare with docs/ui/ui-spec.md and the mock-ups; fix clipping, overlaps, cramped text and off-palette colors. No number changes.
 - **0.2 playtest guide.** Write docs/playtest-0.2.md for testers after Christmas: for each change in tools/release/CHANGES-0.2.md, what to do and what to look for, in the order a run meets them, plus how to send history.json and Logs/log.txt. Link it from README-BETA.md's feedback part.
 - **History calibration tool.** tools/sim/calibrate.lua: reads one or more history.json files given as arguments and prints hearts lost per song by meter and kind (song, elite, mini boss, boss) next to the simulator's heart model, with the closest player profile. Document it in docs/balance-sim.md. Analysis only: no rule or number changes.
@@ -104,13 +103,14 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 - [ ] Options between songs: on the map, pick a song (or Play on the power-up panel). "PRESS START FOR OPTIONS" shows over the map with a bar running out in about 1.5 s; without a press, the song starts as before. Press Start in time: Simply Love's options open for that song, and the last row says Play the Song. Change your speed, then Start (or Back): the song plays at the new speed, and the main menu's Mods card shows it afterwards. A curse or boss twist (Hidden, Mirror...) must not show on the options screen, nor stay on after the run.
 - [ ] Counter meter: during a song with attacks, Excellents and Greats now fill the meter too (Fantastic 1%, Excellent 0.5%, Great 0.25%); a Decent takes 5% off, a Miss 10%. The card shows whole percents. With Charged Up, Excellents fill it as fast as Fantastics.
 - [ ] Side nodes reachable: after a song, when a ? event or Zz rest stop sits below the shop, Down always moves to it (before, songs in the top row could only reach the shop).
-- [ ] Standard starts bigger, Song Path heals by label: a new Standard Roguelike run starts at 5 hearts on Battery (110% on Gauge); Quick and Song Path start at 4. The setup's Standard card says "an extra heart" (Battery) or "10% more gauge" (Gauge). On a Song Path map, song labels read "Easy +1 heart", "Normal +2 hearts", "Hard +3 hearts" (on Gauge +5%, +10%, +15%), the stage heading says "HEALS 3 HEARTS", and clearing the song heals that much.
+- [ ] Standard starts bigger, Song Path heals by label: a new Standard Roguelike run starts at 5 hearts on Battery (110% on Gauge); Quick and Song Path start at 4. The setup's Standard card says "an extra heart" (Battery) or "10% more gauge" (Gauge). On a Song Path map, song labels read "Easy +1", "Normal +2", "Hard +3" (on Gauge +5%, +10%, +15%), each fully readable next to its neighbors, the stage heading says "HEALS 3 HEARTS", and clearing the song heals that much.
 - [ ] Drain is half healing: Tornado's map box and boss card say "half healing". On Gauge the bar still refills during the song, at half the usual rate (the log's "gauge song" line shows Fantastic at half another boss's value at the same pressure). On Battery, two hearts of healing after the song become one.
 
 ## Done
 
 | Commit | Item |
 |---|---|
+| (next) | Song Path map snapshots in the stand-in (Battery and Gauge). Battery labels like "Normal +2 hearts" covered each other under the nodes, so they're now "Normal +2"; the panel heading still says "HEALS 2 HEARTS". |
 | f2141e2a | Standard Roguelike runs start with an extra heart (simulated solid win rate 14% → 21%); Song Path heals by label (Easy 1, Normal 2, Hard and bosses 3), so Easy, any and Hard picks win about equally; Song Path map labels show heals instead of a coin bonus. |
 | 38fda206 | Summary: four choices (Retry, New Run, View Map, Main Menu); View Map looks back over the run's map, stretch by stretch. |
 | 4db71329 | Knockout achievements with titles: Heavy Hitter (knock out a final boss), Sweep (win Standard knocking out every boss), Riposte (10 parries in one boss song). |
@@ -138,6 +138,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 Suggestions from the loop. Not built: move one to Ready to approve it.
 
+- **Layout audit: overlapping map labels.** The stand-in's audit checks text against its own box, not against neighbors, so map node labels that run into each other pass. A check for overlapping sibling labels on the map would catch it next time.
 - **Late-run coin sink:** the simulator (docs/balance-sim.md) shows strong players ending Standard runs with ~260 unspent coins once all 5 slots are full. A use for late coins (say, rerolls that favor uncommons and rares after the second boss, or a pricier "upgrade" service) would keep shops interesting. Needs your call on what.
 
 ## Later

@@ -36,6 +36,13 @@ Things the loop never does on its own:
 
 ## Ready
 
+- **Song Path map in the stand-in.** Add a snapshot of a Song Path run's map (first stage, Battery and Gauge) so the "Easy +1 heart" / "Hard +3 hearts" labels and the "STAGE n · HARD · HEALS 3 HEARTS" heading are drawn and layout-audited at 16:9 and 4:3. Fix anything that doesn't fit, without changing numbers.
+- **0.2 screen sweep.** Render every screen 0.2 touched at both shapes: the boss card with HP (normal, enraged, K.O.), the summary's four choices and its knockouts line, View Map, the achievements grid with 13 goals, the shop's Upgrade and Swap, the curse chip and in-song curse line, the results CURSED card. Compare with docs/ui/ui-spec.md and the mock-ups; fix clipping, overlaps, cramped text and off-palette colors. No number changes.
+- **0.2 playtest guide.** Write docs/playtest-0.2.md for testers after Christmas: for each change in tools/release/CHANGES-0.2.md, what to do and what to look for, in the order a run meets them, plus how to send history.json and Logs/log.txt. Link it from README-BETA.md's feedback part.
+- **History calibration tool.** tools/sim/calibrate.lua: reads one or more history.json files given as arguments and prints hearts lost per song by meter and kind (song, elite, mini boss, boss) next to the simulator's heart model, with the closest player profile. Document it in docs/balance-sim.md. Analysis only: no rule or number changes.
+- **Simulate the Song Path mini boss wall fixes.** In tools/sim/songpath.lua, behind flags, try (a) a heal that lands on full hearts adds a max heart instead (cap 8) and (b) one extra heart of healing on the stage before each boss. Report win rates, songs started at full hearts and where runs end, old against each, in docs/balance-sim.md with a recommendation, and add an Ideas line. Don't change the game's rules.
+- **0.2 text read-through.** Every player-facing line 0.2 added or changed (CHANGES-0.2.md, README-BETA.md, the new achievements, boss card and summary lines, shop Upgrade and Swap texts, curse texts, setup cards): consistent terms and capitals (Gauge, Battery, power-up, mini boss), no typos, and every number matching the code. Wording only.
+
 
 ## Waiting on you
 

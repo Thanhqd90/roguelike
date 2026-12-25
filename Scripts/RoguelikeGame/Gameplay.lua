@@ -120,6 +120,10 @@ Gameplay.RestoreGauge = function()
 	Trace("[Roguelike] gauge: Simply Love's lifebar values are back")
 end
 
+-- the mod probe's file, in the Save folder (docs/bosses-proposal.md):
+-- delete it to play normally
+local PROBE_FILE = "/Save/Roguelike-modprobe.txt"
+
 local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Current" }
 
 -- what each attack sets: Roguelike.BossFight.AttackMods (plain data, so the
@@ -316,6 +320,12 @@ Gameplay.Prepare = function(session)
 		end
 		local tweaks = BossFight.Tweaks(RunState.GetPlayer(session.run, session.pn))
 		local plan = BossFight.Plan(session.run.seed, session.playing.attackNode, song:GetLastBeat(), timing, tweaks)
+		-- the mod probe (docs/bosses-proposal.md): with this file in place,
+		-- the song throws each untried engine mod in turn instead
+		if FILEMAN:DoesFileExist(PROBE_FILE) then
+			plan = BossFight.ProbePlan(song:GetLastBeat(), timing)
+			Trace(("[Roguelike] mod probe: %d of %d mods fit this song"):format(#plan.attacks, #BossFight.Probe))
+		end
 		-- a boss's HP comes from the chart's tap count (docs/boss-hp.md), read
 		-- the way Simply Love reads it (SL-Helpers.lua); guessed if it can't be
 		local taps
@@ -447,7 +457,10 @@ local start_attack = function(po, attack)
 	attack.saved = {}
 	for m in ivalues(ATTACK_MODS[attack.kind]) do
 		local option, value = m[1], m[2]
-		if option == "speed" then
+		if option ~= "speed" and type(po[option]) ~= "function" then
+			-- the engine has no such option (the mod probe finds these)
+			Trace(("[Roguelike] attack %s: the engine has no %s option, skipped"):format(attack.kind, option))
+		elseif option == "speed" then
 			-- the player's speed mod: the first kind that's set
 			for kind in ivalues(SPEED_MODS) do
 				local own = (po[kind](po))
@@ -503,8 +516,10 @@ Gameplay.Update = function(session)
 	if check and position:GetMusicSeconds() >= check.at then
 		playing.check = nil
 		local cur = GAMESTATE:GetPlayerState(session.player):GetPlayerOptions("ModsLevel_Current")
-		Trace(("[Roguelike] boss attack check: %s %s on the Song level, %s on the Current level"):format(
-			check.option, tostring((po[check.option](po))), tostring((cur[check.option](cur)))))
+		if type(po[check.option]) == "function" then
+			Trace(("[Roguelike] boss attack check: %s %s on the Song level, %s on the Current level"):format(
+				check.option, tostring((po[check.option](po))), tostring((cur[check.option](cur)))))
+		end
 	end
 	for e in ivalues(BossFight.Update(fight, beat, playing.others)) do
 		local kind = e.attack and e.attack.kind

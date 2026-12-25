@@ -167,6 +167,55 @@ BossFight.AttackMods = {
 	Guard       = {},
 }
 
+-- -----------------------------------------------------------------------
+-- The mod probe (docs/bosses-proposal.md): engine mods no attack has used
+-- mid-song yet, for The Acrobat, Clockwork and The Puppeteer. With the
+-- probe file in place (see Gameplay.Prepare), a run song throws each in
+-- turn for ProbeSeconds instead of its attacks, and the log says what the
+-- engine took. Each becomes an attack kind "Probe<n>".
+BossFight.Probe = {
+	{ name = "Somersault",  mods = { { "ConfusionX", 1 } },  look = "arrows flip end over end" },
+	{ name = "Coin flip",   mods = { { "ConfusionY", 1 } },  look = "arrows spin like a coin" },
+	{ name = "Barrel roll", mods = { { "Roll", 1 } },        look = "arrows roll as they rise" },
+	{ name = "Tick",        mods = { { "Square", 1 } },      look = "arrows jump side to side in hard steps" },
+	{ name = "Staircase",   mods = { { "Digital", 1 } },     look = "arrows move in stair steps" },
+	{ name = "Ratchet",     mods = { { "Sawtooth", 1 } },    look = "arrows slide, then snap back" },
+	{ name = "Pendulum",    mods = { { "Bounce", 1 } },      look = "arrows bounce side to side" },
+	{ name = "Depth wobble", mods = { { "DrunkZ", 1 } },     look = "arrows swing toward you and away" },
+	{ name = "Depth swirl", mods = { { "TornadoZ", 1 } },    look = "arrows swirl toward you and away" },
+	{ name = "Depth beat",  mods = { { "BeatZ", 1 } },       look = "arrows jump toward you on the beat" },
+	{ name = "Space",       mods = { { "Space", 1 } },       look = "the notefield tilts into space" },
+	{ name = "Tiny",        mods = { { "Tiny", 1 } },        look = "columns squeeze together" },
+	{ name = "Centered",    mods = { { "Centered", 1 } },    look = "the receptors move to the middle of the screen" },
+	{ name = "X mode",      mods = { { "Xmode", 1 } },       look = "columns cross over each other" },
+	{ name = "Tangle",      mods = { { "MoveX1", 1 }, { "MoveX2", -1 } }, look = "the two left columns slide past each other" },
+	{ name = "Blind",       mods = { { "Blind", 1 } },       look = "no judgment text or combo" },
+}
+BossFight.ProbeSeconds = 4
+for i, p in ipairs(BossFight.Probe) do
+	BossFight.Attacks["Probe" .. i] = { name = ("Probe %d/%d: %s"):format(i, #BossFight.Probe, p.name), chip = "P" .. i, line = p.look }
+	BossFight.AttackMods["Probe" .. i] = p.mods
+end
+
+-- The probe's plan: each probe mod for ProbeSeconds, on a measure line,
+-- with a measure of warning and a gap of at least 2 seconds after the one
+-- before; ones that don't fit before the song's end are left out.
+BossFight.ProbePlan = function(lastBeat, timing)
+	timing = timing or { toSeconds = function(b) return b / 2 end, toBeat = function(s) return s * 2 end }
+	local plan = { attacks = {}, limit = max(0, lastBeat - 4), warnBeats = 4, meterStart = 0, probe = true,
+		seconds = timing.toSeconds(lastBeat) }
+	local beat = 16
+	for i = 1, #BossFight.Probe do
+		local start = math.ceil(beat / 4) * 4
+		local stop = floor(timing.toBeat(timing.toSeconds(start) + BossFight.ProbeSeconds) + 0.5)
+		if stop > plan.limit then break end
+		plan.attacks[#plan.attacks + 1] = { kind = "Probe" .. i, start = start, stop = stop,
+			seconds = BossFight.ProbeSeconds, at = timing.toSeconds(start) }
+		beat = timing.toBeat(timing.toSeconds(stop) + 2) + 4
+	end
+	return plan
+end
+
 -- The options an attack sets ("speed" for the scroll speed).
 BossFight.OptionsOf = function(kind)
 	local out = {}

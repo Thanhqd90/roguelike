@@ -1,6 +1,6 @@
 # New bosses and attack categories (proposal)
 
-Status: all five approved. Built so far: fight attacks (in The Leech's list and added to Static, The Hydra and The Wall), The Leech, The Wall and the 4 new combos. The Wall keeps the top of the band: Heavy is fewer, longer attacks and 10 points more HP. The Leech's Thick Hide also takes 10 points off its HP, after a knockout simulation of every boss (it was far the hardest at the planned numbers). Next: the mod probe, then The Acrobat, Clockwork and The Puppeteer, then new mods for Hard songs and elites.
+Status: all five approved. Built so far: fight attacks (in The Leech's list and added to Static, The Hydra and The Wall), The Leech, The Wall and the 4 new combos. The Wall keeps the top of the band: Heavy is fewer, longer attacks and 10 points more HP. The Leech's Thick Hide also takes 10 points off its HP, after a knockout simulation of every boss (it was far the hardest at the planned numbers). The mod probe is built (Gameplay.lua, BossFight.Probe): an empty file at Save/Roguelike-modprobe.txt makes run songs throw the 16 untried mods in turn. Next: its results, then The Acrobat, Clockwork and The Puppeteer, then new mods for Hard songs and elites.
 
 ## Where things stand
 

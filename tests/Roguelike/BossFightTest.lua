@@ -778,3 +778,30 @@ test("Static, The Hydra and The Wall each carry a fight attack; The Leech has th
 		for _, k in ipairs(list) do ok(not BossFight.IsFight(k), k) end
 	end
 end)
+
+test("the mod probe: each untried mod in turn, 4 seconds each, a measure apart or more", function()
+	local plan = BossFight.ProbePlan(600, tempo(150))  -- a 4-minute song: all of them fit
+	eq(#plan.attacks, #BossFight.Probe)
+	ok(plan.probe)
+	local prev
+	for i, a in ipairs(plan.attacks) do
+		eq(a.kind, "Probe" .. i)
+		eq(a.start % 4, 0)
+		ok(BossFight.AttackMods[a.kind][1], a.kind)
+		T.near(tempo(150).toSeconds(a.stop - a.start), 4, 0.25)
+		if prev then ok(tempo(150).toSeconds(a.start - prev.stop) >= 2, "a gap after " .. prev.kind) end
+		prev = a
+	end
+	eq(BossFight.Attacks.Probe1.name, "Probe 1/" .. #BossFight.Probe .. ": Somersault")
+	-- a short song fits fewer, and none runs past the end
+	local short = BossFight.ProbePlan(160, tempo(120))
+	ok(#short.attacks < #BossFight.Probe and #short.attacks > 0)
+	for _, a in ipairs(short.attacks) do ok(a.stop <= short.limit) end
+	-- it runs like any fight
+	local fight = BossFight.New(plan)
+	local started = 0
+	for b = 0, 600, 0.5 do
+		for _, e in ipairs(BossFight.Update(fight, b, 0)) do if e.type == "start" then started = started + 1 end end
+	end
+	eq(started, #BossFight.Probe)
+end)

@@ -46,6 +46,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Song shape (4d16531b). On the map, highlight a song: the STREAM tile says "STREAM N" and draws bars under it, left to right through the song, cyan where it streams and grey where it rests. Pick a song you know well and check the bars match where its streams are. Continue a run saved before this change: its songs should show the shape too. If a tile shows a number but no bars, send the log.
 - [ ] Endless (af9d4bdb). Start a New Endless run. Check: the top bar says "Stage N cleared"; beating stage 12's final boss gives its reward and a CURSED card "until the next final boss", and the map carries on to stage 13 (the log says "Endless: built cycle 2"); second-round bosses show "Grown x1" on the map and the boss song's card lists two twists (e.g. "High Wire + Regrowth") on the final; the run ends only when hearts run out, and the summary shows STAGES CLEARED. Then Continue an Endless run from the main menu: its row says "Endless · Stage N" with no total. Send the log if anything looks off.
 - [ ] Random encounters (84d4a09e). Play a Standard run: twice, after clearing a song (never your first song or the one before a boss), an ENCOUNTER panel opens before the shop with one of the event scenes, and its event isn't one you met at a ? node. Check that the shop still opens after it, and that a level-up from the same song comes after it.
 - [ ] NEW BEST (b305a1a0). On a chart you have played before, beat your best score in a run: the results screen should show a gold NEW BEST box beside the plate (or where the plate would be) with "was" and your old best. Then send the log: the line "personal best: this score is #1 of N saved for the chart, the old best X%" confirms the engine had saved the score in time. If it says "not in the list" or "couldn’t read it" on a song that did beat your best, tell me.
@@ -112,6 +113,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 4d16531b | Song shape (from Later): the map's STREAM tile draws the chart's notes per measure as up to 30 bars, cyan for stream, grey for breaks; old saves get it filled in. |
 | 8cc02cc9 | Mod probe: an empty Save/Roguelike-modprobe.txt makes run songs throw 16 untried engine mods in turn, for The Acrobat, Clockwork and The Puppeteer. |
 | b99dd2a1 | The Leech and The Wall, fight attacks (Jam, Siphon, Guard), 4 new combos; new bosses slot in without changing a seed's map (docs/bosses-proposal.md). |
 | af9d4bdb | Endless runs (from Later), both styles: cycles of mini, mini, final boss built as you go; band stays, bosses grow (HP, attacks, second twist); each final boss curses until the next; best stages per profile; Deep End achievement. |

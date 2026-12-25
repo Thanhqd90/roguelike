@@ -108,7 +108,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
-| (next) | Beta 0.2 playtest guide for testers (docs/playtest-0.2.md): every 0.2 change in the order a run meets it, the three main questions, and how to send history.json and the log. Linked from the tester README (it isn't in the zip, so the link goes to GitHub). |
+| 6eb98197 | Beta 0.2 playtest guide for testers (docs/playtest-0.2.md): every 0.2 change in the order a run meets it, the three main questions, and how to send history.json and the log. Linked from the tester README (it isn't in the zip, so the link goes to GitHub). |
 | cc01d27e | 0.2 screen sweep at 16:9 and 4:3 (boss card with HP, enraged and K.O.; summary choices and knockouts line; View Map; achievements with 13 goals; shop Upgrade, Swap and curse chip; results CURSED card): nothing clipped or overlapping, no fixes needed. The stand-in's achievement dates read "2026-2027-2026" because its clock stubs all return 2026 (only in the stand-in; a real clock changes its seeds and its scripted run). |
 | 52d08a0a | Song Path map snapshots in the stand-in (Battery and Gauge). Battery labels like "Normal +2 hearts" covered each other under the nodes, so they're now "Normal +2"; the panel heading still says "HEALS 2 HEARTS". |
 | f2141e2a | Standard Roguelike runs start with an extra heart (simulated solid win rate 14% → 21%); Song Path heals by label (Easy 1, Normal 2, Hard and bosses 3), so Easy, any and Hard picks win about equally; Song Path map labels show heals instead of a coin bonus. |

@@ -80,6 +80,93 @@ local summarize = function(results)
 	}
 end
 
+-- WALL=1: compare two fixes for the first mini boss "wall", instead of
+-- the usual tables. Neither is in the game.
+--   cap       a heal that lands on full hearts adds a max heart instead
+--             (once a song, up to the cap of 8)
+--   breather  the stage before each boss heals 1 more heart
+local VARIANTS = {
+	{ name = "now" },
+	{ name = "cap", apply = function(R)
+		local RunState, heal = R.RunState, R.RunState.Heal
+		RunState.Heal = function(player, hearts)
+			local missing = (player.maxLife - player.life) / RunState.Lifebars[player.lifebar].perHeart
+			local healed = heal(player, hearts)
+			if hearts - missing >= 1 and RunState.GrowMaxLife(player) then
+				healed = healed + RunState.Lifebars[player.lifebar].perHeart
+			end
+			return healed
+		end
+	end },
+	-- cap, but only a Hard song's (or a boss's) heal grows the max
+	{ name = "cap, Hard only", apply = function(R)
+		local Run, RunState, finished = R.Run, R.RunState, R.Run.SongFinished
+		local heal, hard = RunState.Heal, false
+		RunState.Heal = function(player, hearts)
+			local missing = (player.maxLife - player.life) / RunState.Lifebars[player.lifebar].perHeart
+			local healed = heal(player, hearts)
+			if hard and hearts - missing >= 1 and RunState.GrowMaxLife(player) then
+				healed = healed + RunState.Lifebars[player.lifebar].perHeart
+			end
+			return healed
+		end
+		Run.SongFinished = function(run, pn, result)
+			local node = run.map.nodes[RunState.GetPlayer(run, pn).position]
+			hard = node ~= nil and (node.tier == "hard" or R.Map.IsBoss(node))
+			local report = finished(run, pn, result)
+			hard = false
+			return report
+		end
+	end },
+	{ name = "breather", apply = function(R)
+		local Run, RunState, Map, finished = R.Run, R.RunState, R.Map, R.Run.SongFinished
+		Run.SongFinished = function(run, pn, result)
+			local report = finished(run, pn, result)
+			local p = RunState.GetPlayer(run, pn)
+			local rec = p.history[#p.history]
+			if report and report.cleared and not p.outcome and rec then
+				for _, node in pairs(run.map.nodes) do
+					if node.stage == rec.stage + 1 and Map.IsBoss(node) then
+						report.healed = (report.healed or 0) + RunState.Heal(p, 1)
+						break
+					end
+				end
+			end
+			return report
+		end
+	end },
+}
+if os.getenv("WALL") then
+	print(("Song Path mini boss wall: %d runs per row, band %d-%d, Battery."):format(RUNS, sim.FLOOR, sim.CEILING))
+	print("")
+	print("| Mode | Player | Picks | Fix | Won | Stages cleared | Songs started at full hearts | Wins that got close | Most losses end on |")
+	print("|---|---|---|---|---|---|---|---|---|")
+	for _, mode in ipairs({ "quick", "standard" }) do
+		for _, profile in ipairs(sim.PROFILES) do
+			if profile.name == "casual" or profile.name == "solid" then
+				for _, style in ipairs(STYLES) do
+					for _, v in ipairs(VARIANTS) do
+						-- WALL_ONLY=<fix name>: just that fix's rows
+						local only = os.getenv("WALL_ONLY")
+						if not only or only == v.name then
+						local results = {}
+						local R = load()
+						if v.apply then v.apply(R) end
+						for i = 1, RUNS do
+							results[i] = sim.play(R, mode, 3000 + i, profile, false, nil, { rules = "songs", pick = style.pick })
+						end
+						local s = summarize(results)
+						print(("| %s | %s | %s | %s | %s | %.1f | %s | %s | %s |"):format(mode, profile.name, style.name, v.name,
+							pct(s.won), s.stages, pct(s.atFull), pct(s.close), s.worst))
+						end
+					end
+				end
+			end
+		end
+	end
+	return
+end
+
 print(("Song Path simulator: %d runs per row, band %d-%d, Battery."):format(RUNS, sim.FLOOR, sim.CEILING))
 print("")
 print("| Mode | Player | Picks | Won | Stages cleared | Songs started at full hearts | Runs down to 2 hearts or less | Wins that got close | Most losses end on |")

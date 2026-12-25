@@ -102,3 +102,32 @@ From Beta 0.2, each run in a player's history.json (Save/LocalProfiles/<profile>
 `lua5.1 tools/sim/calibrate.lua <history.json> [more ...]` fits the heart model above to those songs: the "misses" and score that match best, the closest player profile, a table of hearts lost against the fitted model by kind and meter, and how far bosses and elites sit from the model's 1.6x and 1.3x. `--selftest [profile] [runs]` fits simulated runs instead, to check the fit.
 
 Self-test, 200 Standard runs of the solid profile (misses 0.80): the fit gives 0.76 and names solid. It reads a little low because Shield, Iron and the like take hearts off after the model's losses; real runs do the same, so a fitted number is what a player loses after their power-ups.
+
+## Song Path's mini boss wall: three fixes tried (2026-12-24)
+
+`WALL=1 lua5.1 tools/sim/songpath.lua 300` (add `WALL_ONLY=<fix>` for one fix's rows) plays Song Path with the 0.2 rules ("now") and with each fix. None of them is in the game.
+
+- **cap:** a heal that lands on full hearts adds a max heart instead (once a song, up to 8).
+- **cap, Hard only:** the same, but only for Hard songs and bosses.
+- **breather:** the stage before each boss heals 1 more heart.
+
+Won, Standard Song Path, 300 runs a row:
+
+| Player | Picks | Now | Cap | Cap, Hard only | Breather |
+|---|---|---|---|---|---|
+| Casual | easy | 5% | 17% | 8% | 9% |
+| Casual | random | 3% | 21% | 9% | 6% |
+| Casual | hard | 4% | 21% | 21% | 4% |
+| Solid | easy | 50% | 81% | 59% | 56% |
+| Solid | random | 53% | 88% | 71% | 55% |
+| Solid | hard | 51% | 89% | 89% | 52% |
+
+Quick Song Path follows the same pattern (solid: now 59–61%, cap 82–85%; casual: now 11–13%, cap 25–32%).
+
+What it says:
+
+- **Breather barely helps.** About 80% of songs already start at full hearts, so one more heart before the boss is usually wasted.
+- **Cap works.** Clean play builds a cushion: songs started at full hearts drop from about 80% to 40–50%, and casual players win 4–5 times as often. Solid players then win most Standard runs (81–89%), and fewer wins come down to the last hearts (about 45% instead of 90%).
+- **Cap, Hard only, flips the pick.** Hard becomes the clear best choice (solid: 89% against 59% for Easy), the mirror of 0.1, where Easy was best.
+
+**Recommendation: cap, for every song.** Song Path is the relaxed mode, and this mode is for casual players: cap lets them get past the first mini boss without changing how songs are picked. If solid players' 81–89% feels too easy, the cap could stop at 6 hearts instead of 8 (not simulated yet).

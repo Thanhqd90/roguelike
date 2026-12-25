@@ -46,6 +46,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Old saves (77c6d1a5). If you or a tester has a run in progress from Beta 0.1, continue it in 0.2: it should pick up where it left off. A waiting level-up shows 2 rewards if it had offered Heal.
 - [ ] Summary choices and View Map (38fda206). Finish a run: the summary has four buttons, RETRY SAME SEED and NEW RUN, then VIEW MAP and MAIN MENU, moved with all four arrows; the line under them says what the chosen one does. VIEW MAP opens the run's map headed YOUR RUN'S MAP, with no RUN WON cover: Left and Right turn the stretches ("Stretch 1 of 2"), the right panel shows that stretch's boss song, and Start goes back to the summary (the achievement popups show again, but nothing is counted twice).
 - [ ] Knockout achievements (4db71329). The achievements screen's Roguelike page has 3 new tiles in a third row (Heavy Hitter, Sweep, Riposte) above the secrets, and the last row clears the bottom bar. Knock out a final boss: Heavy Hitter is earned on the summary, and its title can be worn.
 - [ ] Boss HP sounds and summary (cf93d567). On a boss song: a soft thump when an attack starts with meter in it, a bright ping on a parry, and a short stinger on a knockout. None should cover the music. On the run summary, the bosses box gets a gold second line: "Knocked out 1 of 2 · 10 parries".
@@ -105,6 +106,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 77c6d1a5 | Old saves: a Beta 0.1 run saved while a level-up offered Heal crashed in 0.2; Save.Read drops gone rewards (redraws if none left). New tools/release/old-saves.lua finishes 0.1 mid-run saves with today’s code: 160 of 160. Run it before each release. |
 | cbfbc529 | Gauge pressure during songs, as recommended (a): a red tag under Simply Love's Standard lifebar from Pressure II on, loaded from the lifebar file (a small marked edit) so it draws above the header. Needs a screenshot to check it clears the score. |
 | b3a230cd | Song Path cushion: a heal with a heart or more to spare past full adds a max heart (up to 8; 5% on Gauge). Simulated: casual Standard wins ~4% → ~20%, solid ~51% → ~86%. Also fixed the tester README, which said Song Path runs don't count toward achievements. |
 | 68cb1eef | Layout audit (internal tooling, from Ideas): overlapping text is now caught across background boxes too, so map labels that run into a neighbor's are reported. Checked: the old "Normal +2 hearts" labels give 1 issue, today's screens 0. |

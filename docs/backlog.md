@@ -36,7 +36,6 @@ Things the loop never does on its own:
 
 ## Ready
 
-- **History calibration tool.** tools/sim/calibrate.lua: reads one or more history.json files given as arguments and prints hearts lost per song by meter and kind (song, elite, mini boss, boss) next to the simulator's heart model, with the closest player profile. Document it in docs/balance-sim.md. Analysis only: no rule or number changes.
 - **Simulate the Song Path mini boss wall fixes.** In tools/sim/songpath.lua, behind flags, try (a) a heal that lands on full hearts adds a max heart instead (cap 8) and (b) one extra heart of healing on the stage before each boss. Report win rates, songs started at full hearts and where runs end, old against each, in docs/balance-sim.md with a recommendation, and add an Ideas line. Don't change the game's rules.
 - **0.2 text read-through.** Every player-facing line 0.2 added or changed (CHANGES-0.2.md, README-BETA.md, the new achievements, boss card and summary lines, shop Upgrade and Swap texts, curse texts, setup cards): consistent terms and capitals (Gauge, Battery, power-up, mini boss), no typos, and every number matching the code. Wording only.
 
@@ -108,6 +107,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| (next) | History calibration: run history now keeps a short line per song (stage, kind, meter, score, life lost...), which it didn't before; tools/sim/calibrate.lua fits the simulator's heart model to friends' history.json files (self-test: 0.76 fitted for a 0.80 profile). |
 | 6eb98197 | Beta 0.2 playtest guide for testers (docs/playtest-0.2.md): every 0.2 change in the order a run meets it, the three main questions, and how to send history.json and the log. Linked from the tester README (it isn't in the zip, so the link goes to GitHub). |
 | cc01d27e | 0.2 screen sweep at 16:9 and 4:3 (boss card with HP, enraged and K.O.; summary choices and knockouts line; View Map; achievements with 13 goals; shop Upgrade, Swap and curse chip; results CURSED card): nothing clipped or overlapping, no fixes needed. The stand-in's achievement dates read "2026-2027-2026" because its clock stubs all return 2026 (only in the stand-in; a real clock changes its seeds and its scripted run). |
 | 52d08a0a | Song Path map snapshots in the stand-in (Battery and Gauge). Battery labels like "Normal +2 hearts" covered each other under the nodes, so they're now "Normal +2"; the panel heading still says "HEALS 2 HEARTS". |

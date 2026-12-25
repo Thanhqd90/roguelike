@@ -66,7 +66,7 @@ If you play a Roguelike run on Gauge too:
 
 Send your ticked list and notes to **jellyslosh** on Discord. Two files help a lot with tuning:
 
-1. **Your run history:** `history.json` in your profile's roguelike folder, `Save\LocalProfiles\<your profile>\Roguelike\`. It lists your finished runs: each song, its difficulty, your score and the hearts you lost. Nothing else is in it.
+1. **Your run history:** `history.json` in your profile's roguelike folder, `Save\LocalProfiles\<your profile>\Roguelike\`. It lists your finished runs: each song, its difficulty, your score and the hearts you lost. Nothing else is in it. Only runs you finish in Beta 0.2 have the song-by-song part.
 2. **Your log file** from a session with boss fights, copied before you restart the game (each start overwrites it). It records how the fights went:
    - normal install: `%APPDATA%\ITGmania\Logs\log.txt` (paste that into File Explorer's address bar)
    - portable install: `Logs\log.txt` inside your ITGmania folder

@@ -118,6 +118,14 @@ test("history keeps the newest run first and caps its length", function()
 	-- the entry survives a save round trip
 	local back = R.Save.Decode(R.Save.Encode(h2))
 	eq(back[1].runCode, e.runCode)
+	-- each song, briefly, for tuning
+	local songs = RunState.GetPlayer(run, "P1").history
+	eq(#back[1].songs, #songs)
+	eq(back[1].songs[1].meter, songs[1].meter)
+	eq(back[1].songs[1].kind, songs[1].kind)
+	eq(back[1].songs[1].lost, songs[1].lost)
+	eq(back[1].songs[1].title, nil, "no titles: the history stays small")
+	eq(back[1].band.floor, run.band.floor)
 end)
 
 test("menu: a 2 by 2 grid (Retry, New Run / View Map, Main Menu); Back goes to the main menu", function()

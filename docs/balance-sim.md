@@ -94,3 +94,11 @@ Two changes were picked from this, simulated old against new (400 runs a row, `O
 - **Standard Roguelike starts with 5 hearts** (110% on Gauge). Solid players win 21% (was 14%), strong 91% (was 85%); casual players still almost never win (0%, but they reach stage 2.5 on average instead of 2.0).
 
 Not built yet, still options for the mini boss wall: a heal that lands on full hearts grows the cap instead, or an extra heal on the stage before each boss.
+
+## Calibrating from real runs
+
+From Beta 0.2, each run in a player's history.json (Save/LocalProfiles/<profile>/Roguelike/) keeps a short line per song: stage, kind, meter, score, life lost, cleared, misses, and a boss's knockout and parries. Runs from 0.1 have only totals.
+
+`lua5.1 tools/sim/calibrate.lua <history.json> [more ...]` fits the heart model above to those songs: the "misses" and score that match best, the closest player profile, a table of hearts lost against the fitted model by kind and meter, and how far bosses and elites sit from the model's 1.6x and 1.3x. `--selftest [profile] [runs]` fits simulated runs instead, to check the fit.
+
+Self-test, 200 Standard runs of the solid profile (misses 0.80): the fit gives 0.76 and names solid. It reads a little low because Shield, Iron and the like take hearts off after the model's losses; real runs do the same, so a fitted number is what a player loses after their power-ups.

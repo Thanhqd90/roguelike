@@ -240,6 +240,8 @@ local play = function(R, mode, seed, profile, old_rules, style, opts)
 	for _, e in ipairs(p.powerups) do if R.Powerups.Get(e.id).rarity ~= "common" then out.better = out.better + 1 end end
 	out.stages = 0
 	for _, h in ipairs(p.history) do if h.cleared then out.stages = out.stages + 1 end end
+	-- the run as the game saves it in history.json, for tools/sim/calibrate.lua
+	out.entry = R.SummaryView.HistoryEntry(run, pn, "sim")
 	return out
 end
 

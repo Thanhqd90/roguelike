@@ -203,7 +203,20 @@ SummaryView.HistoryEntry = function(run, pn, date)
 		bestScore = s.bestScore,
 		build = s.build,
 		packs = SummaryView.PackNames(run, pn),
+		songs = SummaryView.HistorySongs(run, pn),
 	}
+end
+
+-- Each song of the run, briefly, for tuning (tools/sim/calibrate.lua):
+-- stage, kind, meter, score, life lost (hearts on Battery, gauge units of
+-- 50 a heart on Gauge), cleared, misses, and a boss's knockout and parries.
+SummaryView.HistorySongs = function(run, pn)
+	local out = {}
+	for i, h in ipairs(Roguelike.RunState.GetPlayer(run, pn).history) do
+		out[i] = { stage = h.stage, kind = h.kind, meter = h.meter, score = h.score, lost = h.lost,
+			cleared = h.cleared, misses = h.misses, knockout = h.knockout, parried = h.parried }
+	end
+	return out
 end
 
 -- The names of the packs a run's songs came from, in the order first played.

@@ -277,7 +277,9 @@ audit_tree = function(all_actors, screen_name)
 			local a, b = texts[i], texts[j]
 			-- the same text twice in the same place is a drop shadow
 			local shadow = a.actor.text == b.actor.text
-			if a.field == b.field and not shadow then
+			-- (also across fields: map labels each sit on their own patch
+			-- of background, and a wide one runs into its neighbor's)
+			if not shadow then
 				local ox = math.min(a.r, b.r) - math.max(a.l, b.l)
 				local oy = math.min(a.b, b.b) - math.max(a.t, b.t)
 				if ox > 2 and oy > 2 then

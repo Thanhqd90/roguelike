@@ -105,6 +105,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| (next) | Layout audit (internal tooling, from Ideas): overlapping text is now caught across background boxes too, so map labels that run into a neighbor's are reported. Checked: the old "Normal +2 hearts" labels give 1 issue, today's screens 0. |
 | 30bc49bd | 0.2 text read-through: prices, payouts, Upgrade, Swap, boss HP, achievements and Song Path heals all match the code. Fixed the tester README, which still said only Fantastics fill the counter meter, and added enrage to it. |
 | 26ba1aff | Song Path wall fixes simulated (docs/balance-sim.md): a pre-boss heal barely helps; growing the cap on full-heart heals lifts casual Standard wins from ~4% to ~20% and solid from ~51% to ~86%; Hard-only cap makes Hard the best pick. Recommended: cap for every song (see Ideas). |
 | 7afa782f | History calibration: run history now keeps a short line per song (stage, kind, meter, score, life lost...), which it didn't before; tools/sim/calibrate.lua fits the simulator's heart model to friends' history.json files (self-test: 0.76 fitted for a 0.80 profile). |
@@ -140,7 +141,6 @@ Suggestions from the loop. Not built: move one to Ready to approve it.
 
 - **Song Path: full-heart heals grow the cap.** When a Song Path heal lands on full hearts, add a max heart instead (once a song, up to 8). Simulated: casual players win 4-5 times as often, solid players win most runs; song picks stay balanced. Needs your call, and maybe a lower cap (6). Details in docs/balance-sim.md.
 - **Shop row with many curses.** With 4 curses held, the shop's remove-curse cards push the reroll card off the right edge. Players rarely hold more than 2 (one from songs, one from a deal), so it may never matter; a single "Remove a curse" card that opens a pick would cap the row.
-- **Layout audit: overlapping map labels.** The stand-in's audit checks text against its own box, not against neighbors, so map node labels that run into each other pass. A check for overlapping sibling labels on the map would catch it next time.
 - **Late-run coin sink:** the simulator (docs/balance-sim.md) shows strong players ending Standard runs with ~260 unspent coins once all 5 slots are full. A use for late coins (say, rerolls that favor uncommons and rares after the second boss, or a pricier "upgrade" service) would keep shops interesting. Needs your call on what.
 
 ## Later

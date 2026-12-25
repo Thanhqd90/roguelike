@@ -141,9 +141,8 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 Suggestions from the loop. Not built: move one to Ready to approve it.
 
-- **Song Path: full-heart heals grow the cap.** When a Song Path heal lands on full hearts, add a max heart instead (once a song, up to 8). Simulated: casual players win 4-5 times as often, solid players win most runs; song picks stay balanced. Needs your call, and maybe a lower cap (6). Details in docs/balance-sim.md.
-- **Shop row with many curses.** With 4 curses held, the shop's remove-curse cards push the reroll card off the right edge. Players rarely hold more than 2 (one from songs, one from a deal), so it may never matter; a single "Remove a curse" card that opens a pick would cap the row.
-- **Late-run coin sink:** the simulator (docs/balance-sim.md) shows strong players ending Standard runs with ~260 unspent coins once all 5 slots are full. A use for late coins (say, rerolls that favor uncommons and rares after the second boss, or a pricier "upgrade" service) would keep shops interesting. Needs your call on what.
+- **Shop row with many curses.** Checked again with the Upgrade card in the row: up to 3 curses fit (cards narrow to about 100 px); a 4th pushes Reroll off the right edge. Song curses and deals only come while you hold none, so a 4th needs two shrine curses taken while another is still running, within a few songs. Left alone unless it shows up in a playtest; the fix would be one "Remove a curse" card that opens a pick.
+- **Late-run coin sink (mostly answered by Upgrade).** Simulated after Upgrade and the cheaper shop: strong players end Standard runs with about 104 unspent coins (was 192), solid players about 32. If testers still sit on coins late, a second idea is rerolls that favor uncommons and rares after the second boss.
 
 ## Later
 

@@ -115,6 +115,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| fe33d7c3 | Lens probe: with the mod probe file in place, run songs tighten the Fantastic window to 75% and log whether the engine used it; the window goes back after the song. For Precision Lens. |
 | 4d16531b | Song shape (from Later): the map's STREAM tile draws the chart's notes per measure as up to 30 bars, cyan for stream, grey for breaks; old saves get it filled in. |
 | 8cc02cc9 | Mod probe: an empty Save/Roguelike-modprobe.txt makes run songs throw 16 untried engine mods in turn, for The Acrobat, Clockwork and The Puppeteer. |
 | b99dd2a1 | The Leech and The Wall, fight attacks (Jam, Siphon, Guard), 4 new combos; new bosses slot in without changing a seed's map (docs/bosses-proposal.md). |

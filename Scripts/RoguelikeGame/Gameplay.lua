@@ -124,6 +124,29 @@ end
 -- delete it to play normally
 local PROBE_FILE = "/Save/Roguelike-modprobe.txt"
 
+-- The Fantastic window, for Precision Lens (concept.md). The engine has no
+-- per-player window, only this preference, so a run song tightens it and
+-- Settle puts it back; Simply Love also sets it again at every game start.
+-- For now only the mod probe tightens it, to confirm the engine reads the
+-- change in time (the "lens probe" lines in the log).
+local LENS_KEY = "TimingWindowSecondsW1"
+local LENS_PROBE_SCALE = 0.75
+local window_saved = nil
+
+local tighten_window = function(scale)
+	if window_saved == nil then window_saved = PREFSMAN:GetPreference(LENS_KEY) end
+	PREFSMAN:SetPreference(LENS_KEY, window_saved * scale)
+	return window_saved, PREFSMAN:GetPreference(LENS_KEY)
+end
+
+-- Put the Fantastic window back. Safe to call any time.
+Gameplay.RestoreWindow = function()
+	if window_saved == nil then return end
+	PREFSMAN:SetPreference(LENS_KEY, window_saved)
+	Trace(("[Roguelike] lens: the Fantastic window is back to %.1f ms"):format(window_saved * 1000))
+	window_saved = nil
+end
+
 local PER_SONG_LEVELS = { "ModsLevel_Stage", "ModsLevel_Song", "ModsLevel_Current" }
 
 -- what each attack sets: Roguelike.BossFight.AttackMods (plain data, so the
@@ -303,6 +326,16 @@ Gameplay.Prepare = function(session)
 			applied[#applied + 1] = "no " .. option
 		end
 	end
+	-- the lens probe: with the mod probe's file in place, the Fantastic
+	-- window is tightened and the song's offsets are logged
+	if FILEMAN:DoesFileExist(PROBE_FILE) then
+		local old, now = tighten_window(LENS_PROBE_SCALE)
+		local add = PREFSMAN:GetPreference("TimingWindowAdd") or 0
+		session.playing.lens = { old = old + add, now = now + add, maxW1 = 0, w2Inside = 0, w1 = 0 }
+		Trace(("[Roguelike] lens probe: Fantastic window %.1f ms, now %.1f ms (both with the %.1f ms added)"):format(
+			(old + add) * 1000, (now + add) * 1000, add * 1000))
+	end
+
 	-- the boss's attacks, planned from the seed and the song's length;
 	-- the boss card reads the plan as the gameplay screen loads
 	if session.playing.attackNode then
@@ -555,6 +588,17 @@ Gameplay.Judgment = function(session, params)
 		kind = ToEnumShortString(params.HoldNoteScore)
 	elseif params.TapNoteScore then
 		kind = ToEnumShortString(params.TapNoteScore)
+		-- the lens probe: where Fantastics and Excellents landed
+		local lens, offset = playing.lens, tonumber(params.TapNoteOffset)
+		if lens and offset then
+			offset = math.abs(offset)
+			if kind == "W1" then
+				lens.w1 = lens.w1 + 1
+				if offset > lens.maxW1 then lens.maxW1 = offset end
+			elseif kind == "W2" and offset <= lens.old then
+				lens.w2Inside = lens.w2Inside + 1
+			end
+		end
 		if playing.fight then
 			local _, healed = Roguelike.BossFight.Judge(playing.fight, kind)
 			-- Siphon: a Miss healed the boss
@@ -644,6 +688,21 @@ Gameplay.SongEnded = function(session)
 			r.best or 0, Roguelike.Recovery.Goal, r.earned, r.points))
 	end
 	if note then Warn("Roguelike: " .. note) end
+	local lens = playing.lens
+	if lens then
+		local verdict
+		if lens.w1 == 0 then
+			verdict = "no Fantastics, so it can't tell"
+		elseif lens.maxW1 <= lens.now + 0.0005 and lens.w2Inside > 0 then
+			verdict = "the tighter window took effect"
+		elseif lens.maxW1 > lens.now + 0.0005 then
+			verdict = "a Fantastic landed outside the tighter window, so the engine kept the old one"
+		else
+			verdict = "no Excellent landed inside the old window, so it can't tell yet"
+		end
+		Trace(("[Roguelike] lens probe: %d Fantastics, the widest %.1f ms; %d Excellents inside the old %.1f ms window: %s"):format(
+			lens.w1, lens.maxW1 * 1000, lens.w2Inside, lens.old * 1000, verdict))
+	end
 	-- for tuning boss HP (tools/sim/bosshp.lua): how much harder attacks
 	-- make the chart, and how the fight went
 	local fight = playing.fight
@@ -673,6 +732,7 @@ end
 -- restarts it at the usual cost. Returns the report if it finished one.
 Gameplay.Settle = function(session)
 	Gameplay.RestoreGauge()
+	Gameplay.RestoreWindow()
 	Gameplay.batteryRules = nil
 	if session then restore_rate(session) end
 	local playing = session and session.playing

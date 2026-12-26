@@ -20,6 +20,7 @@ local C = UI.C
 local session = Game.Current
 -- Simply Love's own lifebar values, after a Gauge song
 Game.Gameplay.RestoreGauge()
+Game.Gameplay.RestoreWindow()
 
 -- No finished run (shouldn't happen): back to the style screen.
 if not (session and session.run and RunState.GetPlayer(session.run, session.pn).outcome) then

@@ -385,7 +385,7 @@ Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps bu
 | Phoenix         | Survival  | Rare     | Once: a run-ending fail replays the song at 2 hearts           |
 | Window Widener  | Judgment  | Uncommon | Timing windows 1.5× for one song; plate capped at Full Combo   |
 | Steady Hands    | Judgment  | Uncommon | Only misses break your combo                                   |
-| Precision Lens  | Judgment  | Rare     | Tighter windows; Fantastics pay 50% more                       |
+| Precision Lens  | Judgment  | Rare     | Fantastic window 25% tighter; +25% coins when 60%+ of the steps are Fantastics |
 | Mine Sweeper    | Chart     | Common   | Removes all mines from the next song                           |
 | Breather        | Chart     | Common   | Removes the 4 beats of notes before the longest stream         |
 | Jump Thinner    | Chart     | Uncommon | Jumps in the densest 8 measures become single notes            |

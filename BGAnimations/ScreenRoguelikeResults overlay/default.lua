@@ -27,6 +27,7 @@ end
 if session.playing then Game.Gameplay.SongEnded(session) end
 -- Simply Love's own lifebar values, after a Gauge song
 Game.Gameplay.RestoreGauge()
+Game.Gameplay.RestoreWindow()
 
 -- Given up by holding Start: the song is left interrupted, so there are no
 -- results; the style screen says so, and Continue restarts it for 2 hearts.

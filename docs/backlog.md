@@ -42,6 +42,8 @@ Things the loop never does on its own:
 
 Questions the loop couldn't settle. Answer under the item (or move it back to Ready with the answer), and the loop picks it up.
 
+- **Precision Lens** (from Later; rules settled): rare Judgment power-up. The Fantastic window is 25% tighter (21.5 ms to about 16 ms; Excellent and below unchanged), and a song where Fantastics are 60% or more of the steps pays +25%, added with the other percentage bonuses, under the usual caps. Waiting on the lens probe in the mod probe run: build it once the log says "the tighter window took effect".
+
 ## Check in the game
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
@@ -106,7 +108,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 - [ ] Song Path cushion: on Song Path, clear a Normal or Hard song at full hearts (or with fewer missing than the heal). The results add "Full hearts: +1 heart max" (Gauge "+5% max") after "Song cleared", and the top bar shows one more max heart, filled. At 8 hearts (150% on Gauge) it stops. A heal that only just fills you (Easy at 1 missing) adds nothing.
 - [ ] Gauge pressure tag: on a Gauge Roguelike run, beat the first boss, then play any song. A small red "PRESSURE II · losses x1.25, refill 15%" sits just under Simply Love's lifebar, centered on it, above the score and difficulty box without touching them (please send a screenshot). Before the first boss there's no tag. With the Surround or Vertical lifebar there's no tag. After the second boss it says PRESSURE III.
 - [ ] Drain is half healing: Tornado's map box and boss card say "half healing". On Gauge the bar still refills during the song, at half the usual rate (the log's "gauge song" line shows Fantastic at half another boss's value at the same pressure). On Battery, two hearts of healing after the song become one.
-- [ ] Mod probe (8cc02cc9): create an empty file named Roguelike-modprobe.txt in C:\Games\ITGmania-Dev\Save, start a run and play the first song (pick a long one, 3 minutes or more, so all 16 fit). Each mod shows on the banner as "Probe N/16: name: what you should see" for 4 seconds. Note which looked right, which did nothing, and which looked broken, then delete the file and send the log (lines "attack ProbeN" and "boss attack check").
+- [ ] Mod probe (8cc02cc9): create an empty file named Roguelike-modprobe.txt in C:\Games\ITGmania-Dev\Save, start a run and play the first song (pick a long one, 3 minutes or more, so all 16 fit). Each mod shows on the banner as "Probe N/16: name: what you should see" for 4 seconds. Note which looked right, which did nothing, and which looked broken, then delete the file and send the log (lines "attack ProbeN" and "boss attack check"). The same song also tests Precision Lens: while the file is there, run songs play with a 25% tighter Fantastic window, so expect a few more Excellents. The log's "lens probe" lines say whether the engine used it, and "lens: the Fantastic window is back" shows it was put back after the song.
 - [ ] The Leech and The Wall (b99dd2a1): set Final boss on run setup to each. The Leech: card says "Thick Hide, hits deal half"; Jam stops the meter (note "Jam: the meter can't fill"); a Miss during Siphon floats "+10" by the HP bar (log: "boss healed 10 by Siphon"). The Wall: few, long two-mod attacks (Spotlight leaves a strip of arrows in the middle); Guard's note shows while it's on, and the log's hits during it are halved.
 
 ## Done
@@ -168,4 +170,3 @@ Agreed for later; not for the loop until you move one to Ready.
 
 - Screenshots in the README (after the MVP playtest).
 - Long mode.
-- Precision Lens power-up.

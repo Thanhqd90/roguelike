@@ -110,6 +110,7 @@ Knockout rate at each boss, among runs that reach it:
 | Player | Scheme | Standard: mini 1 | Standard: mini 2 | Standard: final | Quick: mini | Quick: final |
 |---|---|---|---|---|---|---|
 | Solid | flat 70 / 75 | 79% | 77% | 47% | 75% | 56% |
+| Solid | flat 70 / 80 (chosen after the playtest) | 77% | 82% | 42% | 75% | 47% |
 | Solid | rising 65 / 70 / 75 | 86% | 77% | 47% | 84% | 56% |
 | Solid | rising 60 / 70 / 80 | 91% | 77% | 35% | 88% | 46% |
 | Casual | flat 70 / 75 | 35% | 20% | (rarely reached) | 31% | 13% |
@@ -120,11 +121,11 @@ What this says:
 - **The fight doesn't get easier through a run.** Every boss plays a chart at the top of the band, so at the same share the second mini boss is knocked out about as often as the first (79% vs 77%). Power-ups help but don't snowball: holding an attack power-up (Steady Eyes, Charged Up, Calm Waters, Thick Skin, Focus) lifts a solid player's knockout rate from 69% to 80%, and about 4 in 10 boss fights have one.
 - **Flat already rises.** The final boss throws more attacks and pairs them, so at 75% it's knocked out about half as often as a mini boss at 70%. A rising scheme mostly makes the first mini boss a gimme (86–91%) without changing the final.
 - **About one knockout a run** for a solid player (1.0 in Standard, 0.9 in Quick); strong players knock out every boss.
-- **Chosen: flat 70% / 75%.** Simpler to explain, and the step up at the final boss comes from its own attacks.
+- **Chosen: flat 70% / 75%,** later 70% / 80% after the first playtest. Simpler to explain, and the step up at the final boss comes from its own attacks.
 
 ## Decided
 
-1. HP share: **70% for mini bosses, 75% for final bosses, the same all run** (see "Over whole runs"), to be retuned from the playtest log.
+1. HP share: **70% for mini bosses, 80% for final bosses, the same all run** (see "Over whole runs"). Final bosses were 75% until the first playtest (December 2026): a final Leech went down with 7 of 8 attacks parried, so they went up to 80%.
 2. A knockout makes the mini boss's free power-up reward rare.
 3. A parry needs no Miss; Decents are fine.
 

@@ -242,6 +242,7 @@ if arg and arg[1] == "run" then
 	-- the HP share for each boss of a run, in order
 	local SCHEMES = {
 		{ name = "flat 70 / 75", quick = { 0.70, 0.75 }, standard = { 0.70, 0.70, 0.75 } },
+		{ name = "flat 70 / 80", quick = { 0.70, 0.80 }, standard = { 0.70, 0.70, 0.80 } },
 		{ name = "rising 65 / 70 / 75", quick = { 0.65, 0.75 }, standard = { 0.65, 0.70, 0.75 } },
 		{ name = "rising 60 / 70 / 80", quick = { 0.60, 0.80 }, standard = { 0.60, 0.70, 0.80 } },
 	}

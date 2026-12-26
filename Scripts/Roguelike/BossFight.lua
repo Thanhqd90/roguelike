@@ -315,7 +315,7 @@ BossFight.ChargedAt = 50
 
 -- Boss HP (docs/boss-hp.md, tuned with tools/sim/bosshp.lua): the share
 -- of the most damage a perfect player could deal that knocks a boss out
-BossFight.HPShare = { miniboss = 0.70, boss = 0.75 }
+BossFight.HPShare = { miniboss = 0.70, boss = 0.80 }
 -- Endless: per point of a boss's growth (Map.AddCycle), its HP share
 -- rises by GrowthHP (to at most GrowthHPMax) and it attacks GrowthOften
 -- more often

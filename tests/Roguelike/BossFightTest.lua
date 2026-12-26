@@ -526,13 +526,13 @@ test("most damage: a full meter's worth of the notes before each attack, plus a 
 	eq(BossFight.MostDamage(hp_plan("miniboss"), nil), BossFight.MostDamage(hp_plan("miniboss"), 900))
 end)
 
-test("only bosses have HP: 70% of the most damage for a mini boss, 75% for a final boss", function()
+test("only bosses have HP: 70% of the most damage for a mini boss, 80% for a final boss", function()
 	local mini = BossFight.New(hp_plan("miniboss"), 900)
 	eq(mini.hp, math.floor(0.70 * 360))
 	eq(mini.damage, 0)
 	ok(not mini.tapsGuessed)
 	local final = BossFight.New(hp_plan("boss"), 900)
-	eq(final.hp, math.floor(0.75 * 360))
+	eq(final.hp, math.floor(0.80 * 360))
 	ok(BossFight.New(hp_plan("boss")).tapsGuessed)
 	-- planned for real: a boss node has HP, a Hard song doesn't
 	ok(BossFight.New(BossFight.Plan(3, boss("Ghost", "miniboss"), 400)).hp)

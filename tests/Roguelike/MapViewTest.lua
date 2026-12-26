@@ -151,6 +151,33 @@ test("segments: the route to a choice is marked, and passed links stay dim", fun
 	ok(#MapView.Segments(MapView.Layout(run, "P1")) > 0)
 end)
 
+test("a song quit mid-way must be played on continue: no skipping past it", function()
+	local run, player = new_run("standard")
+	local view = MapView.New(run, "P1")
+	-- go to a song and start it, then quit and continue
+	local first = MapView.Choices(run, "P1")[1]
+	assert(R.Run.Go(run, "P1", first))
+	R.RunState.StartSong(player)
+	ok(R.Run.Resume(run, "P1"))
+	T.same(MapView.Choices(run, "P1"), { first })
+	ok(MapView.PendingReplay(run, "P1"))
+	-- Start plays it again (the map screen refreshes as it opens); the next
+	-- column can't be reached until it has a result
+	MapView.Refresh(view, run, "P1")
+	local action = press(view, run, "Start")
+	eq(action and action.go, "play")
+	local next_id = R.Map.Next(run.map, first)[1]
+	local moved, reason = R.Run.Go(run, "P1", next_id)
+	eq(moved, nil)
+	eq(reason, "song to replay")
+	R.RunState.StartSong(player)
+	Run.SongFinished(run, "P1", clean(player))
+	ok(not MapView.PendingReplay(run, "P1"))
+	eq(player.restart, nil)
+	T.same(MapView.Choices(run, "P1")[1] ~= first, true)
+	ok(R.Run.Go(run, "P1", next_id))
+end)
+
 test("moving marks here, the path behind, and passed nodes", function()
 	local run, player = new_run("quick")
 	local view = MapView.New(run, "P1")

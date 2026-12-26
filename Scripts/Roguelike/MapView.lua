@@ -49,12 +49,15 @@ local player_of = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn)
 -- -----------------------------------------------------------------------
 -- where the player stands
 
--- True when Phoenix brought the player back and the song at their node
--- has to be played again.
+-- True when the song at the player's node has to be played (again):
+-- Phoenix brought them back, or they quit it mid-way and continued.
 MapView.PendingReplay = function(run, pn)
 	local player = player_of(run, pn)
+	if player.outcome then return false end
 	local last = player.history[#player.history]
-	return (last and last.node == player.position and last.replayed and not player.outcome) or false
+	local at = last ~= nil and last.node == player.position
+	if at and last.replayed then return true end
+	return player.restart ~= nil and player.restart == player.position and not at
 end
 
 -- The nodes the player can choose now.

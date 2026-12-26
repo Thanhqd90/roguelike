@@ -461,6 +461,9 @@ end
 RunState.ResumeInterrupted = function(player)
 	if not player.songInProgress then return false end
 	player.songInProgress = false
+	-- the song restarts: the map offers only it until it has a result
+	-- (MapView.PendingReplay), so quitting can't skip a song or a boss
+	player.restart = player.position
 	-- counted for Untouchable, since it isn't in the song history
 	player.interrupts = (player.interrupts or 0) + 1
 	RunState.Damage(player, RunState.HeartAmounts.interrupt)

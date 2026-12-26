@@ -130,11 +130,13 @@ Run.Node = function(run, pn)
 end
 
 -- Move to one of the next nodes. Returns the node, or nil and a reason:
--- "not next", "reward waiting", "run over".
+-- "not next", "reward waiting", "run over", "song to replay" (a song
+-- quit mid-way, which restarts first: RunState.ResumeInterrupted).
 Run.Go = function(run, pn, id)
 	local player = get(run, pn)
 	if player.outcome then return nil, "run over" end
 	if #player.rewards > 0 then return nil, "reward waiting" end
+	if player.restart ~= nil and player.restart == player.position then return nil, "song to replay" end
 	local ok = false
 	for _, next_id in ipairs(Run.Choices(run, pn)) do
 		if next_id == id then ok = true end
@@ -484,6 +486,7 @@ Run.SongFinished = function(run, pn, result)
 	local song = Run.Song(run, pn)
 
 	RunState.FinishSong(player)
+	player.restart = nil
 	local before = player.life
 	player.life = max(0, min(player.maxLife, result.life))
 	-- Shield on Gauge: the first heart lost comes back after the song (on

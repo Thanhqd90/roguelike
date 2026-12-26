@@ -147,10 +147,10 @@ StyleView.HelpFor = function(view, id)
 		return "CONTINUE", "Pick up your saved run where you left it.",
 			"A song you left partway restarts, and costs hearts."
 	elseif id == "full" then
-		return "ROGUELIKE", StyleView.Text.full.line .. " Next: pick Quick or Standard, the difficulty and the songs.",
+		return "ROGUELIKE", StyleView.Text.full.line .. " Next: pick how long a run is, the difficulty and the songs.",
 			"Win to unlock heat levels and more power-ups."
 	elseif id == "songs" then
-		return "SONG PATH", StyleView.Text.songs.line .. " Next: pick Quick or Standard, the difficulty and the songs.",
+		return "SONG PATH", StyleView.Text.songs.line .. " Next: pick how long a run is, the difficulty and the songs.",
 			"Song Path has achievements of its own."
 	elseif id == "daily" then
 		return "DAILY RUN", "Today's Quick run, the same for everyone: the starter list, Gauge and fixed rules, at the difficulty you last played.",

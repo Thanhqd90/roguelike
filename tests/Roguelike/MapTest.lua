@@ -52,9 +52,40 @@ test("Quick: a mini boss on stage 3, the boss on stage 5", function()
 	eq(map.nodes[map.stretches[2].boss].stage, 5)
 end)
 
+test("Long: mini bosses on stages 4, 7 and 10, the boss on stage 14", function()
+	local map = generate(1, "long")
+	eq(#map.stretches, 4)
+	local want = { { "miniboss", 4 }, { "miniboss", 7 }, { "miniboss", 10 }, { "boss", 14 } }
+	for i, w in ipairs(want) do
+		local boss = map.nodes[map.stretches[i].boss]
+		eq(boss.kind, w[1])
+		eq(boss.stage, w[2])
+	end
+	ok(Map.IsFinalBoss(map, map.nodes[map.stretches[4].boss]))
+	ok(not Map.IsFinalBoss(map, map.nodes[map.stretches[3].boss]))
+	ok(not map.endless)
+	-- every path plays a song or boss on each of the 14 stages
+	for _, path in ipairs(all_paths(map)) do
+		local stages = {}
+		for _, n in ipairs(path) do if n.stage then stages[n.stage] = true end end
+		for s = 1, 14 do ok(stages[s], "stage " .. s) end
+	end
+	-- four different boss characters from the whole roster
+	local ids = {}
+	for _, b in ipairs(R.Curses.Bosses) do ids[#ids + 1] = b.id end
+	for seed = 1, 20 do
+		local m, seen = generate(seed, "long", { bosses = ids }), {}
+		for _, st in ipairs(m.stretches) do
+			local b = m.nodes[st.boss].boss
+			ok(b and not seen[b], "seed " .. seed)
+			seen[b] = true
+		end
+	end
+end)
+
 test("no stretch is longer than the map screen's 7 slots", function()
 	for seed = 1, 20 do
-		for _, mode in ipairs({ "quick", "standard" }) do
+		for _, mode in ipairs({ "quick", "standard", "long" }) do
 			for _, st in ipairs(generate(seed, mode).stretches) do
 				ok(st.bossColumn - st.firstColumn + 1 <= 7, mode .. " seed " .. seed)
 			end

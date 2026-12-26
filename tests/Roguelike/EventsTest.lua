@@ -497,6 +497,14 @@ test("Standard hides 2 encounters on plain songs, never the first song, a boss's
 	end
 end)
 
+test("Long hides 3 encounters", function()
+	for seed = 1, 20 do
+		local run = new_run({ seed = seed, mode = "long" })
+		eq(#encounters(run), Map.Encounters.long, "seed " .. seed)
+	end
+	eq(Map.Encounters.long, 3)
+end)
+
 test("encounters leave the rest of a seed's map alone, and Quick and Song Path have none", function()
 	local saved = Map.Encounters.standard
 	Map.Encounters.standard = 0

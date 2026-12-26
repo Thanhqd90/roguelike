@@ -44,7 +44,7 @@ Achievements.List = {
 			for _, b in ipairs(s.bossesBeaten) do if b.mini then return true end end
 			return false
 		end },
-	{ id = "Champion", name = "Champion", goal = "Win a Standard run.", unlocks = "Long mode",
+	{ id = "Champion", name = "Champion", goal = "Win a Standard run.", unlocks = "Title: Champion", title = "Champion",
 		check = function(run, player, s) return s.outcome == "won" and run.mode == "standard" end },
 	{ id = "Untouchable", name = "Untouchable", goal = "Win a run without losing a heart.", unlocks = "Title: Untouchable", title = "Untouchable",
 		check = function(run, player, s)

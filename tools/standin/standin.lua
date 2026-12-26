@@ -458,7 +458,7 @@ do
 		return low.text .. "-" .. high.text .. " arrows " .. tostring(al.px) .. "/" .. tostring(ar.px)
 	end
 	-- down to the Difficulty row
-	press("MenuDown", "MenuDown", "MenuDown")
+	press("MenuDown", "MenuDown", "MenuDown", "MenuDown")
 	local a = show()
 	press("MenuRight")
 	local b = show()
@@ -1760,9 +1760,17 @@ end
 do
 	local Run, Map, RunState = Roguelike.Run, Roguelike.Map, Roguelike.RunState
 	open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+	-- the Long row, then Endless below it
 	press("MenuDown", "MenuDown")
-	print("endless setup: " .. find("InfoTitle").text .. " | " .. find("Row3"):GetChild("Label").text .. " / "
+	print("long setup: " .. find("InfoTitle").text .. " | " .. find("Row3"):GetChild("Label").text .. " / "
 		.. find("Row3"):GetChild("Value").text .. " / " .. find("Row3"):GetChild("Desc").text)
+	assert(find("InfoTitle").text == "LONG RUN")
+	-- every row is drawn, the Seed row last
+	assert(find("Row11"):GetChild("Label").text == "Seed", "setup should draw all 11 rows")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSetupLong") end
+	press("MenuDown")
+	print("endless setup: " .. find("InfoTitle").text .. " | " .. find("Row4"):GetChild("Label").text .. " / "
+		.. find("Row4"):GetChild("Value").text .. " / " .. find("Row4"):GetChild("Desc").text)
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSetupEndless") end
 	local xs = Roguelike.Game.Session.New({ mode = "endless", lifebar = "battery", bandFloor = 9, bandCeiling = 11 },
 		(Roguelike.Game.Songs.Pool(Roguelike.Game.Session.Spec())))

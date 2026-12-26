@@ -50,6 +50,13 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 **Achievements**
 - [ ] Three new ones in the Roguelike group: **Heavy Hitter** (knock out a final boss), **Sweep** (win a Standard run knocking out every boss) and **Riposte** (parry 10 attacks in one boss song). Each gives a title you can wear.
 
+## Run 1a: Long (if you have about 50 minutes)
+
+On run setup pick **New Long run** (below Standard).
+- [ ] The card says 14 songs and 4 bosses; the info panel names mini bosses on the 4th, 7th and 10th and a boss on the 14th.
+- [ ] The map's top bar counts "Stage N of 14 cleared", and the run has three mini bosses before the final.
+- [ ] Did the extra stretch feel worth it, or did the run drag?
+
 ## Run 1b: Endless (if you have time)
 
 On run setup pick **New Endless run**.

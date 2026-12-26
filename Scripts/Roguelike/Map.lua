@@ -70,7 +70,7 @@ Map.EventShare = 0.5
 -- random encounters: songs per run, by mode, that hide an event, opened
 -- once the song is cleared (never the run's first song, an elite or the
 -- song before a boss)
-Map.Encounters = { standard = 2, endless = 2 }  -- Endless: per cycle
+Map.Encounters = { standard = 2, long = 3, endless = 2 }  -- Endless: per cycle
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
@@ -307,7 +307,7 @@ end
 -- -----------------------------------------------------------------------
 -- Make the map.
 --   options.seed        the run's seed
---   options.mode        "quick" or "standard"
+--   options.mode        "quick", "standard", "long" or "endless"
 --   options.band        { floor = , ceiling = } at the start of the run
 --   options.songs       the song pool: list of { id, meter, title, ... }
 --   options.elites      true once elites are unlocked

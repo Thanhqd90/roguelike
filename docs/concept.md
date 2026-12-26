@@ -48,7 +48,7 @@ The version 1 player already has Simply Love and a PC-compatible pad, from an L-
 
 | Area             | Version 1                                                        | Later                                                             |
 | ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Run modes        | Quick, Standard                                                  | Long, Endless                                                     |
+| Run modes        | Quick, Standard (Long and Endless added in Beta 0.2)             | Path                                                              |
 | Lifebar          | Battery and Gauge, with Gauge pressure                           | —                                                                 |
 | Songs            | Full songs from the starter list or the player's folders, up to 2:20, 3:00 or any length; which chart slots (all, Expert only, Hard + Expert, Hard only, Medium and up, hardest per song; named the DDR way, Challenge and Expert, for DDR folders); ITG or DDR rating scales per folder | Song cuts, medley bosses, custom difficulty pools, ratings from chart stats |
 | Map              | Song, elite, shop, rest stop, event, boss                        | Themed stretches                                                  |
@@ -105,7 +105,7 @@ A run is a chain of stages broken up by bosses. Stages count songs only; the sho
 | -------- | -------- | --------------------------------------------------- | -------------- | ------------------------ |
 | Quick    | 5        | Mini boss on 3, boss on 5                           | 15–20 min      | Available from the start |
 | Standard | 10       | Mini bosses on 4 and 7, boss on 10                  | 30–40 min      | Available from the start |
-| Long     | To decide | To be redesigned now that Standard is 10 stages    |                | First Standard win       |
+| Long     | 14       | Mini bosses on 4, 7 and 10, boss on 14              | 45–55 min      | Available from the start (Beta 0.2) |
 | Endless  | No limit | 3 songs then a boss, over and over; every 3rd boss is a final boss | Until you fail | Available from the start (Beta 0.2) |
 
 - **Quick** is a full run in miniature. It starts with 30 currency and, like every Roguelike run, one free common power-up, so a build still forms before the mini boss on stage 3.
@@ -144,6 +144,7 @@ What that means here:
 - **Time budget per stage:** about 2 minutes of song plus about 1 minute of map, results and shop. At least 60% of a run should be spent dancing.
 - **Quick (5 stages):** about 17 minutes, an arcade credit with a build attached.
 - **Standard (10 stages):** about 35 minutes, the default mode. Its first stretch is 3 songs then the mini boss, so there's room to build up; the next two are 2 songs and a boss each.
+- **Long (14 stages, built in Beta 0.2, both styles):** about 50 minutes. Standard with a third mini boss: 3 songs then a mini boss, two stretches of 2 songs and a mini boss, then 3 songs and the final boss. Same band and rules as Standard; the extra stretch means more shops, power-ups and bosses. It starts like Standard (an extra heart, no coins, a free power-up), hides 3 random encounters instead of 2, and has no heat. Open from the start, since a casual player may never win Standard.
 - **A build by the middle:** in Standard, the mini bosses on stages 4 and 7 each pay a power-up, so the build is in place for the last stretch, and the hardest songs come at the end, when the build pays off.
 - **Map screen limit:** the map shows 7 columns, so a stretch holds at most 3 songs (song, shop, song, shop, song, shop, boss).
 - **No wasted runs:** even a run lost on stage 2 counts toward achievements and fills in the collection (every power-up, boss, event and curse the player has come across, on its own screen from run setup, with how often each was taken, met or beaten), so short sessions still move the player forward. Every Roguelike run fills it in, seeded and daily ones too; Song Path doesn't.
@@ -605,7 +606,7 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 | ---------------- | ----------------------------------------------------- | ------------------------------ |
 | First Steps      | Finish your first run, win or lose                    | Shield, Soft Step, Difficulty Dial |
 | Mini Menace      | Beat a mini boss                                      | Phoenix                        |
-| Champion         | Win a Standard run                                    | Long mode                      |
+| Champion         | Win a Standard run                                    | Title: Champion (Long is open from the start in Beta 0.2) |
 | Marathoner       | Win a Long run                                        | Endless mode (Endless is open from the start in Beta 0.2) |
 | Deep End         | Clear 25 stages in one Endless run                    | Title: Deep Diver (built in Beta 0.2) |
 | Untouchable      | Win a run without losing a heart                      | Profile title                  |

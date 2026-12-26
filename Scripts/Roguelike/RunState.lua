@@ -31,11 +31,14 @@ RunState.MaxPowerups = 5
 -- run setup from the rewards stream (not on Song Path).
 --   quick     5 stages: a mini boss at 3, the boss at 5
 --   standard  10 stages: mini bosses at 4 and 7, the boss at 10
+--   long      14 stages: mini bosses at 4, 7 and 10, the boss at 14
 RunState.Modes = {
 	quick    = { stages = 5,  bosses = { [3] = "mini", [5] = "boss" },                 startCoins = 30 },
 	-- extraHearts: max hearts on top of the lifebar's start (Gauge: 10% each,
 	-- like a max heart reward); full runs only, not Song Path
 	standard = { stages = 10, bosses = { [4] = "mini", [7] = "mini", [10] = "boss" }, startCoins = 0, extraHearts = 1 },
+	-- long: Standard with a third mini boss and a longer last stretch
+	long     = { stages = 14, bosses = { [4] = "mini", [7] = "mini", [10] = "mini", [14] = "boss" }, startCoins = 0, extraHearts = 1 },
 	-- endless: no last stage; stages and bosses describe one cycle, built
 	-- again and again (Map.AddCycle) until the hearts run out
 	endless  = { stages = 12, bosses = { [4] = "mini", [8] = "mini", [12] = "boss" }, startCoins = 0, extraHearts = 1, endless = true },

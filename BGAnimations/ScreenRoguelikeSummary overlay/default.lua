@@ -158,8 +158,9 @@ t[#t + 1] = UI.Text{ font = "body", size = 18, x = 40, y = 108, color = C.soft, 
 t[#t + 1] = UI.Text{ font = "heading", size = 9, x = 1240, y = 54, align = 1, color = C.muted, text = "SEED" }
 t[#t + 1] = UI.Text{ font = "heading", size = 16, x = 1240, y = 78, align = 1, text = v.seed }
 t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1240, y = 104, align = 1, color = C.muted, text = "Run code " .. v.runCode }
-t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1240, y = 124, align = 1, color = C.muted, maxwidth = 420,
-	text = "Songs: " .. v.folders }
+-- a long list of folders steps down a size, then is cut, rather than squeezed
+t[#t + 1] = UI.Text{ font = "body", size = 15, x = 1240, y = 124, align = 1, color = C.muted,
+	OnCommand = function(self) UI.Fit(self, "Songs: " .. v.folders, { font = "body", size = 15, min = 12, width = 420, cut = true }) end }
 
 -- the four tiles
 local TILE_COLORS = { gold = C.gold, red = C.redText, text = C.text }
@@ -175,7 +176,22 @@ end
 -- the final build
 local RARITY = { common = { "Common", C.muted }, uncommon = { "Uncommon", C.cyan }, rare = { "Rare", C.gold },
 	level = { "Level up", C.green } }
-local build_h = 40 + math.max(1, #v.build) * 26
+-- the left column runs from the build (y 304) to above the bottom bar
+-- (650): a long build packs its lines tighter so the packs still fit
+local COLUMN_TOP, COLUMN_BOTTOM = 304, 650
+local boss_h = v.fights and 64 or 40
+local PACKS_MIN = 56  -- the packs panel with one line
+local build_line, boss_gap = 26, 24
+do
+	local n = math.max(1, #v.build)
+	local room = COLUMN_BOTTOM - COLUMN_TOP - 40 - boss_h - 10 - (#v.packs > 0 and PACKS_MIN or 0)
+	if n * build_line + boss_gap > room then
+		boss_gap = 16
+		build_line = math.max(18, math.floor((room - boss_gap) / n))
+	end
+end
+local build_size = build_line >= 24 and 17 or 15
+local build_h = 40 + math.max(1, #v.build) * build_line
 local build = UI.Panel{ x = 44, y = 304, w = 362, h = build_h, fill = C.panel, border = C.border,
 	UI.Text{ font = "heading", size = 9, x = 58, y = 322, color = C.muted, text = "FINAL BUILD" },
 }
@@ -183,16 +199,15 @@ if #v.build == 0 then
 	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 58, y = 352, color = C.muted, text = v.songsOnly and "Song Path: no power-ups" or "No power-ups" }
 end
 for i, p in ipairs(v.build) do
-	local y = 352 + (i - 1) * 26
+	local y = 352 + (i - 1) * build_line
 	local r = RARITY[p.rarity] or RARITY.common
-	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 58, y = y, maxwidth = 220, text = p.name }
-	build[#build + 1] = UI.Text{ font = "body", size = 17, x = 392, y = y, align = 1, color = r[2], text = r[1] }
+	build[#build + 1] = UI.Text{ font = "body", size = build_size, x = 58, y = y, maxwidth = 220, text = p.name }
+	build[#build + 1] = UI.Text{ font = "body", size = build_size, x = 392, y = y, align = 1, color = r[2], text = r[1] }
 end
 t[#t + 1] = build
 
 -- the bosses beaten, and with boss HP a second line: knockouts and parries
-local boss_y = 304 + build_h + 24
-local boss_h = v.fights and 64 or 40
+local boss_y = COLUMN_TOP + build_h + boss_gap
 local boss_panel = UI.Panel{ x = 44, y = boss_y, w = 362, h = boss_h, fill = hex("#3A1A26"), border = C.redDeep,
 	UI.Text{ font = "body", size = 17, x = 58, y = boss_y + 20, color = hex("#F2D4DC"), maxwidth = 334, text = v.bosses },
 }
@@ -202,11 +217,12 @@ end
 t[#t + 1] = boss_panel
 
 -- the packs the songs came from, one a line where there's room under the
--- bosses (a big build leaves less), or all on one fitted line
-if #v.packs > 0 then
+-- bosses (a big build leaves less), or all on one fitted line; left out
+-- when even that won't fit (the run history still lists them)
+if #v.packs > 0 and boss_y + boss_h + 10 + PACKS_MIN <= COLUMN_BOTTOM then
 	local pack_text = function(p) return p.name .. " \194\183 " .. p.songs .. (p.songs == 1 and " song" or " songs") end
 	local py = boss_y + boss_h + 10
-	local LINE, BOTTOM = 22, 650
+	local LINE, BOTTOM = 22, COLUMN_BOTTOM
 	local fit = math.floor((BOTTOM - py - 34) / LINE)
 	local lines = {}
 	if fit >= 2 or (fit >= 1 and #v.packs == 1) then

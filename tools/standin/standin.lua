@@ -1191,6 +1191,27 @@ NEXT_SCREEN = nil
 press("Start")
 print("new run seeds " .. tostring(Roguelike.Game.Current.run.seed) .. " vs " .. tostring(FINISHED.run.seed) .. ", index " .. tostring(Roguelike.Game.Current ~= FINISHED)); print("new run: next " .. tostring(NEXT_SCREEN) .. ", different seed " .. tostring(Roguelike.Game.Current.run.seed ~= FINISHED.run.seed))
 print("NewSeed twice: " .. Roguelike.Game.Session.NewSeed() .. " " .. Roguelike.Game.Session.NewSeed() .. " random " .. math.random(0, 1048575) .. " " .. math.random(0, 1048575))
+-- the playtest's summary: a 7-line final build, a knockout line, many
+-- packs and a long folder list. The songs line is cut rather than
+-- squeezed, and nothing runs past the bottom bar.
+do
+	local copy = Roguelike.Save.Read(Roguelike.Save.Write(FINISHED.run))
+	local p1 = copy.players.P1
+	p1.powerups = {}
+	for id in ivalues({ "SteadyEyes", "SoftStep", "Phoenix", "Vampire", "ExtraLife" }) do p1.powerups[#p1.powerups + 1] = { id = id } end
+	p1.thickSkin, p1.focus = 1, 1
+	copy.songListVersion = 0
+	copy.folders = { "Dance Dance Revolution EXTREME (AC) (Japan)", "DDRMAX2 -Dance Dance Revolution 7thMIX- (AC) (Japan)",
+		"DDRMAX -Dance Dance Revolution 6thMIX- (AC) (Japan)", "Dance Dance Revolution 5th Mix (AC) (Japan)" }
+	for i, h in ipairs(p1.history) do h.pack = copy.folders[(i - 1) % 4 + 1] end
+	local session = {}
+	for k, val in pairs(FINISHED) do session[k] = val end
+	session.run = copy
+	Roguelike.Game.Current = session
+	open("BGAnimations/ScreenRoguelikeSummary overlay/default.lua")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSummaryBigBuild") end
+	Roguelike.Game.Current = FINISHED
+end
 -- Tank, once Boss Hunter has unlocked it
 local progress = Roguelike.Achievements.NewProgress()
 progress.earned.BossHunter = "d"

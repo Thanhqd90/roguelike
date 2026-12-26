@@ -323,19 +323,29 @@ t[#t + 1] = UI.Text{ font = "heading", size = 10, x = 868, y = 105, align = 1, c
 	end }
 
 -- -----------------------------------------------------------------------
--- links: dashed lines, 4 px wide, 8 on and 8 off, in one actor
+-- links: dashed lines, 4 px wide, 8 on and 8 off, in one actor. Columns
+-- where every node links to every node share a rail (MapView.Segments).
 
 local LINK_COLORS = { path = C.divider, past = C.divider, ahead = C.border, choice = C.border }
 
 local dash_verts = function(layout, highlighted)
 	local verts = {}
-	for _, l in ipairs(layout.links) do
+	local square = function(x, y, c)
+		for _, p in ipairs({ { x - 2, y - 2 }, { x + 2, y - 2 }, { x + 2, y + 2 }, { x - 2, y + 2 } }) do
+			verts[#verts + 1] = { { UI.X(p[1]), UI.Y(p[2]), 0 }, c }
+		end
+	end
+	for _, l in ipairs(MapView.Segments(layout)) do
 		local c = LINK_COLORS[l.state] or C.border
-		if l.state == "choice" and l.to == highlighted then c = C.cyan end
+		-- the route to the highlighted choice
+		if highlighted and l.choices[highlighted] then c = C.cyan end
 		local dx, dy = l.x2 - l.x1, l.y2 - l.y1
 		local len = math.sqrt(dx * dx + dy * dy)
 		local ux, uy = dx / len, dy / len
 		local nx, ny = -uy * 2, ux * 2
+		-- the ends, so a rail's corners meet whatever the dashes do
+		square(l.x1, l.y1, c)
+		square(l.x2, l.y2, c)
 		local d = 0
 		while d < len do
 			local e = math.min(d + 8, len)

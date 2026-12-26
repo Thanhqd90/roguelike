@@ -31,6 +31,8 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
 
 ## Changed
 
+- **A tidier map.** Where every node links to every node in the next column, the map now draws one rail between the two columns instead of a criss-cross of lines. The route to the choice you have highlighted lights up.
+- **Final bosses are a bit tougher to knock out:** their HP went from 75% to 80% of the most damage you can deal.
 - **Standard Roguelike runs start with an extra heart** (5 on Battery, 110% on Gauge). Quick runs and Song Path keep 4. A loadout still adds or takes hearts on top.
 - **Song Path heals by label:** clearing an Easy song heals 1 heart, Normal 2, Hard and bosses 3 (before, always 2). Hard songs now pay you back for the risk. The map's labels say what each song heals: "Hard +3".
 - **Song Path builds a cushion:** if a song's heal finds you already full, with a heart or more to spare, you get a max heart instead (up to 8; +5% on Gauge, up to 150%). Clean play now carries you into the bosses with more hearts, where before the first mini boss ended most runs.

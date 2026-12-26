@@ -247,6 +247,83 @@ MapView.Layout = function(run, pn, show)
 	return out
 end
 
+-- The lines to draw for a layout's links. Two columns where every node
+-- links to every node would be a tangle of crossing lines, so they share a
+-- rail instead: a short line from each node to a vertical line halfway
+-- between the columns. Other links stay straight lines. Returns a list of
+-- { x1, y1, x2, y2, state, choices = { [to id] = true } }: state is the
+-- brightest of the links it carries ("ahead" over "path" over "past"), and
+-- choices are the choice links it carries, so the screen can light the
+-- route to the highlighted choice.
+local SEGMENT_RANK = { past = 1, path = 2, ahead = 3, choice = 3 }
+MapView.Segments = function(layout)
+	local out = {}
+	local add = function(x1, y1, x2, y2, carried)
+		local rank, choices = 0, {}
+		for _, l in ipairs(carried) do
+			rank = max(rank, SEGMENT_RANK[l.state] or 3)
+			if l.state == "choice" then choices[l.to] = true end
+		end
+		if #carried == 0 then return end
+		local state = rank >= 3 and "ahead" or (rank == 2 and "path" or "past")
+		out[#out + 1] = { x1 = x1, y1 = y1, x2 = x2, y2 = y2, state = state, choices = choices }
+	end
+	-- links between the same two columns, in the order first seen
+	local groups, order = {}, {}
+	for _, l in ipairs(layout.links) do
+		local key = l.x1 .. ">" .. l.x2
+		if not groups[key] then groups[key] = {}; order[#order + 1] = key end
+		local g = groups[key]
+		g[#g + 1] = l
+	end
+	for _, key in ipairs(order) do
+		local g = groups[key]
+		local from, to, nfrom, nto = {}, {}, 0, 0
+		for _, l in ipairs(g) do
+			if not from[l.from] then from[l.from] = l.y1; nfrom = nfrom + 1 end
+			if not to[l.to] then to[l.to] = l.y2; nto = nto + 1 end
+		end
+		if #g < 2 or #g ~= nfrom * nto then
+			for _, l in ipairs(g) do add(l.x1, l.y1, l.x2, l.y2, { l }) end
+		else
+			local x1, x2 = g[1].x1, g[1].x2
+			local mid = floor((x1 + x2) / 2)
+			for id, y in pairs(from) do
+				local carried = {}
+				for _, l in ipairs(g) do if l.from == id then carried[#carried + 1] = l end end
+				add(x1, y, mid, y, carried)
+			end
+			for id, y in pairs(to) do
+				local carried = {}
+				for _, l in ipairs(g) do if l.to == id then carried[#carried + 1] = l end end
+				add(mid, y, x2, y, carried)
+			end
+			-- the rail, in pieces between the rows it meets, each carrying
+			-- the links whose route runs along it
+			local ys, seen = {}, {}
+			for _, y in pairs(from) do if not seen[y] then seen[y] = true; ys[#ys + 1] = y end end
+			for _, y in pairs(to) do if not seen[y] then seen[y] = true; ys[#ys + 1] = y end end
+			table.sort(ys)
+			for k = 1, #ys - 1 do
+				local top, bottom = ys[k], ys[k + 1]
+				local carried = {}
+				for _, l in ipairs(g) do
+					if min(l.y1, l.y2) <= top and max(l.y1, l.y2) >= bottom then carried[#carried + 1] = l end
+				end
+				add(mid, top, mid, bottom, carried)
+			end
+		end
+	end
+	-- a steady order, so the screen draws the same thing every time
+	table.sort(out, function(a, b)
+		if a.x1 ~= b.x1 then return a.x1 < b.x1 end
+		if a.y1 ~= b.y1 then return a.y1 < b.y1 end
+		if a.x2 ~= b.x2 then return a.x2 < b.x2 end
+		return a.y2 < b.y2
+	end)
+	return out
+end
+
 -- -----------------------------------------------------------------------
 -- the side panels
 

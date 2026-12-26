@@ -91,6 +91,66 @@ test("every link joins two nodes on the map", function()
 	end
 end)
 
+test("segments: fully linked columns share a rail; other links stay straight", function()
+	local L = function(from, to, x1, y1, x2, y2, state)
+		return { from = from, to = to, x1 = x1, y1 = y1, x2 = x2, y2 = y2, state = state or "ahead" }
+	end
+	-- 2 nodes to 3, every pair linked: 2 + 3 short lines and a rail in pieces
+	local layout = { links = {
+		L("a", "x", 80, 200, 200, 100), L("a", "y", 80, 200, 200, 300), L("a", "z", 80, 200, 200, 400),
+		L("b", "x", 80, 300, 200, 100), L("b", "y", 80, 300, 200, 300), L("b", "z", 80, 300, 200, 400),
+		-- a lone link between other columns stays one straight line
+		L("z", "m", 200, 400, 320, 300),
+	} }
+	local segs = MapView.Segments(layout)
+	local rail, stubs, straight = 0, 0, 0
+	for _, sg in ipairs(segs) do
+		if sg.x1 == 140 and sg.x2 == 140 then rail = rail + 1
+		elseif sg.y1 == sg.y2 and (sg.x1 == 140 or sg.x2 == 140) then stubs = stubs + 1
+		elseif sg.x1 == 200 and sg.x2 == 320 then straight = straight + 1 end
+	end
+	eq(stubs, 5)
+	eq(rail, 3)  -- 100-200, 200-300, 300-400
+	eq(straight, 1)
+	eq(#segs, 9)
+	-- not every pair linked: straight lines
+	segs = MapView.Segments({ links = { L("a", "x", 80, 200, 200, 100), L("b", "y", 80, 300, 200, 300) } })
+	eq(#segs, 2)
+	ok(segs[1].x1 == 80 and segs[1].x2 == 200)
+end)
+
+test("segments: the route to a choice is marked, and passed links stay dim", function()
+	local L = function(from, to, y1, y2, state)
+		return { from = from, to = to, x1 = 80, y1 = y1, x2 = 200, y2 = y2, state = state }
+	end
+	-- here (y 200) to choices x (100) and z (400); b was passed
+	local segs = MapView.Segments({ links = {
+		L("here", "x", 200, 100, "choice"), L("here", "z", 200, 400, "choice"),
+		L("b", "x", 300, 100, "past"), L("b", "z", 300, 400, "past"),
+	} })
+	local find = function(x1, y1, x2, y2)
+		for _, sg in ipairs(segs) do
+			if sg.x1 == x1 and sg.y1 == y1 and sg.x2 == x2 and sg.y2 == y2 then return sg end
+		end
+	end
+	local here_stub = find(80, 200, 140, 200)
+	ok(here_stub.choices.x and here_stub.choices.z)
+	eq(here_stub.state, "ahead")
+	local b_stub = find(80, 300, 140, 300)
+	eq(b_stub.state, "past")
+	eq(next(b_stub.choices), nil)
+	-- the rail from here up to x carries only the route to x
+	local up = find(140, 100, 140, 200)
+	ok(up.choices.x and not up.choices.z)
+	-- from 300 down to 400 the rail carries here's route to z and b's
+	local down = find(140, 300, 140, 400)
+	ok(down.choices.z and not down.choices.x)
+	eq(down.state, "ahead")
+	-- every link on a real map is drawn
+	local run = new_run("standard")
+	ok(#MapView.Segments(MapView.Layout(run, "P1")) > 0)
+end)
+
 test("moving marks here, the path behind, and passed nodes", function()
 	local run, player = new_run("quick")
 	local view = MapView.New(run, "P1")

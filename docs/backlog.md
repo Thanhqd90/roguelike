@@ -48,6 +48,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Map rails (8bf5eaaa). On a Standard map, columns that all link to each other show one dashed vertical rail between them with short lines to each node, instead of crossing diagonals. Move Up/Down: the line from "You are here" along the rail to the highlighted node turns cyan. Check passed nodes' lines stay dim and nothing runs through a node's label.
 - [ ] Song shape (4d16531b). On the map, highlight a song: the STREAM tile says "STREAM N" and draws bars under it, left to right through the song, cyan where it streams and grey where it rests. Pick a song you know well and check the bars match where its streams are. Continue a run saved before this change: its songs should show the shape too. If a tile shows a number but no bars, send the log.
 - [ ] Endless (af9d4bdb). Start a New Endless run. Check: the top bar says "Stage N cleared"; beating stage 12's final boss gives its reward and a CURSED card "until the next final boss", and the map carries on to stage 13 (the log says "Endless: built cycle 2"); second-round bosses show "Grown x1" on the map and the boss song's card lists two twists (e.g. "High Wire + Regrowth") on the final; the run ends only when hearts run out, and the summary shows STAGES CLEARED. Then Continue an Endless run from the main menu: its row says "Endless · Stage N" with no total. Send the log if anything looks off.
 - [ ] Random encounters (84d4a09e). Play a Standard run: twice, after clearing a song (never your first song or the one before a boss), an ENCOUNTER panel opens before the shop with one of the event scenes, and its event isn't one you met at a ? node. Check that the shop still opens after it, and that a level-up from the same song comes after it.
@@ -115,6 +116,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 8bf5eaaa | Map rails: columns where every node links to every node share one rail instead of crossing diagonals; the route to the highlighted choice lights up. From the playtest screenshot. |
 | b118fa0e | Final bosses' HP share 75% to 80%, from the first playtest; a solid player now knocks out about 4 in 10 final bosses. |
 | fe33d7c3 | Lens probe: with the mod probe file in place, run songs tighten the Fantastic window to 75% and log whether the engine used it; the window goes back after the song. For Precision Lens. |
 | 4d16531b | Song shape (from Later): the map's STREAM tile draws the chart's notes per measure as up to 30 bars, cyan for stream, grey for breaks; old saves get it filled in. |

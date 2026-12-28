@@ -48,6 +48,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Long names (0a975262). Pick a pack with Japanese titles (a DDR pack): the map's song panel, the results screen and the song list show the romanized title and artist, not blank space. Long titles and pack names end in "…" instead of looking squashed. The map's top line reads like "Stage 2 of 10 cleared · Level 2 (10/40 XP)".
+
 - [ ] Quit and continue (c344013b). In a run, start a song, pause and quit, then Continue from the main menu: the map should offer only that song, labelled "Play again" (2 hearts or 20% charged as before). Play it: the map moves on as usual afterwards.
 - [ ] Long run (45395815). Setup has a New Long run row under Standard and still shows the Seed row at the bottom. A Long run's top bar counts to 14 and has three mini bosses before the final.
 - [ ] Summary with a big build (ff8beafe). End a run holding 5 power-ups plus Thick Skin and Focus: the PACKS box sits above the bottom bar, and a long folder list under the run code ends in "…" instead of being squeezed.
@@ -119,6 +121,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 0a975262 | Polish pass with long real-world names: Japanese titles and artists fall back to romanized text; long names on map, results, folders and song list shrink then cut; map top line drops the lifebar name; stand-in STANDIN_LONG=1. |
 | ff8beafe | Summary: a long build packs its lines tighter so PACKS stays above the bottom bar; the songs line is cut instead of squeezed. From the playtest screenshot. |
 | c344013b | Quitting a song and continuing no longer lets you skip it: the map offers only Play again until it has a result. Found in the playtest (a mini boss skipped, "9 of 10" on a won run). |
 | 45395815 | Long runs (from Later): 14 stages, mini bosses on 4, 7 and 10, boss on 14; open from the start, no heat, 3 encounters; setup shows 11 rows; Champion gives a title. |

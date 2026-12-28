@@ -123,6 +123,16 @@ SongPool.ParseId = function(id)
 	return pack, folder, difficulty
 end
 
+-- The name to show for a song's title or artist. The roguelike's pixel
+-- heading font has only Latin letters, so a name with other characters
+-- (Japanese, say) uses the simfile's romanized one when it has a plain one.
+SongPool.ShownName = function(display, translit)
+	display = display or ""
+	if not display:find("[\128-\255]") then return display end
+	if type(translit) == "string" and translit ~= "" and not translit:find("[\128-\255]") then return translit end
+	return display
+end
+
 -- Measures with 16 or more notes, the count Simply Love calls stream. nil
 -- for no data.
 SongPool.StreamThreshold = 16

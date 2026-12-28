@@ -171,3 +171,14 @@ test("shape: measures squeezed into columns, stream marked", function()
 	eq(SongPool.ShapeOf("?")[1].notes, 0)
 	eq(#SongPool.ShapeOf(nil), 0)
 end)
+
+test("names the pixel fonts can't draw use the romanized one", function()
+	local SongPool = R.SongPool
+	eq(SongPool.ShownName("MAXX UNLIMITED", "whatever"), "MAXX UNLIMITED")
+	eq(SongPool.ShownName("\230\151\165\230\156\172", "Nihon"), "Nihon")
+	-- no romanized one, or one that isn't plain: the name as it is
+	eq(SongPool.ShownName("\230\151\165\230\156\172", ""), "\230\151\165\230\156\172")
+	eq(SongPool.ShownName("\230\151\165\230\156\172", nil), "\230\151\165\230\156\172")
+	eq(SongPool.ShownName("Caf\195\169", "Caf\195\169"), "Caf\195\169")
+	eq(SongPool.ShownName(nil, nil), "")
+end)

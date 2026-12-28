@@ -553,18 +553,22 @@ MapView.TopBar = function(run, pn)
 		powerups[i] = { id = p.id, short = p.short, rarity = p.rarity }
 	end
 	local songs_only = RunState.SongsOnly(run)
-	local bar_name = run.lifebar == "battery" and "Battery"
-		or ("Gauge " .. DOT .. " Pressure " .. RunState.PressureName(RunState.GaugePressure(player).level))
+	-- the hearts or gauge beside it show the lifebar, so only Gauge's
+	-- pressure is named (long song lists make this line long enough)
+	local pressure = run.lifebar == "gauge"
+		and ("Pressure " .. RunState.PressureName(RunState.GaugePressure(player).level)) or nil
 	-- songs only: no levels, so the rules instead
 	local last = songs_only and "Song Path"
 		or ("Level %d (%d/%d XP)"):format(Roguelike.Levels.Level(player), player.xp or 0,
 			Roguelike.Levels.Needed(Roguelike.Levels.Level(player)))
+	local parts = { run.map.endless and ("Stage %d cleared"):format(cleared) or ("Stage %d of %d cleared"):format(cleared, stages) }
+	if Roguelike.Heat.Of(run) > 0 then parts[#parts + 1] = Roguelike.Heat.Label(Roguelike.Heat.Of(run)) end
+	if pressure then parts[#parts + 1] = pressure end
+	parts[#parts + 1] = last
 	return {
 		title = run.daily and "DAILY RUN" or (((Roguelike.Setup and Roguelike.Setup.ModeNames[run.mode]) or run.mode):upper() .. " RUN"),
 		-- Endless has no last stage
-		subtitle = (run.map.endless and ("Stage %d cleared"):format(cleared) or ("Stage %d of %d cleared"):format(cleared, stages))
-			.. (" %s %s%s %s %s"):format(DOT,
-			Roguelike.Heat.Of(run) > 0 and (Roguelike.Heat.Label(Roguelike.Heat.Of(run)) .. " " .. DOT .. " ") or "", bar_name, DOT, last),
+		subtitle = table.concat(parts, " " .. DOT .. " "),
 		songsOnly = songs_only or nil,
 		gauge = MapView.Gauge(player),
 		hearts = RunState.Hearts(player),

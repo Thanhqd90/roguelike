@@ -126,8 +126,11 @@ local t = Def.ActorFrame{
 -- the song and score
 t[#t + 1] = UI.Text{ font = "heading", size = 10, x = 36, y = 36,
 	color = (summary and summary.warn) and C.redText or C.green, text = summary and summary.heading or "" }
-t[#t + 1] = UI.Text{ font = "heading", size = 24, x = 36, y = 62, maxwidth = 740, text = song.title or "" }
-t[#t + 1] = UI.Text{ font = "body", size = 16, x = 36, y = 95, color = C.muted, maxwidth = 740, text = song_line }
+-- long titles and artists step down a size, then are cut, not squeezed
+t[#t + 1] = UI.Text{ font = "heading", size = 24, x = 36, y = 62,
+	OnCommand = function(self) UI.Fit(self, song.title or "", { font = "heading", size = 24, min = 16, width = 740, cut = true }) end }
+t[#t + 1] = UI.Text{ font = "body", size = 16, x = 36, y = 95, color = C.muted,
+	OnCommand = function(self) UI.Fit(self, song_line, { font = "body", size = 16, min = 13, width = 740, cut = true }) end }
 -- 40 px is 5 px per font pixel, and the shadow sits one whole font pixel
 -- away: a smaller offset leaves a thin sliver that looks blurry when scaled
 t[#t + 1] = UI.Text{ font = "heading", size = 40, x = 41, y = 155, color = C.key, text = percent }

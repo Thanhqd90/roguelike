@@ -86,8 +86,8 @@ Songs.Pool = function(spec)
 						folder = folder,
 						difficulty = difficulty,
 						meter = steps:GetMeter(),
-						title = song:GetDisplayMainTitle(),
-						artist = song:GetDisplayArtist(),
+						title = SongPool.ShownName(song:GetDisplayMainTitle(), song.GetTranslitMainTitle and song:GetTranslitMainTitle()),
+						artist = SongPool.ShownName(song:GetDisplayArtist(), song.GetTranslitArtist and song:GetTranslitArtist()),
 						bpms = { bpms[1], bpms[2] },
 						length = song:MusicLengthSeconds(),
 						notesPerMeasure = steps.GetNotesPerMeasure and steps:GetNotesPerMeasure(pn) or nil,
@@ -120,7 +120,7 @@ Songs.Catalog = function()
 			end
 			if #charts > 0 then
 				table.sort(charts, function(a, b) return SongPool.SlotRank[a.difficulty] < SongPool.SlotRank[b.difficulty] end)
-				list[#list + 1] = { dir = folder_of(song), title = song:GetDisplayMainTitle(),
+				list[#list + 1] = { dir = folder_of(song), title = SongPool.ShownName(song:GetDisplayMainTitle(), song.GetTranslitMainTitle and song:GetTranslitMainTitle()),
 					length = math.floor(song:MusicLengthSeconds() + 0.5), charts = charts }
 			end
 		end

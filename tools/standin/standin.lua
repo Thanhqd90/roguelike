@@ -117,7 +117,16 @@ end }
 SOUND = { PlayOnce = function(_, p) log[#log + 1] = "sound " .. p end }
 THEME = { GetPathS = function(_, a, b) return a .. " " .. b end, GetString = function(_, a, b) return b end }
 
--- a fake song list: Club Fantastic-like meters
+-- a fake song list: Club Fantastic-like meters. STANDIN_LONG=1 gives the
+-- songs long real-world-style titles, artists and a long folder name, to
+-- find text that gets squeezed or cut on real song lists.
+local LONG_NAMES = os.getenv("STANDIN_LONG") ~= nil
+local LONG_PACK = LONG_NAMES and "DDRMAX2 -Dance Dance Revolution 7thMIX- (AC) (Japan)" or "Long Pack"
+local LONG_TITLES = { "MAXX UNLIMITED (Extended Club Version)", "Brilliant 2U (K.O.G G3 Mix) ~Orchestra Groove~",
+	"日本語の曲名 ~Remastered for EXTREME~", "Love Is The Power -Re:born- (Long Version)",
+	"V ~for EXTREME~", "PARANOiA Rebirth (Hyper Survivor Mix)" }
+local LONG_ARTISTS = { "DJ TAKA feat. Someone With A Very Long Stage Name", "NAOKI underground vs. good-cool ft. Pal Joey",
+	"Various Artists (Konami Original Soundtrack Team)" }
 local meters = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 10, 11, 11, 12, 13 }
 local songs = {}
 for i = 1, 40 do
@@ -139,8 +148,16 @@ for i = 1, 40 do
 	end
 	songs[i] = {
 		GetSongDir = function() return "/Songs/Club Fantastic Season 1/Song " .. i .. "/" end,
-		GetDisplayMainTitle = function() return "Song " .. i .. (i % 2 == 0 and " (Extended Remix of a Really Long Title)" or "") end,
-		GetDisplayArtist = function() return i % 2 == 0 and "DJ Somebody feat. Another Long Artist Name" or "Artist" end,
+		GetDisplayMainTitle = function()
+			if LONG_NAMES then return LONG_TITLES[(i - 1) % #LONG_TITLES + 1] .. " " .. i end
+			return "Song " .. i .. (i % 2 == 0 and " (Extended Remix of a Really Long Title)" or "")
+		end,
+		-- the Japanese long title has a romanized one, as DDR simfiles do
+		GetTranslitMainTitle = function() return LONG_NAMES and ("Nihongo no Kyokumei ~Remastered for EXTREME~ " .. i) or nil end,
+		GetDisplayArtist = function()
+			if LONG_NAMES then return LONG_ARTISTS[(i - 1) % #LONG_ARTISTS + 1] end
+			return i % 2 == 0 and "DJ Somebody feat. Another Long Artist Name" or "Artist"
+		end,
 		GetDisplayBpms = function() return { 140, 160 } end,
 		MusicLengthSeconds = function() return 120 end,
 		GetLastSecond = function() return 118 end,
@@ -154,19 +171,19 @@ local long_songs = {}
 for i = 1, 40 do
 	local base = songs[i]
 	long_songs[i] = setmetatable({
-		GetSongDir = function() return "/Songs/Long Pack/Long " .. i .. "/" end,
-		GetDisplayMainTitle = function() return "Long " .. i end,
+		GetSongDir = function() return "/Songs/" .. LONG_PACK .. "/Long " .. i .. "/" end,
+		GetDisplayMainTitle = function() return LONG_NAMES and (LONG_TITLES[(i + 2) % #LONG_TITLES + 1] .. " " .. i) or ("Long " .. i) end,
 		MusicLengthSeconds = function() return 150 + (i % 8) * 5 end,
 	}, { __index = base })
 end
-GROUPS = { ["Club Fantastic Season 1"] = songs, ["Long Pack"] = long_songs }
+GROUPS = { ["Club Fantastic Season 1"] = songs, [LONG_PACK] = long_songs }
 SONGMAN = {
 	FindSong = function(_, p)
 		for _, list in pairs(GROUPS) do
 			for _, so in ipairs(list) do if so:GetSongDir():find(p, 1, true) then return so end end
 		end
 	end,
-	GetSongGroupNames = function() return { "Long Pack", "Club Fantastic Season 1" } end,
+	GetSongGroupNames = function() return { LONG_PACK, "Club Fantastic Season 1" } end,
 	GetSongsInGroup = function(_, g) return GROUPS[g] or {} end,
 }
 

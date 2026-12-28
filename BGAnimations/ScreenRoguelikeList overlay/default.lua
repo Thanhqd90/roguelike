@@ -162,11 +162,14 @@ for i = 1, View.Visible do
 			box:visible(boxed)
 			if boxed then UI.ColorPanel(box, r.on and (sel and C.gold or C.cyan) or C.bg, sel and C.gold or C.border) end
 			local labelColor = r.kind == "delete" and C.redText or (sel and C.gold or (r.on == false and C.muted or C.text))
-			self:GetChild("Label"):settext(r.label):diffuse(labelColor):x(UI.X(boxed and 96 or 60))
-				:maxwidth(UI.P(r.chips and 316 or 420) / UI.Zoom("semibold", 19))
+			-- long song titles step down a size, then are cut, not squeezed;
+			-- a song's title stops short of its chart chips
+			UI.Fit(self:GetChild("Label"), r.label or "", { font = "semibold", size = 19, min = 15, width = r.chips and 316 or 420, cut = true })
+			self:GetChild("Label"):diffuse(labelColor):x(UI.X(boxed and 96 or 60))
 			self:GetChild("Value"):settext(r.value or ""):diffuse(sel and C.gold or C.text)
-			self:GetChild("Desc"):visible(r.chips == nil):settext(r.desc or "")
-				:diffuse(r.warn and C.redText or (sel and C.goldText or C.muted))
+			self:GetChild("Desc"):visible(r.chips == nil)
+			UI.Fit(self:GetChild("Desc"), r.desc or "", { font = "body", size = 16, min = 13, width = 300, cut = true })
+			self:GetChild("Desc"):diffuse(r.warn and C.redText or (sel and C.goldText or C.muted))
 			for k = 1, CHIPS do
 				local chip = r.chips and r.chips[k]
 				local panel, text = self:GetChild("Chip" .. k), self:GetChild("ChipText" .. k)

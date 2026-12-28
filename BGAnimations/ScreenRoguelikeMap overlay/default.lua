@@ -683,7 +683,8 @@ local reward = Def.ActorFrame{
 				card:GetChild("Name"):settext(c.name):diffuse(c.disabled and C.muted or C.text)
 				card:GetChild("Text"):settext(c.text):diffuse(c.disabled and C.muted or C.text)
 				-- a power-up's build theme, at the bottom
-				card:GetChild("Theme"):visible(c.theme ~= nil):settext(c.theme or "")
+				card:GetChild("Theme"):visible(c.theme ~= nil)
+				UI.Fit(card:GetChild("Theme"), c.theme or "", { font = "heading", size = 9, min = 7, width = 208, cut = true })
 					:diffuse(C[c.themeColor] or C.soft)
 			end
 		end
@@ -738,7 +739,7 @@ local swap = Def.ActorFrame{
 				UI.ColorPanel(card:GetChild("Panel"), selected and C.goldFill or C.panel,
 					selected and C.gold or RARITY[item.rarity].border)
 				card:GetChild("Rarity"):settext(item.rarity:upper()):diffuse(RARITY_TEXT[item.rarity])
-				card:GetChild("Name"):settext(item.name)
+				UI.Fit(card:GetChild("Name"), item.name, { font = "heading", size = 11, min = 9, width = SWAP_W - 24, cut = true })
 				card:GetChild("Text"):settext(item.text)
 				card:GetChild("Price"):settext("SELL +" .. item.price):diffuse(selected and C.gold or C.soft)
 			end
@@ -796,7 +797,9 @@ local prep = Def.ActorFrame{
 			end
 		end
 		local sel = rows[view.prep.index]
-		self:GetChild("Note"):settext(sel and sel.note or ""):y(UI.Y(top + #rows * 56 + 6))
+		-- the song's meter, artist and folder: long ones step down, then are cut
+		UI.Fit(self:GetChild("Note"), sel and sel.note or "", { font = "body", size = 17, min = 14, width = 780, cut = true })
+		self:GetChild("Note"):y(UI.Y(top + #rows * 56 + 6))
 	end,
 	UI.Quad{ x = 0, y = 76, w = 900, h = 588, color = { 0.102, 0.11, 0.173, 0.94 } },
 	UI.Text{ Name = "Heading", font = "heading", size = 12, x = 450, y = 130, align = 0.5, color = C.gold, text = "BEFORE THE SONG" },

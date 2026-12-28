@@ -503,7 +503,11 @@ test("the top bar shows the mode, progress, hearts, coins and build", function()
 	local run, player = new_run("quick")
 	local bar = MapView.TopBar(run, "P1")
 	eq(bar.title, "QUICK RUN")
-	eq(bar.subtitle, "Stage 0 of 5 cleared \194\183 Battery \194\183 Level 1 (0/40 XP)")
+	-- the hearts show the lifebar, so the line doesn't name it
+	eq(bar.subtitle, "Stage 0 of 5 cleared \194\183 Level 1 (0/40 XP)")
+	-- Gauge names its pressure
+	local grun = Run.New({ seed = 314, mode = "quick", lifebar = "gauge", songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
+	ok(MapView.TopBar(grun, "P1").subtitle:find("\194\183 Pressure I \194\183", 1, true))
 	eq(bar.hearts, RunState.Hearts(player))
 	eq(bar.coins, player.coins)
 	eq(#bar.powerups, #player.powerups)

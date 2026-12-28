@@ -132,11 +132,14 @@ for i = 1, View.Visible do
 			-- settings: a short label, the value in the middle between its
 			-- arrows, the note on the right; folders: the name, the scale
 			-- chip at VALUE_X, the song count on the right
-			self:GetChild("Label"):settext(r.kind == "new" and ("+ " .. r.label) or r.label):diffuse(sel and C.gold or (r.on == false and C.muted or C.text))
+			-- long folder names step down a size, then are cut, not squeezed
+			UI.Fit(self:GetChild("Label"), r.kind == "new" and ("+ " .. r.label) or r.label, { font = "semibold", size = 19, min = 15, width = 440, cut = true })
+			self:GetChild("Label"):diffuse(sel and C.gold or (r.on == false and C.muted or C.text))
 				:x(UI.X(setting and 60 or 96)):maxwidth(UI.P(setting and 170 or 400) / UI.Zoom("semibold", 19))
 			local value = self:GetChild("Value"):settext(r.value or ""):diffuse(sel and C.gold or C.text)
 				:x(UI.X(setting and SETTING_X or VALUE_X))
-			self:GetChild("Desc"):settext(r.desc or ""):diffuse(sel and C.goldText or C.muted)
+			UI.Fit(self:GetChild("Desc"), r.desc or "", { font = "body", size = 16, min = 13, width = 230, cut = true })
+			self:GetChild("Desc"):diffuse(sel and C.goldText or C.muted)
 				:maxwidth(UI.P(setting and 200 or ((r.kind == "mode" or r.kind == "list" or r.kind == "new") and 320 or 170)) / UI.Zoom("body", 16))
 			local half = setting and (value:GetZoomedWidth() / UI.S / 2 + 18) or 52
 			local mid = setting and SETTING_X or VALUE_X

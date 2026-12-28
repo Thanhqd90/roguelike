@@ -42,7 +42,11 @@ local RARITY = {
 }
 
 local MAX_CARDS = 9
-local MAX_HELD = 5
+-- one panel per power-up slot: 5, or up to 7 on longer runs
+-- (RunState.Slots), in the same 1196 px row
+local MAX_HELD = Roguelike.RunState.Slots(Roguelike.RunState.GetPlayer(run, pn))
+local HELD_STEP = MAX_HELD <= 5 and 244 or math.floor(1220 / MAX_HELD)
+local HELD_W = HELD_STEP - 24
 local MAX_HEARTS = 15
 -- top-bar hearts: the gap from one to the next, and the room they share
 local HEART_STEP, HEART_ROOM = 33, 300
@@ -432,14 +436,14 @@ t[#t + 1] = UI.Text{ font = "heading", size = 10, x = 1244, y = 557, align = 1, 
 	end }
 
 for k = 1, MAX_HELD do
-	local x, y = 36 + (k - 1) * 244, 576
+	local x, y = 36 + (k - 1) * HELD_STEP, 576
 	t[#t + 1] = UI.Panel{
-		Name = "Held" .. k, x = x, y = y, w = 220, h = 72, fill = C.panel, border = C.divider,
+		Name = "Held" .. k, x = x, y = y, w = HELD_W, h = 72, fill = C.panel, border = C.divider,
 		UI.Quad{ Name = "TagBox", x = x + 14, y = y + 16, w = 40, h = 40, color = C.key },
 		UI.Text{ Name = "Tag", font = "heading", size = 9, x = x + 34, y = y + 37, align = 0.5, maxwidth = 36 },
-		UI.Text{ Name = "Name", font = "body", size = 17, x = x + 66, y = y + 25, maxwidth = 144 },
+		UI.Text{ Name = "Name", font = "body", size = 17, x = x + 66, y = y + 25, maxwidth = HELD_W - 76 },
 		UI.Icon{ Name = "Coin", name = "coin", x = x + 74, y = y + 50, size = 2 },
-		UI.Text{ Name = "Sell", font = "heading", size = 10, x = x + 88, y = y + 51, color = C.soft, maxwidth = 122 },
+		UI.Text{ Name = "Sell", font = "heading", size = 10, x = x + 88, y = y + 51, color = C.soft, maxwidth = HELD_W - 98 },
 		RoguelikeShopRefreshMessageCommand = function(self)
 			local h = shown.held[k]
 			local selected = view.row == "held" and view.heldIndex == k
@@ -450,7 +454,8 @@ for k = 1, MAX_HELD do
 				local r = RARITY[h.rarity]
 				self:GetChild("TagBox"):diffuse(r.icon)
 				self:GetChild("Tag"):settext(h.short):diffuse(r.iconText)
-				self:GetChild("Name"):settext(h.name):diffuse(C.text)
+				UI.Fit(self:GetChild("Name"), h.name, { font = "body", size = 17, min = 13, width = HELD_W - 76, cut = true })
+				self:GetChild("Name"):diffuse(C.text)
 				self:GetChild("Sell"):settext("Sell " .. h.sell)
 			else
 				self:GetChild("Tag"):settext("")

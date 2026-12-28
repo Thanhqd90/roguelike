@@ -21,7 +21,8 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 **Shop**
 - [ ] Power-ups cost 15 (common), 35 (uncommon) and 65 (rare) until the first boss, then 15% more after each boss.
 - [ ] **Upgrade** (a SERVICE card, 40 coins, once per shop): pick one of your commons and it becomes an uncommon of the same kind. The shop shows what it becomes before you pay.
-- [ ] **Swap:** with all 5 slots full, pick a power-up you want, then sell one of yours. You get the new one in the same step, paid with the refund.
+- [ ] **More slots:** on a Standard run, beat the first mini boss: the results screen says "New slot: you can hold 6 power-ups", and the map's top bar shows 6 slots (POWER-UPS N/6). After the second mini boss, 7. Quick stays at 5.
+- [ ] **Swap:** with every slot full, pick a power-up you want, then sell one of yours. You get the new one in the same step, paid with the refund.
 
 **Curses** (play Hard songs until a clear curses you)
 - [ ] The results screen of that song shows a purple **CURSED** card saying what the curse does.

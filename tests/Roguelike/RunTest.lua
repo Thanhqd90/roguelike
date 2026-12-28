@@ -178,6 +178,22 @@ test("beating the mini boss earns big XP and offers an uncommon reward", functio
 	if last.levelUp then eq(kinds[1], "level") end
 	eq(select(2, Run.Go(run, "P1", Run.Choices(run, "P1")[1])), "reward waiting")
 	eq(RunState.Band(run, p), 9, "the band stays the same after a boss")
+	-- Standard: the mini boss opened a 6th slot, and the results say so
+	eq(RunState.Slots(p), 6)
+	local said = false
+	for _, f in ipairs(last.fired) do if f.id == "Slot" then said = f.text end end
+	eq(said, "New slot: you can hold 6 power-ups")
+	eq(p.history[#p.history].slot, 6)
+end)
+
+test("a Quick mini boss opens no slot", function()
+	local run, p = new_run(314, "quick")
+	repeat
+		T.passRewards(R, run, "P1")
+		local node = Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+		if Map.IsSong(node) then Run.SongFinished(run, "P1", result(p, {})) end
+	until node.kind == "miniboss"
+	eq(RunState.Slots(p), 5)
 end)
 
 test("an elite win offers a reward and boosts the next shop's rare odds", function()

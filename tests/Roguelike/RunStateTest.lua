@@ -48,6 +48,29 @@ test("Long starts like Standard: an extra heart, no coins", function()
 	eq(p.coins, 0)
 end)
 
+test("Standard, Long and Endless open a slot per mini boss, up to 7; Quick stays at 5", function()
+	for _, mode in ipairs({ "standard", "long", "endless" }) do
+		local run, p = battery(mode)
+		eq(RunState.Slots(p), 5, mode .. " starts with 5 slots")
+		eq(RunState.OpenSlot(run, p), 6)
+		eq(RunState.OpenSlot(run, p), 7)
+		eq(RunState.OpenSlot(run, p), nil, "7 at most")
+		eq(RunState.Slots(p), 7)
+	end
+	local run, p = battery("quick")
+	eq(RunState.OpenSlot(run, p), nil, "Quick keeps 5")
+	eq(RunState.Slots(p), 5)
+	eq(RunState.Slots({ powerups = {} }), 5, "a save from before slots grew")
+end)
+
+test("an opened slot takes a 6th power-up", function()
+	local run, p = battery()
+	for _, id in ipairs({ "Interest", "Vampire", "Coupon", "SpareParts", "MineSweeper" }) do ok(RunState.AddPowerup(p, id, 0), id) end
+	eq(select(2, RunState.CanAddPowerup(p, "Mender")), "full")
+	RunState.OpenSlot(run, p)
+	ok(RunState.CanAddPowerup(p, "Mender"))
+end)
+
 test("Quick starts with 30 coins and the usual 4 hearts", function()
 	local _, p = battery("quick")
 	eq(p.coins, 30)

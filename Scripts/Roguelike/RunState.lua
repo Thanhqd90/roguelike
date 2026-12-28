@@ -25,6 +25,9 @@ local RunState = {}
 RunState.Version = 2
 
 RunState.MaxPowerups = 5
+-- Standard, Long and Endless (growSlots below) open one more slot for each
+-- mini boss beaten, up to this many. Quick stays at MaxPowerups.
+RunState.MaxSlots = 7
 
 -- Version 1 modes. When Long and Endless arrive they start with 0 coins,
 -- like Standard. Every mode also starts with a common power-up, granted at
@@ -36,12 +39,12 @@ RunState.Modes = {
 	quick    = { stages = 5,  bosses = { [3] = "mini", [5] = "boss" },                 startCoins = 30 },
 	-- extraHearts: max hearts on top of the lifebar's start (Gauge: 10% each,
 	-- like a max heart reward); full runs only, not Song Path
-	standard = { stages = 10, bosses = { [4] = "mini", [7] = "mini", [10] = "boss" }, startCoins = 0, extraHearts = 1 },
+	standard = { stages = 10, bosses = { [4] = "mini", [7] = "mini", [10] = "boss" }, startCoins = 0, extraHearts = 1, growSlots = true },
 	-- long: Standard with a third mini boss and a longer last stretch
-	long     = { stages = 14, bosses = { [4] = "mini", [7] = "mini", [10] = "mini", [14] = "boss" }, startCoins = 0, extraHearts = 1 },
+	long     = { stages = 14, bosses = { [4] = "mini", [7] = "mini", [10] = "mini", [14] = "boss" }, startCoins = 0, extraHearts = 1, growSlots = true },
 	-- endless: no last stage; stages and bosses describe one cycle, built
 	-- again and again (Map.AddCycle) until the hearts run out
-	endless  = { stages = 12, bosses = { [4] = "mini", [8] = "mini", [12] = "boss" }, startCoins = 0, extraHearts = 1, endless = true },
+	endless  = { stages = 12, bosses = { [4] = "mini", [8] = "mini", [12] = "boss" }, startCoins = 0, extraHearts = 1, endless = true, growSlots = true },
 }
 
 -- Battery starts at 4 hearts (max 8), like ITG's 4-life battery; level
@@ -389,10 +392,26 @@ RunState.HasPowerup = function(player, id)
 	return find_powerup(player, id) ~= nil
 end
 
+-- How many power-ups the player can hold: 5, plus one for each slot a
+-- mini boss opened (player.extraSlots; absent in older saves), up to 7.
+RunState.Slots = function(player)
+	return math.min(RunState.MaxSlots, RunState.MaxPowerups + ((player and player.extraSlots) or 0))
+end
+
+-- A mini boss was beaten: open a slot if the run's mode grows them and
+-- there's room. Returns the new slot count, or nil.
+RunState.OpenSlot = function(run, player)
+	local mode = RunState.Modes[run.mode]
+	if not (mode and mode.growSlots) or RunState.SongsOnly(run) then return nil end
+	if RunState.Slots(player) >= RunState.MaxSlots then return nil end
+	player.extraSlots = (player.extraSlots or 0) + 1
+	return RunState.Slots(player)
+end
+
 -- Returns true, or false and "held" or "full".
 RunState.CanAddPowerup = function(player, id)
 	if RunState.HasPowerup(player, id) then return false, "held" end
-	if #player.powerups >= RunState.MaxPowerups then return false, "full" end
+	if #player.powerups >= RunState.Slots(player) then return false, "full" end
 	return true
 end
 

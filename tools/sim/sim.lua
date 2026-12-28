@@ -128,7 +128,7 @@ local play = function(R, mode, seed, profile, old_rules, style, opts)
 				Rewards.Take(run, pn, pick)
 			else
 				local took = false
-				if #p.powerups < RunState.MaxPowerups then
+				if #p.powerups < RunState.Slots(p) then
 					for i = 1, #r.choices do
 						if Rewards.Take(run, pn, i) then took = true; out.free = out.free + 1; break end
 					end
@@ -148,7 +148,7 @@ local play = function(R, mode, seed, profile, old_rules, style, opts)
 			if style == "saver" and stage >= 2 then return R.Powerups.Get(offer.id).rarity ~= "common" end
 			return true
 		end
-		while #p.powerups < RunState.MaxPowerups do
+		while #p.powerups < RunState.Slots(p) do
 			local best
 			for slot, offer in ipairs(p.shop.offers) do
 				if offer and not offer.sold and offer.price <= p.coins and RunState.CanAddPowerup(p, offer.id) and wanted(offer)
@@ -158,7 +158,7 @@ local play = function(R, mode, seed, profile, old_rules, style, opts)
 			out.bought, any = out.bought + 1, true
 		end
 		-- the swapper: full slots, so trade the cheapest common up
-		if style == "swapper" and #p.powerups >= RunState.MaxPowerups then
+		if style == "swapper" and #p.powerups >= RunState.Slots(p) then
 			local common
 			for _, e in ipairs(p.powerups) do
 				if R.Powerups.Get(e.id).rarity == "common" and (not common or e.paid < common.paid) then common = e end
@@ -176,12 +176,12 @@ local play = function(R, mode, seed, profile, old_rules, style, opts)
 			end
 		end
 		-- Upgrade (once per shop) with full slots and coins to spare
-		if R.Shop.BuyUpgrade and #p.powerups >= RunState.MaxPowerups then
+		if R.Shop.BuyUpgrade and #p.powerups >= RunState.Slots(p) then
 			for _, e in ipairs(p.powerups) do
 				if Shop.BuyUpgrade(run, pn, e.id) then out.upgrades = out.upgrades + 1; break end
 			end
 		end
-		if not any and #p.powerups < RunState.MaxPowerups then out.broke = out.broke + 1 end
+		if not any and #p.powerups < RunState.Slots(p) then out.broke = out.broke + 1 end
 	end
 
 	local song = function(node)
@@ -316,6 +316,41 @@ for _, profile in ipairs(PROFILES) do
 				avg(results, function(r) return r.upgrades end),
 				avg(results, function(r) return r.held end),
 				avg(results, function(r) return r.better end)))
+		end
+	end
+end
+
+-- -----------------------------------------------------------------------
+-- slots: 5 for the whole run, against one more per mini boss (up to 7)
+
+print("")
+print("Slots, greedy buyer: 5 all run, or +1 per mini boss:")
+print("")
+print("| Mode · player · slots | Won | Coins left | Bought | Upgrades | Held at each boss | Held at the end | Uncommon or rare at the end |")
+print("|---|---|---|---|---|---|---|---|")
+for _, mode in ipairs({ "standard", "long" }) do
+	for _, profile in ipairs(PROFILES) do
+		if profile.name ~= "casual" then
+			for _, grow in ipairs({ false, true }) do
+				local R = load_modules()
+				if not grow then R.RunState.Modes[mode].growSlots = nil end
+				local results = {}
+				for i = 1, RUNS do results[i] = play(R, mode, 1000 + i, profile, false) end
+				local at = {}
+				for b = 1, 4 do
+					local n, sum = 0, 0
+					for _, r in ipairs(results) do if r.atBoss[b] then n, sum = n + 1, sum + r.atBoss[b] end end
+					if n > 0 then at[#at + 1] = ("%.1f"):format(sum / n) end
+				end
+				print(("| %s · %s · %s | %d%% | %.0f | %.1f | %.1f | %s | %.1f | %.1f |"):format(mode, profile.name, grow and "grow" or "5",
+					math.floor(avg(results, function(r) return r.won and 100 or 0 end) + 0.5),
+					avg(results, function(r) return r.left end),
+					avg(results, function(r) return r.bought end),
+					avg(results, function(r) return r.upgrades end),
+					table.concat(at, " / "),
+					avg(results, function(r) return r.held end),
+					avg(results, function(r) return r.better end)))
+			end
 		end
 	end
 end

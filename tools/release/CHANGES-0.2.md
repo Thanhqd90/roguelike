@@ -16,7 +16,8 @@ Beta 0.2 is mostly a balance update: more power-ups in a run, curses that are ea
   - a purple line beside the notes during songs says the same ("Cursed: Hidden · 2 songs left");
   - the results screen of the song that cursed you shows a purple **CURSED** card with what the curse does.
 
-- **Swap in the shop.** With all 5 slots full, pick the power-up you want, then sell one of yours: the shop buys your pick with the refund in the same step.
+- **More power-up slots on longer runs.** On Standard, Long and Endless, each mini boss you beat opens one more slot, up to 7, so your build keeps growing after the first boss. Quick stays at 5.
+- **Swap in the shop.** With every slot full, pick the power-up you want, then sell one of yours: the shop buys your pick with the refund in the same step.
 
 - **Upgrade in the shop.** Once per shop, 40 coins: pick one of your commons and it becomes an uncommon of the same theme. You see what it becomes before you pay. Something to spend coins on once your slots are full.
 

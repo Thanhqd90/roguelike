@@ -704,6 +704,15 @@ Run.SongFinished = function(run, pn, result)
 			report.fired[#report.fired + 1] = { id = "SpareParts", text = "Spare Parts: " .. Powerups.Get(id).name .. " is back" }
 		end
 		player.bossesBeaten = player.bossesBeaten + 1
+		-- Standard, Long and Endless: a mini boss opens a power-up slot,
+		-- before its reward, so the reward can go straight in
+		if node.kind == "miniboss" then
+			local slots = RunState.OpenSlot(run, player)
+			if slots then
+				report.fired[#report.fired + 1] = { id = "Slot", text = ("New slot: you can hold %d power-ups"):format(slots) }
+				record.slot = slots
+			end
+		end
 		if final then
 			player.outcome = "won"
 			report.outcome = "won"

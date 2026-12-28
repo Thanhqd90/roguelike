@@ -60,7 +60,16 @@ end
 TIPS.shop = function(run, pn)
 	local Payout = Roguelike.Payout
 	return { id = "shop", title = "THE SHOP", lines = {
-		("Power-ups last the whole run. You hold up to %d, one of each."):format(Roguelike.RunState.MaxPowerups),
+		(function()
+			local RunState = Roguelike.RunState
+			local mode = RunState.Modes[run.mode]
+			local line = ("Power-ups last the whole run. You hold up to %d, one of each."):format(RunState.Slots(RunState.GetPlayer(run, pn)))
+			-- Standard, Long and Endless open a slot per mini boss
+			if mode and mode.growSlots and RunState.Slots(RunState.GetPlayer(run, pn)) < RunState.MaxSlots then
+				line = line .. (" Each mini boss opens one more, up to %d."):format(RunState.MaxSlots)
+			end
+			return line
+		end)(),
 		"Selling one gives back half its price. Heal and Upgrade are services.",
 		("Coins you don't spend earn interest: +1 after each song for every %d saved, up to %d."):format(
 			Payout.InterestPer, Payout.InterestMax),

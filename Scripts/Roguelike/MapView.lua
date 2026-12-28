@@ -575,7 +575,7 @@ MapView.TopBar = function(run, pn)
 		maxHearts = RunState.MaxHearts(player),
 		coins = player.coins,
 		powerups = powerups,
-		slots = RunState.MaxPowerups or 5,
+		slots = RunState.Slots(player),
 		-- theme bonuses on: "IRON 2/3 · STORM 3/3", or nil
 		build = Roguelike.Themes.BarText(player),
 		curse = MapView.CurseChip(run, pn),

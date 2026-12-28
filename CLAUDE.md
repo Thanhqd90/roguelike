@@ -27,7 +27,7 @@ A roguelike run mode added to the Simply Love theme for ITGmania. The full desig
 
 - Way Offs are off in every run. Decents stay.
 - Pausing or quitting mid-song saves and exits; the song restarts on continue and costs 1 heart.
-- One of each power-up; 5 slots; selling returns half the price, rounded up.
+- One of each power-up; 5 slots (Standard, Long and Endless open one more per mini boss beaten, up to 7); selling returns half the price, rounded up.
 - Payout order: base from score, times plate, times percentage bonuses added together, times power-up multipliers (capped at x2 combined), capped at 4x base, rounded down.
 - Seeds must be deterministic: separate random streams for map, shop, rewards and events.
 

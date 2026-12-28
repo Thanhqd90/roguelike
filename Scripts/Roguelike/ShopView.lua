@@ -130,7 +130,7 @@ end
 ShopView.TopBar = function(run, pn)
 	local RunState = Roguelike.RunState
 	local player = player_of(run, pn)
-	local line = ("Power-ups %d/%d"):format(#player.powerups, RunState.MaxPowerups)
+	local line = ("Power-ups %d/%d"):format(#player.powerups, RunState.Slots(player))
 	if player.bossesBeaten > 0 then
 		local rise = math.floor((Roguelike.Shop.PriceRise ^ player.bossesBeaten - 1) * 100 + 0.5)
 		line = line .. " " .. DOT .. " prices +" .. rise .. "%"
@@ -222,7 +222,7 @@ ShopView.Detail = function(view, run, pn)
 			d.after, d.buttonOff, d.price = "You bought this", true, nil
 		else
 			afford(it.price)
-			if #player.powerups >= RunState.MaxPowerups then
+			if #player.powerups >= RunState.Slots(player) then
 				d.after, d.afterWarn = "Your slots are full: sell one first", true
 			end
 		end
@@ -350,7 +350,7 @@ local buy = function(view, run, pn, it)
 		if not ok and reason == "full" then
 			-- remember the pick: selling one buys it (a swap)
 			view.row, view.heldIndex, view.swapFor = "held", 1, it.slot
-			say(view, "Your 5 power-up slots are full. Pick one to sell for " .. it.name .. ".", true)
+			say(view, ("Your %d power-up slots are full. Pick one to sell for %s."):format(Roguelike.RunState.Slots(player_of(run, pn)), it.name), true)
 			return nil
 		end
 		if ok then say(view, "You bought " .. it.name .. "."); view.sound = "buy" end

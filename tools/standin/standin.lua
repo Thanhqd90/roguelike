@@ -712,6 +712,23 @@ do
 	press("MenuRight")
 	press("Start")
 	print("after selling: rewards " .. #rp.rewards .. ", power-ups " .. #rp.powerups .. ", message " .. tostring(find("Message") and find("Message").text))
+	-- two mini bosses beaten on a longer run: 7 slots, all full
+	rp.extraSlots = 2
+	rp.powerups = {}
+	for i = 1, 7 do rp.powerups[i] = { id = Roguelike.Powerups.List[i].id, paid = 20 } end
+	rp.rewards = {}
+	Roguelike.Rewards.Offer(session.run, session.pn, "miniboss", "smoke7")
+	held = {}
+	for _, e in ipairs(rp.powerups) do held[e.id] = true end
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	print("seven slots: " .. find("SlotsLabel").text .. ", slot 7 " .. find("Slot7"):GetChild("Short").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapSevenSlots") end
+	choices = Roguelike.Rewards.Current(rp).choices
+	for i, id in ipairs(choices) do if not held[id] then break end; press("MenuRight") end
+	press("Start")
+	print("seven slots sell list: card 7 " .. find("Card7"):GetChild("Name").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapSwapSeven") end
+	rp.extraSlots = nil
 	rp.powerups, rp.rewards, rp.coins = saved_powerups, saved_rewards, saved_coins
 	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
 end
@@ -1215,8 +1232,8 @@ do
 	local copy = Roguelike.Save.Read(Roguelike.Save.Write(FINISHED.run))
 	local p1 = copy.players.P1
 	p1.powerups = {}
-	for id in ivalues({ "SteadyEyes", "SoftStep", "Phoenix", "Vampire", "ExtraLife" }) do p1.powerups[#p1.powerups + 1] = { id = id } end
-	p1.thickSkin, p1.focus = 1, 1
+	for id in ivalues({ "SteadyEyes", "SoftStep", "Phoenix", "Vampire", "ExtraLife", "Mender", "Grip" }) do p1.powerups[#p1.powerups + 1] = { id = id } end
+	p1.thickSkin, p1.focus, p1.extraSlots = 1, 1, 2
 	copy.songListVersion = 0
 	copy.folders = { "Dance Dance Revolution EXTREME (AC) (Japan)", "DDRMAX2 -Dance Dance Revolution 7thMIX- (AC) (Japan)",
 		"DDRMAX -Dance Dance Revolution 6thMIX- (AC) (Japan)", "Dance Dance Revolution 5th Mix (AC) (Japan)" }
@@ -1568,6 +1585,16 @@ do
 	local after = {}
 	for _, e in ipairs(dp.powerups) do after[#after + 1] = e.id end
 	print("shop upgrade: " .. table.concat(before, ",") .. " -> " .. table.concat(after, ",") .. " ; coins " .. dp.coins)
+	-- 7 slots: the held row narrows to fit
+	dp.extraSlots = 2
+	for _, pw in ipairs(Roguelike.Powerups.List) do
+		if #dp.powerups < 7 and pw.id ~= "ExtraLife" and not Roguelike.RunState.HasPowerup(dp, pw.id) then
+			Roguelike.Powerups.Gain(dp, pw.id, 20)
+		end
+	end
+	open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
+	print("shop seven slots: held " .. #dp.powerups .. ", panel 7 " .. find("Held7"):GetChild("Name").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopSevenSlots") end
 end
 -- a level up on the map
 do

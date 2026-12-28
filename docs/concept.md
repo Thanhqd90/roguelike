@@ -336,7 +336,7 @@ A simulation of 3,000 Standard runs per player type, counting coins earned befor
 * **Rising prices:** shop prices go up 15% after each boss, so early savings and late spending stay balanced.
 * **Multiplier cap:** power-ups can raise a song’s total multiplier to ×4 at most, and power-up multipliers together to ×2, so stacked boosts can’t break the economy.
 * **Skipping pays:** passing on a reward choice gives 10 currency.
-* **Full slots:** picking a reward with all 5 slots full opens a list of the player's power-ups with their sell prices; selling one makes room and takes the reward. Back returns to the choices, where Skip still pays 10.
+* **Full slots:** picking a reward with every slot full opens a list of the player's power-ups with their sell prices; selling one makes room and takes the reward. Back returns to the choices, where Skip still pays 10.
 * **Cut songs:** payouts scale with note count, so a quad on a 45-second cut pays less than a quad on a full song.
 * **Starting coins:** Standard, Long and Endless start with 0 coins; Quick starts with 30. Every Roguelike run (not Song Path) starts with one free common power-up, on top of any a loadout gives; the map's message line names it (and what it does) on the run's first visit.
 * **Score for tiers:** the score is cut off at two decimals, the way Simply Love shows it, so the tier always matches the number on screen.
@@ -357,7 +357,7 @@ The shop shows little, so every reroll is a real decision, as in Balatro, where 
 
 ## Power-ups
 
-Players hold up to 5 power-ups. Taking a sixth means selling one, which keeps builds focused.
+Players hold up to 5 power-ups. Taking one more means selling one, which keeps builds focused. On Standard, Long and Endless each mini boss beaten opens one more slot, up to 7 (Quick stays at 5): the slot opens before the mini boss's free reward, so the build grows across the run and late coins still buy something. The results screen says "New slot: you can hold 6 power-ups", and the top bar and the shop's power-up row show the extra slots.
 
 - **Rewards:** each reward offers 3 choices plus a skip. Elites and bosses lean toward rare.
 - **Rarity:** common, uncommon and rare. Shop prices follow rarity.
@@ -662,7 +662,7 @@ Every run screen uses the standard menu buttons, like Simply Love's own menus: t
 
 - **Input grace period:** each screen ignores input for its first second, so stepping off after a song doesn't trigger anything.
 - **One row:** the 2 power-ups, then the services, then Reroll with its current price, then Leave Shop, all in one row.
-- **Full slots:** buying a sixth power-up moves the cursor down to your power-ups with a note to sell one for it. Selling one then buys the picked power-up in the same step (a swap) if the refund covers it; the panel says so before the second Start ("Sells for 10, then buys Mender", or how many coins short). Going back up to the shop or moving to another card forgets the pick. There's no separate replace screen.
+- **Full slots:** buying a power-up with every slot full moves the cursor down to your power-ups with a note to sell one for it. Selling one then buys the picked power-up in the same step (a swap) if the refund covers it; the panel says so before the second Start ("Sells for 10, then buys Mender", or how many coins short). Going back up to the shop or moving to another card forgets the pick. There's no separate replace screen.
 - **Save and quit in the shop:** the shop stays open in the save, so Continue returns to the same shop with the same stock, timer reset.
 - **On-screen prompts:** keycaps in the bottom bar show what each button does on every screen.
 - **Build and stats:** the map's view of the run's build no longer opens with Down, which now moves; its button is chosen when the view is built.
@@ -726,7 +726,7 @@ These are the ways the design could break, and the rule above that prevents each
 
 | Risk                                                         | Safeguard                                                                                                 |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Stacked payout boosts make currency meaningless              | 5 slots, a ×5 multiplier cap, and 15% higher prices after each boss                                       |
+| Stacked payout boosts make currency meaningless              | 5 slots (up to 7 on longer runs), a ×5 multiplier cap, and 15% higher prices after each boss                                       |
 | Assists make top plates free                                 | Assisted notes never count toward a plate; Window Widener caps the plate at Full Combo                    |
 | Adding rest beats would desync the music                     | Breather removes notes; it never adds time                                                                |
 | Difficulty Dial finds no chart one level away                | It rerolls to another song at the target meter                                                            |

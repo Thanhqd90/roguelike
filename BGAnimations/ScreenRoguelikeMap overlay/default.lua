@@ -96,6 +96,12 @@ local MAX_HEARTS = 15
 local HEART_STEP, HEART_ROOM = 33, 360
 -- Roguelike: the CURSED chip in the top bar, in mock-up px
 local CHIP_W = 124
+-- power-up slots: 5, up to 7 on longer runs once mini bosses open more
+-- (RunState.Slots). The count can't change while this screen is up: a
+-- slot opens when the boss song's result is settled, before the map.
+local SLOTS = Roguelike.RunState.Slots(Roguelike.RunState.GetPlayer(run, pn))
+-- the slot row is right-aligned: each slot past 5 moves it 52 px left
+local SLOT_SHIFT = (SLOTS - 5) * 52
 
 -- -----------------------------------------------------------------------
 -- acting on the map
@@ -451,7 +457,7 @@ local top = Def.ActorFrame{
 	UI.Text{ Name = "Subtitle", font = "body", size = 16, x = 32, y = 52, color = C.muted, maxwidth = 336 },
 	UI.Icon{ Name = "Coin", name = "coin", x = 0, y = 38, size = 3 },
 	UI.Text{ Name = "Coins", font = "heading", size = 18, x = 0, y = 39 },
-	UI.Text{ Name = "SlotsLabel", font = "body", size = 16, x = 986, y = 38, align = 1, color = C.muted },
+	UI.Text{ Name = "SlotsLabel", font = "body", size = 16, x = 986 - SLOT_SHIFT, y = 38, align = 1, color = C.muted },
 	RoguelikeMapRefreshMessageCommand = function(self)
 		local bar = MapView.TopBar(run, pn)
 		self:GetChild("Title"):settext(bar.title)
@@ -484,7 +490,7 @@ local top = Def.ActorFrame{
 		-- a curse takes the slots label's place
 		self:GetChild("SlotsLabel"):visible(full and not bar.curse):settext(("POWER-UPS %d/%d"):format(#bar.powerups, bar.slots))
 		UI.SetCurseChip(self:GetChild("Curse"), bar.curse, CHIP_W)
-		for i = 1, 5 do
+		for i = 1, SLOTS do
 			local slot = self:GetChild("Slot" .. i)
 			slot:visible(full)
 			local p = bar.powerups[i]
@@ -497,14 +503,14 @@ local top = Def.ActorFrame{
 }
 top[#top + 1] = UI.GaugeBar{ x = 384, y = 38 }
 -- ends 12 px before the first power-up slot's border
-top[#top + 1] = UI.CurseChip{ x = 983 - CHIP_W, y = 15, w = CHIP_W }
+top[#top + 1] = UI.CurseChip{ x = 983 - SLOT_SHIFT - CHIP_W, y = 15, w = CHIP_W }
 for i = 1, MAX_HEARTS do
 	-- white grid, tinted full or empty
 	top[#top + 1] = UI.Icon{ Name = "Heart" .. i, name = "heart", x = 384 + (i - 1) * HEART_STEP + 13, y = 38, size = 3,
 		colors = { ["#"] = { 1, 1, 1, 1 } } }
 end
-for i = 1, 5 do
-	local x = 998 + (i - 1) * 52
+for i = 1, SLOTS do
+	local x = 998 - SLOT_SHIFT + (i - 1) * 52
 	top[#top + 1] = Def.ActorFrame{
 		Name = "Slot" .. i,
 		UI.Quad{ Name = "Border", x = x - 3, y = 15, w = 46, h = 46, color = C.divider },
@@ -721,7 +727,11 @@ end
 t[#t + 1] = reward
 
 -- slots full: pick a power-up to sell for the reward
-local SWAP_W, SWAP_GAP = 160, 12
+-- one card per slot: 160 px for 5, narrower for 6 or 7 so they still fit
+-- the 900 px map side
+local SWAP_GAP = 12
+local SWAP_W = SLOTS <= 5 and 160 or math.floor((840 - (SLOTS - 1) * SWAP_GAP) / SLOTS)
+local SWAP_TEXT = SWAP_W >= 140 and 15 or 13
 local swap = Def.ActorFrame{
 	InitCommand = function(self) self:visible(false) end,
 	RoguelikeMapRefreshMessageCommand = function(self)
@@ -730,7 +740,7 @@ local swap = Def.ActorFrame{
 		if not panel then return end
 		self:GetChild("Heading"):settext(panel.heading)
 		self:GetChild("Sub"):settext(panel.sub)
-		for i = 1, 5 do
+		for i = 1, SLOTS do
 			local card = self:GetChild("Card" .. i)
 			local item = panel.items[i]
 			card:visible(item ~= nil)
@@ -749,17 +759,17 @@ local swap = Def.ActorFrame{
 	UI.Text{ Name = "Heading", font = "heading", size = 16, x = 450, y = 150, align = 0.5, color = C.gold, maxwidth = 860 },
 	UI.Text{ Name = "Sub", font = "body", size = 17, x = 450, y = 182, align = 0.5, color = C.soft, maxwidth = 860 },
 }
-for i = 1, 5 do
+for i = 1, SLOTS do
 	local x, y = 30 + (i - 1) * (SWAP_W + SWAP_GAP), 220
 	swap[#swap + 1] = Def.ActorFrame{
 		Name = "Card" .. i,
 		UI.Panel{ Name = "Panel", x = x, y = y, w = SWAP_W, h = 270, fill = C.panel, border = C.border },
 		UI.Text{ Name = "Rarity", font = "heading", size = 9, x = x + 12, y = y + 22, maxwidth = SWAP_W - 24 },
 		UI.Text{ Name = "Name", font = "heading", size = 11, x = x + 12, y = y + 46, maxwidth = SWAP_W - 24 },
-		UI.Text{ Name = "Text", font = "body", size = 15, x = x + 12, y = y + 66,
+		UI.Text{ Name = "Text", font = "body", size = SWAP_TEXT, x = x + 12, y = y + 66,
 			InitCommand = function(self)
-				self:valign(0):wrapwidthpixels(UI.P(SWAP_W - 24) / UI.Zoom("body", 15))
-					:maxheight(UI.P(160) / UI.Zoom("body", 15))
+				self:valign(0):wrapwidthpixels(UI.P(SWAP_W - 24) / UI.Zoom("body", SWAP_TEXT))
+					:maxheight(UI.P(160) / UI.Zoom("body", SWAP_TEXT))
 			end },
 		UI.Text{ Name = "Price", font = "heading", size = 10, x = x + 12, y = y + 248, color = C.soft, maxwidth = SWAP_W - 24 },
 	}

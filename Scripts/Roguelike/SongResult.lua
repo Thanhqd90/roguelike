@@ -50,6 +50,8 @@ end
 --   shield      lives Shield added to the meter for the song (0 or 1); the
 --               meter started at startLives + shield, and the first lives
 --               lost come off the shield
+--   shieldLeft  the shield's lives still on the meter at the end (Shield+
+--               has 2); when given, it's used instead of shieldUp
 --   shieldUp    true if the shield's spare life was still on the meter at
 --               the end; default: the meter never dropped below its start
 --   recovered   hearts won back during the song (Recovery.lua)
@@ -85,7 +87,11 @@ SongResult.FromStats = function(stats)
 		elseif lives ~= expected and not stats.failed then
 			note = ("the life meter ended at %d lives, the judgments say %d"):format(lives, expected)
 		end
-		if shield > 0 then
+		if shield > 0 and type(stats.shieldLeft) == "number" then
+			local left = min(shield, max(0, stats.shieldLeft))
+			shielded = left < shield
+			lives = lives - left
+		elseif shield > 0 then
 			local up = stats.shieldUp
 			if up == nil then up = lives >= start end
 			shielded = not up

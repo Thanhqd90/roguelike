@@ -126,7 +126,7 @@ SummaryView.Build = function(run, pn)
 	local build = {}
 	for i, id in ipairs(s.build) do
 		local p = Roguelike.Powerups.Get(id)
-		build[i] = { name = p.name, rarity = p.rarity }
+		build[i] = { name = Roguelike.Powerups.Name(id, s.buildPlus and s.buildPlus[id]), rarity = p.rarity }
 	end
 	-- then the level-up picks that lasted the run, with their stacks
 	for _, pick in ipairs({ { s.thickSkin, "Thick Skin" }, { s.focus, "Focus" } }) do

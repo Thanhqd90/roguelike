@@ -89,3 +89,17 @@ test("a Gauge song ends on the bar's level, read against the player's max", func
 	eq(result.life, 1000, "unreadable: keeps the start")
 	ok(note ~= nil)
 end)
+
+test("Shield+: the shield's lives left come off the meter, so a part-used shield gives nothing extra", function()
+	-- started at 3 hearts with 2 shield lives (5 on the meter), lost 1
+	local result = SongResult.FromStats(stats({ counts = { W1 = 300, Miss = 1 }, startLives = 3, lives = 4, shield = 2, shieldLeft = 1 }))
+	eq(result.life, 3, "the lost heart came off the shield")
+	eq(result.shielded, true)
+	-- lost none: both shield lives come off
+	result = SongResult.FromStats(stats({ counts = { W1 = 300 }, startLives = 3, lives = 5, shield = 2, shieldLeft = 2 }))
+	eq(result.life, 3)
+	eq(result.shielded, nil)
+	-- lost 3: the shield took 2, the hearts 1
+	result = SongResult.FromStats(stats({ counts = { W1 = 300, Miss = 3 }, startLives = 3, lives = 2, shield = 2, shieldLeft = 0 }))
+	eq(result.life, 2)
+end)

@@ -550,7 +550,7 @@ MapView.TopBar = function(run, pn)
 	local powerups = {}
 	for i, entry in ipairs(player.powerups) do
 		local p = Roguelike.Powerups.Get(entry.id)
-		powerups[i] = { id = p.id, short = p.short, rarity = p.rarity }
+		powerups[i] = { id = p.id, short = Roguelike.Powerups.Short(p.id, entry.plus), rarity = p.rarity }
 	end
 	local songs_only = RunState.SongsOnly(run)
 	-- the hearts or gauge beside it show the lifebar, so only Gauge's
@@ -658,7 +658,7 @@ MapView.Swap = function(view, run, pn)
 	local items = {}
 	for i, entry in ipairs(player.powerups) do
 		local p = Roguelike.Powerups.Get(entry.id)
-		items[i] = { id = entry.id, name = p.name, rarity = p.rarity, text = Roguelike.Powerups.Text(entry.id, player.lifebar),
+		items[i] = { id = entry.id, name = Roguelike.Powerups.Name(entry.id, entry.plus), rarity = p.rarity, text = Roguelike.Powerups.Text(entry.id, player.lifebar, entry.plus),
 			price = Roguelike.Powerups.SellValue(player, entry.id),
 			-- selling it would switch a theme bonus off
 			warn = Roguelike.Themes.SellWarning(player, entry.id) }
@@ -801,7 +801,8 @@ MapView.PrepIds = { MineSweeper = true, DifficultyDial = true, Reroll = true }
 local prep_ids = function(run, pn)
 	local out = {}
 	for _, entry in ipairs(player_of(run, pn).powerups) do
-		if MapView.PrepIds[entry.id] then out[#out + 1] = entry.id end
+		-- Mine Sweeper+ is always on: nothing to arm
+		if MapView.PrepIds[entry.id] and not (entry.id == "MineSweeper" and entry.plus) then out[#out + 1] = entry.id end
 	end
 	-- Tinker 2's free swap sits after the power-ups
 	if Roguelike.Themes.FreeSwaps(player_of(run, pn)) > 0 then out[#out + 1] = "Swap" end
@@ -845,7 +846,8 @@ MapView.PrepRows = function(view, run, pn)
 				note = "TINKER 2: a different song at the same meter. One per stretch." }
 		else
 			local p = Powerups.Get(id)
-			row = { id = id, name = p.name, note = Powerups.Text(id, player.lifebar), on = false, dim = false }
+			local plus = Powerups.IsPlus(player, id)
+			row = { id = id, name = Powerups.Name(id, plus), note = Powerups.Text(id, player.lifebar, plus), on = false, dim = false }
 		end
 		if id == "Swap" and Run.SwapsLeft(run, pn) < 1 then
 			row.state, row.dim = "Recharging", true
@@ -862,7 +864,14 @@ MapView.PrepRows = function(view, run, pn)
 			row.note = "Start: off, one chart down, one chart up."
 		elseif id == "Reroll" or id == "Swap" then
 			row.state = prep.confirm == id and "Press Start again" or "Swap this song"
-			if id == "Reroll" then row.note = "Once: a different song at the same meter." end
+			if id == "Reroll" then
+				-- Reroll+: two uses
+				local uses = 1
+				for _, e in ipairs(player.powerups) do
+					if e.id == "Reroll" and e.plus then uses = Powerups.Plus.rerollUses - (e.uses or 0) end
+				end
+				row.note = (uses > 1 and "Twice" or "Once") .. ": a different song at the same meter."
+			end
 			if Roguelike.Themes.SwapChoices(player) > 1 then row.note = row.note .. " TINKER 3: pick from 2." end
 		else
 			row.on = player.armed[id] == true

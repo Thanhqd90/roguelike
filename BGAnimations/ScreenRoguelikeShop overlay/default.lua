@@ -426,7 +426,7 @@ t[#t + 1] = UI.Text{ font = "body", size = 16, x = 36, y = 556, color = C.muted,
 	text = "YOUR POWER-UPS \194\183 Down, then Start twice to sell",
 	-- picking a common for Upgrade says so instead
 	RoguelikeShopRefreshMessageCommand = function(self)
-		self:settext(view.upgrade and "YOUR POWER-UPS \194\183 Start twice on a common to upgrade it"
+		self:settext(view.upgrade and "YOUR POWER-UPS \194\183 Start twice on a power-up to upgrade it"
 			or "YOUR POWER-UPS \194\183 Down, then Start twice to sell")
 	end }
 -- the theme bonuses that are on (Themes.lua)

@@ -186,8 +186,9 @@ Payout.Calculate = function(input)
 end
 
 -- Interest, paid after the song: +1 per 10 coins saved, up to 5.
-Payout.Interest = function(coins)
-	return math.min(Payout.InterestMax, floor(coins / Payout.InterestPer))
+-- most: the cap, default InterestMax (Interest+ raises it)
+Payout.Interest = function(coins, most)
+	return math.min(most or Payout.InterestMax, floor(coins / Payout.InterestPer))
 end
 
 Roguelike.Payout = Payout

@@ -17,39 +17,67 @@ Roguelike = Roguelike or {}
 local Powerups = {}
 
 -- short: the 3-letter tag shown on the map's top bar and shop cards
+-- plus:  what the upgraded version ("+", the shop's Upgrade) does
 -- arm:   armed before a song from the map: "toggle", or "dial" (up or down)
 -- once:  used up when it fires
 Powerups.List = {
-	{ id = "ExtraLife",      name = "Extra Life",      short = "EXL", rarity = "common",   theme = "iron",   text = "+1 max heart and heal 1." },
-	{ id = "FullComboHeal",  name = "Full Combo Heal", short = "FCH", rarity = "common",   theme = "flow",   text = "Heal 2 hearts on a full combo." },
-	{ id = "Grip",           name = "Grip",            short = "GRP", rarity = "common",   theme = "iron",   text = "Dropped holds and rolls don't cost hearts." },
-	{ id = "Vampire",        name = "Vampire",         short = "VMP", rarity = "uncommon", theme = "flow",   text = "After the song, heal 1 heart per 100 max combo, up to 2." },
-	{ id = "Mender",         name = "Mender",          short = "MND", rarity = "uncommon", theme = "iron",   text = "Heal 1 heart after every cleared song." },
-	{ id = "Shield",         name = "Shield",          short = "SHD", rarity = "rare",     theme = "iron",   text = "The first heart you'd lose in each song is blocked." },
-	{ id = "SoftStep",       name = "Soft Step",       short = "SFT", rarity = "uncommon", theme = "iron",   text = "Decents don't cost hearts (not on boss songs)." },
-	{ id = "Phoenix",        name = "Phoenix",         short = "PHX", rarity = "rare",     theme = "iron",   text = "Once: a run-ending fail replays the song at 2 hearts.", once = true },
-	{ id = "MineSweeper",    name = "Mine Sweeper",    short = "MIN", rarity = "common",   theme = "tinker", text = "Removes all mines from the next song.", arm = "toggle" },
-	{ id = "DifficultyDial", name = "Difficulty Dial", short = "DIA", rarity = "uncommon", theme = "tinker", text = "Next song one chart lower for less pay, or higher for +50% pay.", arm = "dial" },
-	{ id = "Interest",       name = "Interest",        short = "INT", rarity = "common",   theme = "hoard",  text = "+1 coin per 5 saved after each song, up to 10." },
-	{ id = "Bargain",        name = "Bargain",         short = "BRG", rarity = "common",   theme = "hoard",  text = "Shop prices -20%." },
-	{ id = "GradeInsurance", name = "Grade Insurance", short = "GRD", rarity = "uncommon", theme = "hoard",  text = "Once: score payout can't fall below the 95% tier.", once = true },
-	{ id = "StreakFever",    name = "Streak Fever",    short = "FEV", rarity = "uncommon", theme = "flow",   text = "Ending a song at 300+ combo pays x1.5." },
-	{ id = "PlateUpgrade",   name = "Plate Upgrade",   short = "PLT", rarity = "rare",     theme = "flow",   text = "Plate counts one tier higher, up to Full Excellent Combo." },
-	{ id = "Reroll",         name = "Reroll",          short = "RR",  rarity = "common",   theme = "tinker", text = "Once: swap the next song for another at the same meter.", once = true },
+	{ id = "ExtraLife",      name = "Extra Life",      short = "EXL", rarity = "common",   theme = "iron",   text = "+1 max heart and heal 1.", plus = "+2 max hearts and heal 2." },
+	{ id = "FullComboHeal",  name = "Full Combo Heal", short = "FCH", rarity = "common",   theme = "flow",   text = "Heal 2 hearts on a full combo.", plus = "Heal 3 hearts on a full combo." },
+	{ id = "Grip",           name = "Grip",            short = "GRP", rarity = "common",   theme = "iron",   text = "Dropped holds and rolls don't cost hearts.", plus = "Dropped holds and rolls, and hit mines, don't cost hearts." },
+	{ id = "Vampire",        name = "Vampire",         short = "VMP", rarity = "uncommon", theme = "flow",   text = "After the song, heal 1 heart per 100 max combo, up to 2.", plus = "After the song, heal 1 heart per 75 max combo, up to 3." },
+	{ id = "Mender",         name = "Mender",          short = "MND", rarity = "uncommon", theme = "iron",   text = "Heal 1 heart after every cleared song.", plus = "Heal 1 heart after every cleared song, 2 if it had no Misses." },
+	{ id = "Shield",         name = "Shield",          short = "SHD", rarity = "rare",     theme = "iron",   text = "The first heart you'd lose in each song is blocked.", plus = "The first 2 hearts you'd lose in each song are blocked." },
+	{ id = "SoftStep",       name = "Soft Step",       short = "SFT", rarity = "uncommon", theme = "iron",   text = "Decents don't cost hearts (not on boss songs).", plus = "Decents don't cost hearts, boss songs too." },
+	{ id = "Phoenix",        name = "Phoenix",         short = "PHX", rarity = "rare",     theme = "iron",   text = "Once: a run-ending fail replays the song at 2 hearts.", plus = "Once: a run-ending fail replays the song at 4 hearts.", once = true },
+	{ id = "MineSweeper",    name = "Mine Sweeper",    short = "MIN", rarity = "common",   theme = "tinker", text = "Removes all mines from the next song.", plus = "No mines in any of your songs. Nothing to arm.", arm = "toggle" },
+	{ id = "DifficultyDial", name = "Difficulty Dial", short = "DIA", rarity = "uncommon", theme = "tinker", text = "Next song one chart lower for less pay, or higher for +50% pay.", plus = "Next song one chart lower for full pay, or higher for +75% pay.", arm = "dial" },
+	{ id = "Interest",       name = "Interest",        short = "INT", rarity = "common",   theme = "hoard",  text = "+1 coin per 5 saved after each song, up to 10.", plus = "+1 coin per 5 saved after each song, up to 15." },
+	{ id = "Bargain",        name = "Bargain",         short = "BRG", rarity = "common",   theme = "hoard",  text = "Shop prices -20%.", plus = "Shop prices -30%." },
+	{ id = "GradeInsurance", name = "Grade Insurance", short = "GRD", rarity = "uncommon", theme = "hoard",  text = "Once: score payout can't fall below the 95% tier.", plus = "Once: score payout can't fall below the 98% tier.", once = true },
+	{ id = "StreakFever",    name = "Streak Fever",    short = "FEV", rarity = "uncommon", theme = "flow",   text = "Ending a song at 300+ combo pays x1.5.", plus = "Ending a song at 200+ combo pays x1.5." },
+	{ id = "PlateUpgrade",   name = "Plate Upgrade",   short = "PLT", rarity = "rare",     theme = "flow",   text = "Plate counts one tier higher, up to Full Excellent Combo.", plus = "Plate counts two tiers higher, up to Full Excellent Combo." },
+	{ id = "Reroll",         name = "Reroll",          short = "RR",  rarity = "common",   theme = "tinker", text = "Once: swap the next song for another at the same meter.", plus = "Twice: swap the next song for another at the same meter.", once = true },
 	-- attacks: see BossFight.Tweaks
-	{ id = "SteadyEyes",     name = "Steady Eyes",     short = "EYE", rarity = "common",   theme = "storm",  text = "Attacks in your songs last 25% shorter." },
-	{ id = "ChargedUp",      name = "Charged Up",      short = "CHG", rarity = "uncommon", theme = "storm",  text = "The counter meter starts each song half full, and Excellents fill it as much as Fantastics it." },
-	{ id = "CalmWaters",     name = "Calm Waters",     short = "CLM", rarity = "rare",     theme = "tinker", text = "Every song throws 1 fewer attack, bosses too." },
-	{ id = "ThrillSeeker",   name = "Thrill Seeker",   short = "THR", rarity = "uncommon",theme = "storm",  text = "Each attack you play through adds +5% to the song's pay, up to +25%." },
+	{ id = "SteadyEyes",     name = "Steady Eyes",     short = "EYE", rarity = "common",   theme = "storm",  text = "Attacks in your songs last 25% shorter.", plus = "Attacks in your songs last 40% shorter." },
+	{ id = "ChargedUp",      name = "Charged Up",      short = "CHG", rarity = "uncommon", theme = "storm",  text = "The counter meter starts each song half full, and Excellents fill it as much as Fantastics it.", plus = "The counter meter starts each song three-quarters full, and Excellents fill it as much as Fantastics." },
+	{ id = "CalmWaters",     name = "Calm Waters",     short = "CLM", rarity = "rare",     theme = "tinker", text = "Every song throws 1 fewer attack, bosses too.", plus = "Every song throws 2 fewer attacks, bosses 1 fewer." },
+	{ id = "ThrillSeeker",   name = "Thrill Seeker",   short = "THR", rarity = "uncommon",theme = "storm",  text = "Each attack you play through adds +5% to the song's pay, up to +25%.", plus = "Each attack you play through adds +8% to the song's pay, up to +40%." },
 	-- build themes: see Themes.lua
-	{ id = "CleanSweep",     name = "Clean Sweep",     short = "CLN", rarity = "common",   theme = "flow",   text = "A song with no Misses pays +20%." },
-	{ id = "LightningRod",   name = "Lightning Rod",   short = "ROD", rarity = "common",   theme = "storm",  text = "+2 coins for each attack that arrives with the counter meter at least half full." },
-	{ id = "StormChaser",    name = "Storm Chaser",    short = "CHS", rarity = "uncommon", theme = "storm",  text = "Hard songs and elites throw 1 more attack and pay +20%." },
-	{ id = "PiggyBank",      name = "Piggy Bank",      short = "PIG", rarity = "uncommon", theme = "hoard",  text = "Sells for what you paid plus all the interest earned while you held it." },
-	{ id = "SpareParts",     name = "Spare Parts",     short = "SPR", rarity = "uncommon", theme = "tinker", text = "Used-up one-time power-ups (Reroll, Phoenix, Grade Insurance) come back after each boss." },
+	{ id = "CleanSweep",     name = "Clean Sweep",     short = "CLN", rarity = "common",   theme = "flow",   text = "A song with no Misses pays +20%.", plus = "A song with no Misses pays +35%." },
+	{ id = "LightningRod",   name = "Lightning Rod",   short = "ROD", rarity = "common",   theme = "storm",  text = "+2 coins for each attack that arrives with the counter meter at least half full.", plus = "+3 coins for each attack that arrives with the counter meter at least half full." },
+	{ id = "StormChaser",    name = "Storm Chaser",    short = "CHS", rarity = "uncommon", theme = "storm",  text = "Hard songs and elites throw 1 more attack and pay +20%.", plus = "Hard songs and elites throw 1 more attack and pay +35%." },
+	{ id = "PiggyBank",      name = "Piggy Bank",      short = "PIG", rarity = "uncommon", theme = "hoard",  text = "Sells for what you paid plus all the interest earned while you held it.", plus = "Sells for what you paid plus twice the interest earned while you held it." },
+	{ id = "SpareParts",     name = "Spare Parts",     short = "SPR", rarity = "uncommon", theme = "tinker", text = "Used-up one-time power-ups (Reroll, Phoenix, Grade Insurance) come back after each boss.", plus = "Used-up one-time power-ups (Reroll, Phoenix, Grade Insurance) come back after each boss and elite." },
 }
 
 Powerups.Rarities = { "common", "uncommon", "rare" }
+
+-- The upgraded ("+") versions' numbers (docs/upgrades-proposal.md). Each
+-- held power-up can be upgraded once; entry.plus marks it.
+Powerups.Plus = {
+	extraLife = 2,           -- max hearts gained, and healed
+	fullComboHeal = 3,
+	vampirePer = 75,         -- max combo per heart...
+	vampireMax = 3,          -- ...up to this
+	menderClean = 1,         -- Mender's extra heart after a song with no Misses
+	shield = 2,              -- lives blocked per song
+	phoenix = 4,             -- replays at this many hearts
+	dialUp = 1.75,           -- Difficulty Dial up's pay
+	interestMax = 15,
+	bargainPercent = 30,
+	insuredScore = 0.98,     -- Grade Insurance's floor: this score's tier
+	streakCombo = 200,       -- Streak Fever's end combo
+	plateTiers = 2,
+	rerollUses = 2,
+	steadyEyesCut = 40,      -- percent off attack lengths
+	chargedUpStart = 75,     -- the meter's start, percent
+	calmFewer = 2,           -- fewer attacks in songs (bosses keep 1)
+	thrillPer = 8, thrillMax = 40,
+	cleanSweepPercent = 35,
+	lightningRodCoins = 3,
+	stormChaserPercent = 35,
+	piggyTimes = 2,          -- interest saved in the bank, times
+}
 
 -- Thrill Seeker: percent of pay per attack played through, up to the max
 Powerups.ThrillSeekerPer, Powerups.ThrillSeekerMax = 5, 25
@@ -73,14 +101,32 @@ local GAUGE_TEXT = {
 	Phoenix = function(a, h) return "Once: a run-ending fail replays the song at " .. h(a.phoenix) .. "." end,
 }
 
--- What a power-up's card says on this lifebar ("battery" or "gauge").
-Powerups.Text = function(id, lifebar)
+-- ...and their upgraded versions, with Powerups.Plus's numbers
+local GAUGE_PLUS_TEXT = {
+	ExtraLife = function(a, h, x) return "+" .. h(x.extraLife * Roguelike.RunState.GrowScale("gauge")) .. " max gauge and heal " .. h(x.extraLife) .. "." end,
+	FullComboHeal = function(a, h, x) return "Heal " .. h(x.fullComboHeal) .. " on a full combo." end,
+	Grip = function() return "Dropped holds and rolls, and hit mines, don't drain the gauge." end,
+	Vampire = function(a, h, x) return "After the song, heal " .. h(a.vampirePer100) .. " per " .. x.vampirePer .. " max combo, up to " .. h(x.vampireMax) .. "." end,
+	Mender = function(a, h, x) return "Heal " .. h(a.mender) .. " after every cleared song, " .. h(a.mender + x.menderClean) .. " if it had no Misses." end,
+	Shield = function(a, h, x) return "The first " .. h(x.shield) .. " you lose in each song comes back after it." end,
+	SoftStep = function() return "Decents don't drain the gauge, boss songs too." end,
+	Phoenix = function(a, h, x) return "Once: a run-ending fail replays the song at " .. h(x.phoenix) .. "." end,
+}
+
+-- What a power-up's card says on this lifebar ("battery" or "gauge");
+-- plus: the upgraded version's text.
+Powerups.Text = function(id, lifebar, plus)
 	local p = Powerups.Get(id)
-	local gauge_text = lifebar == "gauge" and GAUGE_TEXT[id]
-	if not gauge_text then return p.text end
+	local texts = plus and GAUGE_PLUS_TEXT or GAUGE_TEXT
+	local gauge_text = lifebar == "gauge" and texts[id]
+	if not gauge_text then return plus and p.plus or p.text end
 	local RunState = Roguelike.RunState
-	return gauge_text(RunState.HeartAmounts, function(n) return RunState.HeartText("gauge", n) end)
+	return gauge_text(RunState.HeartAmounts, function(n) return RunState.HeartText("gauge", n) end, Powerups.Plus)
 end
+
+-- A power-up's name and tag, with "+" once upgraded: "Vampire+", "VMP+".
+Powerups.Name = function(id, plus) return Powerups.Get(id).name .. (plus and "+" or "") end
+Powerups.Short = function(id, plus) return Powerups.Get(id).short .. (plus and "+" or "") end
 
 Powerups.ById = {}
 for _, p in ipairs(Powerups.List) do Powerups.ById[p.id] = p end
@@ -149,22 +195,32 @@ Powerups.Sell = function(player, id)
 	return RunState.SellPowerup(player, id)
 end
 
--- Turns a held power-up into another in the same slot (the shop's
--- Upgrade). paid: what the new one counts as paid for selling. Returns
--- true, or false and "not held" / "held" (the new one is already held).
-Powerups.Upgrade = function(player, old_id, new_id, paid)
+local entry_of = function(player, id)
+	for _, e in ipairs(player.powerups) do if e.id == id then return e end end
+end
+
+-- True when the player holds the upgraded ("+") version of id.
+Powerups.IsPlus = function(player, id)
+	local e = entry_of(player, id)
+	return (e and e.plus) and true or false
+end
+
+-- Upgrades a held power-up to its "+" version (the shop's Upgrade). cost:
+-- added to what it counts as paid, for selling. Returns true, or false
+-- and "not held" or "plus" (already upgraded).
+Powerups.MakePlus = function(player, id, cost)
 	local RunState = Roguelike.RunState
-	local index
-	for i, e in ipairs(player.powerups) do if e.id == old_id then index = i end end
-	if not index then return false, "not held" end
-	if RunState.HasPowerup(player, new_id) then return false, "held" end
-	undo(player, old_id)
-	table.remove(player.powerups, index)
-	local ok, reason = Powerups.Gain(player, new_id, paid)
-	if not ok then return false, reason end
-	-- back into the old one's place
-	local entry = table.remove(player.powerups)
-	table.insert(player.powerups, index, entry)
+	local e = entry_of(player, id)
+	if not e then return false, "not held" end
+	if e.plus then return false, "plus" end
+	e.plus = true
+	e.paid = (e.paid or 0) + (cost or 0)
+	if id == "ExtraLife" then
+		-- the extra max heart and heal arrive now
+		local more = Powerups.Plus.extraLife - RunState.HeartAmounts.extraLife
+		RunState.GrowMaxLife(player, more * RunState.GrowScale(player.lifebar))
+		RunState.Heal(player, more)
+	end
 	return true
 end
 
@@ -175,21 +231,38 @@ Powerups.UseUp = function(player, id)
 	local entry = Roguelike.RunState.RemovePowerup(player, id)
 	if entry and Powerups.SpareParts[id] then
 		player.usedUp = player.usedUp or {}
-		player.usedUp[#player.usedUp + 1] = { id = id, paid = entry.paid }
+		player.usedUp[#player.usedUp + 1] = { id = id, paid = entry.paid, plus = entry.plus }
 	end
 	return entry
 end
 
--- After a boss: with Spare Parts, the one-time power-ups used up since come
--- back, as many as there are free slots. Returns their ids. Without Spare
--- Parts the list is just cleared, so buying it later can't bring back
--- older ones.
-Powerups.Restock = function(player)
+-- Reroll+ has two uses: the first only marks it. Returns true when the
+-- power-up is still held afterwards.
+Powerups.UseReroll = function(player)
+	local e = entry_of(player, "Reroll")
+	if e and e.plus and (e.uses or 0) + 1 < Powerups.Plus.rerollUses then
+		e.uses = (e.uses or 0) + 1
+		return true
+	end
+	Powerups.UseUp(player, "Reroll")
+	return false
+end
+
+-- After a boss (and, with Spare Parts+, an elite: elite = true): with Spare
+-- Parts, the one-time power-ups used up since come back, as many as there
+-- are free slots, upgraded if they were. Returns their ids. Without Spare
+-- Parts the list is just cleared after a boss, so buying it later can't
+-- bring back older ones.
+Powerups.Restock = function(player, elite)
 	local RunState = Roguelike.RunState
+	if elite and not Powerups.IsPlus(player, "SpareParts") then return {} end
 	local back = {}
 	if RunState.HasPowerup(player, "SpareParts") then
 		for _, used in ipairs(player.usedUp or {}) do
-			if RunState.AddPowerup(player, used.id, used.paid) then back[#back + 1] = used.id end
+			if RunState.AddPowerup(player, used.id, used.paid) then
+				back[#back + 1] = used.id
+				if used.plus then entry_of(player, used.id).plus = true end
+			end
 		end
 	end
 	player.usedUp = nil
@@ -199,7 +272,8 @@ end
 -- Piggy Bank: interest earned goes into the bank too.
 Powerups.SaveInterest = function(player, coins)
 	if Roguelike.RunState.HasPowerup(player, "PiggyBank") and (coins or 0) > 0 then
-		player.piggy = (player.piggy or 0) + coins
+		local times = Powerups.IsPlus(player, "PiggyBank") and Powerups.Plus.piggyTimes or 1
+		player.piggy = (player.piggy or 0) + coins * times
 	end
 end
 
@@ -242,17 +316,23 @@ end
 --   noMines:     Mine Sweeper armed
 --   softStep:    Decents don't cost a life (Soft Step)
 --   grip:        dropped holds and rolls don't cost a life (Grip)
+--   gripMines:   hit mines don't either (Grip+)
+--   softStepBoss: Soft Step works on boss songs too (Soft Step+)
 --   shield:      the first life lost in the song is blocked (Shield)
+--   shieldLives: how many (2 with Shield+)
 --   rate:        song rate (1 normally)
 --   chartOffset: -1, 0 or +1 charts from the node's chart
 Powerups.SongMods = function(player)
 	local has = function(id) return Roguelike.RunState.HasPowerup(player, id) end
 	local dial = player.armed.DifficultyDial
 	return {
-		noMines = player.armed.MineSweeper == true,
+		noMines = player.armed.MineSweeper == true or Powerups.IsPlus(player, "MineSweeper"),
 		softStep = has("SoftStep"),
+		softStepBoss = Powerups.IsPlus(player, "SoftStep"),
 		grip = has("Grip"),
+		gripMines = Powerups.IsPlus(player, "Grip"),
 		shield = has("Shield"),
+		shieldLives = Powerups.IsPlus(player, "Shield") and Powerups.Plus.shield or Roguelike.RunState.HeartAmounts.shield,
 		rate = 1,
 		chartOffset = (dial == "up" and 1) or (dial == "down" and -1) or 0,
 	}
@@ -285,6 +365,8 @@ end
 Powerups.ForPayout = function(player, song)
 	local RunState, Payout = Roguelike.RunState, Roguelike.Payout
 	local has = function(id) return RunState.HasPowerup(player, id) end
+	local plus = function(id) return Powerups.IsPlus(player, id) end
+	local P = Powerups.Plus
 	local out = { plate = song.plate, multipliers = {}, multiplied = {}, fired = {}, usedUp = {}, bonusPercent = 0, bonusNames = {} }
 	local fire = function(id, text, m)
 		out.fired[#out.fired + 1] = { id = id, text = text or Powerups.Get(id).name }
@@ -296,22 +378,27 @@ Powerups.ForPayout = function(player, song)
 
 	if has("PlateUpgrade") then
 		local up = Payout.UpgradePlate(song.plate)
+		if plus("PlateUpgrade") then
+			for _ = 2, P.plateTiers do up = Payout.UpgradePlate(up) end
+		end
 		if up ~= song.plate then
 			out.plate = up
 			fire("PlateUpgrade")
 		end
 	end
-	local insured = Payout.BaseFromScore(0.94)  -- the 94-95.99% tier
+	-- the 94-95.99% tier; Grade Insurance+: the 98-98.99% tier
+	local insured = Payout.BaseFromScore(plus("GradeInsurance") and P.insuredScore or 0.94)
 	if has("GradeInsurance") and Payout.BaseFromScore(song.score) < insured then
 		out.minBase = insured
 		fire("GradeInsurance")
 		out.usedUp[#out.usedUp + 1] = "GradeInsurance"
 	end
-	if has("StreakFever") and (song.endCombo or 0) >= 300 then
+	if has("StreakFever") and (song.endCombo or 0) >= (plus("StreakFever") and P.streakCombo or 300) then
 		fire("StreakFever", nil, 1.5)
 	end
 	if player.armed.DifficultyDial == "up" then
-		fire("DifficultyDial", "Difficulty Dial: one chart up", 1.5)
+		local m = plus("DifficultyDial") and P.dialUp or 1.5
+		fire("DifficultyDial", "Difficulty Dial: one chart up", m)
 	end
 	local bonus = function(id, pct, text)
 		out.bonusPercent = out.bonusPercent + pct
@@ -319,14 +406,18 @@ Powerups.ForPayout = function(player, song)
 		fire(id, text)
 	end
 	if has("ThrillSeeker") and (song.attacks or 0) > 0 then
-		local pct = min(Powerups.ThrillSeekerMax, Powerups.ThrillSeekerPer * song.attacks)
+		local per, most = Powerups.ThrillSeekerPer, Powerups.ThrillSeekerMax
+		if plus("ThrillSeeker") then per, most = P.thrillPer, P.thrillMax end
+		local pct = min(most, per * song.attacks)
 		bonus("ThrillSeeker", pct, ("Thrill Seeker: %d attacks, +%d%%"):format(song.attacks, pct))
 	end
 	if has("CleanSweep") and song.misses == 0 then
-		bonus("CleanSweep", Powerups.CleanSweepPercent, ("Clean Sweep: no Misses, +%d%%"):format(Powerups.CleanSweepPercent))
+		local pct = plus("CleanSweep") and P.cleanSweepPercent or Powerups.CleanSweepPercent
+		bonus("CleanSweep", pct, ("Clean Sweep: no Misses, +%d%%"):format(pct))
 	end
 	if has("StormChaser") and (song.tier == "hard" or song.tier == "elite") then
-		bonus("StormChaser", Powerups.StormChaserPercent, ("Storm Chaser: %s song, +%d%%"):format(song.tier == "elite" and "elite" or "Hard", Powerups.StormChaserPercent))
+		local pct = plus("StormChaser") and P.stormChaserPercent or Powerups.StormChaserPercent
+		bonus("StormChaser", pct, ("Storm Chaser: %s song, +%d%%"):format(song.tier == "elite" and "elite" or "Hard", pct))
 	end
 	local pct, names, fired = Roguelike.Themes.PayBonus(player, song)
 	out.bonusPercent = out.bonusPercent + pct
@@ -341,6 +432,7 @@ end
 --   song.plate     the plate actually earned (before Plate Upgrade)
 --   song.maxCombo  the song's max combo
 --   song.attacks   attacks in the song (Storm 2)
+--   song.misses    Misses in the song (Mender+)
 -- Returns hearts to heal and a list of { id, text }. Iron 2 adds to each
 -- heal but Mender's.
 
@@ -350,14 +442,18 @@ Powerups.HealsAfterSong = function(player, song)
 	local heart_text = function(n) return Roguelike.RunState.HeartText(player.lifebar, n) end
 	local hearts, fired = 0, {}
 	local iron = function(n) return n + Roguelike.Themes.HealBonus(player, n) end
+	local plus = function(id) return Powerups.IsPlus(player, id) end
+	local P = Powerups.Plus
 
 	if has("FullComboHeal") and (song.plate == "quad" or song.plate == "fec" or song.plate == "fc") then
-		local n = iron(amounts.fullComboHeal)
+		local n = iron(plus("FullComboHeal") and P.fullComboHeal or amounts.fullComboHeal)
 		hearts = hearts + n
 		fired[#fired + 1] = { id = "FullComboHeal", text = "Full Combo Heal: +" .. heart_text(n) }
 	end
 	if has("Vampire") then
-		local n = min(amounts.vampireMax, floor((song.maxCombo or 0) / 100) * amounts.vampirePer100)
+		local per, most = 100, amounts.vampireMax
+		if plus("Vampire") then per, most = P.vampirePer, P.vampireMax end
+		local n = min(most, floor((song.maxCombo or 0) / per) * amounts.vampirePer100)
 		if n > 0 then
 			n = iron(n)
 			hearts = hearts + n
@@ -370,8 +466,10 @@ Powerups.HealsAfterSong = function(player, song)
 		fired[#fired + 1] = { id = "Storm", text = ("STORM 2: %d attacks, +%s"):format(song.attacks, heart_text(storm)) }
 	end
 	if has("Mender") then
-		hearts = hearts + amounts.mender
-		fired[#fired + 1] = { id = "Mender", text = "Mender: +" .. heart_text(amounts.mender) }
+		local n = amounts.mender
+		if plus("Mender") and song.misses == 0 then n = n + P.menderClean end
+		hearts = hearts + n
+		fired[#fired + 1] = { id = "Mender", text = "Mender: +" .. heart_text(n) }
 	end
 	return hearts, fired
 end

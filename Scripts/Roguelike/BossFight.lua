@@ -378,13 +378,19 @@ BossFight.Tweaks = function(player)
 	local has = function(id) return RunState.HasPowerup(player, id) end
 	local cursed = function(id) return RunState.HasCurse(player, id) end
 	local cut = 0
-	if has("SteadyEyes") then cut = cut + BossFight.SteadyEyesCut end
+	local plus = function(id) return Roguelike.Powerups.IsPlus(player, id) end
+	local P = Roguelike.Powerups.Plus
+	if has("SteadyEyes") then cut = cut + (plus("SteadyEyes") and P.steadyEyesCut or BossFight.SteadyEyesCut) end
 	cut = cut + BossFight.ThickSkinCut * min(BossFight.ThickSkinMax, player.thickSkin or 0)
 	t.lengthScale = max(BossFight.MinLengthScale, (100 - cut) / 100)
-	if has("CalmWaters") then t.fewer = 1 end
+	if has("CalmWaters") then
+		t.fewer = 1
+		-- Calm Waters+: 2 fewer in songs, bosses keep 1
+		if plus("CalmWaters") then t.fewerSongs = P.calmFewer end
+	end
 	if has("StormChaser") then t.chaser = 1 end
 	if has("ChargedUp") then
-		t.meterStart = BossFight.ChargedUpStart
+		t.meterStart = plus("ChargedUp") and P.chargedUpStart or BossFight.ChargedUpStart
 		t.excellentFull = true
 	end
 	t.meterStart = min(100, t.meterStart + BossFight.FocusStart * min(BossFight.FocusMax, player.focus or 0))
@@ -402,7 +408,7 @@ BossFight.TweakNames = function(player)
 	local out = { helps = {}, hurts = {} }
 	if not player then return out end
 	for _, id in ipairs({ "SteadyEyes", "ChargedUp", "CalmWaters", "ThrillSeeker" }) do
-		if RunState.HasPowerup(player, id) then out.helps[#out.helps + 1] = Roguelike.Powerups.Get(id).name end
+		if RunState.HasPowerup(player, id) then out.helps[#out.helps + 1] = Roguelike.Powerups.Name(id, Roguelike.Powerups.IsPlus(player, id)) end
 	end
 	local stacks = function(n, name)
 		n = min(n or 0, 3)
@@ -469,7 +475,8 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		floor(duration * often / BossFight.Spacing[kind_of]))
 	local chased = (kind_of == "hard" or kind_of == "elite") and (tweaks.chaser or 0) or 0
 	local scouted = node.boss and (tweaks.scout or 0) or 0
-	count = max(1, count - tweaks.fewer - scouted + (tweaks.more or 0) + chased)
+	local fewer = (not node.boss and tweaks.fewerSongs) or tweaks.fewer
+	count = max(1, count - fewer - scouted + (tweaks.more or 0) + chased)
 	local need = function(n)
 		local d = duration / n
 		local warn = timing.toSeconds(first + 4) - t0

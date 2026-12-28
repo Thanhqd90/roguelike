@@ -258,3 +258,122 @@ test("on Gauge, Extra Life grows the max 10% and heals 5%; on Battery 1 and 1", 
 	eq(b.maxLife, 6)
 	eq(b.life, 4)
 end)
+
+-- -----------------------------------------------------------------------
+-- upgraded ("+") versions
+
+test("every power-up has a + text, and + shows in its name and tag", function()
+	for _, p in ipairs(Powerups.List) do
+		ok(type(p.plus) == "string" and p.plus ~= "" and p.plus ~= p.text, p.id .. " has its own + text")
+		ok(Powerups.Text(p.id, "gauge", true) ~= "", p.id .. " on Gauge")
+	end
+	eq(Powerups.Name("Vampire", true), "Vampire+")
+	eq(Powerups.Short("Vampire", true), "VMP+")
+	eq(Powerups.Name("Vampire"), "Vampire")
+	eq(Powerups.Text("Shield", "battery", true), "The first 2 hearts you'd lose in each song are blocked.")
+	eq(Powerups.Text("Shield", "gauge", true), "The first 10% you lose in each song comes back after it.")
+end)
+
+test("MakePlus upgrades once and adds the cost to what it counts as paid", function()
+	local p = player_for()
+	eq(select(2, Powerups.MakePlus(p, "Vampire", 55)), "not held")
+	Powerups.Gain(p, "Vampire", 35)
+	ok(Powerups.MakePlus(p, "Vampire", 55))
+	ok(Powerups.IsPlus(p, "Vampire"))
+	eq(p.powerups[1].paid, 90)
+	eq(Powerups.SellValue(p, "Vampire"), 45)
+	eq(select(2, Powerups.MakePlus(p, "Vampire", 55)), "plus")
+end)
+
+test("Extra Life+ adds its second max heart and heal when upgraded", function()
+	local p = player_for()
+	p.life = 2
+	Powerups.Gain(p, "ExtraLife", 0)
+	eq(p.maxLife, 6)
+	eq(p.life, 4)
+	Powerups.MakePlus(p, "ExtraLife", 40)
+	eq(p.maxLife, 7)
+	eq(p.life, 6, "the same again: the new heart filled, and 1 healed")
+end)
+
+test("+ heals: Full Combo Heal 3, Vampire per 75 up to 3, Mender 2 with no Misses", function()
+	local p = player_for()
+	for _, id in ipairs({ "FullComboHeal", "Vampire", "Mender" }) do Powerups.Gain(p, id, 0); Powerups.MakePlus(p, id, 0) end
+	local hearts = Powerups.HealsAfterSong(p, { plate = "fc", maxCombo = 150, misses = 0 })
+	eq(hearts, 3 + 2 + 2, "FC 3, 150 combo is 2 at 75 each, Mender 1 + 1")
+	eq(Powerups.HealsAfterSong(p, { plate = "clear", maxCombo = 400, misses = 3 }), 3 + 1, "Vampire up to 3; a Miss: Mender 1")
+end)
+
+test("+ song mods: Shield blocks 2, Grip covers mines, Soft Step plays bosses, Mine Sweeper is always on", function()
+	local p = player_for()
+	for _, id in ipairs({ "Shield", "Grip", "SoftStep", "MineSweeper" }) do Powerups.Gain(p, id, 0) end
+	local mods = Powerups.SongMods(p)
+	eq(mods.shieldLives, 1)
+	eq(mods.gripMines, false)
+	eq(mods.noMines, false)
+	for _, id in ipairs({ "Shield", "Grip", "SoftStep", "MineSweeper" }) do Powerups.MakePlus(p, id, 0) end
+	mods = Powerups.SongMods(p)
+	eq(mods.shieldLives, 2)
+	eq(mods.gripMines, true)
+	eq(mods.softStepBoss, true)
+	eq(mods.noMines, true, "no arming needed")
+	local rules = RunState.LifeRules("battery", mods)
+	eq(rules.HitMine, 0)
+	eq(rules.LetGo, 0)
+end)
+
+test("+ payouts: Streak Fever at 200, Dial up x1.75, Clean Sweep 35%, Storm Chaser 35%, Thrill Seeker 8% up to 40%", function()
+	local p = player_for()
+	local ids = { "StreakFever", "DifficultyDial", "CleanSweep", "StormChaser", "ThrillSeeker" }
+	for _, id in ipairs(ids) do Powerups.Gain(p, id, 0) end
+	p.armed.DifficultyDial = "up"
+	local played = song({ endCombo = 200, misses = 0, tier = "hard", attacks = 3 })
+	local plain = Powerups.ForPayout(p, played)
+	T.same(plain.multipliers, { 1.5 }, "200 combo isn't enough for plain Streak Fever")
+	for _, id in ipairs(ids) do Powerups.MakePlus(p, id, 0) end
+	local out = Powerups.ForPayout(p, played)
+	T.same(out.multipliers, { 1.5, 1.75 })
+	-- Thrill Seeker 15% -> 24%, Clean Sweep and Storm Chaser 20% -> 35%; theme bonuses alike
+	eq(out.bonusPercent - plain.bonusPercent, 9 + 15 + 15)
+	local long = song({ endCombo = 0, misses = 1, tier = "normal", attacks = 9 })
+	local names = {}
+	for _, n in ipairs(Powerups.ForPayout(p, long).bonusNames) do names[n] = true end
+	ok(names["Thrill Seeker"])
+	local said
+	for _, f in ipairs(Powerups.ForPayout(p, long).fired) do if f.id == "ThrillSeeker" then said = f.text end end
+	eq(said, "Thrill Seeker: 9 attacks, +40%", "up to 40%")
+end)
+
+test("+ floors: Grade Insurance at the 98% tier, Plate Upgrade two tiers", function()
+	local p = player_for()
+	local Payout = R.Payout
+	Powerups.Gain(p, "GradeInsurance", 0)
+	Powerups.Gain(p, "PlateUpgrade", 0)
+	Powerups.MakePlus(p, "GradeInsurance", 0)
+	Powerups.MakePlus(p, "PlateUpgrade", 0)
+	local out = Powerups.ForPayout(p, song({ score = 0.90, plate = "clear" }))
+	eq(out.minBase, Payout.BaseFromScore(0.98))
+	eq(out.plate, Payout.UpgradePlate(Payout.UpgradePlate("clear")))
+end)
+
+test("Reroll+ has two uses, and Spare Parts brings it back upgraded", function()
+	local p = player_for()
+	Powerups.Gain(p, "Reroll", 15)
+	Powerups.Gain(p, "SpareParts", 35)
+	Powerups.MakePlus(p, "Reroll", 40)
+	eq(Powerups.UseReroll(p), true, "first use: still held")
+	eq(Powerups.UseReroll(p), false, "second use: gone")
+	ok(not RunState.HasPowerup(p, "Reroll"))
+	eq(#Powerups.Restock(p, true), 0, "plain Spare Parts waits for a boss")
+	Powerups.MakePlus(p, "SpareParts", 0)
+	T.same(Powerups.Restock(p, true), { "Reroll" }, "Spare Parts+ restocks after an elite")
+	ok(Powerups.IsPlus(p, "Reroll"), "back upgraded")
+end)
+
+test("Piggy Bank+ saves twice the interest", function()
+	local p = player_for()
+	Powerups.Gain(p, "PiggyBank", 35)
+	Powerups.MakePlus(p, "PiggyBank", 55)
+	Powerups.SaveInterest(p, 4)
+	eq(p.piggy, 8)
+end)

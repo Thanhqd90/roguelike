@@ -46,15 +46,16 @@ local shown = nil
 local meter_start = session.playing.meterStart or p.life
 local shield = session.playing.shield or 0
 
-local up = shield > 0
+-- the shield's spare lives still on the meter (Shield+ has 2)
+local left = shield
 local last_raw = meter_start
 
 local paint = function(frame, lives, animate)
-	-- the shield's spare life is the first to go
-	if lives < last_raw then up = false end
+	-- the shield's spare lives are the first to go
+	if lives < last_raw then left = math.max(0, left - (last_raw - lives)) end
 	last_raw = lives
-	lives = math.min(max, lives - (up and shield or 0))
-	frame:GetChild("Shield"):visible(up)
+	lives = math.min(max, lives - left)
+	frame:GetChild("Shield"):visible(left > 0)
 	local s = HeartsView.State(lives, max, danger_at)
 	for i = 1, max do
 		local h = frame:GetChild("Hearts"):GetChild("Heart" .. i)

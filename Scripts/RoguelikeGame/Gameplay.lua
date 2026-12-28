@@ -300,6 +300,8 @@ Gameplay.Prepare = function(session)
 		session.playing.rules = mods.lifeRules
 		session.playing.recovery = Roguelike.Recovery.New()
 		session.playing.shieldUp = shield > 0
+		-- Shield+ adds 2: count down as lives go, so a part-used shield is right
+		session.playing.shieldLeft = shield
 		session.playing.maxHearts = p.maxLife
 		Gameplay.batteryRules = battery_metrics(mods.lifeRules or RunState.SongLifeRules.battery)
 		local r = Gameplay.batteryRules
@@ -613,7 +615,7 @@ Gameplay.Judgment = function(session, params)
 	if not (recovery and kind) then return end
 	local meter = SCREENMAN:GetTopScreen():GetLifeMeter(session.player)
 	if not (meter and meter.GetLivesLeft) then return end
-	local spare = playing.shieldUp and (playing.shield or 0) or 0
+	local spare = playing.shieldLeft or (playing.shieldUp and (playing.shield or 0)) or 0
 	local room = meter:GetLivesLeft() - spare < playing.maxHearts
 	local got = Roguelike.Recovery.Judge(recovery, kind, playing.rules, room)
 	if got > 0 then
@@ -634,7 +636,10 @@ Gameplay.LifeChanged = function(session, params)
 	elseif meter and meter.GetLivesLeft then
 		local now = meter:GetLivesLeft()
 		-- the shield's spare life is the first to go
-		if playing.lives and now < playing.lives then playing.shieldUp = false end
+		if playing.lives and now < playing.lives then
+			playing.shieldLeft = math.max(0, (playing.shieldLeft or 0) - (playing.lives - now))
+			playing.shieldUp = playing.shieldLeft > 0
+		end
 		playing.lives = now
 	end
 end
@@ -673,6 +678,7 @@ Gameplay.SongEnded = function(session)
 		startLives = playing.startLives,
 		shield = playing.shield,
 		shieldUp = playing.shieldUp,
+		shieldLeft = playing.shieldLeft,
 		recovered = playing.recovery and playing.recovery.earned or 0,
 		rules = playing.rules,
 		meter = playing.meter,

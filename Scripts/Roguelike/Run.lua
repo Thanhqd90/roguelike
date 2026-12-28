@@ -177,7 +177,7 @@ end
 --   brittle, softStep, grip: what costs a heart (Brittle and Soft Step
 --                cancel each other: Greats and Decents cost as normal;
 --                Soft Step does nothing on a boss song)
---   shield:      Shield's lives for the song (0 or 1, Battery)
+--   shield:      Shield's lives for the song (0, 1, or 2 with Shield+; Battery)
 --   lifeRules:   RunState.LifeRules for the song
 --   rate:        song rate (1 normally)
 --   chartOffset: -1, 0 or +1 charts from the node's chart
@@ -224,11 +224,12 @@ Run.SongMods = function(run, pn)
 		end
 	end
 
-	-- Soft Step sits out boss songs, so a boss's Brittle twist keeps its bite
-	local soft = mods.softStep and not (node and Roguelike.Map.IsBoss(node))
+	-- Soft Step sits out boss songs, so a boss's Brittle twist keeps its
+	-- bite; Soft Step+ plays them too
+	local soft = mods.softStep and (mods.softStepBoss or not (node and Roguelike.Map.IsBoss(node)))
 	mods.brittle = (brittle and not soft) or false
 	mods.softStep = (soft and not brittle) or false
-	mods.shield = (mods.shield and player.lifebar == "battery") and Roguelike.RunState.HeartAmounts.shield or 0
+	mods.shield = (mods.shield and player.lifebar == "battery") and mods.shieldLives or 0
 	mods.lifeRules = Roguelike.RunState.LifeRules(player.lifebar, mods)
 	return mods
 end
@@ -389,7 +390,8 @@ Run.TakeSwap = function(run, pn, id, song, source)
 	end
 	player.songOverrides[id] = song
 	if source == "Reroll" then
-		Roguelike.Powerups.UseUp(player, "Reroll")
+		-- Reroll+ has a second use
+		Roguelike.Powerups.UseReroll(player)
 	else
 		player.swapsUsed = (player.swapsUsed or 0) + 1
 	end
@@ -492,10 +494,12 @@ Run.SongFinished = function(run, pn, result)
 	-- Shield on Gauge: the first heart lost comes back after the song (on
 	-- Battery the meter had a spare life, so result.life already has it)
 	local shielded = result.shielded
+	-- Shield+ blocks 2 hearts
+	local shield_hearts = Powerups.IsPlus(player, "Shield") and Powerups.Plus.shield or RunState.HeartAmounts.shield
 	if player.lifebar == "gauge" and RunState.HasPowerup(player, "Shield") and not result.failed
 	and player.life > 0 and player.life < before then
 		local per = RunState.Lifebars.gauge.perHeart
-		player.life = min(before, player.life + RunState.HeartAmounts.shield * per)
+		player.life = min(before, player.life + shield_hearts * per)
 		shielded = true
 	end
 	-- Iron 3: the first heart lost (after any Shield) comes back
@@ -536,8 +540,8 @@ Run.SongFinished = function(run, pn, result)
 	if not cleared then
 		if RunState.HasPowerup(player, "Phoenix") then
 			-- the song is played again at a few hearts
+			local hearts = Powerups.IsPlus(player, "Phoenix") and Powerups.Plus.phoenix or RunState.HeartAmounts.phoenix
 			Powerups.UseUp(player, "Phoenix")
-			local hearts = RunState.HeartAmounts.phoenix
 			local per = RunState.Lifebars[player.lifebar].perHeart
 			player.life = min(hearts * per, player.maxLife)
 			report.replay = true
@@ -584,7 +588,7 @@ Run.SongFinished = function(run, pn, result)
 
 	if shielded then
 		report.fired[#report.fired + 1] = { id = "Shield",
-			text = "Shield: blocked " .. Run.HeartsText(player, RunState.HeartAmounts.shield * RunState.Lifebars[player.lifebar].perHeart) }
+			text = "Shield: blocked " .. Run.HeartsText(player, shield_hearts * RunState.Lifebars[player.lifebar].perHeart) }
 	end
 	if ironed > 0 then
 		report.fired[#report.fired + 1] = { id = "Iron", text = "IRON 3: " .. Run.HeartsText(player, ironed) .. " back" }
@@ -625,7 +629,7 @@ Run.SongFinished = function(run, pn, result)
 
 	-- coins outside the payout: Lightning Rod and Hoard 2
 	if RunState.HasPowerup(player, "LightningRod") and (result.charged or 0) > 0 then
-		local coins = Powerups.LightningRodCoins * result.charged
+		local coins = (Powerups.IsPlus(player, "LightningRod") and Powerups.Plus.lightningRodCoins or Powerups.LightningRodCoins) * result.charged
 		RunState.AddCoins(player, coins)
 		report.extraCoins = (report.extraCoins or 0) + coins
 		report.fired[#report.fired + 1] = { id = "LightningRod",
@@ -647,12 +651,12 @@ Run.SongFinished = function(run, pn, result)
 	local twist = Map.IsBoss(node) and Roguelike.Curses.NodeTwist(node)
 	if RunState.HasCurse(player, "HeavyHeart") then
 		report.healed = 0
-		local hearts = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo, attacks = result.attacks })
+		local hearts = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo, attacks = result.attacks, misses = (result.counts or {}).Miss or 0 })
 		if hearts > 0 then
 			report.fired[#report.fired + 1] = { id = "HeavyHeart", text = "Heavy Heart: no healing from power-ups" }
 		end
 	else
-		local hearts, healers = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo, attacks = result.attacks })
+		local hearts, healers = Powerups.HealsAfterSong(player, { plate = plate, maxCombo = result.maxCombo, attacks = result.attacks, misses = (result.counts or {}).Miss or 0 })
 		local halved = twist and twist.halfHeal and player.lifebar == "battery" and math.ceil(hearts / 2) or hearts
 		report.healed = RunState.Heal(player, halved)
 		for _, f in ipairs(healers) do report.fired[#report.fired + 1] = f end
@@ -663,7 +667,7 @@ Run.SongFinished = function(run, pn, result)
 
 	-- interest, on what's saved after the payout
 	if RunState.HasPowerup(player, "Interest") then
-		report.interest = Payout.Interest(player.coins)
+		report.interest = Payout.Interest(player.coins, Powerups.IsPlus(player, "Interest") and Powerups.Plus.interestMax or nil)
 		RunState.AddCoins(player, report.interest)
 		Powerups.SaveInterest(player, report.interest)
 		report.fired[#report.fired + 1] = { id = "Interest", text = "Interest: +" .. report.interest }
@@ -721,6 +725,10 @@ Run.SongFinished = function(run, pn, result)
 			Roguelike.Rewards.Offer(run, pn, node.kind == "boss" and "boss" or "miniboss", node.id, record.knockout)
 		end
 	elseif node.kind == "elite" then
+		-- Spare Parts+ restocks after elites too
+		for _, id in ipairs(Powerups.Restock(player, true)) do
+			report.fired[#report.fired + 1] = { id = "SpareParts", text = "Spare Parts: " .. Powerups.Get(id).name .. " is back" }
+		end
 		player.eliteRareBoost = true
 		Roguelike.Rewards.Offer(run, pn, "elite", node.id)
 	end
@@ -798,7 +806,11 @@ Run.Summary = function(run, pn)
 		end
 	end
 	local build = {}
-	for i, entry in ipairs(player.powerups) do build[i] = entry.id end
+	local build_plus = {}
+	for i, entry in ipairs(player.powerups) do
+		build[i] = entry.id
+		if entry.plus then build_plus[entry.id] = true end
+	end
 	return {
 		outcome = player.outcome,
 		runCode = RunState.RunCode(run),
@@ -811,6 +823,8 @@ Run.Summary = function(run, pn)
 		maxHearts = RunState.MaxHearts(player),
 		bestScore = best,
 		build = build,
+		-- the upgraded ("+") ones among them
+		buildPlus = next(build_plus) and build_plus or nil,
 		-- level-up picks that stacked for the run (Levels.lua)
 		thickSkin = player.thickSkin or 0,
 		focus = player.focus or 0,

@@ -66,7 +66,8 @@ RunState.SongLifeRules = {
 
 -- A song's life rules after power-ups, curses and the twist change them.
 --   changes: brittle (Greats cost like a Decent), softStep (Decents free),
---            grip (dropped holds and rolls free); Run.SongMods works these
+--            grip (dropped holds and rolls free), gripMines (hit mines
+--            free too, Grip+); Run.SongMods works these
 --            out, with Brittle and Soft Step cancelling each other
 -- Battery: the full table of lives lost per judgment. Gauge: the values
 -- that differ from SongLifeRules.gauge.
@@ -78,6 +79,7 @@ RunState.LifeRules = function(lifebar, changes)
 		if changes.brittle then out.W3 = RunState.SongLifeRules.gauge.W4 end
 		if changes.softStep then out.W4 = 0 end
 		if changes.grip then out.LetGo = 0 end
+		if changes.gripMines then out.HitMine = 0 end
 		return out
 	end
 	local out = {}
@@ -85,6 +87,7 @@ RunState.LifeRules = function(lifebar, changes)
 	if changes.brittle then out.W3 = 1 end
 	if changes.softStep then out.W4 = 0 end
 	if changes.grip then out.LetGo = 0 end
+	if changes.gripMines then out.HitMine = 0 end
 	return out
 end
 

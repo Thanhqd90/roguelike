@@ -1569,7 +1569,7 @@ do
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopSwap") end
 	press("Start"); press("Start")
 	print("shop swap: " .. tostring(find("Message") and find("Message").text) .. " ; held " .. #dp.powerups)
-	-- Upgrade: the card, then a common, shown before paying
+	-- Upgrade: the card, then a power-up, its + version shown before paying
 	dp.coins = 200
 	open("BGAnimations/ScreenRoguelikeShop overlay/default.lua")
 	local up_at
@@ -1583,7 +1583,7 @@ do
 	for _, e in ipairs(dp.powerups) do before[#before + 1] = e.id end
 	press("Start"); press("Start")
 	local after = {}
-	for _, e in ipairs(dp.powerups) do after[#after + 1] = e.id end
+	for _, e in ipairs(dp.powerups) do after[#after + 1] = e.id .. (e.plus and "+" or "") end
 	print("shop upgrade: " .. table.concat(before, ",") .. " -> " .. table.concat(after, ",") .. " ; coins " .. dp.coins)
 	-- 7 slots: the held row narrows to fit
 	dp.extraSlots = 2

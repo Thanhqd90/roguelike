@@ -805,3 +805,15 @@ test("the mod probe: each untried mod in turn, 4 seconds each, a measure apart o
 	end
 	eq(started, #BossFight.Probe)
 end)
+
+test("+ attack power-ups: Steady Eyes 40%, Charged Up from 75%, Calm Waters 2 fewer in songs", function()
+	local p = player_with({ "SteadyEyes", "ChargedUp", "CalmWaters" })
+	for _, id in ipairs({ "SteadyEyes", "ChargedUp", "CalmWaters" }) do R.Powerups.MakePlus(p, id, 0) end
+	local t = BossFight.Tweaks(p)
+	eq(t.lengthScale, 0.6)
+	eq(t.meterStart, 75)
+	eq(t.fewer, 1, "bosses keep 1 fewer")
+	eq(t.fewerSongs, 2)
+	local names = BossFight.TweakNames(p).helps
+	eq(names[1], "Steady Eyes+")
+end)

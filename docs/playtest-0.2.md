@@ -20,7 +20,7 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 
 **Shop**
 - [ ] Power-ups cost 15 (common), 35 (uncommon) and 65 (rare) until the first boss, then 15% more after each boss.
-- [ ] **Upgrade** (a SERVICE card, 40 coins, once per shop): pick one of your commons and it becomes an uncommon of the same kind. The shop shows what it becomes before you pay.
+- [ ] **Upgrade** (a SERVICE card, once per shop, from 40 coins): pick one of your power-ups and it becomes its "+" version (Vampire becomes Vampire+). The shop shows the "+" text and price before you pay, and the tag reads VMP+ afterwards. Does the stronger version feel worth it?
 - [ ] **More slots:** on a Standard run, beat the first mini boss: the results screen says "New slot: you can hold 6 power-ups", and the map's top bar shows 6 slots (POWER-UPS N/6). After the second mini boss, 7. Quick stays at 5.
 - [ ] **Swap:** with every slot full, pick a power-up you want, then sell one of yours. You get the new one in the same step, paid with the refund.
 

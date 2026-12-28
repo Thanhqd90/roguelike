@@ -1,6 +1,8 @@
-# Beta 0.2 playtest
+# Beta 0.1 playtest
 
-Thanks for trying Beta 0.2! This list covers what's new since Beta 0.1 (the full list is in CHANGES-0.2.md). Tick each box as you meet it, and write down anything that looks wrong or feels off. You don't need to do everything in one sitting: two runs cover most of it.
+<!-- Roguelike: the file keeps its old name because the Beta 0.1 zip's readme links to it. -->
+
+Thanks for trying the beta! This is a list of things to try, in the order a run meets them. Tick each box as you meet it, and write down anything that looks wrong or feels off. You don't need to do everything in one sitting: two runs cover most of it.
 
 ## Run 1: Standard Roguelike, Battery
 
@@ -8,12 +10,12 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 
 **Starting out**
 - [ ] The Standard card on run setup says you start with an extra heart, no coins and a free power-up.
-- [ ] Your first song starts with 5 hearts (Quick runs still start with 4).
+- [ ] Your first song starts with 5 hearts (Quick runs start with 4).
 - [ ] The map names your free power-up and what it does on the first visit.
 - [ ] Beat your best score on a chart you've played before: the results screen shows a gold NEW BEST tag with your old best. A chart you've never played doesn't show it.
 - [ ] Tips: on a new profile, a TIP panel on your first map and in your first shop; on any profile, a BOSS AHEAD tip the first time a boss or mini boss is on the map. Start closes each one, the timer waits while it's open, and it doesn't show again.
 - [ ] On the map, the song details' STREAM tile draws the chart's shape (cyan bars for stream, grey for breaks). Does it match how the song felt when you played it?
-- [ ] Songs pay a bit more than in 0.1: 99% and up pays 22 coins, below 88% pays 6.
+- [ ] Songs pay by your score: 99% and up pays 22 coins, below 88% pays 6 (more on Hard songs and with a good plate).
 
 **Encounters**
 - [ ] Twice in the run, after clearing a song, a scene headed **ENCOUNTER** opens before the shop (never after your first song or the song before a boss). Was it a nice surprise, or did it get in the way?
@@ -30,7 +32,7 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 - [ ] During songs, a purple line beside the notes says "Cursed: <name> · <n> songs left".
 
 **Level-ups**
-- [ ] Level-up rewards no longer include a heal.
+- [ ] When you level up, the map offers 3 rewards: a max heart, coins, better shop odds, Thick Skin or Focus. Were the choices interesting?
 
 **Bosses** (mini bosses on stages 4 and 7, the final boss on stage 10; play these for real)
 - [ ] The boss card has an **HP bar**.
@@ -39,17 +41,17 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 - [ ] Getting through an attack with no Miss is a **parry**: the boss takes a bigger hit, with a different sound.
 - [ ] At half HP the card says **ENRAGED**: a mini boss attacks more often, a final boss pairs each attack with a second one.
 - [ ] Empty the bar and the boss is **knocked out**: a K.O. banner, a sound, and no more attacks for the rest of the song. You still have to finish the song.
-- [ ] A knocked-out mini boss offers rare power-ups as its reward (normally uncommon).
+- [ ] A knocked-out mini boss offers rare power-ups as its reward (otherwise uncommon).
 - [ ] Short and long songs feel about equally fair to knock out.
 
 **Run summary**
 - [ ] The bosses box shows how many you knocked out and how many attacks you parried.
 - [ ] Four buttons: Retry Same Seed, New Run, View Map and Main Menu. All four arrows move between them.
 - [ ] **View Map** shows your run's map with your path marked. Left and Right go through its stretches, and Start brings you back to the summary.
-- [ ] Back goes to the main menu (in 0.1 it went to the title screen).
+- [ ] Back goes to the main menu.
 
 **Achievements**
-- [ ] Three new ones in the Roguelike group: **Heavy Hitter** (knock out a final boss), **Sweep** (win a Standard run knocking out every boss) and **Riposte** (parry 10 attacks in one boss song). Each gives a title you can wear.
+- [ ] Three for bosses in the Roguelike group: **Heavy Hitter** (knock out a final boss), **Sweep** (win a Standard run knocking out every boss) and **Riposte** (parry 10 attacks in one boss song). Each gives a title you can wear.
 
 ## Run 1a: Long (if you have about 50 minutes)
 
@@ -68,7 +70,7 @@ On run setup pick **New Endless run**.
 - [ ] When your hearts run out, the summary shows STAGES CLEARED. A second Endless run shows your best beside it, or NEW BEST.
 - [ ] How far did you get, and when did it stop being fun?
 
-## Run 1c: New bosses (if you have time)
+## Run 1c: The Leech and The Wall (if you have time)
 
 On run setup set **Final boss** to The Wall (or The Leech), then play to the end.
 
@@ -80,10 +82,10 @@ On run setup set **Final boss** to The Wall (or The Leech), then play to the end
 
 On the main menu pick **Song Path**. Lifebar **Gauge**, then any run.
 
-- [ ] Song labels on the map say what each song heals: Easy +5%, Normal +10%, Hard +15% (on Battery: Easy +1, Normal +2, Hard +3 hearts). They used to show a coin bonus, but Song Path has no coins.
+- [ ] Song labels on the map say what each song heals: Easy +5%, Normal +10%, Hard +15% (on Battery: Easy +1, Normal +2, Hard +3 hearts).
 - [ ] Clearing a song heals what its label says; a boss heals as much as a Hard song.
 - [ ] Clear a Normal or Hard song with the gauge already full: the results say "Full hearts: +5% max", and the gauge's maximum grows (up to 150%; on Battery a max heart, up to 8).
-- [ ] Picking Hard songs now feels worth the risk, rather than always picking Easy.
+- [ ] Picking Hard songs feels worth the risk, rather than always picking Easy.
 
 If you play a Roguelike run on Gauge too:
 - [ ] A Standard run starts at 110%.
@@ -94,13 +96,13 @@ If you play a Roguelike run on Gauge too:
 
 - Does a full run give you too many power-ups, too few, or about right?
 - Do boss knockouts feel earned: too easy, too hard, or about right?
-- Is Standard still too hard, or now about right?
+- Is Standard too hard, too easy, or about right?
 
 ## Sending your results
 
 Send your ticked list and notes to **jellyslosh** on Discord. Two files help a lot with tuning:
 
-1. **Your run history:** `history.json` in your profile's roguelike folder, `Save\LocalProfiles\<your profile>\Roguelike\`. It lists your finished runs: each song, its difficulty, your score and the hearts you lost. Nothing else is in it. Only runs you finish in Beta 0.2 have the song-by-song part.
+1. **Your run history:** `history.json` in your profile's roguelike folder, `Save\LocalProfiles\<your profile>\Roguelike\`. It lists your finished runs: each song, its difficulty, your score and the hearts you lost. Nothing else is in it.
 2. **Your log file** from a session with boss fights, copied before you restart the game (each start overwrites it). It records how the fights went:
    - normal install: `%APPDATA%\ITGmania\Logs\log.txt` (paste that into File Explorer's address bar)
    - portable install: `Logs\log.txt` inside your ITGmania folder

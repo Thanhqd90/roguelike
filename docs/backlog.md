@@ -48,6 +48,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] More slots (2de1a458). On a Standard run, beat the first mini boss: the results list "New slot: you can hold 6 power-ups", the boss's free reward goes straight in, and the map's top bar shows 6 slot boxes, right-aligned, with nothing overlapping the coins. In the shop, the power-up row shows 6 panels. After the second mini boss, 7. With 7 full, take a reward: the sell list shows 7 narrower cards that still read. A Quick run stays at 5.
+
 - [ ] Long names (0a975262). Pick a pack with Japanese titles (a DDR pack): the map's song panel, the results screen and the song list show the romanized title and artist, not blank space. Long titles and pack names end in "…" instead of looking squashed. The map's top line reads like "Stage 2 of 10 cleared · Level 2 (10/40 XP)".
 
 - [ ] Quit and continue (c344013b). In a run, start a song, pause and quit, then Continue from the main menu: the map should offer only that song, labelled "Play again" (2 hearts or 20% charged as before). Play it: the map moves on as usual afterwards.
@@ -121,6 +123,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 2de1a458 | More slots: on Standard, Long and Endless each mini boss opens a power-up slot, up to 7 (Quick stays 5). Simulated: Standard builds end at about 7 instead of 5; solid win rate 20% to 24%. |
 | 0a975262 | Polish pass with long real-world names: Japanese titles and artists fall back to romanized text; long names on map, results, folders and song list shrink then cut; map top line drops the lifebar name; stand-in STANDIN_LONG=1. |
 | ff8beafe | Summary: a long build packs its lines tighter so PACKS stays above the bottom bar; the songs line is cut instead of squeezed. From the playtest screenshot. |
 | c344013b | Quitting a song and continuing no longer lets you skip it: the map offers only Play again until it has a result. Found in the playtest (a mini boss skipped, "9 of 10" on a won run). |

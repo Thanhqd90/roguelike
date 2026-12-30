@@ -48,7 +48,7 @@ end
 test("a new Standard run has its map, the full power-up pool and no power-ups", function()
 	local run, p = new_run()
 	ok(run.map and #run.map.columns > 0)
-	eq(#run.powerupPool, 25)
+	eq(#run.powerupPool, 26)
 	eq(#p.powerups, 0)
 	eq(run.map.missing, 0)
 end)
@@ -587,4 +587,31 @@ test("a mini boss beaten without a knockout: an uncommon reward, BEATEN", functi
 	ok(not report.knockout)
 	ok(not p.rewards[#p.rewards].knockout)
 	eq(R.ResultsView.Summary(run, "P1", report).heading, "MINI BOSS \194\183 BEATEN")
+end)
+
+test("Lifeline: the song's mods carry it, Heavy Heart takes it away, and the results say what it healed", function()
+	local run, p = new_run()
+	Powerups.Gain(p, "Lifeline", 0)
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	T.same(Run.SongMods(run, "P1").lifeline, { heal = 2 })
+	RunState.AddCurse(p, "HeavyHeart", 2)
+	eq(Run.SongMods(run, "P1").lifeline, nil)
+	RunState.RemoveCurse(p, "HeavyHeart")
+	-- the engine side: 4 hearts, 3 Misses (3 hearts), Lifeline +2 at the last one
+	local res = R.SongResult.FromStats({ percent = 0.9, counts = { W1 = 300, Miss = 3 }, lives = 3, startLives = 4,
+		lifeline = 2, rules = RunState.LifeRules("battery", {}) })
+	eq(res.life, 3)
+	eq(res.lifeline, 2)
+	local r = Run.SongFinished(run, "P1", res)
+	local line
+	for _, f in ipairs(r.fired) do if f.id == "Lifeline" then line = f.text end end
+	eq(line, "Lifeline: +2 hearts in the song")
+end)
+
+test("the Sudden curse moves Sudden's line out too", function()
+	local run, p = new_run()
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	eq(Run.SongMods(run, "P1").suddenOffset, nil)
+	RunState.AddCurse(p, "Sudden", 2)
+	eq(Run.SongMods(run, "P1").suddenOffset, R.BossFight.SuddenOffset)
 end)

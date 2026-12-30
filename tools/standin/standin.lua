@@ -74,7 +74,7 @@ GAMESTATE = {
 	SetCurrentSteps = function() end,
 	GetPlayerState = function() return { GetPlayerOptions = function() return po end, GetPlayerOptionsString = function() return OPTSTRING end, ApplyPreferredOptionsToOtherLevels = function() APPLIED_PREF = (APPLIED_PREF or 0) + 1 end } end,
 	GetMasterPlayerNumber = function() return PLAYER_1 end,
-	GetSongPosition = function() return { GetMusicSeconds = function() return SONG_SECONDS end, GetSongBeat = function() return SONG_BEAT end } end,
+	GetSongPosition = function() return { GetMusicSeconds = function() return SONG_SECONDS end, GetSongBeat = function() return SONG_BEAT end, GetCurBPS = function() return 2.5 end } end,
 	GetCurrentSong = function() return CURRENT_SONG end,
 	GetCurrentSteps = function() return {} end,
 	GetNumSidesJoined = function() return 1 end,
@@ -298,7 +298,11 @@ local function load(path)
 	local f = assert(loadfile(root .. path))
 	return f()
 end
-SL_WideScale = SL_WideScale or function(a, b) return b end
+-- as Scripts/SL-Helpers.lua: the 4:3 value at 640 wide, the 16:9 one at 854
+SL_WideScale = SL_WideScale or function(a, b)
+	local t = math.max(0, math.min(1, (_screen.w - 640) / (854 - 640)))
+	return a + (b - a) * t
+end
 for _, m in ipairs({ "Random", "Seed", "RunState", "Payout", "Powerups", "Curses", "Shop", "Rewards", "Map", "Run", "Save", "SongPool", "SongResult", "Setup", "Folders", "FoldersView", "Version", "HeartsView", "Levels", "Recovery", "BossFight", "StyleView", "Heat", "Daily", "Themes", "Events", "Collection", "CollectionView", "Lifetime", "Titles", "SongLists", "ListView", "Hints" }) do
 	load("Scripts/Roguelike/" .. m .. ".lua")
 end
@@ -1452,6 +1456,8 @@ do
 	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
 end
 local metrics_before = SL.Metrics.ITG.LifePercentChangeMiss
+-- Lifeline: heals once when the gauge falls below 30%
+Roguelike.Powerups.Gain(gp, "Lifeline", 0)
 NEXT_SCREEN = nil
 press("Start")
 print("gauge prepare: next " .. tostring(NEXT_SCREEN) .. ", life type " .. tostring(po.life) .. ", drain " .. tostring(po.drain)
@@ -1477,6 +1483,22 @@ do
 	print("pressure tag: at I " .. tostring(none) .. ", after a boss " .. tostring(find("PressureTag") and find("PressureTag"):GetChild("Line").text))
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeGaugePressure") end
 	ROOT = saved_root
+end
+do
+	local seen
+	local real = MESSAGEMAN.Broadcast
+	MESSAGEMAN.Broadcast = function(m, name, params) if name == "RoguelikeLifeline" then seen = params.amount end return real(m, name, params) end
+	local pop = make_actor(assert(loadfile(root .. "BGAnimations/ScreenGameplay underlay/Roguelike/Lifeline.lua"))(gs))
+	run(pop, "InitCommand")
+	GAUGE_METER.life = 0.2
+	Roguelike.Game.Gameplay.LifeChanged(gs, { Player = PLAYER_1, LifeMeter = GAUGE_METER })
+	local after = GAUGE_METER.life
+	GAUGE_METER.life = 0.1
+	Roguelike.Game.Gameplay.LifeChanged(gs, { Player = PLAYER_1, LifeMeter = GAUGE_METER })
+	MESSAGEMAN.Broadcast = real
+	run(pop, "RoguelikeLifelineMessageCommand", { player = PLAYER_1, amount = seen })
+	print(("lifeline: 0.20 became %.2f (healed %s), once a song: %s; pop reads %s"):format(after, tostring(seen),
+		tostring(GAUGE_METER.life == 0.1), pop:GetChild("Line").text))
 end
 GAUGE_METER.life = 0.61
 Roguelike.Game.Gameplay.LifeChanged(gs, { Player = PLAYER_1, LifeMeter = GAUGE_METER })

@@ -38,6 +38,11 @@ do
 	if line then t[#t + 1] = LoadActor("CurseLine.lua", session, line) end
 end
 
+-- Lifeline's heal, when it fires
+if session.playing.mods and session.playing.mods.lifeline then
+	t[#t + 1] = LoadActor("Lifeline.lua", session)
+end
+
 -- the player's worn title (Titles.lua), with their name; guests have none
 do
 	local Game = Roguelike.Game

@@ -28,6 +28,7 @@ Powerups.List = {
 	{ id = "Mender",         name = "Mender",          short = "MND", rarity = "uncommon", theme = "iron",   text = "Heal 1 heart after every cleared song.", plus = "Heal 1 heart after every cleared song, 2 if it had no Misses." },
 	{ id = "Shield",         name = "Shield",          short = "SHD", rarity = "rare",     theme = "iron",   text = "The first heart you'd lose in each song is blocked.", plus = "The first 2 hearts you'd lose in each song are blocked." },
 	{ id = "SoftStep",       name = "Soft Step",       short = "SFT", rarity = "uncommon", theme = "iron",   text = "Decents don't cost hearts (not on boss songs).", plus = "Decents don't cost hearts, boss songs too." },
+	{ id = "Lifeline",       name = "Lifeline",        short = "LIF", rarity = "uncommon", theme = "iron",   text = "Once a song: down to your last heart, heal 2 hearts on the spot.", plus = "Once a song: down to your last heart, heal 3 hearts on the spot." },
 	{ id = "Phoenix",        name = "Phoenix",         short = "PHX", rarity = "rare",     theme = "iron",   text = "Once: a run-ending fail replays the song at 2 hearts.", plus = "Once: a run-ending fail replays the song at 4 hearts.", once = true },
 	{ id = "MineSweeper",    name = "Mine Sweeper",    short = "MIN", rarity = "common",   theme = "tinker", text = "Removes all mines from the next song.", plus = "No mines in any of your songs. Nothing to arm.", arm = "toggle" },
 	{ id = "DifficultyDial", name = "Difficulty Dial", short = "DIA", rarity = "uncommon", theme = "tinker", text = "Next song one chart lower for less pay, or higher for +50% pay.", plus = "Next song one chart lower for full pay, or higher for +75% pay.", arm = "dial" },
@@ -39,7 +40,7 @@ Powerups.List = {
 	{ id = "Reroll",         name = "Reroll",          short = "RR",  rarity = "common",   theme = "tinker", text = "Once: swap the next song for another at the same meter.", plus = "Twice: swap the next song for another at the same meter.", once = true },
 	-- attacks: see BossFight.Tweaks
 	{ id = "SteadyEyes",     name = "Steady Eyes",     short = "EYE", rarity = "common",   theme = "storm",  text = "Attacks in your songs last 25% shorter.", plus = "Attacks in your songs last 40% shorter." },
-	{ id = "ChargedUp",      name = "Charged Up",      short = "CHG", rarity = "uncommon", theme = "storm",  text = "The counter meter starts each song half full, and Excellents fill it as much as Fantastics it.", plus = "The counter meter starts each song three-quarters full, and Excellents fill it as much as Fantastics." },
+	{ id = "ChargedUp",      name = "Charged Up",      short = "CHG", rarity = "uncommon", theme = "storm",  text = "The counter meter starts each song half full, and Excellents fill it as much as Fantastics.", plus = "The counter meter starts each song three-quarters full, and Excellents fill it as much as Fantastics." },
 	{ id = "CalmWaters",     name = "Calm Waters",     short = "CLM", rarity = "rare",     theme = "tinker", text = "Every song throws 1 fewer attack, bosses too.", plus = "Every song throws 2 fewer attacks, bosses 1 fewer." },
 	{ id = "ThrillSeeker",   name = "Thrill Seeker",   short = "THR", rarity = "uncommon",theme = "storm",  text = "Each attack you play through adds +5% to the song's pay, up to +25%.", plus = "Each attack you play through adds +8% to the song's pay, up to +40%." },
 	-- build themes: see Themes.lua
@@ -77,7 +78,26 @@ Powerups.Plus = {
 	lightningRodCoins = 3,
 	stormChaserPercent = 35,
 	piggyTimes = 2,          -- interest saved in the bank, times
+	lifelineHearts = 3,      -- Lifeline's heal on Battery...
+	lifelineGauge = 250,     -- ...and on Gauge, in units (25%)
 }
+
+-- Lifeline: once a song, falling low heals on the spot. Battery: down to
+-- the last heart, heal Hearts. Gauge: below Below units (30%), heal Gauge
+-- units (15%).
+Powerups.Lifeline = { hearts = 2, gauge = 150, below = 300 }
+
+-- What Lifeline does in this player's songs, or nil without it:
+-- { heal = units (hearts on Battery), below = units (Gauge only) }.
+Powerups.LifelineFor = function(player)
+	if not Roguelike.RunState.HasPowerup(player, "Lifeline") then return nil end
+	local plus = Powerups.IsPlus(player, "Lifeline")
+	local L, P = Powerups.Lifeline, Powerups.Plus
+	if player.lifebar == "gauge" then
+		return { heal = plus and P.lifelineGauge or L.gauge, below = L.below }
+	end
+	return { heal = plus and P.lifelineHearts or L.hearts }
+end
 
 -- Thrill Seeker: percent of pay per attack played through, up to the max
 Powerups.ThrillSeekerPer, Powerups.ThrillSeekerMax = 5, 25
@@ -99,6 +119,8 @@ local GAUGE_TEXT = {
 	Shield = function(a, h) return "The first " .. h(a.shield) .. " you lose in each song comes back after it." end,
 	SoftStep = function() return "Decents don't drain the gauge (not on boss songs)." end,
 	Phoenix = function(a, h) return "Once: a run-ending fail replays the song at " .. h(a.phoenix) .. "." end,
+	Lifeline = function() local L = Powerups.Lifeline
+		return ("Once a song: below %d%%, heal %d%% on the spot."):format(L.below / 10, L.gauge / 10) end,
 }
 
 -- ...and their upgraded versions, with Powerups.Plus's numbers
@@ -111,6 +133,8 @@ local GAUGE_PLUS_TEXT = {
 	Shield = function(a, h, x) return "The first " .. h(x.shield) .. " you lose in each song comes back after it." end,
 	SoftStep = function() return "Decents don't drain the gauge, boss songs too." end,
 	Phoenix = function(a, h, x) return "Once: a run-ending fail replays the song at " .. h(x.phoenix) .. "." end,
+	Lifeline = function(a, h, x)
+		return ("Once a song: below %d%%, heal %d%% on the spot."):format(Powerups.Lifeline.below / 10, x.lifelineGauge / 10) end,
 }
 
 -- What a power-up's card says on this lifebar ("battery" or "gauge");
@@ -320,6 +344,7 @@ end
 --   softStepBoss: Soft Step works on boss songs too (Soft Step+)
 --   shield:      the first life lost in the song is blocked (Shield)
 --   shieldLives: how many (2 with Shield+)
+--   lifeline:    Powerups.LifelineFor, or nil
 --   rate:        song rate (1 normally)
 --   chartOffset: -1, 0 or +1 charts from the node's chart
 Powerups.SongMods = function(player)
@@ -333,6 +358,7 @@ Powerups.SongMods = function(player)
 		gripMines = Powerups.IsPlus(player, "Grip"),
 		shield = has("Shield"),
 		shieldLives = Powerups.IsPlus(player, "Shield") and Powerups.Plus.shield or Roguelike.RunState.HeartAmounts.shield,
+		lifeline = Powerups.LifelineFor(player),
 		rate = 1,
 		chartOffset = (dial == "up" and 1) or (dial == "down" and -1) or 0,
 	}

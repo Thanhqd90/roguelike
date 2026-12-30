@@ -183,6 +183,7 @@ local RUN_MODS = {
 	{ mod = "noMines", option = "NoMines", on = true },
 	{ mod = "hidden", option = "Hidden", on = 1 },
 	{ mod = "sudden", option = "Sudden", on = 1 },
+	{ mod = "suddenOffset", option = "SuddenOffset", value = true },
 	{ mod = "drunk", option = "Drunk", on = 1 },
 	{ mod = "shuffle", option = "Shuffle", on = true },
 	{ mod = "tipsy", option = "Tipsy", value = true },
@@ -312,7 +313,9 @@ Gameplay.Prepare = function(session)
 	local applied, by_run = {}, {}
 	for m in ivalues(RUN_MODS) do
 		local on = m.turn and (mods.turn == m.turn) or (not m.turn and mods[m.mod])
-		if on then
+		if on and type(po[m.option]) ~= "function" then
+			Trace(("[Roguelike] the engine has no %s option, skipped"):format(m.option))
+		elseif on then
 			session.playing.preferred.mods[m.option] = (po[m.option](po))
 			po[m.option](po, m.value and mods[m.mod] or m.on)
 			applied[#applied + 1] = m.option
@@ -488,9 +491,24 @@ Gameplay.SongStarted = function(session)
 	end
 end
 
-local start_attack = function(po, attack)
+-- What reads as 1x for this kind of speed mod (Throwback): XMod 1, a
+-- CMod of the BPM playing now, an MMod of the song's top BPM.
+local one_x = function(kind)
+	if kind == "XMod" then return 1 end
+	local bpm = GAMESTATE:GetSongPosition():GetCurBPS() * 60
+	if kind == "MMod" then
+		local song = GAMESTATE:GetCurrentSong()
+		local shown = song and song:GetDisplayBpms()
+		if shown and shown[2] and shown[2] > 0 then bpm = shown[2] end
+	end
+	return math.max(1, math.floor(bpm + 0.5))
+end
+
+-- mods: what to set (default the attack's own; a turn attack's current
+-- state, from BossFight.ModsAt)
+local start_attack = function(po, attack, mods)
 	attack.saved = {}
-	for m in ivalues(ATTACK_MODS[attack.kind]) do
+	for m in ivalues(mods or ATTACK_MODS[attack.kind]) do
 		local option, value = m[1], m[2]
 		if option ~= "speed" and type(po[option]) ~= "function" then
 			-- the engine has no such option (the mod probe finds these)
@@ -500,7 +518,7 @@ local start_attack = function(po, attack)
 			for kind in ivalues(SPEED_MODS) do
 				local own = (po[kind](po))
 				if own then
-					local to = own * (1 + value * Roguelike.BossFight.SpeedChange)
+					local to = value == "1x" and one_x(kind) or own * (1 + value * Roguelike.BossFight.SpeedChange)
 					attack.saved[kind] = own
 					po[kind](po, to, ease(own, to))
 					break
@@ -556,10 +574,20 @@ Gameplay.Update = function(session)
 				check.option, tostring((po[check.option](po))), tostring((cur[check.option](cur)))))
 		end
 	end
+	-- turn attacks (Mirror Twins): swap to the other state each measure
+	for a in ivalues(fight.active) do
+		local turn = BossFight.TurnOf(a, beat)
+		if turn and a.turn and turn ~= a.turn then
+			end_attack(po, a)
+			a.turn = turn
+			start_attack(po, a, BossFight.ModsAt(a, beat))
+		end
+	end
 	for e in ivalues(BossFight.Update(fight, beat, playing.others)) do
 		local kind = e.attack and e.attack.kind
 		if e.type == "start" then
-			start_attack(po, e.attack)
+			e.attack.turn = BossFight.TurnOf(e.attack, beat)
+			start_attack(po, e.attack, BossFight.ModsAt(e.attack, beat))
 			local first = ATTACK_MODS[e.attack.kind][1]
 			first = first and first[1]
 			-- fight attacks set no mods, so there's nothing to check
@@ -642,6 +670,53 @@ Gameplay.LifeChanged = function(session, params)
 		end
 		playing.lives = now
 	end
+	Gameplay.Lifeline(session, meter)
+end
+
+-- Lifeline (Powerups.LifelineFor): once a song, falling low heals right
+-- away. Gauge: below its line, Player:SetLife raises the bar. Battery:
+-- down to the last heart (the shield's spare lives don't count),
+-- LifeMeterBattery:ChangeLives adds hearts, up to max. Not yet confirmed
+-- in the game: "[Roguelike] Lifeline" lines show the meter before and
+-- after.
+Gameplay.Lifeline = function(session, meter)
+	local playing = session.playing
+	local lifeline = playing.mods and playing.mods.lifeline
+	if not lifeline or playing.lifeline or not meter then return end
+	local healed
+	if playing.gauge and meter.GetLife then
+		local level = meter:GetLife()
+		local max_life = playing.gauge.maxLife
+		local units = level * max_life
+		if level <= 0 or units >= lifeline.below then return end
+		playing.lifeline = 0
+		local to = math.min(1, (units + lifeline.heal) / max_life)
+		local actor = SCREENMAN:GetTopScreen():GetChild("Player" .. ToEnumShortString(session.player))
+		if actor and actor.SetLife then actor:SetLife(to) end
+		local after = meter:GetLife()
+		playing.gauge.level = after
+		healed = math.floor((after - level) * max_life + 0.5)
+		Trace(("[Roguelike] Lifeline: the bar was %.3f (%d units, line %d), SetLife(%.3f), now %.3f"):format(
+			level, math.floor(units), lifeline.below, to, after))
+	elseif not playing.gauge and meter.GetLivesLeft then
+		local now = meter:GetLivesLeft()
+		local real = now - (playing.shieldLeft or 0)
+		if now <= 0 or real > 1 then return end
+		playing.lifeline = 0
+		local got = math.min(lifeline.heal, (playing.maxHearts or real) - real)
+		if got <= 0 then return end
+		meter:ChangeLives(got)
+		playing.lives = meter:GetLivesLeft()
+		healed = playing.lives - now
+		Trace(("[Roguelike] Lifeline: %d lives (%d hearts), ChangeLives(%d), now %d"):format(now, real, got, playing.lives))
+	else
+		return
+	end
+	playing.lifeline = math.max(0, healed or 0)
+	if playing.lifeline > 0 then
+		Roguelike.Game.Sound.Play("heal")
+		MESSAGEMAN:Broadcast("RoguelikeLifeline", { player = session.player, amount = playing.lifeline })
+	end
 end
 
 -- Step 4. Returns Run.SongFinished's report, or nil if no song was being
@@ -680,6 +755,7 @@ Gameplay.SongEnded = function(session)
 		shieldUp = playing.shieldUp,
 		shieldLeft = playing.shieldLeft,
 		recovered = playing.recovery and playing.recovery.earned or 0,
+		lifeline = playing.lifeline,
 		rules = playing.rules,
 		meter = playing.meter,
 		gauge = playing.gauge and { level = pss:GetCurrentLife() or playing.gauge.level, maxLife = playing.gauge.maxLife } or nil,

@@ -196,6 +196,7 @@ Run.SongMods = function(run, pn)
 	local curse = Roguelike.Curses.SongMods(player)
 	mods.hidden = curse.hidden
 	mods.sudden = curse.sudden
+	mods.suddenOffset = curse.sudden and Roguelike.BossFight.SuddenOffset or nil
 	mods.drunk = curse.drunk
 	mods.shuffle = curse.shuffle
 	local brittle = curse.brittle
@@ -231,6 +232,8 @@ Run.SongMods = function(run, pn)
 	mods.softStep = (soft and not brittle) or false
 	mods.shield = (mods.shield and player.lifebar == "battery") and mods.shieldLives or 0
 	mods.lifeRules = Roguelike.RunState.LifeRules(player.lifebar, mods)
+	-- Heavy Heart: power-ups don't heal, Lifeline included
+	if Roguelike.RunState.HasCurse(player, "HeavyHeart") then mods.lifeline = nil end
 	return mods
 end
 
@@ -586,6 +589,10 @@ Run.SongFinished = function(run, pn, result)
 		return report
 	end
 
+	if (result.lifeline or 0) > 0 then
+		report.fired[#report.fired + 1] = { id = "Lifeline",
+			text = "Lifeline: +" .. Run.HeartsText(player, result.lifeline) .. " in the song" }
+	end
 	if shielded then
 		report.fired[#report.fired + 1] = { id = "Shield",
 			text = "Shield: blocked " .. Run.HeartsText(player, shield_hearts * RunState.Lifebars[player.lifebar].perHeart) }

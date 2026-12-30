@@ -55,6 +55,8 @@ end
 --   shieldUp    true if the shield's spare life was still on the meter at
 --               the end; default: the meter never dropped below its start
 --   recovered   hearts won back during the song (Recovery.lua)
+--   lifeline    what Lifeline healed in the song: lives on Battery, units
+--               on Gauge (nil or 0 if it didn't)
 --   rules       Battery: lives lost per judgment (RunState.LifeRules)
 --   gauge       Gauge runs only: { level = the bar at the end (0 to 1, as
 --               the engine reads it), maxLife = the player's max life in
@@ -80,7 +82,7 @@ SongResult.FromStats = function(stats)
 	else
 		local shield = stats.shield or 0
 		local start = (stats.startLives or 0) + shield
-		local expected = SongResult.ExpectedLives(start, counts, stats.letGo, stats.rules) + (stats.recovered or 0)
+		local expected = SongResult.ExpectedLives(start, counts, stats.letGo, stats.rules) + (stats.recovered or 0) + (stats.lifeline or 0)
 		lives = stats.lives
 		if type(lives) ~= "number" then
 			lives = expected
@@ -113,6 +115,7 @@ SongResult.FromStats = function(stats)
 		charged = stats.charged or 0,
 		knockout = stats.knockout and true or nil,
 		parried = stats.parried,
+		lifeline = (stats.lifeline or 0) > 0 and stats.lifeline or nil,
 	}
 	return result, note
 end

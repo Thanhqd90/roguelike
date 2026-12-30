@@ -50,7 +50,7 @@ test("every power-up has one of the five themes", function()
 		ok(Themes.ById[p.theme], p.id .. " has a theme")
 		n[p.theme] = (n[p.theme] or 0) + 1
 	end
-	eq(n.iron, 6)
+	eq(n.iron, 7)
 	eq(n.flow, 5)
 	eq(n.storm, 5)
 	eq(n.hoard, 4)

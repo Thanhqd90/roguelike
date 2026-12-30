@@ -53,6 +53,12 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 **Achievements**
 - [ ] Three for bosses in the Roguelike group: **Heavy Hitter** (knock out a final boss), **Sweep** (win a Standard run knocking out every boss) and **Riposte** (parry 10 attacks in one boss song). Each gives a title you can wear.
 
+**Newest** (if you meet them)
+- [ ] **Lifeline:** fall to your last heart (below 30% on Gauge) with Lifeline held: you're healed on the spot, a green LIFELINE shows over the notes, and the results list it. It only happens once a song.
+- [ ] **Throwback:** a "Throwback: 1x speed" attack slows your scroll to 1x, then eases back. Too harsh, or a fun change of pace?
+- [ ] **Mirror Twins:** their attacks swap every measure (Ping-pong, Seesaw, Tag team). More fun than before?
+- [ ] **Sudden** (attack or curse): arrows appear about halfway up. Readable now?
+
 ## Run 1a: Long (if you have about 50 minutes)
 
 On run setup pick **New Long run** (below Standard).

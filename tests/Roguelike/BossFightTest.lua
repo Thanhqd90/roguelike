@@ -56,7 +56,7 @@ test("attacks come throughout the song, more often from a boss than a mini boss"
 		local p = BossFight.Plan(seed, boss("DJRewind"), 400)
 		ok(#p.attacks >= 12, "boss: " .. #p.attacks)
 		for _, a in ipairs(p.attacks) do
-			ok(a.kind == "SpeedUp" or a.kind == "SlowDown" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming" or a.kind == "Boost" or a.kind == "Brake" or a.kind == "Boomerang", a.kind)
+			ok(a.kind == "SpeedUp" or a.kind == "SlowDown" or a.kind == "Reverse" or a.kind == "Hallway" or a.kind == "Distant" or a.kind == "Incoming" or a.kind == "Boost" or a.kind == "Brake" or a.kind == "Boomerang" or a.kind == "Throwback", a.kind)
 		end
 		ok(p.attacks[#p.attacks].start > 300, "the last attack comes near the end")
 		local m = BossFight.Plan(seed, boss("Ghost", "miniboss"), 400)
@@ -816,4 +816,56 @@ test("+ attack power-ups: Steady Eyes 40%, Charged Up from 75%, Calm Waters 2 fe
 	eq(t.fewerSongs, 2)
 	local names = BossFight.TweakNames(p).helps
 	eq(names[1], "Steady Eyes+")
+end)
+
+-- -----------------------------------------------------------------------
+-- Mirror Twins' turns, Throwback and Sudden's offset
+
+test("turn attacks swap states every measure, starting with the first", function()
+	local a = { kind = "Seesaw", start = 100 }
+	eq(BossFight.TurnOf(a, 100), 1)
+	eq(BossFight.TurnOf(a, 103.5), 1)
+	eq(BossFight.TurnOf(a, 104), 2)
+	eq(BossFight.TurnOf(a, 108), 1)
+	T.same(BossFight.ModsAt(a, 101), { { "Split", 1 } })
+	T.same(BossFight.ModsAt(a, 105), { { "Cross", 1 } })
+	-- Ping-pong's second state sets nothing: the flip goes back
+	T.same(BossFight.ModsAt({ kind = "PingPong", start = 0 }, 5), {})
+	-- other attacks don't take turns and keep their own mods
+	eq(BossFight.TurnOf({ kind = "Reverse", start = 0 }, 9), nil)
+	T.same(BossFight.ModsAt({ kind = "Reverse", start = 0 }, 9), BossFight.AttackMods.Reverse)
+end)
+
+test("Mirror Twins throw only flips and turns; turn attacks clash with what they set", function()
+	local twins = R.Curses.BossById.MirrorTwins
+	T.same(twins.attacks, { "Reverse", "PingPong", "Seesaw", "TagTeam" })
+	for seed = 1, 20 do
+		for _, a in ipairs(BossFight.Plan(seed, boss("MirrorTwins", "miniboss"), 400).attacks) do
+			ok(a.kind == "Reverse" or BossFight.Turns[a.kind], a.kind)
+		end
+	end
+	ok(BossFight.Clash("Seesaw", "Cross"), "Seesaw sets Cross")
+	ok(BossFight.Clash("PingPong", "Reverse"), "Ping-pong flips the scroll")
+	ok(not BossFight.Clash("TagTeam", "Drunk"))
+	-- long enough to swap a few times
+	eq(BossFight.SecondsOf("Seesaw"), 8)
+end)
+
+test("Throwback: the tempo bosses and Hard songs throw it, and it never pairs with a speed change", function()
+	local has = function(list, k) for _, v in ipairs(list) do if v == k then return true end end return false end
+	ok(has(R.Curses.BossById.DJRewind.attacks, "Throwback"))
+	ok(has(R.Curses.BossById.Conductor.attacks, "Throwback"))
+	ok(has(BossFight.SongAttacks.strong, "Throwback"))
+	ok(not has(BossFight.SongAttacks.mild, "Throwback"), "not on Easy and Normal")
+	T.same(BossFight.AttackMods.Throwback, { { "speed", "1x" } })
+	ok(BossFight.Clash("Throwback", "SpeedUp") and BossFight.Clash("Throwback", "Fermata"))
+	eq(BossFight.Attacks.Throwback.chip, "1X")
+end)
+
+test("Sudden and Spotlight move Sudden's line out", function()
+	T.same(BossFight.AttackMods.Sudden, { { "Sudden", 1 }, { "SuddenOffset", BossFight.SuddenOffset } })
+	ok(BossFight.SuddenOffset > 0)
+	local found = false
+	for _, m in ipairs(BossFight.AttackMods.Spotlight) do if m[1] == "SuddenOffset" then found = true end end
+	ok(found, "Spotlight too")
 end)

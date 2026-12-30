@@ -78,6 +78,11 @@ BossFight.Attacks = {
 	Zigzag   = { name = "Zigzag",          chip = "ZIGZAG" },
 	Pulse    = { name = "Pulse",           chip = "PULSE" },     -- arrows grow and shrink
 	Cross    = { name = "Cross scroll",    chip = "CROSS" },     -- the middle columns scroll the other way
+	Throwback = { name = "Throwback: 1x speed", chip = "1X" },   -- your scroll speed at 1x (see OneX)
+	-- turns: two states that swap every measure (see BossFight.Turns)
+	PingPong = { name = "Ping-pong",       chip = "PING-PONG" }, -- the scroll flips, then flips back...
+	Seesaw   = { name = "Seesaw",          chip = "SEESAW" },    -- Split, then Cross, then Split...
+	TagTeam  = { name = "Tag team",        chip = "TAG TEAM" },  -- Alternate, then Split...
 	-- combos: two mods at once (see AttackMods)
 	Glitch      = { name = "Glitch",       chip = "GLITCH" },    -- Zigzag and Blink
 	Snow        = { name = "Snow",         chip = "SNOW" },      -- Fade and Scatter
@@ -114,6 +119,11 @@ BossFight.IsFight = function(kind) return BossFight.Fight[kind] == true end
 -- "speed" changes the player's own scroll speed, whichever kind of speed
 -- mod (C, M or X) they play on, by BossFight.SpeedChange: +1 faster, -1
 -- slower.
+-- How far Sudden's line moves out (the engine's SuddenOffset, a share of
+-- the distance to its usual line): the Sudden attack, Spotlight and the
+-- Sudden curse. Plain Sudden showed arrows too late to read.
+BossFight.SuddenOffset = 0.5
+
 BossFight.AttackMods = {
 	Mini      = { { "Mini", 0.6 } },
 	Blink     = { { "Blink", 1 } },
@@ -139,11 +149,13 @@ BossFight.AttackMods = {
 	Pulse     = { { "PulseOuter", 1 } },
 	Cross     = { { "Cross", 1 } },
 	Hidden   = { { "Hidden", 1 } },
-	Sudden   = { { "Sudden", 1 } },
+	-- arrows appear further from the receptors than plain Sudden's line
+	Sudden   = { { "Sudden", 1 }, { "SuddenOffset", BossFight.SuddenOffset } },
 	Drunk    = { { "Drunk", 1 } },
 	Tornado  = { { "Tornado", 1 } },
 	SpeedUp  = { { "speed", 1 } },
 	SlowDown = { { "speed", -1 } },
+	Throwback = { { "speed", "1x" } },
 	Reverse  = { { "Reverse", "flip" } },
 	Hallway  = { { "Tilt", -1 }, { "Skew", 0 } },
 	Distant  = { { "Tilt", 1 }, { "Skew", 0 } },
@@ -158,14 +170,48 @@ BossFight.AttackMods = {
 	Crescendo   = { { "Boost", 1 }, { "Beat", 1 } },
 	Rubato      = { { "Brake", 1 }, { "Wave", 1 } },
 	Fermata     = { { "speed", -1 }, { "PulseOuter", 1 } },
-	Spotlight   = { { "Hidden", 1 }, { "Sudden", 1 } },
+	Spotlight   = { { "Hidden", 1 }, { "Sudden", 1 }, { "SuddenOffset", BossFight.SuddenOffset } },
 	Seasick     = { { "Drunk", 1 }, { "Wave", 1 } },
 	Whiplash    = { { "Brake", 1 }, { "Reverse", "flip" } },
 	Funhouse    = { { "Mini", 0.6 }, { "Expand", 1 } },
 	Jam         = {},
 	Siphon      = {},
 	Guard       = {},
+	-- turns: every option either state sets (for Clash); what's on at a
+	-- given beat comes from BossFight.TurnMods
+	PingPong    = { { "Reverse", "flip" } },
+	Seesaw      = { { "Split", 1 }, { "Cross", 1 } },
+	TagTeam     = { { "Alternate", 1 }, { "Split", 1 } },
 }
+
+-- Throwback sets the player's speed mod to what reads as 1x: XMod 1, a
+-- CMod of the song's BPM where the attack starts, or an MMod of the
+-- song's top BPM. The engine layer works the numbers out.
+
+-- Mirror Twins' attacks take turns: two states that swap every TurnBeats
+-- beats while the attack lasts, starting with the first. An empty state
+-- sets nothing (Ping-pong's flip goes back).
+BossFight.TurnBeats = 4
+BossFight.Turns = {
+	PingPong = { { { "Reverse", "flip" } }, {} },
+	Seesaw   = { { { "Split", 1 } }, { { "Cross", 1 } } },
+	TagTeam  = { { { "Alternate", 1 } }, { { "Split", 1 } } },
+}
+
+-- Which of a turn attack's states is on at this beat (1 or 2), or nil for
+-- an attack that doesn't take turns. attack: { kind, start }.
+BossFight.TurnOf = function(attack, beat)
+	if not BossFight.Turns[attack.kind] then return nil end
+	return floor(max(0, beat - attack.start) / BossFight.TurnBeats) % 2 + 1
+end
+
+-- The mods an attack sets at this beat: a turn attack's current state, or
+-- the attack's own mods.
+BossFight.ModsAt = function(attack, beat)
+	local turns = BossFight.Turns[attack.kind]
+	if turns then return turns[BossFight.TurnOf(attack, beat)] end
+	return BossFight.AttackMods[attack.kind] or {}
+end
 
 -- -----------------------------------------------------------------------
 -- The mod probe (docs/bosses-proposal.md): engine mods no attack has used
@@ -248,7 +294,7 @@ BossFight.SongAttacks = {
 	strong = { "Hidden", "Sudden", "Drunk", "Tipsy", "Wave", "Dark", "Boost", "Brake",
 		"Fade", "Zigzag", "Pulse",
 		"Speed", "Expand", "Bumpy", "Beat", "Mini", "Blink", "Tornado",
-		"Vanish", "Scatter", "Boomerang", "Cross" },
+		"Vanish", "Scatter", "Boomerang", "Cross", "Throwback" },
 }
 
 -- How often attacks come, by kind of song: about one per this many seconds
@@ -264,7 +310,7 @@ BossFight.BaseSeconds = { standard = 8, medium = 6, harsh = 5 }
 BossFight.Weight = {
 	Hallway = "medium", Distant = "medium", Incoming = "medium",
 	Tornado = "medium", Blink = "medium", Twirl = "medium",
-	Vanish = "medium", Scatter = "medium", Boomerang = "medium",
+	Vanish = "medium", Scatter = "medium", Boomerang = "medium", Throwback = "medium",
 	Reverse = "harsh", Invert = "harsh", Split = "harsh", Alternate = "harsh", Cross = "harsh",
 	Glitch = "harsh", Snow = "harsh", DeadChannel = "harsh", Spiral = "harsh", Freefall = "harsh",
 	TiltAWhirl = "harsh", Crescendo = "harsh", Rubato = "harsh", Fermata = "harsh",

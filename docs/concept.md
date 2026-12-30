@@ -384,6 +384,7 @@ Players hold up to 5 power-ups. Taking one more means selling one, which keeps b
 | Overheal        | Survival  | Uncommon | Heals can go 4 past max life; extra lives fade after each song |
 | Last Stand      | Survival  | Uncommon | At 2 hearts or fewer, every 50 Fantastics heal 2               |
 | Phoenix         | Survival  | Rare     | Once: a run-ending fail replays the song at 2 hearts           |
+| Lifeline        | Survival  | Uncommon | Once a song: down to your last heart (Gauge: below 30%), heal 2 hearts (15%) on the spot |
 | Window Widener  | Judgment  | Uncommon | Timing windows 1.5× for one song; plate capped at Full Combo   |
 | Steady Hands    | Judgment  | Uncommon | Only misses break your combo                                   |
 | Precision Lens  | Judgment  | Rare     | Fantastic window 25% tighter; +25% coins when 60%+ of the steps are Fantastics |
@@ -413,15 +414,15 @@ Players hold up to 5 power-ups. Taking one more means selling one, which keeps b
 | Piggy Bank      | Scoring   | Uncommon | Sells for what you paid plus the interest earned while held    |
 | Spare Parts     | Selection | Uncommon | Used-up Reroll, Phoenix and Grade Insurance come back after each boss |
 
-**Version 1 power-ups (25):** Extra Life, Full Combo Heal, Grip, Mine Sweeper, Interest, Bargain, Reroll, Steady Eyes, Clean Sweep and Lightning Rod (common); Vampire, Mender, Soft Step, Difficulty Dial, Grade Insurance, Streak Fever, Charged Up, Thrill Seeker, Storm Chaser, Piggy Bank and Spare Parts (uncommon); Shield, Phoenix, Plate Upgrade and Calm Waters (rare). Glass Cannon, Speed Demon, Blindfold, Clutch Bonus and Scout were cut: the first three traded a weakness for a reward, Clutch Bonus only paid when nearly dead, and Scout added little to what the map already shows.
+**Version 1 power-ups (26):** Extra Life, Full Combo Heal, Grip, Mine Sweeper, Interest, Bargain, Reroll, Steady Eyes, Clean Sweep and Lightning Rod (common); Vampire, Mender, Soft Step, Difficulty Dial, Grade Insurance, Streak Fever, Charged Up, Thrill Seeker, Storm Chaser, Piggy Bank, Spare Parts and Lifeline (uncommon); Shield, Phoenix, Plate Upgrade and Calm Waters (rare). Glass Cannon, Speed Demon, Blindfold, Clutch Bonus and Scout were cut: the first three traded a weakness for a reward, Clutch Bonus only paid when nearly dead, and Scout added little to what the map already shows.
 
-- **"+" versions (the shop's Upgrade):** Extra Life+ +2 max hearts and heal 2; Full Combo Heal+ heals 3; Grip+ also frees hit mines; Vampire+ 1 heart per 75 max combo, up to 3; Mender+ 2 hearts after a song with no Misses; Shield+ blocks 2 hearts; Soft Step+ works on boss songs; Phoenix+ replays at 4 hearts; Mine Sweeper+ removes mines from every song, no arming; Difficulty Dial+ up pays x1.75 and down pays in full; Interest+ up to 15; Bargain+ -30%; Grade Insurance+ floor at the 98% tier; Streak Fever+ at 200 combo; Plate Upgrade+ two tiers; Reroll+ two uses; Steady Eyes+ 40% shorter; Charged Up+ meter from 75%; Calm Waters+ 2 fewer attacks in songs, 1 on bosses; Thrill Seeker+ 8% per attack up to 40%; Clean Sweep+ 35%; Lightning Rod+ 3 coins; Storm Chaser+ 35%; Piggy Bank+ twice the interest; Spare Parts+ restocks after elites too. The payout caps still apply.
+- **"+" versions (the shop's Upgrade):** Extra Life+ +2 max hearts and heal 2; Full Combo Heal+ heals 3; Grip+ also frees hit mines; Vampire+ 1 heart per 75 max combo, up to 3; Mender+ 2 hearts after a song with no Misses; Shield+ blocks 2 hearts; Soft Step+ works on boss songs; Phoenix+ replays at 4 hearts; Lifeline+ heals 3 hearts (25%); Mine Sweeper+ removes mines from every song, no arming; Difficulty Dial+ up pays x1.75 and down pays in full; Interest+ up to 15; Bargain+ -30%; Grade Insurance+ floor at the 98% tier; Streak Fever+ at 200 combo; Plate Upgrade+ two tiers; Reroll+ two uses; Steady Eyes+ 40% shorter; Charged Up+ meter from 75%; Calm Waters+ 2 fewer attacks in songs, 1 on bosses; Thrill Seeker+ 8% per attack up to 40%; Clean Sweep+ 35%; Lightning Rod+ 3 coins; Storm Chaser+ 35%; Piggy Bank+ twice the interest; Spare Parts+ restocks after elites too. The payout caps still apply.
 - **Attack power-ups:** Steady Eyes, Charged Up, Calm Waters and Thrill Seeker are the only ones that touch the attacks every song throws, so a run can build around them instead of only healing. Steady Eyes and the Thick Skin level-up pick add up, but attacks never shrink below 40% of their length. Thrill Seeker counts the attacks that actually hit (not ones dropped for lack of room) and adds to the percentage bonuses, so the payout caps still apply.
 - **Build themes:** every power-up belongs to one of five themes, and holding 2 or 3 of a theme switches on a bonus (Themes.lua; the reasoning is in docs/build-themes.md). Shop and reward cards show what taking one would switch on ("IRON 1 → 2: heals +1 heart"), the map and shop show the bonuses that are on ("IRON 2/3 · STORM 3/3"), and selling warns when it would switch one off. Shops stay fully random.
 
   | Theme  | Power-ups | At 2 | At 3 |
   | ------ | --------- | ---- | ---- |
-  | IRON   | Extra Life, Grip, Soft Step, Mender, Shield, Phoenix | Heals restore 1 more heart (rest stops, the shop, Full Combo Heal, Vampire; not Mender) | The first heart lost in each song comes back after it |
+  | IRON   | Extra Life, Grip, Soft Step, Mender, Shield, Phoenix, Lifeline | Heals restore 1 more heart (rest stops, the shop, Full Combo Heal, Vampire; not Mender) | The first heart lost in each song comes back after it |
   | FLOW   | Full Combo Heal, Vampire, Streak Fever, Plate Upgrade, Clean Sweep | A song at 96% or more pays +10% | +1% pay per 20 max combo, up to +30% |
   | STORM  | Steady Eyes, Charged Up, Thrill Seeker, Lightning Rod, Storm Chaser | A song with 3 or more attacks heals 1 heart after it | Boss and elite songs pay +25% |
   | HOARD  | Interest, Bargain, Grade Insurance, Piggy Bank | +3 coins after every cleared song | Each shop puts one power-up on sale at half price |
@@ -446,7 +447,7 @@ Curses are forced modifiers, taken as deals or cast by risky choices on the map.
 | Curse | Lasts | Effect |
 | --- | --- | --- |
 | Hidden | 3 songs | Arrows fade out near the receptors |
-| Sudden | 3 songs | Arrows appear late, near the receptors |
+| Sudden | 3 songs | Arrows appear late, about halfway up (SuddenOffset 0.5 moves plain Sudden's line out) |
 | Drunk | 2 songs | The arrow columns sway |
 | Brittle | 2 songs | Greats cost a heart (2% on Gauge) |
 | Shuffle | Until the next boss | Arrows shuffled between columns |
@@ -502,15 +503,15 @@ Bosses come in two sizes. Their twists are shown at the start of the stretch lea
 | --- | --- | --- |
 | Ghost | Hidden, Sudden, Dark, Fade (arrows half see-through), Vanish (arrows vanish midway and reappear near the receptors) | Blackout: Hidden for the final 12 seconds |
 | Tornado | Drunk, Tornado, Tipsy, Zigzag, Scatter (each arrow at its own speed) | Drain: half healing (half, rounded up, after the song on Battery) |
-| DJ Rewind | Speed up or slow down 10%, Boost, Brake, Reverse, perspective, Boomerang (arrows fly past, then come back) | Tempo: song rate 1.1× |
+| DJ Rewind | Speed up or slow down 10%, Boost, Brake, Reverse, perspective, Boomerang (arrows fly past, then come back), Throwback (your speed mod at 1x) | Tempo: song rate 1.1× |
 | The Perfectionist | Mini (arrows shrink), Blink, Pulse (arrows grow and shrink) | Brittle: Greats cost a heart |
-| Mirror Twins | Invert (inner and outer columns swap where they're drawn), Reverse, Split, Alternate, Cross (the middle columns scroll the other way) | Mirror: the chart is mirrored |
+| Mirror Twins | Reverse, and three that take turns, swapping every measure: Ping-pong (the scroll flips and flips back), Seesaw (Split, then Cross: the right half, then the middle columns, scroll the other way), Tag team (Alternate, then Split) | Mirror: the chart is mirrored |
 | Captain Swell | Wave, Bumpy, Beat, Expand | Undertow: a light Tipsy sway all song |
 | The Jester | Dizzy, Confusion, Twirl | Turned: the chart is turned Left or Right, from the seed |
 | The Leech | Jam, Siphon, Guard (fight attacks), Dark, Fade | Thick Hide: counter hits deal half damage and parries full, but it has 10 points less HP (60% mini, 65% final) |
 | Static (final only) | Glitch (Zigzag + Blink), Snow (Fade + Scatter), Dead channel (Dark + Vanish), Jam | Interference: the receptors half dark all song |
 | Vertigo (final only) | Spiral (Tornado + Twirl), Freefall (Hallway view + Boost), Tilt-a-whirl (Distant view + Dizzy) | High Wire: the arrows wobble side to side all song (Drunk at 40%) |
-| The Conductor (final only) | Crescendo (Boost + Beat), Rubato (Brake + Wave), Fermata (10% slower + Pulse) | Tempo: song rate 1.1× |
+| The Conductor (final only) | Crescendo (Boost + Beat), Rubato (Brake + Wave), Fermata (10% slower + Pulse), Throwback (1x) | Tempo: song rate 1.1× |
 | The Hydra (final only) | Hidden, Drunk, Wave, Mini, Boost, Tipsy, Siphon, every one paired | Regrowth: each attack lasts a second longer than the one before, up to 6 more |
 | The Wall (final only) | Spotlight (Hidden + Sudden), Seasick (Drunk + Wave), Whiplash (Brake + scroll flip), Funhouse (Mini + Expand), Guard | Heavy: half as many attacks, each half again as long, and 10 points more HP (85%) |
 
@@ -538,7 +539,7 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 | DJ Rewind         | Showboat who loves tempo tricks | Speed ups, slow downs and sudden BPM-display changes |
 | The Perfectionist | A fussy judge                   | Greats cost a heart; shrink and blink bursts |
 | Ghost             | Quiet and sneaky                | Hidden and Sudden bursts                    |
-| Mirror Twins      | Two voices finishing each other's lines | Mirrored chart; column swaps and scroll flips |
+| Mirror Twins      | Two voices finishing each other's lines | Mirrored chart; scroll flips that take turns |
 | Tornado           | Chaotic                         | Drunk and Tornado wobbles                   |
 | Captain Swell     | A seasick pirate                | A swaying chart; wave, bump and beat bursts |
 | The Jester        | A prankster                     | A turned chart; spinning arrows and receptors |
@@ -550,6 +551,8 @@ Every boss is a character with a name, a portrait and a one-line taunt, like the
 Bosses fight back during the song, like Guitar Hero’s Battle Mode.
 
 - **Attacks:** short modifier bursts in the spirit of ITG’s old marathon courses, starting on a measure line and lasting a set number of seconds whatever the BPM. Each kind has its own base length: calm ones 8 seconds (Hidden, Sudden, Dark, Drunk, Tipsy, Wave, Bumpy, Beat, Expand, Mini, Boost, Brake, Fade, Zigzag, Pulse, the 10% speed change), medium ones 6 (Tornado, Blink, Twirl, Vanish, Scatter, Boomerang, Hallway, Distant, Incoming) and disorienting ones 5 (Reverse, Invert, Split, Alternate, Cross, Dizzy, Confusion). The song scales that: ×0.75 on Easy, ×0.875 Normal, ×1 Hard, ×1.125 elites and mini bosses, ×1.25 bosses, give or take half a second.
+- **Throwback** sets the player's own kind of speed mod to what reads as 1x: XMod 1, a CMod of the BPM playing when it lands, or an MMod of the song's top BPM. The tempo bosses (DJ Rewind, The Conductor) and Hard songs and elites throw it; it lasts like a medium attack and never pairs with another speed change.
+- **Sudden** (the attack, the curse and Spotlight) also sets SuddenOffset 0.5, so arrows appear about halfway up instead of a third of the way: plain Sudden was too late to read.
 - **Warning:** an icon shows each attack one measure before it lands, and no more than 3 visual effects (curses, twists and attacks together) are active at once; an attack that would make a fourth waits its turn.
 - **Counter meter:** each Fantastic adds 1% (100 in a row fill it), an Excellent 0.5% and a Great 0.25%; a Decent takes 5% off and a Miss 10%. The meter is spent on each attack as it lands, cutting its length by up to 30%: a full meter takes 30% off, a half-full one 15%. It goes back to 0 either way. Attacks are never blocked outright (playtesting: blocks and big cuts made attacks too easy to skip, and half off still felt too short).
 - **Fight attacks:** Jam (the meter can't fill), Siphon (each Miss heals the boss 10 HP) and Guard (counter hits deal half, the Guard's own included; parries still deal full). They set no arrow mods, so they don't count toward the 3 visual effects; they last like medium attacks (Siphon like calm ones), can be parried, and show as plum chips, with the meter's note saying which one is on. Only bosses throw them: The Leech (all three), Static (Jam), The Hydra (Siphon) and The Wall (Guard).

@@ -200,6 +200,7 @@ Achievements.BasePool = {
 	"SteadyEyes", "ChargedUp", "CalmWaters", "ThrillSeeker",
 	-- build themes (Themes.lua)
 	"CleanSweep", "LightningRod", "StormChaser", "PiggyBank", "SpareParts",
+	"Lifeline",
 }
 
 -- Goals and Secrets count every group; GroupGoals and GroupSecrets one each.

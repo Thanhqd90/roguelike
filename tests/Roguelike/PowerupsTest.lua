@@ -11,12 +11,12 @@ end
 -- -----------------------------------------------------------------------
 -- catalog
 
-test("there are 25 power-ups: 10 common, 11 uncommon, 4 rare", function()
-	eq(#Powerups.List, 25)
+test("there are 26 power-ups: 10 common, 12 uncommon, 4 rare", function()
+	eq(#Powerups.List, 26)
 	local n = { common = 0, uncommon = 0, rare = 0 }
 	for _, p in ipairs(Powerups.List) do n[p.rarity] = n[p.rarity] + 1 end
 	eq(n.common, 10)
-	eq(n.uncommon, 11)
+	eq(n.uncommon, 12)
 	eq(n.rare, 4)
 end)
 
@@ -376,4 +376,26 @@ test("Piggy Bank+ saves twice the interest", function()
 	Powerups.MakePlus(p, "PiggyBank", 55)
 	Powerups.SaveInterest(p, 4)
 	eq(p.piggy, 8)
+end)
+
+-- -----------------------------------------------------------------------
+-- Lifeline
+
+test("Lifeline: what it heals in a song, on each lifebar and upgraded", function()
+	local p = player_for("battery")
+	eq(Powerups.LifelineFor(p), nil)
+	eq(Powerups.SongMods(p).lifeline, nil)
+	Powerups.Gain(p, "Lifeline", 0)
+	T.same(Powerups.LifelineFor(p), { heal = 2 })
+	T.same(Powerups.SongMods(p).lifeline, { heal = 2 })
+	ok(Powerups.MakePlus(p, "Lifeline", 55))
+	T.same(Powerups.LifelineFor(p), { heal = 3 })
+	local g = player_for("gauge")
+	Powerups.Gain(g, "Lifeline", 0)
+	T.same(Powerups.LifelineFor(g), { heal = 150, below = 300 })
+	eq(Powerups.Text("Lifeline", "gauge"), "Once a song: below 30%, heal 15% on the spot.")
+	eq(Powerups.Text("Lifeline", "gauge", true), "Once a song: below 30%, heal 25% on the spot.")
+	eq(Powerups.Text("Lifeline", "battery"), "Once a song: down to your last heart, heal 2 hearts on the spot.")
+	ok(Powerups.MakePlus(g, "Lifeline", 55))
+	T.same(Powerups.LifelineFor(g), { heal = 250, below = 300 })
 end)

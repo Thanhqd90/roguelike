@@ -14,8 +14,10 @@ local C = UI.C
 -- at y 20; its score and difficulty box sit at y 56, so the tag goes in
 -- the gap between
 local lx = _screen.cx + (session.player == PLAYER_1 and -1 or 1) * SL_WideScale(238, 288)
-local X = lx / UI.P(1)
-local Y = 38 / UI.P(1)
+-- screen units to mock-up px (UI.X and UI.Y add the origin back, which
+-- isn't 0 on 4:3)
+local X = (lx - UI.OX) / UI.S
+local Y = (38 - UI.OY) / UI.S
 local W = 180 / UI.P(1)
 
 return Def.ActorFrame{

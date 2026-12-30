@@ -5,9 +5,13 @@
 -- the actions Input returns. The buying itself is in Shop.lua.
 --
 -- Two rows:
---   shop   the 2 power-ups, then the services (Heal, Remove for each
---          curse held, and the deal when there is one), then Reroll and
---          Leave shop
+--   shop   the 2 power-ups, then the services (Heal, Upgrade, Remove
+--          curse, and the deal when there is one), then Reroll and
+--          Leave shop. One curse that can be lifted gets its own Remove
+--          card; two or more share one "Remove a curse" card, whose Start
+--          opens a pick: Left and Right go through the curses in the
+--          details panel, Start lifts the one shown, Up or Back cancels.
+--          So the row never grows past one curse card.
 --   held   the player's own power-ups, to sell
 -- Left and Right move along a row, Down and Up move between the rows.
 -- Start buys at once (Start is a deliberate press); selling asks for a
@@ -44,10 +48,22 @@ local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s
 -- -----------------------------------------------------------------------
 -- what's shown
 
+-- The curses held that can be lifted here (not one just taken in this
+-- shop's deal), in the order they were taken: list of curse ids.
+ShopView.Removable = function(run, pn)
+	local player = player_of(run, pn)
+	local out = {}
+	for _, c in ipairs(player.curses) do
+		if not Roguelike.Shop.JustTaken(player.shop, c.id) then out[#out + 1] = c.id end
+	end
+	return out
+end
+
 -- The row of items. Each item: { kind = "powerup" | "heal" | "upgrade" | "curse" |
--- "deal" | "reroll" | "leave", group = "powerups" | "services" |
+-- "curses" | "deal" | "reroll" | "leave", group = "powerups" | "services" |
 -- "actions", name, price (nil for leave and deal), and by kind: slot, id,
--- short, rarity, sold, empty (powerup); curse (curse id); reward (deal:
+-- short, rarity, sold, empty (powerup); curse (curse id); count (curses:
+-- how many can be lifted); reward (deal:
 -- "+2 hearts"), sold (deal: taken); next (reroll: the price after) }
 ShopView.Items = function(run, pn)
 	local Shop, Powerups, RunState = Roguelike.Shop, Roguelike.Powerups, Roguelike.RunState
@@ -73,13 +89,15 @@ ShopView.Items = function(run, pn)
 		items[#items + 1] = { kind = "upgrade", group = "services", name = "Upgrade a power-up",
 			price = Shop.UpgradePrice(player), sold = shop.upgraded and true or nil }
 	end
-	for _, c in ipairs(player.curses) do
-		-- a curse taken in this shop's deal can't be removed here
-		if not Shop.JustTaken(shop, c.id) then
-			items[#items + 1] = { kind = "curse", group = "services", curse = c.id,
-				name = "Remove " .. Roguelike.Curses.Get(c.id).name,
-				price = Shop.Price(player, Shop.BasePrices.removeCurse) }
-		end
+	-- a curse taken in this shop's deal can't be removed here
+	local removable = ShopView.Removable(run, pn)
+	local remove_price = Shop.Price(player, Shop.BasePrices.removeCurse)
+	if #removable == 1 then
+		items[#items + 1] = { kind = "curse", group = "services", curse = removable[1],
+			name = "Remove " .. Roguelike.Curses.Get(removable[1]).name, price = remove_price }
+	elseif #removable > 1 then
+		items[#items + 1] = { kind = "curses", group = "services", name = "Remove a curse",
+			count = #removable, price = remove_price }
 	end
 	if shop and shop.deal then
 		local c = Roguelike.Curses.Get(shop.deal.curse)
@@ -257,6 +275,27 @@ ShopView.Detail = function(view, run, pn)
 		d.title, d.tag, d.text = it.name, "CURSED", "Lifts the " .. c.name .. " curse now."
 		d.button = "BUY"
 		afford(it.price)
+	elseif it.kind == "curses" and view.cursePick then
+		local removable = ShopView.Removable(run, pn)
+		local id = removable[view.cursePick]
+		local c = Roguelike.Curses.Get(id)
+		local left = ""
+		for _, held in ipairs(player.curses) do
+			if held.id == id then left = " (" .. Roguelike.Curses.LeftText(held) .. ")" end
+		end
+		d.title = "Remove " .. c.name
+		d.tag = "CURSED " .. DOT .. " " .. view.cursePick .. " OF " .. #removable
+		d.text = Roguelike.Curses.Text(c, player.lifebar) .. left
+		d.button = "REMOVE"
+		afford(it.price)
+		if not d.afterWarn then d.after = "Left/Right: other curses" end
+	elseif it.kind == "curses" then
+		local names = {}
+		for i, id in ipairs(ShopView.Removable(run, pn)) do names[i] = Roguelike.Curses.Get(id).name end
+		d.title, d.tag = it.name, "CURSED"
+		d.text = "Lift one of your " .. it.count .. " curses now: " .. table.concat(names, ", ") .. ". Start to choose."
+		d.button = "CHOOSE"
+		afford(it.price)
 	elseif it.kind == "deal" then
 		local c = Roguelike.Curses.Get(it.curse)
 		d.title, d.tag = "Deal: " .. c.name, "DEAL " .. DOT .. " CURSE"
@@ -380,6 +419,23 @@ local buy = function(view, run, pn, it)
 	elseif it.kind == "curse" then
 		ok, reason = Shop.BuyRemoveCurse(run, pn, it.curse)
 		if ok then say(view, "The curse is lifted."); view.sound = "heal" end
+	elseif it.kind == "curses" then
+		if not view.cursePick then
+			if player_of(run, pn).coins < it.price then ok, reason = false, "coins"
+			else
+				view.cursePick = 1
+				say(view, "Pick a curse with Left and Right, then press Start to lift it.")
+				return nil
+			end
+		else
+			local id = ShopView.Removable(run, pn)[view.cursePick]
+			ok, reason = Shop.BuyRemoveCurse(run, pn, id)
+			if ok then
+				view.cursePick = nil
+				say(view, "The " .. Roguelike.Curses.Get(id).name .. " curse is lifted.")
+				view.sound = "heal"
+			end
+		end
 	elseif it.kind == "deal" then
 		ok, reason = Shop.TakeDeal(run, pn)
 		if ok then say(view, "Deal taken: " .. it.name .. ", " .. it.reward .. "."); view.sound = "curse" end
@@ -461,6 +517,19 @@ end
 
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back"
 ShopView.Input = function(view, run, pn, button)
+	-- the curse pick takes Left, Right and Start; anything else cancels it
+	if view.cursePick then
+		local n = #ShopView.Removable(run, pn)
+		if button == "Left" or button == "Right" then
+			view.cursePick = (view.cursePick - 1 + (button == "Left" and -1 or 1)) % n + 1
+			say(view, "Pick a curse with Left and Right, then press Start to lift it.")
+			return nil
+		elseif button ~= "Start" then
+			view.cursePick = nil
+			say(view, "No curse removed.")
+			return nil
+		end
+	end
 	if button == "Back" then
 		view.confirmSell, view.swapFor, view.upgrade, view.confirmUpgrade = nil, nil, nil, nil
 		if view.confirm == "quit" then

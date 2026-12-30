@@ -254,7 +254,7 @@ local style_card = function(card, it, selected)
 		label, label_color, icon_bg = "SERVICE", C.redText, hex("#4A1E2A")
 	elseif it.kind == "upgrade" then
 		label, label_color, icon_bg, icon_text, icon_color = "SERVICE", C.cyan, hex("#1E3A52"), "UP", C.cyan
-	elseif it.kind == "curse" then
+	elseif it.kind == "curse" or it.kind == "curses" then
 		label, label_color, icon_bg, icon_text, icon_color = "CURSED", C.purple, hex("#2E2A4A"), "CRS", C.purple
 	elseif it.kind == "deal" then
 		label, label_color, icon_bg = "DEAL", C.purple, hex("#2E2A4A")
@@ -284,6 +284,7 @@ local style_card = function(card, it, selected)
 	elseif it.kind == "leave" then extra_text = "Press Start"
 	elseif it.kind == "deal" then extra_text = it.sold and "Taken" or it.reward
 	elseif it.kind == "upgrade" then extra_text = it.sold and "Done" or "Once per shop"
+	elseif it.kind == "curses" then extra_text = it.count .. " curses"
 	elseif it.sold then extra_text = "Bought"
 	-- Roguelike: Hoard 3's sale (Themes.lua)
 	elseif it.sale then extra_text = "Sale: half price" end

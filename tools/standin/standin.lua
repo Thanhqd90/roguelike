@@ -1584,10 +1584,27 @@ do
 	end
 	print("crowded shop: " .. table.concat(cards, " | "))
 	print("crowded shop: last card starts at " .. math.floor(right) .. " of 1280")
-	local coins = dp.coins
-	for _ = 1, 6 do press("MenuRight") end
+	-- the 3 curses share one card; its Start opens a pick in the details panel
+	local card_at = function(name)
+		for k = 1, 9 do
+			local c = find("Card" .. k)
+			if c and c.shown ~= false and c:GetChild("Name").text == name then return k end
+		end
+	end
+	local pick = card_at("Remove a curse")
+	for _ = 2, pick do press("MenuRight") end
 	press("Start")
-	print("deal taken: coins +" .. (dp.coins - coins) .. ", Tight Belt " .. tostring(Roguelike.RunState.HasCurse(dp, "TightBelt")) .. ", deal card " .. find("Card7"):GetChild("Extra").text)
+	press("MenuRight")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeShopCursePick") end
+	print("curse pick: " .. find("Detail"):GetChild("Title").text .. " / " .. find("Detail"):GetChild("Tag").text .. " / " .. find("Detail"):GetChild("ButtonText").text)
+	press("Start")
+	print("curse lifted: Drunk " .. tostring(Roguelike.RunState.HasCurse(dp, "Drunk")) .. ", Hidden " .. tostring(Roguelike.RunState.HasCurse(dp, "Hidden"))
+		.. ", card now " .. find("Card" .. pick):GetChild("Name").text)
+	local coins = dp.coins
+	local deal = card_at("Tight Belt until boss") or card_at("Tight Belt for 2 songs")
+	for _ = pick + 1, deal or 5 do press("MenuRight") end
+	press("Start")
+	print("deal taken: coins +" .. (dp.coins - coins) .. ", Tight Belt " .. tostring(Roguelike.RunState.HasCurse(dp, "TightBelt")) .. ", deal card " .. find("Card" .. (deal or 5)):GetChild("Extra").text)
 	-- full slots: picking a power-up waits for a sale, then buys it (a swap)
 	local offered = {}
 	for _, o in ipairs(dp.shop.offers) do if o then offered[o.id] = true end end

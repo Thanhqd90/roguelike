@@ -48,6 +48,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Auras (542fbd1b). A final boss's box on the map ends with "Aura: ..." (Ghost: Haunt), and its boss card's twist line says "+ Haunt". During the song the effect is on all the way through, lightly (arrows a little faded for Haunt), and gone on the next screen. An elite's map details name its aura, and its card shows "Aura: ..." on the ELITE line. If you play with Mini, Fine print and Looming should change your own size a little, not replace it. The log's "song mods" line lists the aura.
+
 - [ ] Lifeline (61d63447). Hold Lifeline and fall to your last heart (on Gauge, below 30%): you're healed 2 hearts (15%) at once, a green LIFELINE +2 hearts shows over the notes, and it doesn't happen again that song. The log has a "[Roguelike] Lifeline:" line with the meter before and after; send it if the heal didn't show.
 - [ ] Throwback (61d63447). On DJ Rewind, The Conductor or a Hard song, a "Throwback: 1x speed" attack: the arrows slow to 1x (on C-mod, the song's BPM), then ease back to your own speed when it ends. Try it on C, M and X mods if you can.
 - [ ] Mirror Twins' turns (61d63447). Ping-pong flips the scroll every measure; Seesaw swaps Split and Cross; Tag team swaps Alternate and Split. At the end your scroll is back to normal.
@@ -129,6 +131,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 542fbd1b | Auras (from the playtest: "more persistent effects like Captain Swell"): a light all-song effect on final bosses (8 of them) and every elite, on top of the twist; added to the player's own value; shown on the map and boss card. |
 | 61d63447 | Lifeline (uncommon IRON: heals once a song at your last heart / below 30%), Throwback (1x speed attack on DJ Rewind, The Conductor, Hard songs), Mirror Twins' turn-taking attacks, Sudden's line moved out with SuddenOffset 0.5. From the playtest. |
 | 9498b143 | Upgrade makes a held power-up its "+" version (once each, once per shop, 40/55/70 by rarity) instead of swapping a common for an uncommon. All 25 have "+" effects; Shield+ needed the in-song shield to count lives left. Simulated: strong players upgrade ~4 times a Standard run, ~6 on Long (Long's spare coins ~210 to ~110). |
 | 2de1a458 | More slots: on Standard, Long and Endless each mini boss opens a power-up slot, up to 7 (Quick stays 5). Simulated: Standard builds end at about 7 instead of 5; solid win rate 20% to 24%. |

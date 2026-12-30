@@ -48,6 +48,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Slower pressure, elites below the top (c627df15). On Gauge, after the first boss the red tag under the lifebar reads "PRESSURE II · losses x1.15, refill 20%", after the second "PRESSURE III · losses x1.3, refill 15%". With a 12-16 band, no elite on the map shows meter 16; bosses still do. Does a final boss feel winnable with a few more slips than before, without feeling easy?
+
 - [ ] Attack log (cc9502c9). After a song with attacks, the log has a "[Roguelike] each attack" line (taps/Fantastic/Great or worse/Miss per attack), and after the run, history.json's songs have "attacks" lists and the boss's id. Against DJ Rewind or a final boss, no Boost, Brake, speed change or Throwback arrives while another attack is on.
 
 - [ ] Auras (542fbd1b). A final boss's box on the map ends with "Aura: ..." (Ghost: Haunt), and its boss card's twist line says "+ Haunt". During the song the effect is on all the way through, lightly (arrows a little faded for Haunt), and gone on the next screen. An elite's map details name its aura, and its card shows "Aura: ..." on the ELITE line. If you play with Mini, Fine print and Looming should change your own size a little, not replace it. The log's "song mods" line lists the aura.
@@ -133,6 +135,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| c627df15 | Top-of-band relief, from the playtest history (every real fail was a meter-16 song): gauge pressure +15% per boss instead of +25% with refill 25/20/15/10%, and elites never at the band's top meter. |
 | cc9502c9 | From the playtest log (misses came in pairs with a speed change): speed attacks never pair, Baton halved, and each attack's result saved to history.json and the log for spotting what a player keeps missing. |
 | 542fbd1b | Auras (from the playtest: "more persistent effects like Captain Swell"): a light all-song effect on final bosses (8 of them) and every elite, on top of the twist; added to the player's own value; shown on the map and boss card. |
 | 61d63447 | Lifeline (uncommon IRON: heals once a song at your last heart / below 30%), Throwback (1x speed attack on DJ Rewind, The Conductor, Hard songs), Mirror Twins' turn-taking attacks, Sudden's line moved out with SuddenOffset 0.5. From the playtest. |

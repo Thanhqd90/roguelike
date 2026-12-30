@@ -492,7 +492,10 @@ add_cycle = function(map, options)
 					node.stage = stretch.firstStage + node.songIndex - 1
 					-- the label sets the meter around the stage's level
 					node.level = level
-					node.meter = min(node.level + Map.TierOffsets[node.tier], bc)
+					-- elites stay one below the top, which is the bosses'
+					-- (unless the band is one meter wide)
+					local top = node.tier == "elite" and max(bf, bc - 1) or bc
+					node.meter = min(node.level + Map.TierOffsets[node.tier], top)
 				elseif node.kind == "miniboss" or node.kind == "boss" then
 					node.tier = node.kind
 					node.stage = stretch.bossStage

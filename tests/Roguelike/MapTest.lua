@@ -342,8 +342,10 @@ test("each stage offers different difficulties, harder ones higher up, and Hard 
 				end
 				for _, id in ipairs(ids) do
 					local node = map.nodes[id]
-					-- an elite one above Hard stops at the band's top
-					eq(node.meter, math.min(node.level + Map.TierOffsets[node.tier], 11), node.id)
+					-- an elite one above Hard stops one below the band's top
+					-- (the bosses'); the rest stop at the top
+					local top = node.tier == "elite" and 10 or 11
+					eq(node.meter, math.min(node.level + Map.TierOffsets[node.tier], top), node.id)
 				end
 			end
 		end

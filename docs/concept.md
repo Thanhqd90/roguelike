@@ -166,7 +166,7 @@ Each stage has a level, from the band's lowest meter to one below its top, weigh
 | Node      | What happens                                                                           |
 | --------- | -------------------------------------------------------------------------------------- |
 | Song      | A chart labeled Easy, Normal or Hard around the stage's level; clear it to earn currency |
-| Elite     | Takes the top place, one meter above Hard (never above the band's top), or a forced modifier; pays Hard's bonus and a guaranteed uncommon or rare power-up |
+| Elite     | Takes the top place, one meter above Hard, but never the band's top meter, which stays the bosses' (in a 12-16 band an elite is at most 15; in a one-meter band it plays that meter), or a forced modifier; pays Hard's bonus and a guaranteed uncommon or rare power-up |
 | Shop      | 2 power-ups, healing and Break Time, with a reroll that costs more each time; see Shop |
 | Rest stop | Beside some shops (about 1 in 4, never the one before the boss): no song and no shop. Rest heals 2 hearts (10% on Gauge), or Train gives a level-up reward without spending XP |
 | Event     | Beside some shops (about 1 in 4, never the one before the boss), shown as ?: a small scene with 1 to 3 choices, most with a way to leave. Ten events, none twice in a run; see docs/events.md |
@@ -201,12 +201,13 @@ On Gauge, each boss you pass makes misses drain more and good hits refill less, 
 | Point in the run              | Drain on losses | In-song refill            |
 | ----------------------------- | --------------- | ------------------------- |
 | Start to first boss           | Normal          | 25% of normal             |
-| After the first boss          | 1.25×           | 15%                       |
-| After the second boss         | 1.5×            | 10%                       |
-| Endless, each boss after that | +0.25× more     | 5 points less, down to 0% |
+| After the first boss          | 1.15×           | 20%                       |
+| After the second boss         | 1.3×            | 15%                       |
+| After the third boss          | 1.45×           | 10%                       |
+| Each boss after that          | +0.15× more     | 5 points less, down to 0% |
 
 - **Losses** are Misses, Decents, hit mines and dropped holds; all of them drain more. Tornado's Drain twist halves refill for its song.
-- **Shown on screen:** the map's top bar shows the pressure level (Gauge · Pressure II), and the results after a boss show the step up as a chip ("Pressure II: losses x1.25, refill 15%"), so the change is never a surprise. During songs, from Pressure II on, a small red tag under the lifebar says the same ("PRESSURE II · losses x1.25, refill 15%"; Standard lifebar only).
+- **Shown on screen:** the map's top bar shows the pressure level (Gauge · Pressure II), and the results after a boss show the step up as a chip ("Pressure II: losses x1.15, refill 20%"), so the change is never a surprise. During songs, from Pressure II on, a small red tag under the lifebar says the same ("PRESSURE II · losses x1.15, refill 20%"; Standard lifebar only).
 - **A full bar is your max:** in the song, the bar's full mark stands for the player's max life. At 120% max, each loss is scaled down so it still costs the same share of the starting bar: a bigger max feels like a bigger health pool, like Battery's extra hearts.
 - **Between songs** the run screens show the gauge as a bar as wide as the max, filled to the current life, with the percentage (73%).
 - **Healing keeps its value:** hearts from the shop and power-ups restore the same amount at every stage, so late heals matter more.

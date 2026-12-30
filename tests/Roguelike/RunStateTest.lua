@@ -433,14 +433,18 @@ test("after bosses, losses drain more and refill drops", function()
 	local _, p = gauge100()
 	p.bossesBeaten = 1
 	local song = RunState.GaugeSong(p, ITG)
-	near(song.values.Miss, -0.125, "Miss x1.25")
-	near(song.values.W1, 0.0012, "refill 15%")
+	near(song.values.Miss, -0.115, "Miss x1.15")
+	near(song.values.W1, 0.0016, "refill 20%")
 	p.bossesBeaten = 2
 	song = RunState.GaugeSong(p, ITG)
-	near(song.values.Miss, -0.15, "Miss x1.5")
-	near(song.values.LetGo, -0.12, "dropped hold x1.5")
-	near(song.values.W1, 0.0008, "refill 10%")
+	near(song.values.Miss, -0.13, "Miss x1.3")
+	near(song.values.LetGo, -0.104, "dropped hold x1.3")
+	near(song.values.W1, 0.0012, "refill 15%")
 	eq(RunState.PressureName(song.pressure.level), "III")
+	p.bossesBeaten = 5
+	song = RunState.GaugeSong(p, ITG)
+	near(song.values.Miss, -0.175, "Miss x1.75")
+	eq(song.values.W1, 0, "no refill from the fifth boss")
 end)
 
 test("a bigger max life makes each loss a smaller slice of the bar", function()
@@ -470,9 +474,11 @@ test("the pressure tag shows on Gauge from Pressure II", function()
 	local _, p = gauge()
 	eq(RunState.PressureTag(p), nil, "Pressure I: where every Gauge run starts")
 	p.bossesBeaten = 1
-	eq(RunState.PressureTag(p), "PRESSURE II \194\183 losses x1.25, refill 15%")
+	eq(RunState.PressureTag(p), "PRESSURE II \194\183 losses x1.15, refill 20%")
 	p.bossesBeaten = 2
-	eq(RunState.PressureTag(p), "PRESSURE III \194\183 losses x1.5, refill 10%")
+	eq(RunState.PressureTag(p), "PRESSURE III \194\183 losses x1.3, refill 15%")
+	p.bossesBeaten = 3
+	eq(RunState.PressureTag(p), "PRESSURE IV \194\183 losses x1.45, refill 10%")
 	local _, b = battery()
 	b.bossesBeaten = 2
 	eq(RunState.PressureTag(b), nil, "Battery has no gauge")

@@ -510,11 +510,16 @@ end
 --   level:   1, 2, 3... (shown as I, II, III)
 --   drain:   multiplier on misses
 --   refill:  in-song refill, as a percentage of normal
+-- Each boss beaten adds PressureStep to the losses and takes 5 off the
+-- refill: II x1.15 and 20%, III x1.3 and 15%, IV x1.45 and 10%. (It was
+-- +25% a boss: at a Standard final boss 8 Misses from 120% ended a run,
+-- and the playtest's final bosses were won at 1-3 Misses or lost at 9-10.)
+RunState.PressureStep = 0.15
 RunState.GaugePressure = function(player)
 	local n = player.bossesBeaten
-	if n == 0 then return { level = 1, drain = 1, refill = 25 } end
-	if n == 1 then return { level = 2, drain = 1.25, refill = 15 } end
-	return { level = n + 1, drain = 1.5 + 0.25 * (n - 2), refill = max(0, 10 - 5 * (n - 2)) }
+	-- rounded, so the tag reads "x1.45", not a float's tail
+	local drain = floor((1 + RunState.PressureStep * n) * 100 + 0.5) / 100
+	return { level = n + 1, drain = drain, refill = max(0, 25 - 5 * n) }
 end
 
 -- Gauge pressure as a Roman numeral, for the screens.

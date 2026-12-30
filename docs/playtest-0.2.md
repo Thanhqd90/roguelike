@@ -97,7 +97,7 @@ On the main menu pick **Song Path**. Lifebar **Gauge**, then any run.
 
 If you play a Roguelike run on Gauge too:
 - [ ] A Standard run starts at 110%.
-- [ ] After the first boss, a small red "PRESSURE II · losses x1.25, refill 15%" tag sits just under the lifebar during songs, not touching the score. (A screenshot of this helps.)
+- [ ] After the first boss, a small red "PRESSURE II · losses x1.15, refill 20%" tag sits just under the lifebar during songs, not touching the score. (A screenshot of this helps.)
 - [ ] A level-up's max reward and Extra Life grow your max gauge by 10%.
 
 ## What we'd most like to know

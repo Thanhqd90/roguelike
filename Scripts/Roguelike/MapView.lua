@@ -426,7 +426,7 @@ MapView.Info = function(run, pn, id)
 			info.aura = aura.id
 			info.foot = "+" .. Roguelike.Payout.TierBonusPercent.elite .. "% pay, rarer reward. Aura: " .. aura.name .. " (" .. aura.short .. ")."
 		else
-			info.foot = "One meter above Hard, up to the band's top. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
+			info.foot = "One meter above Hard, below the boss's meter. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
 		end
 	elseif Map.IsBoss(node) then
 		-- the twist is in the boss box below, so the foot keeps room for the

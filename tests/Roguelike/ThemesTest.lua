@@ -229,6 +229,7 @@ test("Hoard 3: one shop power-up on sale at half price, the stock unchanged", fu
 	local run2, p2 = new_run()
 	give(p, { "Interest", "Bargain", "GradeInsurance" })
 	give(p2, { "Interest", "Bargain", "Grip" })
+	p.coins, p2.coins = 500, 500  -- early shops only offer what fits
 	local shop = Shop.Open(run, "P1", "9-9")
 	local plain = Shop.Open(run2, "P1", "9-9")
 	local sales = 0

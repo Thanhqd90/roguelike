@@ -171,13 +171,74 @@ end)
 test("rares show up about as often as the odds say", function()
 	local rares, slots = 0, 0
 	for seed = 1, 400 do
-		local run = new_run(seed)
+		local run, p = new_run(seed)
+		p.coins = 500  -- early shops only offer what fits
 		for _, o in ipairs(Shop.Open(run, "P1", "1-2-3").offers) do
 			slots = slots + 1
 			if Powerups.Get(o.id).rarity == "rare" then rares = rares + 1 end
 		end
 	end
 	T.near(rares / slots, 0.05, 0.03)
+end)
+
+test("before the first boss, a shop only offers what the coins cover", function()
+	local seen = { common = 0, uncommon = 0, rare = 0 }
+	for seed = 1, 300 do
+		local run, p = new_run(seed)
+		p.coins = 40   -- an uncommon (35) fits, a rare (65) doesn't
+		for _, o in ipairs(Shop.Open(run, "P1", "1-2-3").offers) do
+			local r = Powerups.Get(o.id).rarity
+			seen[r] = seen[r] + 1
+			ok(o.price <= 40, o.id .. " costs " .. o.price)
+		end
+	end
+	eq(seen.rare, 0, "no rares")
+	ok(seen.uncommon > 0, "uncommons still come")
+end)
+
+test("too few coins for anything: commons are offered anyway", function()
+	for seed = 1, 100 do
+		local run, p = new_run(seed)
+		p.coins = 6
+		for _, o in ipairs(Shop.Open(run, "P1", "1-2-3").offers) do
+			eq(Powerups.Get(o.id).rarity, "common", o.id)
+		end
+	end
+end)
+
+test("the rarity drop goes by the prices paid: Bargain lets an uncommon in sooner", function()
+	local _, p = new_run()
+	p.coins = 30
+	eq(Shop.Affordable(p, "uncommon"), "common", "35 > 30")
+	eq(Shop.Affordable(p, "rare"), "common")
+	p.powerups[#p.powerups + 1] = { id = "Bargain" }
+	eq(Shop.Affordable(p, "uncommon"), "uncommon", "28 with Bargain")
+	eq(Shop.Affordable(p, "rare"), "uncommon", "a rare drops one step at a time")
+end)
+
+test("from the first boss on, shops roll as before, whatever the coins", function()
+	local _, p = new_run()
+	p.coins, p.bossesBeaten = 0, 1
+	eq(Shop.Affordable(p, "rare"), "rare")
+	local rares = 0
+	for seed = 1, 400 do
+		local run, q = new_run(seed)
+		q.coins, q.bossesBeaten = 0, 1
+		for _, o in ipairs(Shop.Open(run, "P1", "1-2-3").offers) do
+			if Powerups.Get(o.id).rarity == "rare" then rares = rares + 1 end
+		end
+	end
+	ok(rares > 0, "rares appear with 0 coins after a boss")
+end)
+
+test("a reroll before the first boss fits the coins left after paying for it", function()
+	for seed = 1, 100 do
+		local run, p = new_run(seed)
+		p.coins = 45
+		Shop.Open(run, "P1", "1-2-3")
+		ok(Shop.Reroll(run, "P1"))   -- 10 paid, 35 left
+		for _, o in ipairs(p.shop.offers) do ok(o.price <= 35, o.id) end
+	end
 end)
 
 -- -----------------------------------------------------------------------

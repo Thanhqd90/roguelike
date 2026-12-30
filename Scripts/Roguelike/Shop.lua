@@ -118,9 +118,29 @@ end
 -- -----------------------------------------------------------------------
 -- Stock
 
+-- Before the first boss, a shop only offers what the player can pay for
+-- with the coins they have when the stock is rolled (walking in, or after
+-- paying for a reroll): a rarity that costs more drops to the next one
+-- down, and commons are offered even when they don't fit, so the shop is
+-- never empty. Playtest: the first shop, after one song's pay, kept
+-- showing uncommons and rares out of reach. From the first boss on, shops
+-- roll as before, so a rare seen there is something to save up for.
+Shop.Affordable = function(player, rarity)
+	if player.bossesBeaten > 0 then return rarity end
+	local order = { "rare", "uncommon", "common" }
+	local start = 1
+	for i, r in ipairs(order) do if r == rarity then start = i end end
+	for i = start, #order - 1 do
+		if Shop.Price(player, Shop.BasePrices[order[i]]) <= player.coins then return order[i] end
+	end
+	return "common"
+end
+
 -- Fill the power-up slots. A slot never repeats anything offered in this
 -- shop or anything the player holds; if its rarity has nothing left, it
 -- falls back to the other rarities, and stays empty if nothing is left.
+-- Before the first boss the rarity first drops to one the player can pay
+-- for (see Shop.Affordable).
 local fill = function(run, pn, player, shop)
 	local Powerups, RunState = Roguelike.Powerups, Roguelike.RunState
 	local stream = RunState.Stream(run, pn, "shop", shop.node)
@@ -142,7 +162,7 @@ local fill = function(run, pn, player, shop)
 
 	shop.offers = {}
 	for slot = 1, Shop.Slots do
-		local first = Powerups.Rarities[stream:Weighted(weights)]
+		local first = Shop.Affordable(player, Powerups.Rarities[stream:Weighted(weights)])
 		local list = candidates(first)
 		if #list == 0 then
 			for _, r in ipairs({ "common", "uncommon", "rare" }) do

@@ -15,7 +15,9 @@ You pick each next song on a branching map, earn coins by your score, spend them
 ## What's in it
 
 **Bosses with HP.** Thirteen bosses, each with its own attacks and a twist that lasts the whole song (a mirrored chart, Greats costing hearts...). A gold warning shows each attack a measure ahead. Good steps fill your counter meter, and every attack spends it on the boss's HP. Play an attack through with no Miss for a **parry** (40 damage). At half HP the boss is **enraged**. Empty the bar to **knock it out**: no more attacks for the rest of the song, and a knocked-out mini boss gives a rare reward. HP is worked out from each song's length and notes, so short and long songs are equally fair. You clear the song by surviving it, knockout or not.
-- Mini bosses throw one attack at a time. Final bosses can stack two, and five of them (Static, Vertigo, The Conductor, The Hydra and The Wall) only ever end a run, with combo attacks that change two things at once.
+- Mini bosses throw one attack at a time. Final bosses can stack two (anything that changes arrow speed always comes alone), and five of them (Static, Vertigo, The Conductor, The Hydra and The Wall) only ever end a run, with combo attacks that change two things at once.
+- Most final bosses also have an **aura**, a light effect for the whole song on top of their twist: Ghost's arrows are a little faded, DJ Rewind's bump on the beat, The Jester's slowly spin, The Wall's are bigger. Every elite rolls one too, and the map names it.
+- Mirror Twins' attacks take turns, swapping every measure (Ping-pong, Seesaw, Tag team), and **Throwback** drops your scroll speed to 1x for a few seconds.
 - The Leech attacks the fight itself: Jam (your meter can't fill), Siphon (each Miss heals it) and Guard (your hits deal half).
 - Bosses play the top meter of your difficulty band, and no song goes above it.
 
@@ -23,6 +25,7 @@ You pick each next song on a branching map, earn coins by your score, spend them
 - You hold 5, one of each. On Standard, Long and Endless runs, each mini boss you beat opens one more slot, up to 7.
 - With every slot full, pick what you want and sell one of yours to swap them in one step.
 - **Upgrade:** once per shop, make one of your power-ups its stronger "+" version (Shield+ blocks 2 hearts, Interest+ pays up to 15...). You see the "+" text before you pay.
+- **Lifeline** heals you on the spot once a song when you fall to your last heart (below 30% on Gauge).
 - Some power-ups work on the attacks: Steady Eyes (shorter), Calm Waters (fewer), Charged Up (a head start on the meter) and Thrill Seeker (more coins for each attack you play through).
 
 **Build themes.** Every power-up belongs to a theme: IRON (don't lose hearts), FLOW (play clean), STORM (attacks), HOARD (coins) or TINKER (bend the songs). Hold 2 or 3 of the same theme for a bonus on top, like extra healing, a sale in every shop, or picking from 2 songs when you swap one.
@@ -66,4 +69,4 @@ Other shops have a green **Zz** rest stop: skip the shop to heal or take a free 
 
 ## Feedback
 
-Send problems and opinions to **jellyslosh** on Discord. For a bug, include your log file (how to find it is in the README) and a screenshot if you can. The log from a run with bosses also helps tune the fights.
+Send problems and opinions to **jellyslosh** on Discord. For a bug, include your log file (how to find it is in the README) and a screenshot if you can. Your run history (history.json in your profile's Roguelike folder) records every attack you met and how it went, so sending it helps tune the fights.

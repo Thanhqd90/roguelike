@@ -48,6 +48,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Early shops fit your coins (88f20834). On Standard, the first shops (before the first mini boss) never show a power-up whose price is more than your coins: with about 15-20 coins you see commons, with 35+ an uncommon can appear, rares only from 65. After the first boss, rares and pricier power-ups come back whatever your coins.
+
 - [ ] Remove a curse card (651642a6). Hold two or more curses in a shop (a deal or shrine curse on top of a song's): the row shows one CURSED card, "Remove a curse", with "N curses" under it. Start on it: the details panel shows "Remove <curse>" and "1 OF N"; Left and Right change the curse without moving along the row; Start lifts it and charges 40. Up or Back cancels without paying.
 
 - [ ] Slower pressure, elites below the top (c627df15). On Gauge, after the first boss the red tag under the lifebar reads "PRESSURE II · losses x1.15, refill 20%", after the second "PRESSURE III · losses x1.3, refill 15%". With a 12-16 band, no elite on the map shows meter 16; bosses still do. Does a final boss feel winnable with a few more slips than before, without feeling easy?
@@ -137,6 +139,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 88f20834 | From playtest feedback (the first shop offered things out of reach): before the first boss, shop offers never cost more than the player's coins. |
 | 651642a6 | From Ideas: one "Remove a curse" card with a pick when two or more curses can be lifted, so the shop row never overflows. |
 | c627df15 | Top-of-band relief, from the playtest history (every real fail was a meter-16 song): gauge pressure +15% per boss instead of +25% with refill 25/20/15/10%, and elites never at the band's top meter. |
 | cc9502c9 | From the playtest log (misses came in pairs with a speed change): speed attacks never pair, Baton halved, and each attack's result saved to history.json and the log for spotting what a player keeps missing. |

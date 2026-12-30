@@ -286,6 +286,47 @@ end
 -- The twist a boss node plays with: its boss's, merged with the node's
 -- second twist in Endless (node.twist2): rates multiply, amounts take
 -- the larger, and combined lists both ids. nil for a node without a boss.
+-- -----------------------------------------------------------------------
+-- Auras: a light effect for the whole song, on top of the twist. Final
+-- bosses have their own (BossAura; a boss that can also be a mini boss
+-- has it only as the final), and every elite rolls one (NodeAura). As
+-- light as Undertow's sway: seen, but the chart reads the same.
+--   mods   what goes on for the song: { option, value }
+--   short  a few words, for the map's song details and the boss card
+
+Curses.Auras = {
+	Haunt     = { id = "Haunt",     name = "Haunt",      short = "faded arrows",      text = "The arrows are a little see-through.", mods = { { "Stealth", 0.2 } } },
+	Breeze    = { id = "Breeze",    name = "Breeze",     short = "swirling arrows",      text = "The arrows swirl a little.",          mods = { { "Tornado", 0.25 } } },
+	BassDrop  = { id = "BassDrop",  name = "Bass drop",  short = "beat bumps",       text = "The arrows bump on the beat.",        mods = { { "Beat", 0.5 } } },
+	FinePrint = { id = "FinePrint", name = "Fine print", short = "smaller arrows",      text = "The arrows are a little smaller.",    mods = { { "Mini", 0.4 } } },
+	Giddy     = { id = "Giddy",     name = "Giddy",      short = "spinning arrows",       text = "The arrows slowly spin.",             mods = { { "Dizzy", 0.2 } } },
+	Sap       = { id = "Sap",       name = "Sap",        short = "dragging arrows",       text = "The arrows slow a little as they come.", mods = { { "Brake", 0.3 } } },
+	Baton     = { id = "Baton",     name = "Baton",      short = "pulsing arrows",      text = "The arrows gently grow and shrink.",  mods = { { "PulseOuter", 0.3 } } },
+	Looming   = { id = "Looming",   name = "Looming",    short = "bigger arrows",        text = "The arrows are a little bigger.",     mods = { { "Mini", -0.4 } } },
+}
+-- the order elites roll from (a list, so a seed always gets the same one)
+Curses.AuraOrder = { "Haunt", "Breeze", "BassDrop", "FinePrint", "Giddy", "Sap", "Baton", "Looming" }
+-- Captain Swell, Static and Vertigo's twists already last the whole song;
+-- Mirror Twins and The Hydra are busy enough
+Curses.BossAura = { Ghost = "Haunt", Tornado = "Breeze", DJRewind = "BassDrop", Perfectionist = "FinePrint",
+	Jester = "Giddy", Leech = "Sap", Conductor = "Baton", Wall = "Looming" }
+
+-- A map node's aura, or nil: a final boss's own, or an elite's, rolled
+-- from the run's seed (the events stream, one per node).
+Curses.NodeAura = function(node, seed)
+	if not node then return nil end
+	if node.kind == "boss" and node.boss then
+		local id = Curses.BossAura[node.boss]
+		return id and Curses.Auras[id] or nil
+	end
+	if node.kind == "elite" then
+		local Random = Roguelike.Random
+		local rng = Random.Wrap(Random.NewState(seed or 0, "events/aura/" .. tostring(node.id)))
+		return Curses.Auras[rng:Pick(Curses.AuraOrder)]
+	end
+	return nil
+end
+
 Curses.NodeTwist = function(node)
 	if not (node and node.boss) then return nil end
 	local own = Curses.TwistFor(node.boss)

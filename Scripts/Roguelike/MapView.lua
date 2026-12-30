@@ -419,7 +419,15 @@ MapView.Info = function(run, pn, id)
 	end
 
 	if node.kind == "elite" then
-		info.foot = "One meter above Hard, up to the band's top. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
+		-- its aura, all song (Curses.NodeAura)
+		local aura = not Roguelike.RunState.SongsOnly(run) and Roguelike.Curses.NodeAura(node, run.seed)
+		if aura then
+			-- short, so it stays three lines with the attack and curse lines
+			info.aura = aura.id
+			info.foot = "+" .. Roguelike.Payout.TierBonusPercent.elite .. "% pay, rarer reward. Aura: " .. aura.name .. " (" .. aura.short .. ")."
+		else
+			info.foot = "One meter above Hard, up to the band's top. Pays +" .. Roguelike.Payout.TierBonusPercent.elite .. "% and an uncommon or rare power-up."
+		end
 	elseif Map.IsBoss(node) then
 		-- the twist is in the boss box below, so the foot keeps room for the
 		-- attacks; a boss with no character (Song Path) has neither
@@ -489,6 +497,9 @@ MapView.BossCard = function(run, stretch)
 	if boss and node.kind == "boss" then
 		parts[#parts + 1] = boss.pairAll and "Attacks come two at a time." or "Some attacks come two at once."
 	end
+	-- a final boss's aura, all song
+	local aura = boss and Roguelike.Curses.NodeAura(node, run.seed)
+	if aura then parts[#parts + 1] = "Aura: " .. aura.name end
 	-- Endless: later bosses grow
 	if node.growth then parts[#parts + 1] = ("Grown x%d"):format(node.growth) end
 	return {

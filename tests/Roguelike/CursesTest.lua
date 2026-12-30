@@ -183,3 +183,29 @@ test("the line during a song counts the song being played", function()
 	p.curses = { { id = "Tax", untilBoss = true }, { id = "Drunk", songsLeft = 2 } }
 	eq(Curses.SongLine(p), "Cursed: Tax \194\183 until the boss, Drunk \194\183 2 songs left")
 end)
+
+-- -----------------------------------------------------------------------
+-- auras
+
+test("auras: final bosses have their own, mini bosses none, elites roll one from the seed", function()
+	eq(Curses.NodeAura({ id = "4-1", kind = "boss", boss = "Ghost" }, 1).id, "Haunt")
+	eq(Curses.NodeAura({ id = "4-1", kind = "miniboss", boss = "Ghost" }, 1), nil)
+	eq(Curses.NodeAura({ id = "10-1", kind = "boss", boss = "Wall" }, 1).id, "Looming")
+	-- Captain Swell's twist already lasts the whole song
+	eq(Curses.NodeAura({ id = "10-1", kind = "boss", boss = "CaptainSwell" }, 1), nil)
+	eq(Curses.NodeAura({ id = "3-1", kind = "song", tier = "hard" }, 1), nil)
+	local seen = {}
+	for seed = 1, 60 do
+		local a = Curses.NodeAura({ id = "3-2", kind = "elite" }, seed)
+		ok(a and Curses.Auras[a.id], "an elite has an aura")
+		eq(Curses.NodeAura({ id = "3-2", kind = "elite" }, seed).id, a.id, "the same every time")
+		seen[a.id] = true
+	end
+	for _, id in ipairs(Curses.AuraOrder) do ok(seen[id], id .. " comes up") end
+	-- every boss aura exists, and every aura is light
+	for boss, id in pairs(Curses.BossAura) do ok(Curses.BossById[boss] and Curses.Auras[id], boss) end
+	for id, a in pairs(Curses.Auras) do
+		eq(#a.mods, 1, id)
+		ok(math.abs(a.mods[1][2]) <= 0.5, id .. " is light")
+	end
+end)

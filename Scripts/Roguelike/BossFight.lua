@@ -861,7 +861,8 @@ BossFight.Status = function(fight, others)
 end
 
 -- How many visual effects a song's mods turn on (see Run.SongMods), not
--- counting attacks: Hidden, Sudden and Drunk, plus Blackout once it's on.
+-- counting attacks: Hidden, Sudden and Drunk, plus Blackout once it's on,
+-- and an aura.
 BossFight.OtherEffects = function(mods, blackoutOn)
 	local n = 0
 	if mods.hidden then n = n + 1 end
@@ -871,6 +872,7 @@ BossFight.OtherEffects = function(mods, blackoutOn)
 	if mods.dark then n = n + 1 end
 	if mods.sway then n = n + 1 end
 	if blackoutOn and not mods.hidden then n = n + 1 end
+	if mods.aura then n = n + 1 end
 	return n
 end
 

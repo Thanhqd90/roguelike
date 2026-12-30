@@ -615,3 +615,22 @@ test("the Sudden curse moves Sudden's line out too", function()
 	RunState.AddCurse(p, "Sudden", 2)
 	eq(Run.SongMods(run, "P1").suddenOffset, R.BossFight.SuddenOffset)
 end)
+
+test("auras reach the song's mods on elites and final bosses, and take an effect slot", function()
+	local run, p = new_run()
+	local elite, mini, final
+	for id, node in pairs(run.map.nodes) do
+		if node.kind == "elite" then elite = id end
+		if node.kind == "miniboss" then mini = id end
+		if node.kind == "boss" then final = id end
+	end
+	ok(elite, "the map has an elite")
+	local mods_at = function(id) p.position = id; return Run.SongMods(run, "P1") end
+	local saved = p.position
+	local em = mods_at(elite)
+	ok(em.aura and R.Curses.Auras[em.aura.id], "the elite's aura")
+	eq(R.BossFight.OtherEffects(em), 1)
+	eq(mods_at(mini).aura, nil)
+	eq(mods_at(final).aura, R.Curses.NodeAura(run.map.nodes[final], run.seed))
+	p.position = saved
+end)

@@ -923,3 +923,24 @@ test("on Song Path, a song's label says what it heals, not a coin bonus", functi
 		songListVersion = 1, bandFloor = 9, bandCeiling = 11, songs = POOL })
 	eq(MapView.TierText("normal", g, "P1"), "Normal +10%")
 end)
+
+test("the map names auras: an elite's in its details, a final boss's on the boss card", function()
+	local run = Run.New({ seed = 314, mode = "standard", lifebar = "battery", songListVersion = 1,
+		bandFloor = 9, bandCeiling = 11, songs = POOL, elites = true })
+	local found
+	for id, node in pairs(run.map.nodes) do
+		if node.kind == "elite" then
+			local info = MapView.Info(run, "P1", id)
+			local aura = R.Curses.NodeAura(node, run.seed)
+			eq(info.aura, aura.id)
+			ok(info.foot:find("Aura: " .. aura.name, 1, true), info.foot)
+			found = true
+		end
+	end
+	ok(found, "the map has an elite")
+	local final = run.map.nodes[run.map.stretches[3].boss]
+	local aura = R.Curses.NodeAura(final, run.seed)
+	local line = MapView.BossCard(run, 3).line
+	if aura then ok(line:find("Aura: " .. aura.name, 1, true), line) else ok(not line:find("Aura"), line) end
+	ok(not MapView.BossCard(run, 1).line:find("Aura"), "mini bosses have none")
+end)

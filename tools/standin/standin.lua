@@ -1441,6 +1441,18 @@ do
 end
 -- a snapshot of a Gauge map, since Gauge is the default lifebar
 if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapGauge") end
+-- an elite with its aura: the first choice made an elite for a moment
+do
+	local id = Roguelike.Run.Choices(gs.run, gs.pn)[1]
+	local node = gs.run.map.nodes[id]
+	local kind, tier = node.kind, node.tier
+	node.kind, node.tier = "elite", nil
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	print("elite foot: " .. find("Foot").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapElite") end
+	node.kind, node.tier = kind, tier
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+end
 -- a rest stop's panel (two cards, centred), then back to the plain map
 do
 	Roguelike.Rewards.OfferRest(gs.run, gs.pn, "standin-rest")

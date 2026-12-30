@@ -42,7 +42,16 @@ local kind_label = node.kind == "miniboss" and "MINI BOSS"
 	or not boss and (TIER_LABELS[node.tier] or "SONG")
 	or (Roguelike.Map.IsFinalBoss(session.run.map, node) and "FINAL BOSS" or "BOSS")
 
+local aura = playing.mods and playing.mods.aura
+
+local base_twist_text
 local twist_text = function()
+	local text = base_twist_text()
+	-- an aura (final bosses, elites): by name after the twist
+	if aura then return twist and (text .. " + " .. aura.name) or (aura.name .. ", " .. aura.short) end
+	return text
+end
+base_twist_text = function()
 	if not twist then return "None" end
 	-- Endless: two twists at once, by name
 	if twist.combined then return twist.name end
@@ -260,9 +269,15 @@ if boss then
 			self:valign(0):wrapwidthpixels(UI.P(W - 68) / UI.Zoom("body", 18)):maxheight(UI.P(80) / UI.Zoom("body", 18))
 		end }
 	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 20, y = 420, color = LINE_TEXT, text = "Twist:" }
-	card[#card + 1] = UI.Text{ font = "body", size = 18, x = X + 76, y = 420, color = C.redText, maxwidth = W - 96, text = twist_text() }
+	card[#card + 1] = UI.Text{ Name = "Twist", font = "body", size = 18, x = X + 76, y = 420, color = C.redText,
+		OnCommand = function(self) UI.Fit(self, twist_text(), { font = "body", size = 18, min = 14, width = W - 96, cut = true }) end }
 else
 	card[#card + 1] = UI.Text{ font = "heading", size = 9, x = X + 20, y = 180, color = node.kind == "elite" and C.purple or C.redText, text = kind_label }
+	-- an elite's aura, on the label's line
+	if aura then
+		card[#card + 1] = UI.Text{ Name = "Aura", font = "body", size = 15, x = X + W - 20, y = 180, align = 1, color = C.purple,
+			OnCommand = function(self) UI.Fit(self, "Aura: " .. aura.name .. ", " .. aura.short, { font = "body", size = 15, min = 12, width = W - 120, cut = true }) end }
+	end
 end
 card[#card + 1] = UI.Text{ Name = "Attacks", font = "body", size = 18, x = X + 20, y = 448 + dy, color = LINE_TEXT, maxwidth = W - 40 }
 

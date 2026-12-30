@@ -322,6 +322,22 @@ Gameplay.Prepare = function(session)
 			by_run[m.option] = true
 		end
 	end
+	-- an aura (Curses.NodeAura): light mods for the whole song, added to
+	-- the player's own, unless the run already set the option
+	for m in ivalues(mods.aura and mods.aura.mods or {}) do
+		local option, value = m[1], m[2]
+		if by_run[option] then
+		elseif type(po[option]) ~= "function" then
+			Trace(("[Roguelike] aura %s: the engine has no %s option, skipped"):format(mods.aura.id, option))
+		else
+			-- on top of the player's own (their Mini, say)
+			local own = (po[option](po)) or 0
+			session.playing.preferred.mods[option] = own
+			po[option](po, own + value)
+			applied[#applied + 1] = ("%s %g (%s)"):format(option, own + value, mods.aura.name)
+			by_run[option] = true
+		end
+	end
 	-- the player's own No Mines, Little, No Holds and the like take notes
 	-- out of the chart: off for run songs, and back after
 	for option in ivalues(Roguelike.Setup.RunOffMods) do

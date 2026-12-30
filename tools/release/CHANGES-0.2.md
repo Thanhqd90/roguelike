@@ -5,6 +5,7 @@ Changes since the Beta 0.1 release of December 28, 2026. (The earlier list in th
 ## New
 
 - **Lifeline** (uncommon IRON power-up, 35 coins): once a song, when you fall to your last heart, it heals 2 hearts on the spot (on Gauge: below 30%, heal 15%). A green LIFELINE pops over the notes, and the results say what it healed. Lifeline+ heals 3 hearts (25%). Heavy Heart blocks it, as it blocks every power-up heal.
+- **Auras.** Most final bosses now have a light effect that lasts the whole song, on top of their twist, like Captain Swell's sway: Ghost's arrows are a little faded, DJ Rewind's bump on the beat, The Jester's slowly spin, The Wall's are bigger, and so on. Every elite rolls one too. The map's boss box and the elite's details name it.
 - **Throwback: 1x speed.** A new attack that sets your scroll speed to 1x for a few seconds, then eases back. On C600 at 150 BPM you read at C150; it works with C, M and X mods. DJ Rewind and The Conductor throw it, and so do Hard songs and elites.
 
 ## Changed

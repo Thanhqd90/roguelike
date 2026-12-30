@@ -190,6 +190,8 @@ end
 --   dark:               Dark for the whole song (Interference)
 --   sway:               Drunk for the whole song (High Wire), unless a
 --                       Drunk curse already has it on
+-- and on a final boss or an elite (not in Song Path):
+--   aura:               Curses.NodeAura: a light effect all song
 Run.SongMods = function(run, pn)
 	local player = get(run, pn)
 	local mods = Roguelike.Powerups.SongMods(player)
@@ -224,6 +226,8 @@ Run.SongMods = function(run, pn)
 			mods.turn = twist.turn
 		end
 	end
+
+	if node and not Roguelike.RunState.SongsOnly(run) then mods.aura = Roguelike.Curses.NodeAura(node, run.seed) end
 
 	-- Soft Step sits out boss songs, so a boss's Brittle twist keeps its
 	-- bite; Soft Step+ plays them too

@@ -48,6 +48,11 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Lifeline (61d63447). Hold Lifeline and fall to your last heart (on Gauge, below 30%): you're healed 2 hearts (15%) at once, a green LIFELINE +2 hearts shows over the notes, and it doesn't happen again that song. The log has a "[Roguelike] Lifeline:" line with the meter before and after; send it if the heal didn't show.
+- [ ] Throwback (61d63447). On DJ Rewind, The Conductor or a Hard song, a "Throwback: 1x speed" attack: the arrows slow to 1x (on C-mod, the song's BPM), then ease back to your own speed when it ends. Try it on C, M and X mods if you can.
+- [ ] Mirror Twins' turns (61d63447). Ping-pong flips the scroll every measure; Seesaw swaps Split and Cross; Tag team swaps Alternate and Split. At the end your scroll is back to normal.
+- [ ] Sudden line (61d63447). The Sudden attack or curse: arrows appear about halfway up the screen, not a third of the way. The log's "song mods" line lists SuddenOffset for the curse.
+
 - [ ] Upgrade "+" (9498b143). In a shop holding a power-up, the UP card says "Upgrade a power-up" with the cheapest price (40 for a common). Start on it: the cursor drops to your power-ups, the panel says "Becomes Vampire+" with the "+" text, and an already-upgraded one says "Already upgraded". Start twice: coins go down by the rarity's price (40/55/70), the tag reads VMP+ on the shop row and the map's top bar, and the name reads Vampire+. Then try a few in songs: Shield+ shows SHIELD until you've lost 2 lives and you finish with your real hearts (send the log if a song ends with more hearts than you started); Mine Sweeper+ has no arming row and songs have no mines; Grip+ hit mines cost nothing.
 
 - [ ] More slots (2de1a458). On a Standard run, beat the first mini boss: the results list "New slot: you can hold 6 power-ups", the boss's free reward goes straight in, and the map's top bar shows 6 slot boxes, right-aligned, with nothing overlapping the coins. In the shop, the power-up row shows 6 panels. After the second mini boss, 7. With 7 full, take a reward: the sell list shows 7 narrower cards that still read. A Quick run stays at 5.
@@ -124,6 +129,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 61d63447 | Lifeline (uncommon IRON: heals once a song at your last heart / below 30%), Throwback (1x speed attack on DJ Rewind, The Conductor, Hard songs), Mirror Twins' turn-taking attacks, Sudden's line moved out with SuddenOffset 0.5. From the playtest. |
 | 9498b143 | Upgrade makes a held power-up its "+" version (once each, once per shop, 40/55/70 by rarity) instead of swapping a common for an uncommon. All 25 have "+" effects; Shield+ needed the in-song shield to count lives left. Simulated: strong players upgrade ~4 times a Standard run, ~6 on Long (Long's spare coins ~210 to ~110). |
 | 2de1a458 | More slots: on Standard, Long and Endless each mini boss opens a power-up slot, up to 7 (Quick stays 5). Simulated: Standard builds end at about 7 instead of 5; solid win rate 20% to 24%. |
 | 0a975262 | Polish pass with long real-world names: Japanese titles and artists fall back to romanized text; long names on map, results, folders and song list shrink then cut; map top line drops the lifebar name; stand-in STANDIN_LONG=1. |

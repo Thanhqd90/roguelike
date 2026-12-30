@@ -48,6 +48,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Remove a curse card (651642a6). Hold two or more curses in a shop (a deal or shrine curse on top of a song's): the row shows one CURSED card, "Remove a curse", with "N curses" under it. Start on it: the details panel shows "Remove <curse>" and "1 OF N"; Left and Right change the curse without moving along the row; Start lifts it and charges 40. Up or Back cancels without paying.
+
 - [ ] Slower pressure, elites below the top (c627df15). On Gauge, after the first boss the red tag under the lifebar reads "PRESSURE II · losses x1.15, refill 20%", after the second "PRESSURE III · losses x1.3, refill 15%". With a 12-16 band, no elite on the map shows meter 16; bosses still do. Does a final boss feel winnable with a few more slips than before, without feeling easy?
 
 - [ ] Attack log (cc9502c9). After a song with attacks, the log has a "[Roguelike] each attack" line (taps/Fantastic/Great or worse/Miss per attack), and after the run, history.json's songs have "attacks" lists and the boss's id. Against DJ Rewind or a final boss, no Boost, Brake, speed change or Throwback arrives while another attack is on.
@@ -135,6 +137,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 651642a6 | From Ideas: one "Remove a curse" card with a pick when two or more curses can be lifted, so the shop row never overflows. |
 | c627df15 | Top-of-band relief, from the playtest history (every real fail was a meter-16 song): gauge pressure +15% per boss instead of +25% with refill 25/20/15/10%, and elites never at the band's top meter. |
 | cc9502c9 | From the playtest log (misses came in pairs with a speed change): speed attacks never pair, Baton halved, and each attack's result saved to history.json and the log for spotting what a player keeps missing. |
 | 542fbd1b | Auras (from the playtest: "more persistent effects like Captain Swell"): a light all-song effect on final bosses (8 of them) and every elite, on top of the twist; added to the player's own value; shown on the map and boss card. |
@@ -194,7 +197,6 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 Suggestions from the loop. Not built: move one to Ready to approve it.
 
-- **Shop row with many curses.** Checked again with the Upgrade card in the row: up to 3 curses fit (cards narrow to about 100 px); a 4th pushes Reroll off the right edge. Song curses and deals only come while you hold none, so a 4th needs two shrine curses taken while another is still running, within a few songs. Left alone unless it shows up in a playtest; the fix would be one "Remove a curse" card that opens a pick.
 - **Late-run coin sink (mostly answered by Upgrade).** Simulated after Upgrade and the cheaper shop: strong players end Standard runs with about 104 unspent coins (was 192), solid players about 32. If testers still sit on coins late, a second idea is rerolls that favor uncommons and rares after the second boss.
 
 ## Later

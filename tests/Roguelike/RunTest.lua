@@ -634,3 +634,22 @@ test("auras reach the song's mods on elites and final bosses, and take an effect
 	eq(mods_at(final).aura, R.Curses.NodeAura(run.map.nodes[final], run.seed))
 	p.position = saved
 end)
+
+test("the run history keeps each song's attack log and boss", function()
+	local run, p = new_run()
+	Run.Go(run, "P1", Run.Choices(run, "P1")[1])
+	local log = { { kind = "Brake", clean = false, taps = 30, w1 = 10, off = 12, miss = 2, paired = true } }
+	local res = result(p)
+	res.attackLog = log
+	Run.SongFinished(run, "P1", res)
+	T.same(p.history[#p.history].attacks, log)
+	local songs = R.SummaryView.HistorySongs(run, "P1")
+	T.same(songs[#songs].attacks, log)
+	-- a song with no attacks keeps none
+	local run2, p2 = new_run()
+	Run.Go(run2, "P1", Run.Choices(run2, "P1")[1])
+	res = result(p2)
+	res.attackLog = {}
+	Run.SongFinished(run2, "P1", res)
+	eq(p2.history[#p2.history].attacks, nil)
+end)

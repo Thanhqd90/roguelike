@@ -216,12 +216,15 @@ end
 
 -- Each song of the run, briefly, for tuning (tools/sim/calibrate.lua):
 -- stage, kind, meter, score, life lost (hearts on Battery, gauge units of
--- 50 a heart on Gauge), cleared, misses, and a boss's knockout and parries.
+-- 50 a heart on Gauge), cleared, misses, a boss's id, knockout and
+-- parries, and each attack (BossFight.AttackLog), to see which ones a
+-- player keeps missing.
 SummaryView.HistorySongs = function(run, pn)
 	local out = {}
 	for i, h in ipairs(Roguelike.RunState.GetPlayer(run, pn).history) do
 		out[i] = { stage = h.stage, kind = h.kind, meter = h.meter, score = h.score, lost = h.lost,
-			cleared = h.cleared, misses = h.misses, knockout = h.knockout, parried = h.parried }
+			cleared = h.cleared, misses = h.misses, boss = h.boss, knockout = h.knockout, parried = h.parried,
+			attacks = h.attacks }
 	end
 	return out
 end

@@ -58,6 +58,7 @@ On the main menu pick **Roguelike**. On run setup: Lifebar **Battery**, your usu
 - [ ] **Throwback:** a "Throwback: 1x speed" attack slows your scroll to 1x, then eases back. Too harsh, or a fun change of pace?
 - [ ] **Mirror Twins:** their attacks swap every measure (Ping-pong, Seesaw, Tag team). More fun than before?
 - [ ] **Sudden** (attack or curse): arrows appear about halfway up. Readable now?
+- [ ] **Speed changes alone:** against DJ Rewind or a final boss, a Boost, Brake, speed change or Throwback never arrives while another attack is on.
 - [ ] **Auras:** a final boss's box on the map says "Aura: ..." (not on mini bosses), and an elite's details name its aura. In the song you see it all the way through, lightly. Fun, too much, or too faint?
 
 ## Run 1a: Long (if you have about 50 minutes)

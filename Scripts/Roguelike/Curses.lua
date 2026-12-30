@@ -301,7 +301,7 @@ Curses.Auras = {
 	FinePrint = { id = "FinePrint", name = "Fine print", short = "smaller arrows",      text = "The arrows are a little smaller.",    mods = { { "Mini", 0.4 } } },
 	Giddy     = { id = "Giddy",     name = "Giddy",      short = "spinning arrows",       text = "The arrows slowly spin.",             mods = { { "Dizzy", 0.2 } } },
 	Sap       = { id = "Sap",       name = "Sap",        short = "dragging arrows",       text = "The arrows slow a little as they come.", mods = { { "Brake", 0.3 } } },
-	Baton     = { id = "Baton",     name = "Baton",      short = "pulsing arrows",      text = "The arrows gently grow and shrink.",  mods = { { "PulseOuter", 0.3 } } },
+	Baton     = { id = "Baton",     name = "Baton",      short = "pulsing arrows",      text = "The arrows gently grow and shrink.",  mods = { { "PulseOuter", 0.15 } } },
 	Looming   = { id = "Looming",   name = "Looming",    short = "bigger arrows",        text = "The arrows are a little bigger.",     mods = { { "Mini", -0.4 } } },
 }
 -- the order elites roll from (a list, so a seed always gets the same one)

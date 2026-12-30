@@ -764,6 +764,7 @@ Gameplay.SongEnded = function(session)
 		charged = playing.fight and playing.fight.charged or 0,
 		knockout = playing.fight and playing.fight.ko and true or nil,
 		parried = playing.fight and playing.fight.parried,
+		attackLog = playing.fight and Roguelike.BossFight.AttackLog(playing.fight) or nil,
 		failed = pss:GetFailed(),
 		lives = playing.lives,
 		startLives = playing.startLives,
@@ -812,6 +813,13 @@ Gameplay.SongEnded = function(session)
 				t.W3 or 0, t.W4 or 0, t.W5 or 0, t.Miss or 0)
 		end
 		Trace("[Roguelike] attack log: during attacks " .. line(fight.inside) .. "; outside " .. line(fight.outside))
+		-- each attack: kind, paired, taps, Fantastics, Greats or worse, Misses
+		local each = {}
+		for a in ivalues(Roguelike.BossFight.AttackLog(fight)) do
+			each[#each + 1] = ("%s%s %d/%d/%d/%d%s"):format(a.kind, a.paired and "(pair)" or "", a.taps, a.w1, a.off, a.miss,
+				a.clean and "" or " missed")
+		end
+		if #each > 0 then Trace("[Roguelike] each attack (taps/Fantastic/Great or worse/Miss): " .. table.concat(each, ", ")) end
 		if fight.hp then
 			Trace(("[Roguelike] boss HP log: %d of %d dealt, %d of %d attacks parried, %s"):format(fight.damage, fight.hp,
 				fight.parried, fight.landed, fight.ko and ("knocked out at beat " .. math.floor(fight.ko)) or "not knocked out"))

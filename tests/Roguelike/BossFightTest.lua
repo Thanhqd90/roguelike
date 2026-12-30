@@ -456,7 +456,8 @@ test("The Hydra pairs every attack, and each lasts a second longer than the one 
 		local p = BossFight.Plan(seed, boss("Hydra"), 400)
 		local singles = 0
 		for i, a in ipairs(p.attacks) do
-			if not a.paired and not (p.attacks[i + 1] and p.attacks[i + 1].paired) then singles = singles + 1 end
+			-- speed attacks (its Boost) come alone
+			if not a.paired and not (p.attacks[i + 1] and p.attacks[i + 1].paired) and not BossFight.IsSpeed(a.kind) then singles = singles + 1 end
 		end
 		ok(singles <= 1, "seed " .. seed .. ": " .. singles .. " unpaired")
 		-- Regrowth: planned lengths, less the half-second jitter, grow by 1 s up to +6
@@ -868,4 +869,62 @@ test("Sudden and Spotlight move Sudden's line out", function()
 	local found = false
 	for _, m in ipairs(BossFight.AttackMods.Spotlight) do if m[1] == "SuddenOffset" then found = true end end
 	ok(found, "Spotlight too")
+end)
+
+-- -----------------------------------------------------------------------
+-- speed attacks come alone, and the attack log
+
+test("speed attacks never pair, in the plan or when a boss is enraged", function()
+	for _, k in ipairs({ "Boost", "Brake", "SpeedUp", "SlowDown", "Throwback", "Rubato", "Crescendo", "Freefall", "Whiplash", "Fermata", "Speed" }) do
+		ok(BossFight.IsSpeed(k), k)
+	end
+	for _, k in ipairs({ "Reverse", "Hallway", "Drunk", "Spotlight", "Jam", "PingPong" }) do ok(not BossFight.IsSpeed(k), k) end
+	ok(not BossFight.CanPair(R.Curses.BossById.Conductor.attacks), "The Conductor's are all speed attacks")
+	ok(BossFight.CanPair(R.Curses.BossById.DJRewind.attacks))
+	for seed = 1, 40 do
+		for _, id in ipairs({ "DJRewind", "Hydra", "Tornado", "Conductor" }) do
+			local plan = BossFight.Plan(seed, boss(id), 400)
+			for i, a in ipairs(plan.attacks) do
+				local nxt = plan.attacks[i + 1]
+				if a.paired then ok(not BossFight.IsSpeed(a.kind), id .. " paired " .. a.kind) end
+				if nxt and nxt.paired then ok(not BossFight.IsSpeed(a.kind), id .. " paired with " .. a.kind) end
+			end
+			-- enraged halfway: still no speed attack in a pair
+			local fight = BossFight.New(plan, 600)
+			local events = {}
+			for beat = 0, plan.limit + 8, 0.5 do
+				if beat == 100 and fight.hp then fight.damage = math.ceil(fight.hp / 2) - 1; fight.meter = 100 end
+				for _, e in ipairs(BossFight.Update(fight, beat, 0)) do events[#events + 1] = e end
+			end
+			for _, a in ipairs(fight.done) do
+				if a.paired then ok(not BossFight.IsSpeed(a.kind), id .. " enraged, paired " .. a.kind) end
+			end
+		end
+	end
+end)
+
+test("the attack log counts what was hit during each attack, and which ones overlapped", function()
+	local plan = { attacks = {
+		{ kind = "Reverse", start = 16, stop = 32 },
+		{ kind = "Drunk", start = 20, stop = 32 },
+		{ kind = "Hidden", start = 48, stop = 56 },
+		{ kind = "Dark", start = 72, stop = 90 },
+	}, limit = 96, warnBeats = 4, meterStart = 0 }
+	local fight = BossFight.New(plan)
+	for beat = 0, 80, 0.5 do
+		BossFight.Update(fight, beat, 0)
+		if beat == 18 then BossFight.Judge(fight, "W1") end
+		if beat == 24 then BossFight.Judge(fight, "W3"); BossFight.Judge(fight, "Miss") end
+		if beat == 50 then BossFight.Judge(fight, "W1"); BossFight.Judge(fight, "W2") end
+		if beat == 76 then BossFight.Judge(fight, "W4") end
+	end
+	local log = BossFight.AttackLog(fight)
+	eq(#log, 4)
+	T.same(log[1], { kind = "Drunk", paired = true, clean = false, taps = 2, w1 = 0, off = 1, miss = 1 })
+	T.same(log[2], { kind = "Reverse", paired = true, clean = false, taps = 3, w1 = 1, off = 1, miss = 1 })
+	T.same(log[3], { kind = "Hidden", clean = true, taps = 2, w1 = 1, off = 0, miss = 0 })
+	-- still on when the song ended
+	eq(log[4].kind, "Dark")
+	eq(log[4].open, true)
+	eq(log[4].off, 1)
 end)

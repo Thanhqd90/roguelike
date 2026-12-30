@@ -448,7 +448,9 @@ MapView.Info = function(run, pn, id)
 		-- final bosses stack attacks (BossFight.PairChance)
 		if kind == "boss" and node.boss then
 			local b = Roguelike.Curses.BossById[node.boss]
-			line = line .. ((b and b.pairAll) and ", two at a time" or ", some two at once")
+			if b and BossFight.CanPair(b.attacks) then
+				line = line .. (b.pairAll and ", two at a time" or ", some two at once")
+			end
 		end
 		info.foot = info.foot and (info.foot .. " " .. line .. ".") or (line .. ".")
 	end
@@ -494,7 +496,7 @@ MapView.BossCard = function(run, stretch)
 	if twist and twist.combined then parts[#parts + 1] = "Twists: " .. twist.name
 	elseif twist then parts[#parts + 1] = twist.name .. ": " .. Roguelike.Curses.Text(twist, run.lifebar) end
 	-- final bosses stack attacks
-	if boss and node.kind == "boss" then
+	if boss and node.kind == "boss" and Roguelike.BossFight.CanPair(boss.attacks) then
 		parts[#parts + 1] = boss.pairAll and "Attacks come two at a time." or "Some attacks come two at once."
 	end
 	-- a final boss's aura, all song

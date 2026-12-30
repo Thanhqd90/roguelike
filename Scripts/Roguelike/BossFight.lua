@@ -269,6 +269,28 @@ BossFight.OptionsOf = function(kind)
 	return out
 end
 
+-- True if an attack changes how fast the arrows come (Boost, Brake, a
+-- speed change, Throwback, and the combos with one). These come alone:
+-- they never pair with a second attack, even when a boss is enraged
+-- (playtest: stacked with anything, they were the attacks missed).
+local SPEED_OPTIONS = { speed = true, Boost = true, Brake = true }
+BossFight.IsSpeed = function(kind)
+	if kind == "Speed" then return true end
+	for option in pairs(BossFight.OptionsOf(kind)) do
+		if SPEED_OPTIONS[option] then return true end
+	end
+	return false
+end
+
+-- True if attacks from this list can ever pair: some kind isn't a speed
+-- attack (The Conductor's are all speed attacks, so it never pairs).
+BossFight.CanPair = function(list)
+	for _, kind in ipairs(list or {}) do
+		if not BossFight.IsSpeed(kind) then return true end
+	end
+	return false
+end
+
 -- True if two attacks set any of the same options, so they can't run at
 -- once (the second would save and put back the first one's value).
 BossFight.Clash = function(a, b)
@@ -567,12 +589,13 @@ BossFight.Plan = function(seed, node, lastBeat, timing, tweaks)
 		if stop > start then
 			plan.attacks[#plan.attacks + 1] = { kind = kind, start = start, stop = stop, seconds = seconds, at = timing.toSeconds(start) }
 			prev_stop = stop
-			-- a second attack a measure later, if this one pairs
-			if pair_chance > 0 and pair_rng:Chance(pair_chance) then
+			-- a second attack a measure later, if this one pairs (speed
+			-- attacks come alone)
+			if pair_chance > 0 and pair_rng:Chance(pair_chance) and not BossFight.IsSpeed(kind) then
 				local second
 				for _ = 1, 8 do
 					local k = resolve(pair_rng:Pick(list))
-					if k ~= kind and not BossFight.Clash(k, kind) then second = k; break end
+					if k ~= kind and not BossFight.Clash(k, kind) and not BossFight.IsSpeed(k) then second = k; break end
 				end
 				local s2 = start + BossFight.PairGap
 				if second and s2 < stop then
@@ -635,6 +658,8 @@ end
 -- count, for a boss's HP (nil: guessed from the song's length).
 BossFight.New = function(plan, taps)
 	local fight = { plan = plan, meter = plan.meterStart or 0, next = 1, active = {}, warned = {}, blocked = 0, landed = 0, dropped = 0, charged = 0, healed = 0,
+		-- attacks that have ended, for the attack log (BossFight.AttackLog)
+		done = {},
 		-- judgments during attacks and outside them, for the log
 		inside = {}, outside = {} }
 	if plan.hpShare and #plan.attacks > 0 then
@@ -669,7 +694,9 @@ local enrage = function(fight, beat)
 	for _, a in ipairs(fight.active) do prev_stop = max(prev_stop, a.stop) end
 	local measure = function(b) return math.ceil(b / 4) * 4 end
 
-	if plan.bossKind == "miniboss" then
+	-- a final boss whose attacks can't pair (all speed attacks) speeds up
+	-- like a mini boss instead
+	if plan.bossKind == "miniboss" or not BossFight.CanPair(plan.list) then
 		-- the plan's spacing, before it changed
 		local all = {}
 		for i = 1, first - 1 do all[#all + 1] = attacks[i] end
@@ -700,11 +727,11 @@ local enrage = function(fight, beat)
 		for k, a in ipairs(rest) do
 			attacks[#attacks + 1] = a
 			local next_one = rest[k + 1]
-			if not a.paired and not (next_one and next_one.paired) then
+			if not a.paired and not (next_one and next_one.paired) and not BossFight.IsSpeed(a.kind) then
 				local second
 				for _ = 1, 8 do
 					local kind = resolve(rng:Pick(plan.list or { "Drunk" }))
-					if kind ~= a.kind and not BossFight.Clash(kind, a.kind) then second = kind; break end
+					if kind ~= a.kind and not BossFight.Clash(kind, a.kind) and not BossFight.IsSpeed(kind) then second = kind; break end
 				end
 				local s2 = a.start + BossFight.PairGap
 				if second and s2 < a.stop then
@@ -725,6 +752,7 @@ local hurt = function(fight, n, beat, events, attack, parry)
 		fight.ko = beat
 		for i = #fight.active, 1, -1 do
 			local a = table.remove(fight.active, i)
+			fight.done[#fight.done + 1] = a
 			events[#events + 1] = { type = "end", attack = a, knockedOut = true }
 		end
 		-- after the ends, so the card's banner shows it last
@@ -755,6 +783,7 @@ BossFight.Update = function(fight, beat, others)
 		local a = fight.active[i]
 		if a and not fight.ko and beat >= a.stop then
 			table.remove(fight.active, i)
+			fight.done[#fight.done + 1] = a
 			events[#events + 1] = { type = "end", attack = a, parried = (fight.hp and not a.missed) or nil }
 			if fight.hp and not a.missed then
 				fight.parried = fight.parried + 1
@@ -789,6 +818,8 @@ BossFight.Update = function(fight, beat, others)
 			end
 		else
 			local a = { kind = planned.kind, start = beat, stop = beat + left, cut = cut }
+			-- on at the same time as another attack: both count as paired
+			for _, other in ipairs(fight.active) do other.paired, a.paired = true, true end
 			-- met with the meter at least half full (Lightning Rod)
 			if fight.meter >= BossFight.ChargedAt then fight.charged = fight.charged + 1 end
 			local spent = floor(fight.meter)
@@ -815,6 +846,11 @@ BossFight.Judge = function(fight, judgment)
 	local healed = 0
 	-- a Miss during an attack loses its parry; during a Siphon it heals
 	-- the boss
+	-- each attack on counts what was hit during it (the attack log)
+	for _, a in ipairs(fight.active) do
+		a.tally = a.tally or {}
+		a.tally[judgment] = (a.tally[judgment] or 0) + 1
+	end
 	if judgment == "Miss" then
 		for _, a in ipairs(fight.active) do a.missed = true end
 		if fight.hp and not fight.ko and fight.damage > 0 and has_active(fight, "Siphon") then
@@ -829,6 +865,26 @@ BossFight.Judge = function(fight, judgment)
 	if change and change > 0 and has_active(fight, "Jam") then change = 0 end
 	if change then fight.meter = max(0, min(100, fight.meter + change)) end
 	return fight.meter, healed
+end
+
+-- Every attack that landed, in the order they ended (still on at the end:
+-- last, marked open), for the run history: { kind, paired (on at the same
+-- time as another), clean (no Miss), open, taps (judged during it), w1
+-- (Fantastics), off (Greats, Decents and Way Offs), miss, cut (percent
+-- the meter took off) }.
+BossFight.AttackLog = function(fight)
+	local out = {}
+	local add = function(a, open)
+		local t = a.tally or {}
+		local taps = 0
+		for _, k in ipairs({ "W1", "W2", "W3", "W4", "W5", "Miss" }) do taps = taps + (t[k] or 0) end
+		out[#out + 1] = { kind = a.kind, paired = a.paired or nil, clean = not a.missed, open = open or nil,
+			taps = taps, w1 = t.W1 or 0, off = (t.W3 or 0) + (t.W4 or 0) + (t.W5 or 0), miss = t.Miss or 0,
+			cut = (a.cut or 0) > 0 and a.cut or nil }
+	end
+	for _, a in ipairs(fight.done or {}) do add(a) end
+	for _, a in ipairs(fight.active) do add(a, true) end
+	return out
 end
 
 -- For the boss card: { left, total, effects, meter, chips = { "FASTER", ... },

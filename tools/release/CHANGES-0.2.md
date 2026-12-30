@@ -11,6 +11,9 @@ Changes since the Beta 0.1 release of December 28, 2026. (The earlier list in th
 ## Changed
 
 - **Mirror Twins take turns.** Their attacks now swap every measure while they last: Ping-pong (the scroll flips, then flips back...), Seesaw (Split, then Cross) and Tag team (Alternate, then Split), plus a plain scroll flip. Column swap is gone: under their mirrored chart it barely showed.
+- **Speed changes come alone.** Attacks that change how fast the arrows come (Boost, Brake, the 10% speed changes, Throwback and the combos with one) never stack with a second attack anymore, even from an enraged boss. In the first logged playtest, these pairs were where the misses were. The Conductor, whose attacks all change speed, attacks more often when enraged instead.
+- **The Conductor's aura (Baton)** pulses at half the strength.
+- **Each attack is recorded** in your run history (history.json): which attacks you met, alone or stacked, and what you hit during each. Send the file with your feedback and it shows which attacks you keep missing.
 - **Sudden is easier to read.** Arrows now appear about halfway up the screen instead of a third of the way, for the Sudden attack, the Sudden curse and The Wall's Spotlight.
 
 ## Fixed

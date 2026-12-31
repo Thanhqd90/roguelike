@@ -48,6 +48,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Long Hauler (67a8e953). Win a Long run: the summary's achievement popup shows Long Hauler, and on the achievements screen's Roguelike page its tile (after Deep End) lights up; Start on it wears the "Long Hauler" title.
+
 - [ ] Early shops fit your coins (88f20834). On Standard, the first shops (before the first mini boss) never show a power-up whose price is more than your coins: with about 15-20 coins you see commons, with 35+ an uncommon can appear, rares only from 65. After the first boss, rares and pricier power-ups come back whatever your coins.
 
 - [ ] Remove a curse card (651642a6). Hold two or more curses in a shop (a deal or shrine curse on top of a song's): the row shows one CURSED card, "Remove a curse", with "N curses" under it. Start on it: the details panel shows "Remove <curse>" and "1 OF N"; Left and Right change the curse without moving along the row; Start lifts it and charges 40. Up or Back cancels without paying.
@@ -139,6 +141,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 67a8e953 | Long Hauler achievement and title for winning a Long run. |
 | 88f20834 | From playtest feedback (the first shop offered things out of reach): before the first boss, shop offers never cost more than the player's coins. |
 | 651642a6 | From Ideas: one "Remove a curse" card with a pick when two or more curses can be lifted, so the shop row never overflows. |
 | c627df15 | Top-of-band relief, from the playtest history (every real fail was a meter-16 song): gauge pressure +15% per boss instead of +25% with refill 25/20/15/10%, and elites never at the band's top meter. |

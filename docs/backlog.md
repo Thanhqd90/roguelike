@@ -48,6 +48,8 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Setlists (6bf4243d). Make a song list with 5 charts, adding them in the order you want. On the Songs screen press Start on it (pool), then Start again: the line under the list says "played in order". Run setup's Songs row says "Setlist: <name>", and Difficulty shows your charts' lowest and highest meter ("From the setlist") and won't move. Start a Quick run: each stage has one song, your charts in the order you added them, the mini boss on the 3rd and the boss on the 5th. The summary's subtitle ends "Setlist (doesn't count)" and no achievement pops up. Open the list file in the profile's Roguelike/lists folder: the charts are in the order you added them.
+
 - [ ] Long Hauler (67a8e953). Win a Long run: the summary's achievement popup shows Long Hauler, and on the achievements screen's Roguelike page its tile (after Deep End) lights up; Start on it wears the "Long Hauler" title.
 
 - [ ] Early shops fit your coins (88f20834). On Standard, the first shops (before the first mini boss) never show a power-up whose price is more than your coins: with about 15-20 coins you see commons, with 35+ an uncommon can appear, rares only from 65. After the first boss, rares and pricier power-ups come back whatever your coins.
@@ -141,6 +143,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 6bf4243d | From the user: setlists, a song list played in order one chart a stage, not counting toward achievements; song lists keep the order charts were added in. |
 | 67a8e953 | Long Hauler achievement and title for winning a Long run. |
 | 88f20834 | From playtest feedback (the first shop offered things out of reach): before the first boss, shop offers never cost more than the player's coins. |
 | 651642a6 | From Ideas: one "Remove a curse" card with a pick when two or more curses can be lifted, so the shop row never overflows. |

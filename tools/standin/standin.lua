@@ -2000,6 +2000,44 @@ do
 	local pool = Roguelike.Game.Songs.Pool(spec)
 	print("lists run pool: " .. #pool .. " charts from " .. table.concat(spec.packs, ", ") .. ", list " .. tostring(spec.listName))
 	assert(#pool == n, "a list's pool holds just its charts")
+	-- Start again on the list in use: a setlist, played in order
+	open("BGAnimations/ScreenRoguelikeFolders overlay/default.lua")
+	for _ = 1, 4 do press("MenuDown") end
+	press("Start")
+	print("setlist on the Songs screen: " .. find("Status").text)
+	press("Back")
+	spec = Roguelike.Game.Session.Spec()
+	print("setlist spec: " .. tostring(spec.setlist and #spec.setlist) .. " charts in order, first " .. tostring(spec.setlist and spec.setlist[1]))
+	assert(spec.setlist and #spec.setlist == n, "the setlist has the list's charts")
+	open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSetupSetlist") end
+	local setlist_rows = {}
+	for i = 1, 11 do
+		local r = find("Row" .. i)
+		if r and r.shown ~= false then
+			local label = r:GetChild("Label").text
+			if label == "Difficulty" or label == "Songs" then
+				setlist_rows[#setlist_rows + 1] = label .. ": " .. r:GetChild("Value").text .. " (" .. r:GetChild("Desc").text .. ")"
+			end
+		end
+	end
+	print("setlist setup: " .. table.concat(setlist_rows, " | "))
+	NEXT_SCREEN = nil
+	press("Start")
+	local current = Roguelike.Game.Current
+	local srun = current and current.run
+	assert(srun and srun.setlist, "Start on Quick should begin a setlist run")
+	local stages = {}
+	for _, node in pairs(srun.map.nodes) do
+		if Roguelike.Map.IsSong(node) then stages[node.stage] = node.song.id == srun.setlist[(node.stage - 1) % #srun.setlist + 1] end
+	end
+	local in_order = true
+	for st = 1, 5 do in_order = in_order and stages[st] == true end
+	print("setlist run: next " .. tostring(NEXT_SCREEN) .. ", seeded " .. tostring(srun.seeded) .. ", stages in list order " .. tostring(in_order)
+		.. ", missing " .. srun.map.missing)
+	assert(in_order and srun.seeded, "a setlist run plays the list in order and doesn't count")
+	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapSetlist") end
 end
 do local c = {} for _, l in ipairs(log) do local n = type(l) == "string" and l:match("^sound (.+)$") if n then c[n] = (c[n] or 0) + 1 end end for n, k in pairs(c) do print("SOUND " .. n .. " x" .. k) end end
 print("SMOKE OK")

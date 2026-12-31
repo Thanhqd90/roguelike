@@ -42,8 +42,10 @@ local get = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
 --   options.bosses        boss character ids; default the version 1 three
 --   options.finalBoss     a boss id the player picked as the final boss,
 --                         or nil for a random one; the run keeps it
---   options.seeded        true for a run from a typed seed or a retry: it
---                         doesn't count toward achievements
+--   options.seeded        true for a run from a typed seed, a retry or a
+--                         setlist: it doesn't count toward achievements
+--   options.setlist       chart ids in order: each stage plays the next
+--                         one (see Map.lua); the songs must hold them
 --   options.rules         "songs" for songs only: no shops, power-ups,
 --                         elites, curses, boss characters or levels; songs
 --                         heal instead (see SongFinished)
@@ -52,6 +54,10 @@ Run.New = function(options)
 	local RunState, Powerups = Roguelike.RunState, Roguelike.Powerups
 	local run = RunState.New(options)
 	run.seeded = options.seeded and true or nil
+	if options.setlist then
+		run.setlist = {}
+		for i, id in ipairs(options.setlist) do run.setlist[i] = id end
+	end
 
 	local songs_only = RunState.SongsOnly(run)
 	run.powerupPool = {}
@@ -75,6 +81,7 @@ Run.New = function(options)
 		bosses = not songs_only and (options.bosses or Roguelike.Curses.BossIds) or nil,
 		finalBoss = not songs_only and options.finalBoss or nil,
 		noShops = songs_only,
+		setlist = run.setlist,
 	})
 	if options.finalBoss and not songs_only then
 		assert(Roguelike.Curses.BossById[options.finalBoss], "Run.New: unknown final boss '" .. tostring(options.finalBoss) .. "'")

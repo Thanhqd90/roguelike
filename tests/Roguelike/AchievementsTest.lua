@@ -81,6 +81,19 @@ test("a Standard win earns Champion and Mini Menace", function()
 	ok(has(got, "MiniMenace"))
 end)
 
+test("a setlist run earns nothing and leaves heat alone", function()
+	local ids = {}
+	for i, m in ipairs({ 9, 10, 11, 10, 11 }) do ids[i] = string.format("Test Pack/Song %02d-%02d/Hard", m, i) end
+	local run = new_run("quick", { setlist = ids, seeded = true })
+	T.same(run.setlist, ids)
+	play(run, function(p) return result(p) end)
+	local progress = Achievements.NewProgress()
+	local got, why = Achievements.Record(progress, run, "P1")
+	eq(#got, 0)
+	eq(why, "seeded")
+	eq(progress.runs, 0)
+end)
+
 test("a Long win earns Long Hauler; a Standard win doesn't", function()
 	local run = new_run("long")
 	play(run, function(p) return result(p) end)

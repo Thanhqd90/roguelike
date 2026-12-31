@@ -78,8 +78,9 @@ local parse_line = function(line)
 	return Roguelike.SongPool.MakeId(pack, folder, slot)
 end
 
--- A list's chart ids from a file's text: a sorted list without repeats.
--- Returns ids, and true if the file is a deleted list.
+-- A list's chart ids from a file's text, in the file's order (a setlist
+-- plays them in that order), without repeats. Returns ids, and true if
+-- the file is a deleted list.
 SongLists.Parse = function(text)
 	text = type(text) == "string" and text or ""
 	if text:sub(1, #SongLists.DeletedText) == SongLists.DeletedText then return {}, true end
@@ -94,20 +95,18 @@ SongLists.Parse = function(text)
 			end
 		end
 	end
-	table.sort(ids)
 	return ids, false
 end
 
--- A list's file text.
+-- A list's file text, its charts in the order given (the order they
+-- were added in the builder; a setlist plays them in this order).
 SongLists.Encode = function(name, ids)
 	local lines = {
 		"# Simply Love Roguelike song list: " .. name,
 		"# One chart per line: Pack/Song folder/Difficulty",
+		"# As a setlist, runs play them in this order, one a stage",
 	}
-	local sorted = {}
-	for i, id in ipairs(ids) do sorted[i] = id end
-	table.sort(sorted)
-	for _, id in ipairs(sorted) do lines[#lines + 1] = id end
+	for _, id in ipairs(ids) do lines[#lines + 1] = id end
 	return table.concat(lines, "\n") .. "\n"
 end
 

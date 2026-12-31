@@ -11,7 +11,9 @@
 --   lifebar    Battery (hearts) or Gauge (the ITG lifebar); Left, Right or
 --              Start switch it
 --   band       the difficulty band, its lowest and highest meter; Left
---              and Right change one end, Start switches between them
+--              and Right change one end, Start switches between them.
+--              With a setlist the band is the list's lowest and highest
+--              meter and can't be changed
 --   songs      which song folders runs use and the longest song; Start
 --              opens the folder screen (see FoldersView.lua)
 --   loadout    the starting loadout; Left and Right pick among the
@@ -81,6 +83,9 @@ Setup.RulesNames = { full = "Roguelike", songs = "Song Path" }
 --                  Curses.BossIds
 -- options.seenBosses  { [id] = true } for bosses the player has met
 -- options.finalBoss   the final boss to start on, or nil for Random
+-- options.setlist  true when the songs are a setlist (Folders.lua): runs
+--                  play its charts in order, so the band is its meters and
+--                  one chart is enough to start
 
 Setup.New = function(options)
 	local saved = options.saved
@@ -110,9 +115,14 @@ Setup.New = function(options)
 		message = nil,   -- a line for the screen to show, or nil
 		warn = false,    -- true when message is a refusal or a warning
 		index = 1,
+		setlist = options.setlist or nil,
 	}
 	state.ceiling = options.ceiling or (state.floor + Setup.DefaultWidth - 1)
-	Setup.FitBand(state)
+	if state.setlist then
+		Setup.SetlistBand(state)
+	else
+		Setup.FitBand(state)
+	end
 	for i, id in ipairs(state.loadouts) do
 		if id == options.loadout then state.loadout = i end
 	end
@@ -206,6 +216,18 @@ end
 
 Setup.Band = function(state)
 	return state.floor, state.ceiling
+end
+
+-- A setlist's band: its lowest and highest meter (one meter wide is fine).
+Setup.SetlistBand = function(state)
+	local lo, hi
+	for meter, n in pairs(state.counts) do
+		if n > 0 then
+			lo = math.min(lo or meter, meter)
+			hi = math.max(hi or meter, meter)
+		end
+	end
+	if lo then state.floor, state.ceiling = lo, hi end
 end
 
 Setup.BandCount = function(state)
@@ -351,7 +373,11 @@ local start_new = function(state, mode)
 		return nil
 	end
 	local n = Setup.BandCount(state)
-	if n < Setup.MinCharts then
+	if state.setlist and n == 0 then
+		state.message, state.warn = "This setlist has no charts that are installed: pick another on the Songs row.", true
+		return nil
+	end
+	if not state.setlist and n < Setup.MinCharts then
 		state.message = ("Only %d charts in %s. A run needs %d: pick another band."):format(
 			n, Setup.BandLabel(state), Setup.MinCharts)
 		state.warn = true
@@ -401,7 +427,9 @@ Setup.Input = function(state, button)
 		state.confirm = nil
 		state.message = nil
 	elseif button == "Left" or button == "Right" then
-		if row == "band" then
+		if row == "band" and state.setlist then
+			state.message, state.warn = "A setlist's band is its own charts' meters.", false
+		elseif row == "band" then
 			Setup.MoveBand(state, state.bandEnd, button == "Left" and -1 or 1)
 			state.confirm = nil
 			state.message = nil
@@ -431,6 +459,8 @@ Setup.Input = function(state, button)
 		elseif row == "lifebar" then
 			state.lifebar = state.lifebar == "battery" and "gauge" or "battery"
 			state.confirm, state.message = nil, nil
+		elseif row == "band" and state.setlist then
+			state.message, state.warn = "A setlist's band is its own charts' meters.", false
 		elseif row == "band" then
 			state.bandEnd = state.bandEnd == "low" and "high" or "low"
 			state.confirm, state.message = nil, nil

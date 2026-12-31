@@ -120,7 +120,8 @@ end
 -- -----------------------------------------------------------------------
 -- layout of one stretch
 
--- offer: songs only, the songs per column (3 or 4); nil for a full run
+-- offer: songs only, the songs per column (3 or 4); 1 for a setlist; nil
+-- for a full run
 local make_columns = function(stream, stretch, elites, first_of_run, no_shops, offer)
 	local cols = {}
 	for j = 1, stretch.songs do
@@ -342,12 +343,18 @@ Map.TwistFrom = { boss = 1, miniboss = 2 }
 
 local add_cycle
 
+-- A setlist (options.setlist, chart ids in order): every stage has one
+-- song, the next chart on the list, bosses included; past the list's end
+-- it starts again from the top. Charts the pool doesn't have are skipped.
+-- No elites; shops, rests, events and encounters are as usual.
 Map.Generate = function(options)
 	local map = { nodes = {}, columns = {}, stretches = {}, missing = 0 }
+	if options.setlist then map.setlist = true end
 	if Roguelike.RunState.Modes[options.mode].endless then
 		map.endless = true
 		map.cycles = 0
-		map.gen = { elites = options.elites or nil, bosses = options.bosses, noShops = options.noShops or nil }
+		map.gen = { elites = options.elites or nil, bosses = options.bosses, noShops = options.noShops or nil,
+			setlist = options.setlist }
 	end
 	add_cycle(map, options)
 	return map
@@ -453,19 +460,23 @@ add_cycle = function(map, options)
 		offer = Map.FourSongs(pool, options.mode, bf, bc) and 4 or 3
 	end
 	map.offer = offer
+	-- a setlist: one song a stage, never an elite
+	local setlist = options.setlist
+	local col_offer = setlist and 1 or offer
+	local elites = options.elites and not setlist
 
 	for _, base in ipairs(Map.Stretches(options.mode)) do
 		local s = #map.stretches + 1
 		local stretch = { songs = base.songs, boss = base.boss,
 			firstStage = base.firstStage + stage_offset, bossStage = base.bossStage + stage_offset }
-		local cols = make_columns(stream, stretch, options.elites, s == 1, options.noShops, offer)
+		local cols = make_columns(stream, stretch, elites, s == 1, options.noShops, col_offer)
 		local links = {}
 		for c = 1, #cols - 1 do
 			-- every node leads to every node of the next column, so every
 			-- song (and a rest stop or event beside a shop) is always a
 			-- choice. The usual links are still drawn first and thrown away,
 			-- so a seed's random draws, and its songs, stay the same.
-			if not offer then link(stream, cols[c], cols[c + 1]) end
+			if not col_offer then link(stream, cols[c], cols[c + 1]) end
 			links[c] = link_all(cols[c], cols[c + 1])
 		end
 
@@ -603,7 +614,27 @@ add_cycle = function(map, options)
 			end
 		end
 	end
-	do
+	if setlist then
+		-- the next chart on the list for each stage, in order
+		local by_id, list = {}, {}
+		for _, song in ipairs(pool) do by_id[song.id] = song end
+		for _, id in ipairs(setlist) do
+			if by_id[id] then list[#list + 1] = by_id[id] end
+		end
+		for _, id in ipairs(order_ids) do
+			local node = map.nodes[id]
+			if node.meter then
+				node.song = #list > 0 and list[(node.stage - 1) % #list + 1] or nil
+				if node.song then
+					node.meter = node.song.meter
+					if node.kind == "song" then node.tier = Map.TierOf(node.meter, node.level) end
+				else
+					map.missing = map.missing + 1
+				end
+			end
+		end
+	end
+	if not setlist then
 		for _, id in ipairs(order_ids) do
 			local node = map.nodes[id]
 			if node.meter then

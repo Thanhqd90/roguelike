@@ -589,3 +589,83 @@ test("a picked final boss is the final; mini bosses are others; the songs stay t
 		end
 	end
 end)
+
+-- -----------------------------------------------------------------------
+-- setlists
+
+-- A setlist from the test pool: the given meters' first songs, in order.
+local setlist_of = function(meters)
+	local ids = {}
+	for i, m in ipairs(meters) do ids[i] = string.format("Test Pack/Song %02d-%02d/Hard", m, i) end
+	return ids
+end
+
+test("a setlist: one song a stage, the list's charts in order, bosses included", function()
+	local ids = setlist_of({ 9, 12, 10, 11, 8, 13, 9, 14, 10, 15 })
+	local map = generate(5, "standard", { setlist = ids })
+	ok(map.setlist)
+	eq(map.missing, 0)
+	local by_stage = {}
+	for _, node in pairs(map.nodes) do
+		if Map.IsSong(node) then
+			ok(by_stage[node.stage] == nil, "one song at stage " .. node.stage)
+			by_stage[node.stage] = node
+			ok(node.kind ~= "elite", "no elites")
+		end
+	end
+	for stage = 1, 10 do
+		local node = by_stage[stage]
+		ok(node, "stage " .. stage)
+		eq(node.song.id, ids[stage], "stage " .. stage)
+		eq(node.meter, node.song.meter)
+	end
+	eq(by_stage[4].kind, "miniboss")
+	eq(by_stage[10].kind, "boss")
+	-- shops still follow every song
+	local shops = 0
+	for _, node in pairs(map.nodes) do if node.kind == "shop" then shops = shops + 1 end end
+	ok(shops >= 7, "shops: " .. shops)
+end)
+
+test("a short setlist starts again from the top; charts not in the pool are skipped", function()
+	local ids = setlist_of({ 9, 10, 11 })
+	table.insert(ids, 2, "Gone Pack/Missing/Hard")
+	local map = generate(5, "quick", { setlist = ids })
+	eq(map.missing, 0)
+	local want = { ids[1], ids[3], ids[4], ids[1], ids[3] }
+	for _, node in pairs(map.nodes) do
+		if Map.IsSong(node) then eq(node.song.id, want[node.stage], "stage " .. node.stage) end
+	end
+	local none = generate(5, "quick", { setlist = { "Gone Pack/Missing/Hard" } })
+	eq(none.missing, 5, "nothing to play")
+end)
+
+test("an Endless setlist carries on down the list in the next cycle", function()
+	local ids = {}
+	for i = 1, 20 do ids[i] = string.format("Test Pack/Song %02d-%02d/Hard", 9 + math.floor((i - 1) / 12), (i - 1) % 12 + 1) end
+	local map = generate(5, "endless", { setlist = ids })
+	Map.AddCycle(map, { seed = 5, mode = "endless", band = { floor = 9, ceiling = 11 }, songs = POOL })
+	local seen = 0
+	for _, node in pairs(map.nodes) do
+		if Map.IsSong(node) then
+			seen = seen + 1
+			eq(node.song.id, ids[(node.stage - 1) % 20 + 1], "stage " .. node.stage)
+		end
+	end
+	eq(seen, 24)
+end)
+
+test("a Song Path setlist: one song a stage too, no shops", function()
+	local ids = setlist_of({ 9, 10, 11, 10, 11 })
+	local map = generate(5, "quick", { setlist = ids, noShops = true, elites = false })
+	eq(map.missing, 0)
+	local songs = 0
+	for _, node in pairs(map.nodes) do
+		ok(node.kind ~= "shop", "no shops")
+		if Map.IsSong(node) then
+			songs = songs + 1
+			eq(node.song.id, ids[node.stage])
+		end
+	end
+	eq(songs, 5)
+end)

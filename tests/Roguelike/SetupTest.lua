@@ -427,3 +427,27 @@ test("Song Path has no Final boss row, and its runs pick none", function()
 	for _, row in ipairs(Setup.Rows(s)) do ok(row ~= "boss", "no boss row") end
 	eq(press(s, "Start").finalBoss, nil)
 end)
+
+test("a setlist: the band is its charts' meters, fixed, and one chart is enough", function()
+	local s = new({ counts = { [8] = 1, [12] = 2 }, setlist = true, floor = 9, ceiling = 11 })
+	eq(s.floor, 8)
+	eq(s.ceiling, 12)
+	s.index = 6                                 -- the band row
+	eq(Setup.Row(s), "band")
+	press(s, "Right", "Start")
+	eq(s.floor, 8, "Left, Right and Start don't move it")
+	eq(s.ceiling, 12)
+	s.index = 2
+	local go = press(s, "Start")
+	eq(go.go, "new", "3 charts start a run")
+	eq(go.bandFloor, 8)
+	eq(go.bandCeiling, 12)
+	local empty = new({ counts = {}, setlist = true })
+	empty.index = 1
+	eq(press(empty, "Start"), nil)
+	ok(empty.warn)
+	-- not a setlist: still 30 charts
+	local few = new({ counts = { [9] = 3, [10] = 3, [11] = 3 } })
+	few.index = 1
+	eq(press(few, "Start"), nil)
+end)

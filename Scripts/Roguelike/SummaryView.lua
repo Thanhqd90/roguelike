@@ -157,6 +157,7 @@ SummaryView.Build = function(run, pn)
 			.. (endless and "" or (" \194\183 " .. stages .. " stages"))
 			.. ((run.loadout and run.loadout ~= "Standard") and (" \194\183 " .. run.loadout) or "")
 			.. (songs_only and " \194\183 Song Path" or "")
+			.. (run.setlist and " \194\183 Setlist (doesn't count)" or "")
 			.. (run.finalBoss and " \194\183 Final boss: picked" or ""),
 		songsOnly = songs_only or nil,
 		seed = Seed.Format(Seed.Encode(run.seed)),

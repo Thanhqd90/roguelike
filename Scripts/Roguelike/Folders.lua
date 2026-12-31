@@ -16,13 +16,17 @@
 --   charts     which chart slots runs use, a SongPool.ChartSets id:
 --              "all" (default), "expert", "hardexpert", "hard", "medium"
 --   list       for "list": the song list's name
+--   setlist    for "list": true to play the list as a setlist, its charts
+--              in order, one a stage (Map.lua); such runs don't count
+--              toward achievements, heat or records, like a typed seed
 --
 -- From a choice and the installed folders comes a pool spec, what the
 -- engine layer reads songs from and what a run keeps:
 --   { version, packs = { folder, ... }, maxLength = seconds or nil,
 --     scales = { [folder] = scale } for its packs not on the ITG scale,
 --     charts = a chart set id, or nil for every chart,
---     ids = the chart ids, and listName, for a song list }
+--     ids = the chart ids, and listName, for a song list;
+--     setlist = the list's chart ids in its order, for a setlist }
 -- A song list's spec has its own charts, so no length limit or chart set.
 -- version is the starter list's version when the choice is exactly the
 -- starter list at its own length limit with every chart, so run codes
@@ -69,6 +73,7 @@ Folders.Normalize = function(choice)
 	if Roguelike.SongPool.ChartSetById[choice.charts] then out.charts = choice.charts end
 	out.list = Roguelike.SongLists.SafeName(choice.list)
 	if out.mode == "list" and not out.list then out.mode = "starter" end
+	out.setlist = (out.mode == "list" and choice.setlist == true) or nil
 	if type(choice.scales) == "table" then
 		local tables = Roguelike.SongPool.ScaleTables
 		for name, scale in pairs(choice.scales) do
@@ -139,8 +144,13 @@ Folders.Spec = function(choice, installed, ids)
 		for i, id in ipairs(ids or {}) do sorted[i] = id end
 		table.sort(sorted)
 		local packs = Roguelike.SongLists.Packs(sorted)
+		local setlist = nil
+		if choice.setlist then
+			setlist = {}
+			for i, id in ipairs(ids or {}) do setlist[i] = id end
+		end
 		return { version = 0, packs = packs, scales = scales_for(choice.scales, packs), ids = sorted,
-			listName = choice.list }
+			listName = choice.list, setlist = setlist }
 	end
 	local v = SongPool.CurrentList
 	local packs = Folders.Packs(choice, installed)
@@ -163,7 +173,7 @@ Folders.RunSpec = function(run)
 	local packs = run.folders or {}
 	if run.chartIds then
 		return { version = 0, packs = packs, scales = scales_for(run.scales, packs), ids = run.chartIds,
-			listName = run.listName }
+			listName = run.listName, setlist = run.setlist }
 	end
 	return { version = 0, packs = packs, maxLength = run.maxLength, scales = scales_for(run.scales, packs),
 		charts = run.charts }
@@ -179,6 +189,7 @@ Folders.Key = function(spec)
 	return spec.version .. ":" .. table.concat(spec.packs, "|") .. ":" .. tostring(spec.maxLength or "any")
 		.. ":" .. table.concat(scaled, "|") .. ":" .. (spec.charts or "all")
 		.. (spec.ids and (":" .. table.concat(spec.ids, "|")) or "")
+		.. (spec.setlist and (":setlist:" .. table.concat(spec.setlist, "|")) or "")
 end
 
 -- Which slot names fit a set of folders: "itg", "ddr" (every folder is on
@@ -214,7 +225,7 @@ end
 -- "All but 2 folders", "3 folders" or the one folder's name.
 Folders.Summary = function(choice, installed)
 	if choice.mode == "starter" then return "Starter list" end
-	if choice.mode == "list" then return "List: " .. choice.list end
+	if choice.mode == "list" then return (choice.setlist and "Setlist: " or "List: ") .. choice.list end
 	if choice.mode == "all" then
 		local off = 0
 		for _, name in ipairs(installed) do
@@ -237,6 +248,10 @@ Folders.RunLabel = function(run)
 		local scale = spec.scales[name]
 		names[i] = scale and (name .. " (" .. Roguelike.SongPool.ScaleNames[scale] .. ")") or name
 	end
+	if spec.setlist then
+		return "Setlist " .. (spec.listName or "") .. " (" .. #spec.setlist .. (#spec.setlist == 1 and " chart" or " charts")
+			.. " in order" .. (#names > 0 and ("): " .. table.concat(names, ", ")) or ")")
+	end
 	if spec.ids then
 		return "List " .. (spec.listName or "") .. " (" .. #spec.ids .. (#spec.ids == 1 and " chart" or " charts")
 			.. (#names > 0 and ("): " .. table.concat(names, ", ")) or ")")
@@ -256,6 +271,15 @@ Folders.SetMode = function(choice, mode, list)
 	choice.mode = mode
 	if mode == "all" then choice.exclude = {} end
 	if mode == "list" then choice.list = list end
+	-- a setlist is a way to play a list: picking anything starts as a pool
+	choice.setlist = nil
+end
+
+-- A chosen song list: switch between drawing from it (a pool) and
+-- playing it in order (a setlist).
+Folders.ToggleSetlist = function(choice)
+	if choice.mode ~= "list" then return end
+	choice.setlist = (not choice.setlist) or nil
 end
 
 -- Turns one folder on or off. From the starter list, this starts a pick
@@ -263,7 +287,7 @@ end
 Folders.Toggle = function(choice, name, installed)
 	-- from a song list, a pick starts with just this folder
 	if choice.mode == "list" then
-		choice.include, choice.mode = {}, "pick"
+		choice.include, choice.mode, choice.setlist = {}, "pick", nil
 	end
 	if choice.mode == "starter" then
 		local installed_set = set_of(installed)

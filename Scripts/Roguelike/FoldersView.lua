@@ -11,7 +11,10 @@
 --              them out (folders installed later join automatically).
 --              Start here turns every folder back on.
 --   list:*     each of the player's song lists (SongLists.lua) with its
---              chart count; Start uses it, Left or Right edits it
+--              chart count; Start uses it, Left or Right edits it. Start
+--              on the list in use switches it between a pool (runs draw
+--              from it) and a setlist (runs play it in order, one chart a
+--              stage; such runs don't count toward achievements)
 --   new        New song list: Start makes one and opens the builder
 --              (song lists and New are left out for a guest)
 --   folder:*   each installed folder with a checkbox and its song count;
@@ -36,7 +39,7 @@ FoldersView.Visible = 10
 
 local copy = function(choice)
 	local out = { mode = choice.mode, include = {}, exclude = {}, maxLength = choice.maxLength, scales = {},
-		charts = choice.charts or "all", list = choice.list }
+		charts = choice.charts or "all", list = choice.list, setlist = choice.setlist }
 	for k in pairs(choice.include) do out.include[k] = true end
 	for k in pairs(choice.exclude) do out.exclude[k] = true end
 	for k, v in pairs(choice.scales or {}) do out.scales[k] = v end
@@ -124,7 +127,9 @@ FoldersView.Row = function(view, i)
 		local name = list_of(row)
 		out.kind, out.label = "list", name
 		out.on = choice.mode == "list" and choice.list == name
-		out.desc = plural(list_count(view, name), "chart") .. (out.selected and " \194\183 Right: edit" or "")
+		out.desc = plural(list_count(view, name), "chart")
+			.. (out.on and (choice.setlist and " \194\183 setlist" or " \194\183 pool") or "")
+			.. (out.selected and " \194\183 Right: edit" or "")
 	elseif row == "new" then
 		out.kind, out.label = "new", "New song list"
 		out.desc = "Pick songs and charts"
@@ -148,7 +153,10 @@ FoldersView.Status = function(view)
 		local n = list_count(view, view.choice.list)
 		local text = Folders.Summary(view.choice, view.installed) .. ": " .. plural(n, "chart")
 		if n == 0 then return text .. ". Right on it to add charts.", true end
-		return text .. ".", false
+		if view.choice.setlist then
+			return text .. ", played in order, one a stage. Doesn't count for achievements. Start again: pool.", false
+		end
+		return text .. ". Start again to play it in order as a setlist.", false
 	end
 	local total = FoldersView.Total(view)
 	local text = Folders.Summary(view.choice, view.installed) .. ": " .. plural(total, "song")
@@ -184,7 +192,11 @@ FoldersView.Input = function(view, button)
 	elseif row == "new" and button == "Start" then
 		return { go = "new", choice = view.choice }
 	elseif list_of(row) and button == "Start" then
-		Folders.SetMode(view.choice, "list", list_of(row))
+		if view.choice.mode == "list" and view.choice.list == list_of(row) then
+			Folders.ToggleSetlist(view.choice)
+		else
+			Folders.SetMode(view.choice, "list", list_of(row))
+		end
 	elseif folder_of(row) and (button == "Left" or button == "Right") then
 		Folders.CycleScale(view.choice, folder_of(row), button == "Left" and -1 or 1)
 	elseif button == "Start" then

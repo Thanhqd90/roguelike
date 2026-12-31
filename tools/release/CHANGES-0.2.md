@@ -3,6 +3,8 @@
 Changes since the Beta 0.1 release of December 29, 2026. 
 ## New
 
+- **Setlists: choose every song of a run.** Make a song list with the songs you want, in the order you want them. On the Songs screen, press Start on the list, then Start again: it becomes a setlist. Each stage then plays the next chart on the list, bosses included, and the list starts over if the run is longer. Shops, rests, events, twists and attacks still happen. The band comes from your charts' meters. Setlist runs don't count toward achievements, heat or records, like a typed seed.
+- **Song lists keep their order.** Charts stay in the order you add them, instead of alphabetical.
 - **Long Hauler achievement.** Win a Long run to earn it and its title. The Roguelike page now has 15 achievements plus 2 secrets.
 ## Changed
 

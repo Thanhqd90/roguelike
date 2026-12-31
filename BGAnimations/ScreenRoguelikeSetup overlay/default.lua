@@ -73,6 +73,8 @@ local make_state = function(saved, keep)
 		-- the final boss: any boss; ones not met yet show as ???
 		seenBosses = Roguelike.Collection.Of(Game.SaveFile.Progress(player)).seen.bosses,
 		finalBoss = keep and keep.finalBoss,
+		-- Roguelike: a setlist plays its charts in order; its band is theirs
+		setlist = spec.setlist ~= nil,
 	})
 	if keep then
 		state.seed = keep.seed
@@ -137,7 +139,10 @@ local row_text = function(id)
 		return "Lifebar", Setup.LifebarNames[state.lifebar],
 			state.lifebar == "battery" and (hearts_text() .. ", 1 per mistake") or "The ITG lifebar, carried over"
 	elseif id == "band" then
+		if state.setlist then return "Difficulty", Setup.BandLabel(state), "From the setlist" end
 		return "Difficulty", Setup.BandLabel(state), plural(Setup.BandCount(state), "chart")
+	elseif id == "songs" and spec.setlist then
+		return "Songs", Folders.Summary(folders, installed), plural(#spec.setlist, "chart") .. " in order \194\183 doesn't count"
 	elseif id == "songs" then
 		return "Songs", Folders.Summary(folders, installed),
 			plural(song_count, "song") .. " \194\183 up to " .. Folders.LengthLabel(spec.maxLength)
@@ -189,6 +194,13 @@ local info_text = function(id)
 		end
 		return "LIFEBAR \194\183 GAUGE", "The normal ITG lifebar, carried from song to song. It refills at a quarter of the usual rate, and each boss makes misses drain more. The gentler choice.",
 			"Heals and power-ups show their amounts as a share of the gauge."
+	elseif id == "band" and state.setlist then
+		local lo, hi = Setup.Band(state)
+		return "DIFFICULTY \194\183 SETLIST", ("Your setlist's charts go from meter %d to %d. Shops, levels and labels use that range; each stage plays the next chart on the list."):format(lo, hi),
+			"Change the charts in the song list."
+	elseif id == "songs" and spec.setlist then
+		return "SONGS \194\183 SETLIST", ("Each stage plays the next chart of %s, in the list's order, bosses included; after its last chart it starts again from the top. Shops, rests, events, twists and attacks work as usual. Setlist runs don't count toward achievements, heat or records, like a typed seed."):format(folders.list),
+			"Start to choose. On the list, Start again plays it as a pool."
 	elseif id == "band" then
 		local lo, hi = Setup.Band(state)
 		local n = Setup.BandCount(state)
@@ -403,15 +415,15 @@ for i = 1, MAX_ROWS do
 			local arrow_x = VALUE_X
 			if id == "band" then
 				local lo, hi = Setup.Band(state)
-				local low_on = selected and state.bandEnd == "low"
-				local high_on = selected and state.bandEnd == "high"
+				local low_on = selected and not state.setlist and state.bandEnd == "low"
+				local high_on = selected and not state.setlist and state.bandEnd == "high"
 				band:GetChild("Low"):settext(tostring(lo)):diffuse(low_on and C.gold or (selected and C.goldText or C.text))
 				band:GetChild("High"):settext(tostring(hi)):diffuse(high_on and C.gold or (selected and C.goldText or C.text))
 				band:GetChild("Dash"):diffuse(selected and C.goldText or C.muted)
 				arrow_x = VALUE_X + (state.bandEnd == "low" and -BAND_GAP or BAND_GAP)
 			end
 			local spread = id == "band" and 28 or (id == "boss" and math.max(62, v:GetZoomedWidth() / UI.S / 2 + 18) or 62)
-			local arrows = selected and (id == "band" or id == "lifebar" or id == "boss" or (id == "loadout" and #state.loadouts > 1) or (id == "heat" and Setup.MaxHeat(state) > 0))
+			local arrows = selected and ((id == "band" and not state.setlist) or id == "lifebar" or id == "boss" or (id == "loadout" and #state.loadouts > 1) or (id == "heat" and Setup.MaxHeat(state) > 0))
 			self:GetChild("ArrowL"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x - spread))
 			self:GetChild("ArrowR"):visible(arrows):diffuse(C.gold):x(UI.X(arrow_x + spread))
 

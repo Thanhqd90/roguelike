@@ -37,6 +37,8 @@ ListView.New = function(name, ids, catalog, names, options)
 	options = options or {}
 	return {
 		name = name, set = Roguelike.SongLists.Set(ids), catalog = catalog, names = names or { name },
+		-- the charts in the order they were added: a setlist's order
+		order = { unpack(ids or {}) },
 		band = options.band, scales = options.scales or {},
 		level = "folders", folder = nil,
 		index = 1, top = 1, chip = 0,
@@ -126,7 +128,28 @@ ListView.Row = function(view, i)
 end
 
 -- The list's chart ids, sorted.
-ListView.Ids = function(view) return Roguelike.SongLists.Sorted(view.set) end
+-- The list's charts in the order they were added (a setlist plays them
+-- in that order).
+ListView.Ids = function(view)
+	local out = {}
+	for _, id in ipairs(view.order) do
+		if view.set[id] then out[#out + 1] = id end
+	end
+	return out
+end
+
+-- Put a chart on (added at the end) or take it off.
+local set_chart = function(view, id, on)
+	if on and not view.set[id] then
+		view.set[id] = true
+		local order = {}
+		for _, other in ipairs(view.order) do if other ~= id then order[#order + 1] = other end end
+		order[#order + 1] = id
+		view.order = order
+	elseif not on then
+		view.set[id] = nil
+	end
+end
 
 -- The line under the rows: the list's size, how many charts are in the
 -- band, and whether a run can use it. Returns text, warn.
@@ -170,7 +193,7 @@ local toggle_all = function(view, pack, songs)
 	end
 	if not any then return end
 	for _, song in ipairs(songs) do
-		for _, chart in ipairs(song.charts) do view.set[id_of(pack, song, chart)] = (not all_on) or nil end
+		for _, chart in ipairs(song.charts) do set_chart(view, id_of(pack, song, chart), not all_on) end
 	end
 end
 
@@ -228,7 +251,7 @@ ListView.Input = function(view, button)
 		toggle_all(view, view.folder, { song })
 	else
 		local id = id_of(view.folder, song, song.charts[chip])
-		view.set[id] = (not view.set[id]) or nil
+		set_chart(view, id, not view.set[id])
 	end
 	return nil
 end

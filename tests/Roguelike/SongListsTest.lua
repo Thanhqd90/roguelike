@@ -27,19 +27,19 @@ local CATALOG = {
 -- -----------------------------------------------------------------------
 -- the file format
 
-test("a list file reads back as the same sorted chart ids", function()
+test("a list file reads back as the same chart ids, in the same order", function()
 	local ids = { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Challenge", DDR .. "/Classic/Hard" }
 	local text = SongLists.Encode("Friday Night", ids)
 	ok(text:find("# Simply Love Roguelike song list: Friday Night", 1, true), "the header names the list")
 	local back, deleted = SongLists.Parse(text)
 	eq(deleted, false)
-	T.same(back, { CF2 .. "/Alpha/Challenge", CF2 .. "/Beta/Hard", DDR .. "/Classic/Hard" })
+	T.same(back, ids, "a setlist's order survives the file")
 end)
 
 test("reading a file: notes, blank lines, repeats, any case, Expert, Windows line ends", function()
 	local text = "# a note\r\n\r\n  " .. CF2 .. "/Alpha/hard  \r\n" .. CF2 .. "/Alpha/HARD\r\n"
 		.. CF2 .. "/Alpha/Expert\r\nnot a chart\r\n" .. CF2 .. "/Alpha/Edit\r\n" .. CF2 .. "/Beta/Medium"
-	T.same(SongLists.Parse(text), { CF2 .. "/Alpha/Challenge", CF2 .. "/Alpha/Hard", CF2 .. "/Beta/Medium" })
+	T.same(SongLists.Parse(text), { CF2 .. "/Alpha/Hard", CF2 .. "/Alpha/Challenge", CF2 .. "/Beta/Medium" })
 end)
 
 test("a deleted list reads as deleted and empty", function()
@@ -144,7 +144,7 @@ test("Start uses a list, Right edits it, Start on New makes one", function()
 	eq(r.kind, "list")
 	eq(r.on, true)
 	ok(r.desc:find("46 charts", 1, true), r.desc)
-	eq((FoldersView.Status(v)), "List: Friday Night: 46 charts.")
+	eq((FoldersView.Status(v)), "List: Friday Night: 46 charts. Start again to play it in order as a setlist.")
 	eq(FoldersView.Row(v, 1).desc, "Song lists don't use it")
 	local edit = FoldersView.Input(v, "Right")
 	eq(edit.go, "edit")
@@ -206,6 +206,51 @@ test("in a folder, chips put single charts on and off, ALL does the whole song",
 	eq(ListView.Row(v, 3).chips[3].selected, true, "the chip stays put, within the song's charts")
 	press(v, "Start")
 	T.same(ListView.Ids(v), { CF2 .. "/Beta/Hard" })
+end)
+
+test("the builder keeps the order charts were added in; taking one off and back moves it to the end", function()
+	local v = ListView.New("Set", { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Easy" }, CATALOG, { "Set" })
+	T.same(ListView.Ids(v), { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Easy" }, "a file's order to start")
+	press(v, "Down", "Down", "Start")          -- into the first folder, on Alpha
+	press(v, "Right", "Right", "Start")        -- Alpha Hard on
+	T.same(ListView.Ids(v), { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Easy", CF2 .. "/Alpha/Hard" })
+	press(v, "Left", "Start", "Start")         -- Alpha Easy off, then on again
+	T.same(ListView.Ids(v), { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Hard", CF2 .. "/Alpha/Easy" })
+end)
+
+test("Start again on the list in use plays it as a setlist, and back; picking anything else drops it", function()
+	local v = FoldersView.New(Folders.Default(), { CF2 }, {}, LISTS)
+	v.index = 5
+	FoldersView.Input(v, "Start")
+	eq(v.choice.setlist, nil, "a pool first")
+	ok(FoldersView.Row(v, 5).desc:find("pool", 1, true))
+	FoldersView.Input(v, "Start")
+	eq(v.choice.setlist, true)
+	ok(FoldersView.Row(v, 5).desc:find("setlist", 1, true))
+	ok((FoldersView.Status(v)):find("played in order", 1, true))
+	eq(Folders.Summary(v.choice, { CF2 }), "Setlist: Friday Night")
+	FoldersView.Input(v, "Start")
+	eq(v.choice.setlist, nil, "and back to a pool")
+	FoldersView.Input(v, "Start")
+	v.index = 3                                -- the starter list
+	FoldersView.Input(v, "Start")
+	eq(v.choice.mode, "starter")
+	eq(v.choice.setlist, nil)
+	eq(Folders.Normalize({ mode = "starter", setlist = true }).setlist, nil, "only a list can be a setlist")
+	eq(Folders.Normalize({ mode = "list", list = "Friday Night", setlist = true }).setlist, true)
+end)
+
+test("a setlist's spec keeps the list's order; the pool's ids stay sorted", function()
+	local choice = { mode = "list", list = "Set", setlist = true, include = {}, exclude = {}, scales = {} }
+	local ids = { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Easy" }
+	local spec = Folders.Spec(choice, { CF2 }, ids)
+	T.same(spec.setlist, ids)
+	T.same(spec.ids, { CF2 .. "/Alpha/Easy", CF2 .. "/Beta/Hard" })
+	ok(Folders.Key(spec) ~= Folders.Key(Folders.Spec({ mode = "list", list = "Set", include = {}, exclude = {}, scales = {} }, { CF2 }, ids)),
+		"a setlist and its pool cache apart")
+	local run = { songListVersion = 0, folders = spec.packs, chartIds = spec.ids, listName = "Set", setlist = spec.setlist, scales = {} }
+	T.same(Folders.RunSpec(run).setlist, ids, "a retry plays the same setlist")
+	ok(Folders.RunLabel(run):find("Setlist Set (2 charts in order)", 1, true), Folders.RunLabel(run))
 end)
 
 test("Whole folder adds every chart, then takes them all off", function()

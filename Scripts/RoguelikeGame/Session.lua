@@ -116,6 +116,8 @@ Session.New = function(options, pool)
 		charts = spec.charts,
 		chartIds = spec.ids,
 		listName = spec.listName,
+		-- Roguelike: a setlist's charts in order (Folders.lua)
+		setlist = spec.setlist,
 		bandFloor = options.bandFloor,
 		bandCeiling = options.bandCeiling,
 		loadout = options.loadout,
@@ -127,7 +129,8 @@ Session.New = function(options, pool)
 		-- a chosen seed (typed, or a retry) doesn't count toward achievements,
 		-- and draws from every power-up so a shared seed plays the same for
 		-- all; the daily's first try is a chosen seed that counts
-		seeded = options.seed ~= nil and not (options.daily and options.dailyFirst),
+		-- (a setlist run doesn't count either: the player chose every song)
+		seeded = (options.seed ~= nil and not (options.daily and options.dailyFirst)) or spec.setlist ~= nil,
 		powerupPool = not options.seed and Roguelike.Achievements.PowerupPool(
 			Roguelike.Game.SaveFile.Progress(player)) or nil,
 		-- elites are on from the first run

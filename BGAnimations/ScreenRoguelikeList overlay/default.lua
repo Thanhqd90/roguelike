@@ -17,15 +17,15 @@ local C = UI.C
 local player = Game.Session.Player()
 local name = Game.ListToEdit or "List 1"
 local choice = Game.Session.Folders()
-local names, ids = {}, {}
+local names, ids, joins = {}, {}, {}
 for _, list in ipairs(Game.SaveFile.Lists(player)) do
 	names[#names + 1] = list.name
-	if list.name == name then ids = list.ids end
+	if list.name == name then ids, joins = list.ids, list.joins end
 end
 if not SongLists.Taken(names, name) then names[#names + 1] = name end
 local band = Game.SaveFile.Band(player)
 local view = View.New(name, ids, Game.Songs.Catalog(), names,
-	{ band = band and { band.floor, band.ceiling } or nil, scales = choice.scales })
+	{ band = band and { band.floor, band.ceiling } or nil, scales = choice.scales, joins = joins })
 local leaving = false
 
 local LIST_X, LIST_W, LIST_TOP = 40, 860, 112
@@ -43,7 +43,7 @@ end
 local leave = function(action)
 	if leaving then return end
 	leaving = true
-	Game.SaveFile.WriteList(player, action.name, action.ids)
+	Game.SaveFile.WriteList(player, action.name, action.ids, action.joins)
 	Game.ListToEdit = nil
 	Game.Sound.Play("back")
 	go_back()
@@ -80,7 +80,7 @@ local rename = function()
 			redirect(true)
 			local old = view.name
 			if View.Rename(view, answer) and view.name ~= old then
-				Game.SaveFile.WriteList(player, view.name, View.Ids(view))
+				Game.SaveFile.WriteList(player, view.name, View.Ids(view), View.Joins(view))
 				Game.SaveFile.DeleteList(player, old)
 				local now = Game.Session.Folders()
 				if now.mode == "list" and now.list == old then
@@ -142,7 +142,8 @@ t[#t + 1] = UI.Quad{ x = 0, y = 72, w = 1280, h = 4, color = C.divider }
 t[#t + 1] = UI.Text{ font = "heading", size = 20, x = 32, y = 37, color = C.gold, text = "SONG LIST" }
 t[#t + 1] = UI.Text{ Name = "Where", font = "body", size = 18, x = 270, y = 37, maxwidth = 960,
 	RoguelikeListRefreshMessageCommand = function(self)
-		self:settext(view.name .. (view.folder and (" \194\183 " .. view.folder) or " \194\183 Folders")):diffuse(C.soft)
+		local where = view.level == "stages" and "Setlist order" or (view.folder or "Folders")
+		self:settext(view.name .. " \194\183 " .. where):diffuse(C.soft)
 	end }
 
 -- the rows
@@ -165,7 +166,7 @@ for i = 1, View.Visible do
 			-- long song titles step down a size, then are cut, not squeezed;
 			-- a song's title stops short of its chart chips
 			UI.Fit(self:GetChild("Label"), r.label or "", { font = "semibold", size = 19, min = 15, width = r.chips and 316 or 420, cut = true })
-			self:GetChild("Label"):diffuse(labelColor):x(UI.X(boxed and 96 or 60))
+			self:GetChild("Label"):diffuse(labelColor):x(UI.X(boxed and 96 or (r.indent and 92 or 60)))
 			self:GetChild("Value"):settext(r.value or ""):diffuse(sel and C.gold or C.text)
 			self:GetChild("Desc"):visible(r.chips == nil)
 			UI.Fit(self:GetChild("Desc"), r.desc or "", { font = "body", size = 16, min = 13, width = 300, cut = true })
@@ -223,6 +224,8 @@ local help = {
 	pack = { "FOLDER", "Start opens this folder to pick its songs and charts. The count is how many of its charts are on the list." },
 	folder = { "WHOLE FOLDER", "Start puts every chart in this folder on the list, or takes them all off when they're all on." },
 	song = { "SONG", "Left and Right pick a chart, Start puts it on the list or takes it off. ALL does every chart of the song." },
+	order = { "SETLIST ORDER", "Start shows the list's charts in order, as a setlist plays them: one stage after another. There you can give a stage more than one chart to choose from." },
+	chart = { "STAGE", "Start makes this chart another choice for the stage above (+), or its own stage again. Left and Right move it earlier or later. A stage offers up to 4 charts; a boss plays its stage's first one." },
 }
 t[#t + 1] = UI.Panel{ x = HELP_X, y = LIST_TOP, w = HELP_W, h = HELP_H, fill = C.panel, border = C.border }
 t[#t + 1] = UI.Text{ Name = "HelpTitle", font = "heading", size = 11, x = HELP_X + 20, y = LIST_TOP + 30, color = C.cyan,

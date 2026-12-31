@@ -85,7 +85,7 @@ test("a setlist run earns nothing and leaves heat alone", function()
 	local ids = {}
 	for i, m in ipairs({ 9, 10, 11, 10, 11 }) do ids[i] = string.format("Test Pack/Song %02d-%02d/Hard", m, i) end
 	local run = new_run("quick", { setlist = ids, seeded = true })
-	T.same(run.setlist, ids)
+	T.same(run.setlist[1], { ids[1] }, "kept as stages of one")
 	play(run, function(p) return result(p) end)
 	local progress = Achievements.NewProgress()
 	local got, why = Achievements.Record(progress, run, "P1")

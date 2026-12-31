@@ -154,7 +154,7 @@ FoldersView.Status = function(view)
 		local text = Folders.Summary(view.choice, view.installed) .. ": " .. plural(n, "chart")
 		if n == 0 then return text .. ". Right on it to add charts.", true end
 		if view.choice.setlist then
-			return text .. ", played in order, one a stage. Doesn't count for achievements. Start again: pool.", false
+			return text .. ", played in order, stage by stage. Doesn't count for achievements. Start again: pool.", false
 		end
 		return text .. ". Start again to play it in order as a setlist.", false
 	end

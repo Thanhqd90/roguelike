@@ -44,8 +44,9 @@ local get = function(run, pn) return Roguelike.RunState.GetPlayer(run, pn) end
 --                         or nil for a random one; the run keeps it
 --   options.seeded        true for a run from a typed seed, a retry or a
 --                         setlist: it doesn't count toward achievements
---   options.setlist       chart ids in order: each stage plays the next
---                         one (see Map.lua); the songs must hold them
+--   options.setlist       stages in order, each { id, ... }: each stage
+--                         offers the next one's charts (see Map.lua);
+--                         the songs must hold them
 --   options.rules         "songs" for songs only: no shops, power-ups,
 --                         elites, curses, boss characters or levels; songs
 --                         heal instead (see SongFinished)
@@ -54,10 +55,7 @@ Run.New = function(options)
 	local RunState, Powerups = Roguelike.RunState, Roguelike.Powerups
 	local run = RunState.New(options)
 	run.seeded = options.seeded and true or nil
-	if options.setlist then
-		run.setlist = {}
-		for i, id in ipairs(options.setlist) do run.setlist[i] = id end
-	end
+	if options.setlist then run.setlist = Roguelike.Map.SetlistStages(options.setlist) end
 
 	local songs_only = RunState.SongsOnly(run)
 	run.powerupPool = {}

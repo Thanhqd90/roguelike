@@ -120,12 +120,13 @@ end
 -- -----------------------------------------------------------------------
 -- layout of one stretch
 
--- offer: songs only, the songs per column (3 or 4); 1 for a setlist; nil
--- for a full run
+-- offer: songs only, the songs per column (3 or 4); for a setlist, a
+-- function of the stretch's song j giving its stage's choices; nil for a
+-- full run
 local make_columns = function(stream, stretch, elites, first_of_run, no_shops, offer)
 	local cols = {}
 	for j = 1, stretch.songs do
-		local n = offer or stream:Int(2, 3)
+		local n = (type(offer) == "function" and offer(j)) or offer or stream:Int(2, 3)
 		local col = { kind = "song", nodes = {} }
 		local tiers
 		if n == 4 then tiers = { "hard", "normal", "normal", "easy" }
@@ -343,10 +344,12 @@ Map.TwistFrom = { boss = 1, miniboss = 2 }
 
 local add_cycle
 
--- A setlist (options.setlist, chart ids in order): every stage has one
--- song, the next chart on the list, bosses included; past the list's end
--- it starts again from the top. Charts the pool doesn't have are skipped.
--- No elites; shops, rests, events and encounters are as usual.
+-- A setlist (options.setlist, stages in order, each { id, ... }): every
+-- stage offers the next stage's charts to choose from (up to 4), bosses
+-- included (a boss plays its stage's first chart); past the list's end it
+-- starts again from the top. Charts the pool doesn't have are skipped, and
+-- so is a stage left with none. No elites; shops, rests, events and
+-- encounters are as usual.
 Map.Generate = function(options)
 	local map = { nodes = {}, columns = {}, stretches = {}, missing = 0 }
 	if options.setlist then map.setlist = true end
@@ -386,6 +389,22 @@ local extra_twist = function(stream, own)
 		if not (own and (id == own.id or (own.turn and t.turn) or (own.rate and t.rate))) then list[#list + 1] = id end
 	end
 	return #list > 0 and stream:Pick(list) or nil
+end
+
+-- A setlist as stages: { { id, ... }, ... }, a copy, at most
+-- SongLists.MaxChoices charts a stage. A stage given as one id (a run
+-- saved before stages had choices) is a stage of one.
+Map.SetlistStages = function(setlist)
+	local max_choices = Roguelike.SongLists and Roguelike.SongLists.MaxChoices or 4
+	local out = {}
+	for _, stage in ipairs(setlist or {}) do
+		local copy = {}
+		for _, id in ipairs(type(stage) == "table" and stage or { stage }) do
+			if #copy < max_choices then copy[#copy + 1] = id end
+		end
+		if #copy > 0 then out[#out + 1] = copy end
+	end
+	return out
 end
 
 add_cycle = function(map, options)
@@ -460,15 +479,38 @@ add_cycle = function(map, options)
 		offer = Map.FourSongs(pool, options.mode, bf, bc) and 4 or 3
 	end
 	map.offer = offer
-	-- a setlist: one song a stage, never an elite
-	local setlist = options.setlist
-	local col_offer = setlist and 1 or offer
+	-- a setlist: each stage offers its stage's charts, never an elite
+	local setlist = options.setlist and Map.SetlistStages(options.setlist)
+	local stage_songs = nil
+	if setlist then
+		local by_id = {}
+		for _, song in ipairs(pool) do by_id[song.id] = song end
+		stage_songs = {}
+		for _, stage in ipairs(setlist) do
+			local found = {}
+			for _, id in ipairs(stage) do
+				if by_id[id] then found[#found + 1] = by_id[id] end
+			end
+			if #found > 0 then stage_songs[#stage_songs + 1] = found end
+		end
+	end
+	-- the songs a setlist's stage offers, or nil if none are installed
+	local stage_entry = function(stage)
+		return stage_songs and #stage_songs > 0 and stage_songs[(stage - 1) % #stage_songs + 1] or nil
+	end
 	local elites = options.elites and not setlist
 
 	for _, base in ipairs(Map.Stretches(options.mode)) do
 		local s = #map.stretches + 1
 		local stretch = { songs = base.songs, boss = base.boss,
 			firstStage = base.firstStage + stage_offset, bossStage = base.bossStage + stage_offset }
+		local col_offer = offer
+		if setlist then
+			col_offer = function(j)
+				local entry = stage_entry(stretch.firstStage + j - 1)
+				return entry and #entry or 1
+			end
+		end
 		local cols = make_columns(stream, stretch, elites, s == 1, options.noShops, col_offer)
 		local links = {}
 		for c = 1, #cols - 1 do
@@ -615,21 +657,30 @@ add_cycle = function(map, options)
 		end
 	end
 	if setlist then
-		-- the next chart on the list for each stage, in order
-		local by_id, list = {}, {}
-		for _, song in ipairs(pool) do by_id[song.id] = song end
-		for _, id in ipairs(setlist) do
-			if by_id[id] then list[#list + 1] = by_id[id] end
-		end
-		for _, id in ipairs(order_ids) do
-			local node = map.nodes[id]
-			if node.meter then
-				node.song = #list > 0 and list[(node.stage - 1) % #list + 1] or nil
-				if node.song then
-					node.meter = node.song.meter
-					if node.kind == "song" then node.tier = Map.TierOf(node.meter, node.level) end
-				else
-					map.missing = map.missing + 1
+		-- each stage's charts, in the list's order down the column. A
+		-- stage's charts are rated against each other: below its middle
+		-- meter Easy, above it Hard, a stage of one Normal
+		for _, ids in ipairs(new_columns) do
+			local meters = {}
+			for i, id in ipairs(ids) do
+				local node = map.nodes[id]
+				local entry = node.meter and stage_entry(node.stage)
+				if node.meter then
+					node.song = entry and (Map.IsBoss(node) and entry[1] or entry[i]) or nil
+					if node.song then
+						node.meter = node.song.meter
+						if node.kind == "song" then meters[#meters + 1] = node.meter end
+					else
+						map.missing = map.missing + 1
+					end
+				end
+			end
+			if #meters > 0 then
+				table.sort(meters)
+				local middle = meters[math.ceil(#meters / 2)]
+				for _, id in ipairs(ids) do
+					local node = map.nodes[id]
+					if node.kind == "song" and node.song then node.tier = Map.TierOf(node.meter, middle) end
 				end
 			end
 		end

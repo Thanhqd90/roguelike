@@ -1963,7 +1963,7 @@ do
 	print("lists builder: " .. find("Where").text .. " | " .. row_text(1) .. " ; " .. row_text(2) .. " ; " .. row_text(3) .. " ; " .. row_text(4)
 		.. " || " .. find("Status").text)
 	-- into Club Fantastic, the first song's Hard, then the whole folder
-	press("MenuDown", "MenuDown", "Start")
+	press("MenuDown", "MenuDown", "MenuDown", "Start")
 	press("MenuRight", "MenuRight", "MenuRight", "Start")
 	print("lists song: " .. find("Where").text .. " | " .. row_text(1) .. " ; " .. row_text(2) .. " || " .. find("Status").text
 		.. " || help " .. find("HelpTitle").text .. " || " .. find("Meters").text)
@@ -1974,18 +1974,29 @@ do
 	print("lists folders again: " .. row_text(3) .. " ; " .. row_text(4))
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeList") end
 	-- rename through the text entry
-	press("MenuUp", "MenuUp")
+	press("MenuUp", "MenuUp", "MenuUp")
 	TEXT_ENTRY = nil
 	press("Start")
 	assert(TOP_SCREEN_ADDED == "ScreenTextEntry" and TEXT_ENTRY, "Name should open the text entry")
 	TEXT_ENTRY.OnOK("Friday Night")
 	print("lists renamed: " .. find("Where").text .. " | old file " .. tostring(files[lists_dir .. "List 1.txt"]):gsub("\n", " ")
 		.. " | new file " .. tostring(files[lists_dir .. "Friday Night.txt"] ~= nil))
+	-- the setlist order: charts 3 and 4 become choices for stage 2
+	press("MenuDown", "MenuDown", "Start")
+	press("MenuDown", "MenuDown", "Start", "MenuDown", "Start")
+	print("lists order: " .. find("Where").text .. " | " .. row_text(1) .. " ; " .. row_text(2) .. " ; " .. row_text(3) .. " ; " .. row_text(4)
+		.. " ; " .. row_text(5) .. " || help " .. find("HelpTitle").text)
+	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeListOrder") end
+	press("Back")
+	print("lists order row: " .. row_text(3))
 	NEXT_SCREEN = nil
 	press("Back")
 	local saved = files[lists_dir .. "Friday Night.txt"]
-	local n = 0
-	for _ in saved:gmatch("\nClub Fantastic Season 1/") do n = n + 1 end
+	local n, joined = 0, 0
+	for _ in saved:gmatch("\n%+? ?Club Fantastic Season 1/") do n = n + 1 end
+	for _ in saved:gmatch("\n%+ Club Fantastic Season 1/") do joined = joined + 1 end
+	print("lists saved: " .. joined .. " charts on + lines")
+	assert(joined == 2, "the two joined charts are saved on + lines")
 	print("lists Back: next " .. tostring(NEXT_SCREEN) .. ", " .. n .. " charts saved")
 	open("BGAnimations/ScreenRoguelikeFolders overlay/default.lua")
 	local list_row
@@ -2007,8 +2018,8 @@ do
 	print("setlist on the Songs screen: " .. find("Status").text)
 	press("Back")
 	spec = Roguelike.Game.Session.Spec()
-	print("setlist spec: " .. tostring(spec.setlist and #spec.setlist) .. " charts in order, first " .. tostring(spec.setlist and spec.setlist[1]))
-	assert(spec.setlist and #spec.setlist == n, "the setlist has the list's charts")
+	print("setlist spec: " .. tostring(spec.setlist and #spec.setlist) .. " stages in order, stage 2 offers " .. tostring(spec.setlist and #spec.setlist[2]))
+	assert(spec.setlist and #spec.setlist == n - 2 and #spec.setlist[2] == 3, "the setlist has the list's stages")
 	open("BGAnimations/ScreenRoguelikeSetup overlay/default.lua")
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeSetupSetlist") end
 	local setlist_rows = {}
@@ -2027,15 +2038,22 @@ do
 	local current = Roguelike.Game.Current
 	local srun = current and current.run
 	assert(srun and srun.setlist, "Start on Quick should begin a setlist run")
-	local stages = {}
-	for _, node in pairs(srun.map.nodes) do
-		if Roguelike.Map.IsSong(node) then stages[node.stage] = node.song.id == srun.setlist[(node.stage - 1) % #srun.setlist + 1] end
+	local stages, choices = {}, {}
+	for _, ids in ipairs(srun.map.columns) do
+		for i, nid in ipairs(ids) do
+			local node = srun.map.nodes[nid]
+			if Roguelike.Map.IsSong(node) then
+				local entry = srun.setlist[(node.stage - 1) % #srun.setlist + 1]
+				stages[node.stage] = (stages[node.stage] ~= false) and node.song.id == entry[i]
+				choices[node.stage] = (choices[node.stage] or 0) + 1
+			end
+		end
 	end
 	local in_order = true
 	for st = 1, 5 do in_order = in_order and stages[st] == true end
 	print("setlist run: next " .. tostring(NEXT_SCREEN) .. ", seeded " .. tostring(srun.seeded) .. ", stages in list order " .. tostring(in_order)
-		.. ", missing " .. srun.map.missing)
-	assert(in_order and srun.seeded, "a setlist run plays the list in order and doesn't count")
+		.. ", stage 2 choices " .. tostring(choices[2]) .. ", missing " .. srun.map.missing)
+	assert(in_order and srun.seeded and choices[2] == 3, "a setlist run plays the list's stages in order and doesn't count")
 	open("BGAnimations/ScreenRoguelikeMap overlay/default.lua")
 	if SNAPSHOT then SNAPSHOT(ROOT, "RoguelikeMapSetlist") end
 end

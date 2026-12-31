@@ -137,7 +137,9 @@ end
 -- The starter list keeps its version (and so a short run code) only at
 -- its own length limit with every pack on the ITG scale. ids: for a song
 -- list, its chart ids.
-Folders.Spec = function(choice, installed, ids)
+-- ids: a song list's charts in order; joins: its charts that are another
+-- choice for the stage above (SongLists.Stages), for a setlist.
+Folders.Spec = function(choice, installed, ids, joins)
 	local SongPool = Roguelike.SongPool
 	if choice.mode == "list" then
 		local sorted = {}
@@ -145,10 +147,8 @@ Folders.Spec = function(choice, installed, ids)
 		table.sort(sorted)
 		local packs = Roguelike.SongLists.Packs(sorted)
 		local setlist = nil
-		if choice.setlist then
-			setlist = {}
-			for i, id in ipairs(ids or {}) do setlist[i] = id end
-		end
+		-- a setlist: its stages in order, each { id, ... }
+		if choice.setlist then setlist = Roguelike.SongLists.Stages(ids, joins) end
 		return { version = 0, packs = packs, scales = scales_for(choice.scales, packs), ids = sorted,
 			listName = choice.list, setlist = setlist }
 	end
@@ -179,6 +179,16 @@ Folders.RunSpec = function(run)
 		charts = run.charts }
 end
 
+-- A setlist as a string: stages apart by |, a stage's choices by +. A
+-- stage is { id, ... } (a run saved before stages had choices has ids).
+Folders.SetlistKey = function(setlist)
+	local parts = {}
+	for i, stage in ipairs(setlist) do
+		parts[i] = type(stage) == "table" and table.concat(stage, "+") or tostring(stage)
+	end
+	return table.concat(parts, "|")
+end
+
 -- A string that names a spec, for caching pools.
 Folders.Key = function(spec)
 	local scaled = {}
@@ -189,7 +199,7 @@ Folders.Key = function(spec)
 	return spec.version .. ":" .. table.concat(spec.packs, "|") .. ":" .. tostring(spec.maxLength or "any")
 		.. ":" .. table.concat(scaled, "|") .. ":" .. (spec.charts or "all")
 		.. (spec.ids and (":" .. table.concat(spec.ids, "|")) or "")
-		.. (spec.setlist and (":setlist:" .. table.concat(spec.setlist, "|")) or "")
+		.. (spec.setlist and (":setlist:" .. Folders.SetlistKey(spec.setlist)) or "")
 end
 
 -- Which slot names fit a set of folders: "itg", "ddr" (every folder is on
@@ -249,7 +259,7 @@ Folders.RunLabel = function(run)
 		names[i] = scale and (name .. " (" .. Roguelike.SongPool.ScaleNames[scale] .. ")") or name
 	end
 	if spec.setlist then
-		return "Setlist " .. (spec.listName or "") .. " (" .. #spec.setlist .. (#spec.setlist == 1 and " chart" or " charts")
+		return "Setlist " .. (spec.listName or "") .. " (" .. #spec.setlist .. (#spec.setlist == 1 and " stage" or " stages")
 			.. " in order" .. (#names > 0 and ("): " .. table.concat(names, ", ")) or ")")
 	end
 	if spec.ids then

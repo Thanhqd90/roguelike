@@ -2,10 +2,15 @@
 -- Roguelike: the song list builder, reached from the song folders
 -- screen (a list's row, or New song list).
 --
--- Two levels:
+-- Three levels:
 --   folders   Name (Start renames the list), Delete list (Start twice),
---             then every installed folder with how many of its charts
---             are on the list; Start opens a folder
+--             Setlist order (Start opens it), then every installed
+--             folder with how many of its charts are on the list; Start
+--             opens a folder
+--   stages    the list's charts in order, grouped into setlist stages.
+--             Start on a chart makes it another choice for the stage
+--             above (or its own stage again); Left and Right move it
+--             earlier or later. Back goes back to folders.
 --   songs     one folder: Whole folder (Start adds every chart, or takes
 --             them all off when they're all on), then its songs. Each
 --             song row shows chips: ALL, then each chart with its meter.
@@ -32,13 +37,16 @@ local plural = function(n, word) return n .. " " .. word .. (n == 1 and "" or "s
 
 -- name: the list's name. ids: its chart ids. catalog: see SongLists.lua.
 -- names: every list's name, this one's included, for renaming.
--- options: { band = { floor, ceiling }, scales = { [pack] = scale } }
+-- options: { band = { floor, ceiling }, scales = { [pack] = scale },
+--   joins = { [id] = true }: charts that are another choice for the
+--   stage above (SongLists.Stages) }
 ListView.New = function(name, ids, catalog, names, options)
 	options = options or {}
 	return {
 		name = name, set = Roguelike.SongLists.Set(ids), catalog = catalog, names = names or { name },
 		-- the charts in the order they were added: a setlist's order
 		order = { unpack(ids or {}) },
+		joins = Roguelike.SongLists.Joined(ids, options.joins),
 		band = options.band, scales = options.scales or {},
 		level = "folders", folder = nil,
 		index = 1, top = 1, chip = 0,
@@ -56,13 +64,34 @@ local id_of = function(pack, song, chart)
 	return Roguelike.SongPool.MakeId(pack, song.dir, chart.difficulty)
 end
 
+-- id -> { title, chart = "HARD 9" } for every chart in the catalog
+local chart_info = function(view)
+	if view.info then return view.info end
+	local info = {}
+	for pack, songs in pairs(view.catalog.songs or {}) do
+		for _, song in ipairs(songs) do
+			for _, chart in ipairs(song.charts) do
+				info[id_of(pack, song, chart)] = { title = song.title,
+					chart = (ListView.SlotNames[chart.difficulty] or chart.difficulty) .. " " .. chart.meter }
+			end
+		end
+	end
+	view.info = info
+	return info
+end
+
 ListView.Rows = function(view)
+	if view.level == "stages" then
+		local rows = {}
+		for k = 1, #ListView.Ids(view) do rows[k] = "chart:" .. k end
+		return rows
+	end
 	if view.level == "songs" then
 		local rows = { "folder" }
 		for i = 1, #songs_of(view, view.folder) do rows[#rows + 1] = "song:" .. i end
 		return rows
 	end
-	local rows = { "name", "delete" }
+	local rows = { "name", "delete", "order" }
 	for _, pack in ipairs(view.catalog.folders or {}) do rows[#rows + 1] = "pack:" .. pack end
 	return rows
 end
@@ -85,8 +114,10 @@ ListView.FolderCounts = function(view, pack)
 end
 
 -- What row i shows: { kind, label, value, desc, on, warn, selected,
--- chips = { { label, on, selected }, ... } for songs }
---   kind: "name", "delete", "pack", "folder" (the whole folder) or "song"
+-- chips = { { label, on, selected }, ... } for songs, indent (a chart
+-- that's another choice for the stage above) }
+--   kind: "name", "delete", "order", "pack", "folder" (the whole
+--   folder), "song" or "chart" (in the setlist order)
 ListView.Row = function(view, i)
 	local row = ListView.Rows(view)[i]
 	if not row then return nil end
@@ -98,6 +129,21 @@ ListView.Row = function(view, i)
 		out.kind, out.label = "delete", "Delete list"
 		out.warn = view.confirm == "delete"
 		out.desc = out.warn and "Start again to delete it" or "Start twice"
+	elseif row == "order" then
+		local ids = ListView.Ids(view)
+		out.kind, out.label = "order", "Setlist order"
+		out.desc = #ids == 0 and "No charts yet"
+			or (plural(#ListView.Stages(view), "stage") .. " \194\183 " .. plural(#ids, "chart"))
+	elseif row:match("^chart:") then
+		local k = tonumber(row:match("^chart:(%d+)$"))
+		local id = ListView.Ids(view)[k]
+		local info = chart_info(view)[id]
+		local stage, first = ListView.StageOf(view, k)
+		out.kind = "chart"
+		out.indent = not first
+		out.label = (first and (stage .. ". ") or "+ ") .. (info and info.title or id)
+		out.desc = info and info.chart or "not installed"
+		out.warn = info == nil
 	elseif row == "folder" then
 		local on, total = ListView.FolderCounts(view, view.folder)
 		out.kind, out.label = "folder", "Whole folder"
@@ -138,6 +184,59 @@ ListView.Ids = function(view)
 	return out
 end
 
+-- The setlist's stages: { { id, ... }, ... } (SongLists.Stages).
+ListView.Stages = function(view)
+	return Roguelike.SongLists.Stages(ListView.Ids(view), view.joins)
+end
+
+-- The joins that take effect, for saving.
+ListView.Joins = function(view)
+	return Roguelike.SongLists.Joined(ListView.Ids(view), view.joins)
+end
+
+-- Chart k's stage number, true if it's the stage's first chart, and the
+-- stage's charts.
+ListView.StageOf = function(view, k)
+	local n = 0
+	for s, stage in ipairs(ListView.Stages(view)) do
+		if k <= n + #stage then return s, k == n + 1, stage end
+		n = n + #stage
+	end
+	return nil
+end
+
+-- In the setlist order: chart k joins the stage above, or starts its own
+-- stage again. Returns a reason when it can't.
+local toggle_join = function(view, k)
+	local SongLists = Roguelike.SongLists
+	local ids = ListView.Ids(view)
+	local id = ids[k]
+	local s, first, stage = ListView.StageOf(view, k)
+	if not first then
+		view.joins[id] = nil
+		return nil
+	end
+	if s == 1 then return "The first chart always starts stage 1." end
+	-- it brings the charts joined after it along
+	local _, _, above = ListView.StageOf(view, k - 1)
+	if #above + #stage > SongLists.MaxChoices then
+		return "A stage offers at most " .. SongLists.MaxChoices .. " charts."
+	end
+	view.joins[id] = true
+	return nil
+end
+
+-- In the setlist order: move chart k one place earlier (-1) or later (1).
+local move_chart = function(view, k, d)
+	local ids = ListView.Ids(view)
+	local j = k + d
+	if j < 1 or j > #ids then return false end
+	ids[k], ids[j] = ids[j], ids[k]
+	view.order = ids
+	view.joins = Roguelike.SongLists.Joined(ids, view.joins)
+	return true
+end
+
 -- Put a chart on (added at the end) or take it off.
 local set_chart = function(view, id, on)
 	if on and not view.set[id] then
@@ -146,6 +245,8 @@ local set_chart = function(view, id, on)
 		for _, other in ipairs(view.order) do if other ~= id then order[#order + 1] = other end end
 		order[#order + 1] = id
 		view.order = order
+		-- back on the list as a stage of its own
+		view.joins[id] = nil
 	elseif not on then
 		view.set[id] = nil
 	end
@@ -198,7 +299,7 @@ local toggle_all = function(view, pack, songs)
 end
 
 -- button: "Up", "Down", "Left", "Right", "Start" or "Back". Returns
--- { go = "back", name, ids } when leaving, { go = "rename" } to ask for a
+-- { go = "back", name, ids, joins } when leaving, { go = "rename" } to ask for a
 -- new name (then ListView.Rename), { go = "delete", name } once Delete
 -- is confirmed, otherwise nil.
 ListView.Input = function(view, button)
@@ -207,16 +308,30 @@ ListView.Input = function(view, button)
 	local confirming = view.confirm
 	view.confirm, view.message = nil, nil
 	if button == "Back" then
+		if view.level == "stages" then
+			view.level = "folders"
+			view.index, view.top = view.folderIndex, view.folderTop
+			return nil
+		end
 		if view.level == "songs" then
 			view.level, view.folder = "folders", nil
 			view.index, view.top = view.folderIndex, view.folderTop
 			return nil
 		end
-		return { go = "back", name = view.name, ids = ListView.Ids(view) }
+		return { go = "back", name = view.name, ids = ListView.Ids(view), joins = ListView.Joins(view) }
 	end
+	if #rows == 0 then return nil end
 	if button == "Up" or button == "Down" then
 		view.index = (view.index - 1 + (button == "Up" and -1 or 1)) % #rows + 1
 		keep_visible(view)
+		return nil
+	end
+	local chart_k = tonumber(row:match("^chart:(%d+)$") or "")
+	if chart_k and (button == "Left" or button == "Right") then
+		if move_chart(view, chart_k, button == "Left" and -1 or 1) then
+			view.index = chart_k + (button == "Left" and -1 or 1)
+			keep_visible(view)
+		end
 		return nil
 	end
 	local song_i = row:match("^song:(%d+)$")
@@ -231,6 +346,19 @@ ListView.Input = function(view, button)
 	if row == "delete" then
 		if confirming == "delete" then return { go = "delete", name = view.name } end
 		view.confirm = "delete"
+		return nil
+	end
+	if chart_k then
+		view.message = toggle_join(view, chart_k)
+		return nil
+	end
+	if row == "order" then
+		if #ListView.Ids(view) == 0 then
+			view.message = "Add charts from the folders below first."
+			return nil
+		end
+		view.folderIndex, view.folderTop = view.index, view.top
+		view.level, view.index, view.top = "stages", 1, 1
 		return nil
 	end
 	local pack = row:match("^pack:(.+)$")

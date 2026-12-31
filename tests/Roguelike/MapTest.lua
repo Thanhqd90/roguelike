@@ -655,6 +655,59 @@ test("an Endless setlist carries on down the list in the next cycle", function()
 	eq(seen, 24)
 end)
 
+test("a setlist's stages with choices: one node per chart, in the list's order; a boss plays the first", function()
+	local id = function(m, i) return string.format("Test Pack/Song %02d-%02d/Hard", m, i) end
+	local stages = {
+		{ id(9, 1) },
+		{ id(10, 1), id(11, 1), id(9, 2), "Gone Pack/Missing/Hard" },
+		{ id(12, 1), id(13, 1) },                     -- Quick's mini boss
+		{ id(10, 3), id(11, 3), id(12, 2), id(9, 3) },
+		{ id(10, 2), id(11, 2) },                     -- the final boss
+	}
+	local map = generate(5, "quick", { setlist = stages })
+	eq(map.missing, 0)
+	local by_stage = {}
+	for c, ids in ipairs(map.columns) do
+		for i, nid in ipairs(ids) do
+			local node = map.nodes[nid]
+			if Map.IsSong(node) then
+				by_stage[node.stage] = by_stage[node.stage] or {}
+				by_stage[node.stage][i] = node
+			end
+		end
+	end
+	eq(#by_stage[1], 1)
+	eq(#by_stage[2], 3, "a chart that isn't installed is skipped")
+	eq(by_stage[2][1].song.id, id(10, 1))
+	eq(by_stage[2][2].song.id, id(11, 1))
+	eq(by_stage[2][3].song.id, id(9, 2))
+	T.same({ by_stage[2][1].tier, by_stage[2][2].tier, by_stage[2][3].tier }, { "normal", "hard", "easy" },
+		"a stage's charts are rated against each other")
+	eq(by_stage[1][1].tier, "normal", "a stage of one is Normal")
+	eq(#by_stage[3], 1, "a boss stage has one node")
+	eq(by_stage[3][1].kind, "miniboss")
+	eq(by_stage[3][1].song.id, id(12, 1), "the boss plays the stage's first chart")
+	eq(#by_stage[4], 4)
+	eq(by_stage[4][4].song.id, id(9, 3))
+	eq(by_stage[5][1].kind, "boss")
+	eq(by_stage[5][1].song.id, id(10, 2))
+	-- every node of a stage leads to every node of the next column
+	for _, node in ipairs(by_stage[4]) do eq(#node.next, 1, "a shop after each stage") end
+	-- the same seed makes the same map
+	local again = generate(5, "quick", { setlist = stages })
+	for nid, node in pairs(map.nodes) do
+		eq(again.nodes[nid] and again.nodes[nid].song and again.nodes[nid].song.id, node.song and node.song.id, nid)
+	end
+end)
+
+test("SetlistStages: copies, caps a stage at 4, reads plain ids as stages of one", function()
+	local stages = Map.SetlistStages({ "a", { "b", "c" }, { "d", "e", "f", "g", "h" }, {} })
+	eq(#stages, 3, "an empty stage is dropped")
+	T.same(stages[1], { "a" })
+	T.same(stages[2], { "b", "c" })
+	eq(#stages[3], 4)
+end)
+
 test("a Song Path setlist: one song a stage too, no shops", function()
 	local ids = setlist_of({ 9, 10, 11, 10, 11 })
 	local map = generate(5, "quick", { setlist = ids, noShops = true, elites = false })

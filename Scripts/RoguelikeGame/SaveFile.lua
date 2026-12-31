@@ -151,7 +151,7 @@ local list_path = function(player, name)
 end
 
 -- The player's song lists, sorted by name (ignoring case): { { name,
--- ids }, ... }. Files whose names aren't safe list names are skipped.
+-- ids, joins }, ... } (joins: SongLists.Parse). Files whose names aren't safe list names are skipped.
 SaveFile.Lists = function(player)
 	local dir = list_dir(player)
 	local out = {}
@@ -160,26 +160,27 @@ SaveFile.Lists = function(player)
 	for file in ivalues(FILEMAN:GetDirListing(dir .. "*" .. SongLists.Extension, false, false) or {}) do
 		local name = file:gsub("%.[Tt][Xx][Tt]$", "")
 		if SongLists.SafeName(name) == name then
-			local ids, deleted = SongLists.Parse(read_text(dir .. file))
-			if not deleted then out[#out + 1] = { name = name, ids = ids } end
+			local ids, deleted, joins = SongLists.Parse(read_text(dir .. file))
+			if not deleted then out[#out + 1] = { name = name, ids = ids, joins = joins } end
 		end
 	end
 	table.sort(out, function(a, b) return a.name:lower() < b.name:lower() end)
 	return out
 end
 
--- One list's chart ids, or nil if there's no such list.
+-- One list's chart ids and joins, or nil if there's no such list.
 SaveFile.ListIds = function(player, name)
 	for _, list in ipairs(SaveFile.Lists(player)) do
-		if list.name:lower() == tostring(name):lower() then return list.ids end
+		if list.name:lower() == tostring(name):lower() then return list.ids, list.joins end
 	end
 	return nil
 end
 
--- Save a list. Returns true, or false for a guest or a failed write.
-SaveFile.WriteList = function(player, name, ids)
+-- Save a list. joins: charts that are another choice for the stage above.
+-- Returns true, or false for a guest or a failed write.
+SaveFile.WriteList = function(player, name, ids, joins)
 	local path = list_path(player, name)
-	return path ~= nil and write_text(path, Roguelike.SongLists.Encode(name, ids))
+	return path ~= nil and write_text(path, Roguelike.SongLists.Encode(name, ids, joins))
 end
 
 -- The engine can't delete files, so a deleted list is marked as one.

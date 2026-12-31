@@ -142,7 +142,7 @@ local row_text = function(id)
 		if state.setlist then return "Difficulty", Setup.BandLabel(state), "From the setlist" end
 		return "Difficulty", Setup.BandLabel(state), plural(Setup.BandCount(state), "chart")
 	elseif id == "songs" and spec.setlist then
-		return "Songs", Folders.Summary(folders, installed), plural(#spec.setlist, "chart") .. " in order \194\183 doesn't count"
+		return "Songs", Folders.Summary(folders, installed), plural(#spec.setlist, "stage") .. " in order \194\183 doesn't count"
 	elseif id == "songs" then
 		return "Songs", Folders.Summary(folders, installed),
 			plural(song_count, "song") .. " \194\183 up to " .. Folders.LengthLabel(spec.maxLength)

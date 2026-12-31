@@ -89,12 +89,13 @@ end
 -- song list's charts come from its file; a list that's gone is empty.
 Session.Spec = function(choice)
 	choice = choice or Session.Folders()
-	local ids = nil
+	local ids, joins = nil, nil
 	if choice.mode == "list" then
 		local player = Session.Player()
-		ids = PROFILEMAN:IsPersistentProfile(player) and Roguelike.Game.SaveFile.ListIds(player, choice.list) or {}
+		if PROFILEMAN:IsPersistentProfile(player) then ids, joins = Roguelike.Game.SaveFile.ListIds(player, choice.list) end
+		ids = ids or {}
 	end
-	return Roguelike.Folders.Spec(choice, Roguelike.Game.Songs.Installed(), ids)
+	return Roguelike.Folders.Spec(choice, Roguelike.Game.Songs.Installed(), ids, joins)
 end
 
 -- Start a new run for the master player and save it.

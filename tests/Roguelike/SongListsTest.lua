@@ -176,16 +176,17 @@ end
 
 test("the builder starts on the folders, with name, delete and each folder's count", function()
 	local v = new_view({ CF2 .. "/Alpha/Hard" })
-	T.same(ListView.Rows(v), { "name", "delete", "pack:" .. CF2, "pack:" .. DDR })
+	T.same(ListView.Rows(v), { "name", "delete", "order", "pack:" .. CF2, "pack:" .. DDR })
 	eq(ListView.Row(v, 1).value, "Friday Night")
-	eq(ListView.Row(v, 3).desc, "1 of 5 charts")
-	eq(ListView.Row(v, 3).on, true)
-	eq(ListView.Row(v, 4).desc, "1 song")
+	eq(ListView.Row(v, 3).desc, "1 stage \194\183 1 chart")
+	eq(ListView.Row(v, 4).desc, "1 of 5 charts")
+	eq(ListView.Row(v, 4).on, true)
+	eq(ListView.Row(v, 5).desc, "1 song")
 end)
 
 test("in a folder, chips put single charts on and off, ALL does the whole song", function()
 	local v = new_view()
-	press(v, "Down", "Down", "Start")
+	press(v, "Down", "Down", "Down", "Start")
 	eq(v.level, "songs")
 	eq(v.index, 2, "on the first song")
 	local r = ListView.Row(v, 2)
@@ -211,7 +212,7 @@ end)
 test("the builder keeps the order charts were added in; taking one off and back moves it to the end", function()
 	local v = ListView.New("Set", { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Easy" }, CATALOG, { "Set" })
 	T.same(ListView.Ids(v), { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Easy" }, "a file's order to start")
-	press(v, "Down", "Down", "Start")          -- into the first folder, on Alpha
+	press(v, "Down", "Down", "Down", "Start")  -- into the first folder, on Alpha
 	press(v, "Right", "Right", "Start")        -- Alpha Hard on
 	T.same(ListView.Ids(v), { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Easy", CF2 .. "/Alpha/Hard" })
 	press(v, "Left", "Start", "Start")         -- Alpha Easy off, then on again
@@ -244,18 +245,106 @@ test("a setlist's spec keeps the list's order; the pool's ids stay sorted", func
 	local choice = { mode = "list", list = "Set", setlist = true, include = {}, exclude = {}, scales = {} }
 	local ids = { CF2 .. "/Beta/Hard", CF2 .. "/Alpha/Easy" }
 	local spec = Folders.Spec(choice, { CF2 }, ids)
-	T.same(spec.setlist, ids)
+	T.same(spec.setlist, { { ids[1] }, { ids[2] } }, "stages of one chart")
 	T.same(spec.ids, { CF2 .. "/Alpha/Easy", CF2 .. "/Beta/Hard" })
 	ok(Folders.Key(spec) ~= Folders.Key(Folders.Spec({ mode = "list", list = "Set", include = {}, exclude = {}, scales = {} }, { CF2 }, ids)),
 		"a setlist and its pool cache apart")
 	local run = { songListVersion = 0, folders = spec.packs, chartIds = spec.ids, listName = "Set", setlist = spec.setlist, scales = {} }
-	T.same(Folders.RunSpec(run).setlist, ids, "a retry plays the same setlist")
-	ok(Folders.RunLabel(run):find("Setlist Set (2 charts in order)", 1, true), Folders.RunLabel(run))
+	T.same(Folders.RunSpec(run).setlist, spec.setlist, "a retry plays the same setlist")
+	ok(Folders.RunLabel(run):find("Setlist Set (2 stages in order)", 1, true), Folders.RunLabel(run))
+	local joined = Folders.Spec(choice, { CF2 }, ids, { [ids[2]] = true })
+	T.same(joined.setlist, { { ids[1], ids[2] } }, "a joined chart is a choice in the stage above")
+	ok(Folders.Key(joined) ~= Folders.Key(spec), "and caches apart")
+	ok(Folders.RunLabel({ songListVersion = 0, folders = {}, chartIds = {}, listName = "Old", setlist = { "a", "b", "c" }, scales = {} })
+		:find("Setlist Old (3 stages in order)", 1, true), "a run saved with plain ids still reads")
+end)
+
+test("+ lines: another choice for the stage above, read and written back", function()
+	local a, b, c, d = CF2 .. "/Alpha/Hard", CF2 .. "/Beta/Hard", DDR .. "/Classic/Hard", CF2 .. "/Alpha/Easy"
+	local text = "+ " .. a .. "\n" .. b .. "\n+" .. c .. "\n  +  " .. d .. "\n"
+	local ids, deleted, joins = SongLists.Parse(text)
+	T.same(ids, { a, b, c, d })
+	eq(deleted, false)
+	T.same(joins, { [c] = true, [d] = true }, "a + on the first chart means nothing")
+	T.same(SongLists.Stages(ids, joins), { { a }, { b, c, d } })
+	local back = SongLists.Encode("Set", ids, joins)
+	ok(back:find("\n" .. b .. "\n%+ " .. c:gsub("%p", "%%%0") .. "\n%+ "), back)
+	local ids2, _, joins2 = SongLists.Parse(back)
+	T.same(SongLists.Stages(ids2, joins2), { { a }, { b, c, d } }, "the stages survive the file")
+	T.same(SongLists.Parse(back), ids, "a pool reads the same charts")
+end)
+
+test("a stage offers at most 4 charts; a fifth starts the next stage", function()
+	local ids, joins = {}, {}
+	for i = 1, 6 do ids[i] = "P/S" .. i .. "/Hard"; joins[ids[i]] = i > 1 or nil end
+	local stages = SongLists.Stages(ids, joins)
+	eq(#stages, 2)
+	eq(#stages[1], SongLists.MaxChoices)
+	T.same(stages[2], { ids[5], ids[6] })
+	ok(not SongLists.Encode("S", ids, joins):find("+ " .. ids[5], 1, true), "the fifth is saved as its own stage")
+end)
+
+test("setlist order: charts in stages, Start joins the stage above, Left/Right move", function()
+	local a, b, c, d = CF2 .. "/Alpha/Hard", CF2 .. "/Beta/Hard", DDR .. "/Classic/Hard", CF2 .. "/Alpha/Easy"
+	local v = new_view({ a, b, c, d })
+	v.index = 3
+	eq(ListView.Row(v, 3).desc, "4 stages \194\183 4 charts")
+	press(v, "Start")
+	eq(v.level, "stages")
+	T.same(ListView.Rows(v), { "chart:1", "chart:2", "chart:3", "chart:4" })
+	local r = ListView.Row(v, 1)
+	eq(r.kind, "chart")
+	eq(r.label, "1. Alpha")
+	eq(r.desc, "HARD 9")
+	press(v, "Start")
+	ok(v.message:find("first chart", 1, true), "the first chart can't join anything")
+	press(v, "Down", "Down", "Start")          -- Classic joins Beta's stage
+	eq(v.message, nil)
+	eq(ListView.Row(v, 3).label, "+ Classic")
+	eq(ListView.Row(v, 3).indent, true)
+	eq(ListView.Row(v, 4).label, "3. Alpha", "the next chart is stage 3 now")
+	T.same(ListView.Stages(v), { { a }, { b, c }, { d } })
+	press(v, "Start")
+	T.same(ListView.Stages(v), { { a }, { b }, { c }, { d } }, "Start again: its own stage")
+	press(v, "Start", "Down", "Start")          -- Classic and Easy both join Beta
+	T.same(ListView.Stages(v), { { a }, { b, c, d } })
+	press(v, "Up", "Up", "Left")               -- Beta moves to the top
+	eq(v.index, 1)
+	T.same(ListView.Ids(v), { b, a, c, d })
+	T.same(ListView.Stages(v), { { b }, { a, c, d } }, "joins travel with their charts")
+	press(v, "Left")
+	eq(v.index, 1, "nothing above the top")
+	local out = press(v, "Back", "Back")
+	eq(out.go, "back")
+	T.same(out.ids, { b, a, c, d })
+	T.same(out.joins, { [c] = true, [d] = true })
+end)
+
+test("setlist order: a stage full of 4 takes no more; empty lists can't open it; re-added charts stand alone", function()
+	local ids, joins = {}, {}
+	for i = 1, 5 do ids[i] = "P/S" .. i .. "/Hard"; joins[ids[i]] = (i > 1 and i < 5) or nil end
+	local v = ListView.New("S", ids, CATALOG, { "S" }, { joins = joins })
+	T.same(ListView.Stages(v), { { ids[1], ids[2], ids[3], ids[4] }, { ids[5] } })
+	v.index = 3
+	press(v, "Start", "Down", "Down", "Down", "Down", "Start")
+	ok(v.message and v.message:find("at most 4", 1, true), tostring(v.message))
+	eq(ListView.Row(v, 5).desc, "not installed")
+	local empty = new_view()
+	empty.index = 3
+	press(empty, "Start")
+	eq(empty.level, "folders")
+	ok(empty.message:find("Add charts", 1, true))
+	-- a chart taken off and put back starts its own stage at the end
+	local a, b = CF2 .. "/Alpha/Hard", CF2 .. "/Beta/Hard"
+	local w = ListView.New("S", { a, b }, CATALOG, { "S" }, { joins = { [b] = true } })
+	T.same(ListView.Stages(w), { { a, b } })
+	press(w, "Down", "Down", "Down", "Start", "Down", "Right", "Right", "Start", "Start")
+	T.same(ListView.Stages(w), { { a }, { b } })
 end)
 
 test("Whole folder adds every chart, then takes them all off", function()
 	local v = new_view()
-	press(v, "Down", "Down", "Start", "Up", "Start")
+	press(v, "Down", "Down", "Down", "Start", "Up", "Start")
 	eq(#ListView.Ids(v), 5)
 	eq(ListView.Row(v, 1).on, true)
 	press(v, "Start")
@@ -264,11 +353,11 @@ end)
 
 test("Back goes from a folder to the folders where it was, then leaves with the list", function()
 	local v = new_view()
-	press(v, "Down", "Down", "Down", "Start", "Start")
+	press(v, "Down", "Down", "Down", "Down", "Start", "Start")
 	eq(v.folder, DDR)
 	press(v, "Back")
 	eq(v.level, "folders")
-	eq(v.index, 4)
+	eq(v.index, 5)
 	local out = press(v, "Back")
 	eq(out.go, "back")
 	eq(out.name, "Friday Night")

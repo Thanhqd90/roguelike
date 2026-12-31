@@ -11,9 +11,9 @@ local progress = function()
 	return p
 end
 
-test("tiles: the first page has the 14 achievements, then the secrets", function()
+test("tiles: the first page has the 15 achievements, then the secrets", function()
 	local tiles = View.Tiles(progress())
-	eq(#tiles, 16)
+	eq(#tiles, 17)
 	eq(tiles[1].name, "First Steps")
 	ok(tiles[1].earned)
 	ok(not tiles[1].new)
@@ -21,9 +21,10 @@ test("tiles: the first page has the 14 achievements, then the secrets", function
 	ok(not tiles[4].earned)
 	eq(tiles[11].name, "Heavy Hitter")
 	eq(tiles[14].name, "Deep End")
-	ok(tiles[15].secret)
-	eq(tiles[16].name, "???")
-	eq(View.Heading(progress()), "2 of 20 earned \194\183 3 secrets \194\183 0 of 22 tiers")
+	eq(tiles[15].name, "Long Hauler")
+	ok(tiles[16].secret)
+	eq(tiles[17].name, "???")
+	eq(View.Heading(progress()), "2 of 21 earned \194\183 3 secrets \194\183 0 of 22 tiers")
 end)
 
 test("the arrows move through a 6-wide grid", function()
@@ -57,7 +58,7 @@ test("the panel shows goal, progress, unlock and date", function()
 	eq(d.progress.n, 2)
 	eq(d.progress.total, 5)
 	ok(not d.earned)
-	v.index = 15
+	v.index = 16
 	d = View.Detail(v, progress())
 	eq(d.name, "???")
 	eq(d.unlocks, nil)

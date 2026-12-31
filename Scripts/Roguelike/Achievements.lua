@@ -129,6 +129,9 @@ Achievements.List = {
 	-- Endless (from Beta 0.2)
 	{ id = "DeepEnd", name = "Deep End", goal = "Clear 25 stages in one Endless run.", unlocks = "Title: Deep Diver", title = "Deep Diver",
 		check = function(run, player, s) return run.map ~= nil and run.map.endless == true and s.stagesCleared >= 25 end },
+	-- Long: open from the start, so finishing it is the reward
+	{ id = "LongHauler", name = "Long Hauler", goal = "Win a Long run.", unlocks = "Title: Long Hauler", title = "Long Hauler",
+		check = function(run, player, s) return s.outcome == "won" and run.mode == "long" end },
 
 	-- secrets: shown as "???" with only the hint until earned
 	{ id = "WindowShopper", name = "Window Shopper", secret = true, hint = "Some shops are just for looking.",

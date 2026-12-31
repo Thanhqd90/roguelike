@@ -616,7 +616,7 @@ Achievements are the main way new content unlocks, like Balatro’s discovery go
 | First Steps      | Finish your first run, win or lose                    | Shield, Soft Step, Difficulty Dial |
 | Mini Menace      | Beat a mini boss                                      | Phoenix                        |
 | Champion         | Win a Standard run                                    | Title: Champion (Long is open from the start in Beta 0.2) |
-| Marathoner       | Win a Long run                                        | Endless mode (Endless is open from the start in Beta 0.2) |
+| Long Hauler      | Win a Long run                                        | Title: Long Hauler (built after Beta 0.1; designed as "Marathoner", renamed because Marathoner is a lifetime title, and Endless it would have unlocked is open from the start) |
 | Deep End         | Clear 25 stages in one Endless run                    | Title: Deep Diver (built in Beta 0.2) |
 | Untouchable      | Win a run without losing a heart                      | Profile title                  |
 | Clutch           | Beat a boss at 1 heart                                          | Mender                         |

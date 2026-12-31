@@ -3,6 +3,7 @@
 Changes since the Beta 0.1 release of December 29, 2026. 
 ## New
 
+- **Long Hauler achievement.** Win a Long run to earn it and its title. The Roguelike page now has 15 achievements plus 2 secrets.
 ## Changed
 
 - **Early shops only offer what you can buy.** Until you beat the first boss, a shop's power-ups never cost more than the coins you walk in with (or have left after a reroll): an uncommon or rare that wouldn't fit becomes a cheaper one. If you can't afford anything, you'll see commons. After the first boss, shops are as before, so you can still save up for a rare you've seen.

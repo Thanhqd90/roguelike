@@ -48,6 +48,7 @@ Questions the loop couldn't settle. Answer under the item (or move it back to Re
 
 Things built but only checkable in ITGmania. Tick them during a playtest; anything that's wrong, tell Claude.
 
+- [ ] Player 2 side (98d46258). With profile select off (the default), on the title menu press Start on the player 2 side, then Play: the main menu's subtitle says "Player 2" and there's no "Runs are for one player" warning; player 2's pad moves the menu. Start a run and play a song on the player 2 side. The log has "[Roguelike] Play pressed by P2" and "start flow: P2 joined". Then the same from the player 1 side. If you have profile select on, try both sides with it too.
 - [ ] Setlist stages (319a11bc). In a song list with 6+ charts, open Setlist order (the row under Delete list): the charts are numbered by stage. On the 3rd chart press Start: it shows "+", indented, and the charts after it renumber. Press Start on the 4th too, then Left on a chart to move it up. Back twice to save. The list file shows those two charts on lines starting with "+ ". Play it as a setlist on Quick: stage 2 offers those charts to choose from, labelled Easy/Normal/Hard against each other, and the mini boss (stage 3) plays its stage's first chart.
 - [ ] Setlists (6bf4243d). Make a song list with 5 charts, adding them in the order you want. On the Songs screen press Start on it (pool), then Start again: the line under the list says "played in order". Run setup's Songs row says "Setlist: <name>", and Difficulty shows your charts' lowest and highest meter ("From the setlist") and won't move. Start a Quick run: each stage has one song, your charts in the order you added them, the mini boss on the 3rd and the boss on the 5th. The summary's subtitle ends "Setlist (doesn't count)" and no achievement pops up. Open the list file in the profile's Roguelike/lists folder: the charts are in the order you added them.
 
@@ -144,6 +145,7 @@ Things built but only checkable in ITGmania. Tick them during a playtest; anythi
 
 | Commit | Item |
 |---|---|
+| 98d46258 | From a friend's playtest: a start from player 2's side left both sides joined (the title's metric joined player 1 when it loaded); Play's lua game command now keeps the player who pressed Start. |
 | 319a11bc | From the user: setlist stages, up to 4 charts a stage to choose from on the map, laid out in the list builder's Setlist order (+ lines in the file). |
 | 6bf4243d | From the user: setlists, a song list played in order one chart a stage, not counting toward achievements; song lists keep the order charts were added in. |
 | 67a8e953 | Long Hauler achievement and title for winning a Long run. |

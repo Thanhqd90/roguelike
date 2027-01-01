@@ -1,5 +1,7 @@
 First beta of the roguelike run mode for ITGmania: a quick, casual way to play, with branching song choices, shops, power-ups and bosses that attack mid-song. Download **Simply-Love-Roguelike-beta-0.1.0.zip** below, unzip it into your ITGmania **Themes** folder, and pick **Simply Love Roguelike** in Options > System Options > Theme. The full guide is ROGUELIKE-BETA-README.md inside the zip.
 
+**Updated January 1, 2027:** you can play from the player 2 side now, and there are setlists (pick every song of a run). If you downloaded before, download again and unzip over the old folder: your saves and profile stay.
+
 ## Getting started
 
 The title menu has **Play**, **Options**, **Change theme** and **Exit**. Play goes to your profile and then straight to the roguelike's main menu: **Continue**, **Roguelike**, **Song Path** (just the songs), **Daily run**, **Achievements**, **Collection** and **Mods**. To go back to normal Simply Love, for example to chase scores, use **Change theme**. Run songs still save as your normal scores, and beating your best on a chart shows a gold **NEW BEST** tag.
@@ -24,6 +26,7 @@ You pick each next song on a branching map, earn coins by your score, spend them
 **Power-ups and the shop.** A shop after every song. Every Roguelike run starts with a free common power-up.
 - You hold 5, one of each. On Standard, Long and Endless runs, each mini boss you beat opens one more slot, up to 7.
 - With every slot full, pick what you want and sell one of yours to swap them in one step.
+- Until you beat the first boss, shops only offer power-ups you can afford.
 - **Upgrade:** once per shop, make one of your power-ups its stronger "+" version (Shield+ blocks 2 hearts, Interest+ pays up to 15...). You see the "+" text before you pay.
 - **Lifeline** heals you on the spot once a song when you fall to your last heart (below 30% on Gauge).
 - Some power-ups work on the attacks: Steady Eyes (shorter), Calm Waters (fewer), Charged Up (a head start on the meter) and Thrill Seeker (more coins for each attack you play through).
@@ -50,7 +53,7 @@ Other shops have a green **Zz** rest stop: skip the shop to heal or take a free 
 
 **Song Path.** Just the branching song choices: no shops, power-ups or boss attacks. Each cleared song heals by its label (Easy 1 heart, Normal 2, Hard and bosses 3), and a heal that finds you already full gives you a max heart instead. Once per run you can reroll the songs on offer.
 
-**Your songs.** The starter list uses Club Fantastic Seasons 1 and 2, which come with ITGmania. You can also pick your own folders, limit runs to certain charts (Expert only, each song's hardest chart, DDR names for DDR folders), or make a song list from any folders. A list is a small text file in your profile's Roguelike/lists folder, so you can send it to a friend.
+**Your songs.** The starter list uses Club Fantastic Seasons 1 and 2, which come with ITGmania. You can also pick your own folders, limit runs to certain charts (Expert only, each song's hardest chart, DDR names for DDR folders), or make a song list from any folders. A list is a small text file in your profile's Roguelike/lists folder, so you can send it to a friend. Press Start again on a list in use to play it as a **setlist**: every stage plays the next chart on your list, in order, bosses included. A stage can offer up to 4 charts to choose from: set that up in the list's Setlist order. Setlist runs don't count toward achievements.
 
 **More to come back for.**
 - **Daily run:** the same Quick run for everyone each day. Your first try counts; more tries are practice.
@@ -63,6 +66,7 @@ Other shops have a green **Zz** rest stop: skip the shop to heal or take a free 
 
 ## Good to know
 
+- Either side can play: whoever presses Start on Play is the run's player.
 - Way Offs are off in every run.
 - Seeds don't carry the heat or a picked final boss: a friend playing your seed picks their own.
 - Prices, payouts and difficulty are first guesses. Tell us what feels off.

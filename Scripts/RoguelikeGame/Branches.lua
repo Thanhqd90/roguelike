@@ -34,31 +34,57 @@ end
 -- style and play mode screens are skipped; their jobs are done here, the
 -- way Simply Love does them when an operator turns those screens off.
 
--- After the title menu's Play: profile select, if the operator allows it.
-RoguelikeAllowSelectProfile = function()
-	if ThemePrefs.Get("AllowScreenSelectProfile") then return "ScreenSelectProfile" end
-	return RoguelikeAfterProfile()
-end
-
--- After profile select: one player, single style, ITG timing and the
--- Regular play mode, then the roguelike's profile load.
-RoguelikeAfterProfile = function()
-	-- runs are single player: keep the master player, or join player 1
-	local master = GAMESTATE:GetMasterPlayerNumber()
-	if GAMESTATE:GetNumSidesJoined() == 0 then
-		master = PLAYER_1
-		GAMESTATE:JoinPlayer(master)
+-- Runs are single player: keep one player (keep, or the master player;
+-- player 1 if nobody has joined), unjoin the other, and set up single
+-- style, the Regular play mode and ITG timing, as the Casual/ITG/FA+
+-- screen would.
+RoguelikeSinglePlayer = function(keep)
+	local master = keep
+	if not master or master == "PlayerNumber_Invalid" then
+		master = GAMESTATE:GetNumSidesJoined() > 0 and GAMESTATE:GetMasterPlayerNumber() or PLAYER_1
 	end
+	if not GAMESTATE:IsSideJoined(master) then GAMESTATE:JoinPlayer(master) end
 	for pn in ivalues(PlayerNumber) do
 		if pn ~= master and GAMESTATE:IsSideJoined(pn) then GAMESTATE:UnjoinPlayer(pn) end
 	end
 	GAMESTATE:SetCurrentStyle("single")
 	GAMESTATE:SetCurrentPlayMode("PlayMode_Regular")
-	-- ITG timing, as the Casual/ITG/FA+ screen would set it
 	SL.Global.GameMode = "ITG"
 	SetGameModePreferences()
 	THEME:ReloadMetrics()
 	Trace(("[Roguelike] start flow: %s joined, style %s, game mode %s"):format(ToEnumShortString(master),
 		tostring(GAMESTATE:GetCurrentStyle() and GAMESTATE:GetCurrentStyle():GetName()), SL.Global.GameMode))
+end
+
+-- The title menu's Play, as a lua game command (metrics.ini): the
+-- player who pressed Start is the run's player, whichever side they're
+-- on. The engine passes the player as a number (0 for player 1).
+RoguelikeStartPlay = function(pn)
+	if type(pn) == "number" then pn = PlayerNumber[pn + 1] end
+	Trace("[Roguelike] Play pressed by " .. tostring(pn and ToEnumShortString(pn)))
+	RoguelikeSinglePlayer(pn)
+end
+
+-- After the title menu's Play: profile select, if the operator allows it.
+-- The metric that calls this is read when the title menu loads, before
+-- anyone presses Start, so it must not join or unjoin players: Play's
+-- lua game command does that (RoguelikeStartPlay).
+RoguelikeAllowSelectProfile = function()
+	if ThemePrefs.Get("AllowScreenSelectProfile") then return "ScreenSelectProfile" end
 	return "ScreenProfileLoadRoguelike"
+end
+
+-- After profile select: keep the player who picked a profile, then the
+-- roguelike's profile load. If nobody has joined yet (the metric may be
+-- read when profile select loads), Play's game command already set up.
+RoguelikeAfterProfile = function()
+	if GAMESTATE:GetNumSidesJoined() > 0 then RoguelikeSinglePlayer() end
+	return "ScreenProfileLoadRoguelike"
+end
+
+-- After the roguelike's profile load: the main menu. If nobody has joined
+-- (Play's game command didn't run), player 1 plays, as before.
+RoguelikeBeforeMenu = function()
+	if GAMESTATE:GetNumSidesJoined() == 0 then RoguelikeSinglePlayer(PLAYER_1) end
+	return "ScreenRoguelikeStyle"
 end

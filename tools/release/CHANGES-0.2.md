@@ -14,3 +14,5 @@ Changes since the Beta 0.1 release of December 29, 2026.
 - **Elites stay below the bosses.** An elite still plays one meter above Hard, but never at the band's top meter: in a 12-16 band elites are at most 15, and the bosses keep 16. Both elite songs in the playtest history failed at 15 and 16.
 
 ## Fixed
+
+- **Playing on player 2's side.** Starting from the player 2 side could leave both players joined, and the main menu said "Runs are for one player". Whoever presses Start on Play is now the run's player, on either side.

@@ -70,6 +70,7 @@ The roguelike's home screen: everything you do with your profile.
 - **Roguelike** and **Song Path** each go to run setup for that kind of run.
 - **Daily run** starts today's daily right away, at the band you last used. Its rules are fixed anyway.
 - **Achievements**, **Collection** and **Mods** move here from run setup.
+- **Which player:** Play runs a lua game command (RoguelikeStartPlay) with the player who pressed Start: that side is joined and the other unjoined, so either side can play. The metric that names Play's next screen is read when the title menu loads, so it must not join anyone (it once joined player 1 there, which left a player 2 start with both sides joined). If the game command didn't run, the profile load joins player 1.
 - **Switch profile** goes back to profile select. Back goes to the title menu.
 
 The top bar shows the profile and its worn title. A side panel describes the highlighted item, the same way run setup's panel does.
